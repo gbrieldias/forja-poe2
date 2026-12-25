@@ -1,0 +1,442 @@
+// Tudo que passa entre o processo principal, o preload e as telas.
+export type Atributo = 'forca' | 'destreza' | 'inteligencia' | '';
+
+// ---------- o que sai da build ----------
+export interface Gema { nome: string; pt: string; suporte: boolean; nivel: number | null; qualidade: number; cor: Atributo; familia: string; grau: number; ligada: boolean;
+  /** skill que não é gema: vem de uma peça */
+  dada?: boolean }
+/** O que a dica mostra. `pede`: peso de Força, Destreza e Inteligência no requisito; `texto` só existe em inglês. */
+export interface TextoGema { marcas: string; texto: string; pede: [number, number, number]; armas: string }
+export interface InfoImagens { versao: string; gerado: string; nomes: number; guardadas: number; ocupa: number; faltam: string[] }
+export interface Grupo { rotulo: string; ligado: boolean; espaco: string; fonte: string; conjuntos: number[]; gemas: Gema[] }
+export interface PecaRef { slot: string; nome: string; base: string; basePt: string; rar: string; linhas: string[]; pt: string[]; runas: number }
+export interface Passivas { versao: string; classe: number; asc: number; nos: number[]; set1: number[]; set2: number[]; joias: { no: number; nome: string; base: string; rar?: string; linhas: string[]; pt: string[] }[] }
+export interface Fase {
+  id: string; titulo: string; nivel: number | null; ato: number | null;
+  grupos: Grupo[]; passivas: Passivas | null; pecas: PecaRef[]; notas: string; avisos: string[];
+  /** dá para calcular o dano: veio do Path of Building ou foi convertida por ele */
+  calcula: boolean;
+}
+export interface Referencia {
+  id: string; nome: string; classe: string; ascendencia: string;
+  origem: { tipo: 'pob' | 'ninja' | 'mobalytics' | 'maxroll'; url: string };
+  importada: number; notas: string; principal: string; fases: Fase[];
+}
+
+// ---------- o que o Path of Building responde ----------
+/** `marcas`: os assuntos do atributo no Path of Building ("life", "critical"...) */
+export interface Faixa { de: number; tier: number; tipo: 'Prefix' | 'Suffix'; r: number[][]; nivel?: number; marcas?: string[] }
+export interface LinhaPeca { k: 'explicito' | 'implicito' | 'runa' | 'encanto'; t: string; pt: string; faixa?: Faixa;
+  /** só em único: até onde este valor pode variar */
+  varia?: number[][] }
+export interface Peca {
+  nome: string; nomePt: string; base: string; basePt: string; rar: string; tipo: string; categoria: string | null; classe?: string; ilvl: number; q: number; nivelReq: number;
+  corrompido: boolean; linhas: LinhaPeca[]; naoLidas: string[]; concede: string[];
+  defesa?: { ar?: number; ev?: number; es?: number; ward?: number; block?: number; spirit?: number };
+  arma?: { aps: number; crit: number; dps: number; edps: number; pdps: number };
+}
+export interface Conta {
+  dps: number; bruto: number; nivel: number; suportes: number; modo: string; lacaio: boolean; skill: string;
+  /** Conjunto de armas que a habilidade usa: 1, 2 ou 3 */
+  conjunto?: number;
+  /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
+  jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number };
+  ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
+  /** DPS das outras habilidades de dano da build na mesma situação */
+  outras?: Record<string, number>;
+}
+export interface SkillCalc {
+  id: string; nome: string; pt: string; gema: string; papel: string; dps: number; jogo?: number; nivel: number; nivelGema: number; qualidade: number; fonte: string; modo: string;
+  suportes: string[]; suportesPt: string[]; aplicados: number; tipos: Record<string, boolean>; dano: Record<string, number>; ritmo: number; grupo: number;
+}
+/** Rage e cargas: quanto a build pode ter e quanto está valendo na conta */
+export interface EstadoCombate { id: 'rage' | 'power' | 'frenzy' | 'endurance'; nome: string; max: number; atual: number }
+export type Combate = Partial<Record<EstadoCombate['id'], number>>;
+/** O DPS lido na tela do jogo e a Rage que o explica. Sem `rage`, nenhuma quantidade dá esse número. */
+export interface LeituraRage { en: string; lido: number; sem: number; cheia: number; max: number; rage?: number; conta?: number }
+export interface Resumo {
+  classe: string; asc: string; nivel: number; nos: number; usar: string | null; avisoSkill: string | null; conta: Conta | null;
+  estados?: EstadoCombate[]; skills: SkillCalc[]; pecas: Record<string, Peca>; notas: string[]; ruins: string[]; notaveis: { nome: string; tipo: string; asc?: string }[];
+  deteccao: { principal: string | null; confianca: string; candidatas: { id: string; nome: string; motivos: string[]; pontos: number; papel: string }[] };
+}
+export type Selo = 'Excelente' | 'Significativo' | 'Upgrade' | 'Marginal' | 'Equivalente' | 'Downgrade' | 'DowngradeSignificativo' | 'Minimo' | 'Incompativel' | 'SemDados';
+export type Medida = 'dps' | 'medio' | 'rajada' | 'continuo' | 'outras' | 'velocidade' | 'critico' | 'multcritico' | 'ehp' | 'golpe' | 'vida' | 'escudo' | 'armadura' | 'evasao' | 'bloqueio' | 'fogo' | 'frio' | 'raio' | 'caos'
+  | 'mana' | 'sustento' | 'regenera' | 'espirito' | 'forca' | 'destreza' | 'inteligencia' | 'movimento' | 'raridade';
+export type Medidas = Partial<Record<Medida, number>>;
+/** O que a pessoa quer da build. `id` é um dos prontos de shared/objetivos.ts ou "proprio"; `minimos` são valores finais que a build não pode perder. */
+export interface Objetivo { id: string; pesos: Medidas; minimos: Medidas }
+/** `pontos`: a média das variações pelo objetivo escolhido; `medidas`: quanto cada número mudou, em % ou pontos de porcentagem */
+export interface Veredito { selo: Selo; nome: string; pontos: number; medidas: Medidas; dif: number; pct: number; vida_pct: number; quebra: string[]; alertas: string[]; motivos: string[];
+  /** a peça derruba alguma resistência abaixo do mínimo pedido */
+  resist?: boolean }
+export interface OpcaoTroca { slot: string; atual: Peca | null; novo: Conta; perde: string[]; veredito: Veredito }
+export interface Comparacao {
+  raw: string; item: Peca; antes: Conta; op: OpcaoTroca[]; nivelPersonagem: number; naoCalculado: string[]; preco: [number, string, string] | null; idioma: string | null;
+}
+export interface Efeito { t: string; pt: string; v: Medidas }
+export interface Rende extends Efeito { min: string; tipo: 'Prefix' | 'Suffix'; ids: string[]; nivel: number; familia: string }
+/** O que ainda dá para fazer numa peça. Só fatos: chance e custo de crafting o Path of Building não calcula. */
+export interface Craft {
+  rar: string; ilvl: number; corrompido: boolean; podeRaro: boolean; limite: { Prefix: number; Suffix: number }; usados: { Prefix: number; Suffix: number };
+  /** atributos que não deu para dizer se são prefixo ou sufixo */
+  incertas: number;
+  /** quantos prefixos, e quantos sufixos, ela aceita depois de virar rara; só em peça normal ou mágica */
+  rara?: number;
+  /** nível do item que libera todos os tiers, e quantos dos tipos de atributo já têm o melhor tier liberado */
+  topo: number; familias: number; noTopo: number;
+  mods: { t: string; pt: string; tipo: 'Prefix' | 'Suffix'; tier: number; de: number; melhor: number; familia: string }[];
+}
+
+// ---------- leitura do jogo ----------
+export interface Duvida { lido: string; texto: string }
+export interface OrigemItem { de: 'copiado' | 'foto'; duvidas: Duvida[] }
+export interface SkillLida { nome: string; en: string; suporte: boolean; certeza: number; valores: Record<string, number>; suportes: string[] }
+
+// ---------- o personagem, no modelo da própria Forja ----------
+/** De onde veio cada dado do personagem. */
+export type DeOnde = 'registro' | 'copiado' | 'foto' | 'mao';
+/** Um ponto que o registro do jogo não conta inteiro: bônus de missão ou passiva com escolha. `e` é o texto; `op`, as opções. */
+export interface PontoExtra { no: number; nome: string; e: string[]; p?: string[]; op?: { id: number; nome: string; e: string[]; p?: string[] }[] }
+export interface Escolhida { no: number; op?: number }
+export interface PecaJogo { raw: string; de: DeOnde; quando: number }
+/** 0 vale com qualquer arma na mão; o 3 só existe para quem tem o terceiro conjunto de armas. */
+export type Conjunto = 0 | 1 | 2 | 3;
+/** Que pedaço da habilidade o Path of Building calcula: a pancada do totem ou o totem, a explosão ou o golpe. */
+export interface ParteSkill { i: number; id: string; s: number; nome: string }
+/**
+ * `conjunto`: 0 é qualquer conjunto de armas. `dada`: vem de uma peça ou passiva, e aqui só entram os suportes dela.
+ * `corr`: gema corrompida, que algumas peças e passivas melhoram. `dentro`: habilidades ligadas numa gema de ativação, como Cast on Shock. `parte` vazia: a primeira do Path of Building que causa dano.
+ */
+export interface HabilidadeJogo { en: string; nivel: number; qualidade: number; suportes: string[]; conjunto: Conjunto; de: DeOnde; dada?: boolean; corr?: boolean; dentro?: { en: string; nivel: number; qualidade: number }[]; parte?: ParteSkill; parteDe?: 'mao' }
+/** O personagem real de quem joga. Não depende do Path of Building: o código dele é feito a partir daqui (main/src/pob/build-nova.ts). */
+export interface Personagem {
+  nome: string; classe: string; asc: string; nivel: number;
+  /** passivas marcadas, pelo número do ponto; `set1` e `set2` são as que só valem com um conjunto de armas */
+  nos: number[]; set1: number[]; set2: number[]; set3?: number[]; nosDe: DeOnde;
+  bonus: Escolhida[]; escolhas: Escolhida[];
+  /** quantos pontos de atributo foram para cada um; `no` diz os que a pessoa marcou um a um */
+  atributos: { str: number; dex: number; int: number; no?: Record<string, 'str' | 'dex' | 'int'> } | null;
+  /** conjunto de armas na mão, para habilidade que vale nos dois; 1 de fábrica */
+  arma?: 1 | 2 | 3;
+  /** espaços que a pessoa disse que estão mesmo vazios */
+  vazios?: string[];
+  pecas: Record<string, PecaJogo>; skills: HabilidadeJogo[];
+  /** até onde o registro do jogo já foi aplicado: a hora da última linha, e quantas linhas daquela hora */
+  ate: string; n: number;
+  /** a pessoa conferiu os bônus de missão */
+  bonusOk: boolean;
+}
+/** O que falta a pessoa dizer, para as telas perguntarem. `pontos`: passivas comuns marcadas; `faltam`: o mínimo que o nível daria e não apareceu; `fora`: os que o registro mostra e que não ligam na árvore. */
+export interface ExtrasJogo { bonus: PontoExtra[]; escolhas: PontoExtra[]; atributos: { total: number; str: number; dex: number; int: number }; pontos: number; ascendencia: number; soltos: number; faltam: number; encaixes: { no: number; perto: string }[]; fora: number[] }
+/** Uma parte do personagem que a Forja conhece inteira, em parte, ou que só a pessoa pode confirmar. `efeito`: o que isso muda na conta. */
+export interface Falta { id: 'quem' | 'pecas' | 'skills' | 'passivas' | 'bonus' | 'atributos'; nome: string; estado: 'completo' | 'parcial' | 'pendente' | 'conferir'; diz: string; efeito: string }
+/** Um personagem achado no registro do jogo. `perfil`: a build da Forja que já é dele. */
+export interface AchadoLog { nome: string; classe: string; asc: string; nivel: number; desde: number; pontos: number; quando: number; perfil: string }
+export interface GemaLista { en: string; pt: string; sup: boolean; cor: Atributo; marcas: string }
+/** O que aconteceu com um texto colado: virou peça, virou habilidade, ou serve em mais de um lugar e falta escolher. */
+export type Registrado = { tipo: 'peca'; slot: string; nome: string; antes: string } | { tipo: 'gema'; en: string; nome: string; suporte: boolean } | { tipo: 'escolhe'; nome: string; raw: string; lugares: { slot: string; atual: string; perto?: string }[] };
+/** Um arquivo do Path of Building mais novo que a build aberta. `certa`: é o arquivo dela; senão é só um palpite, da mesma classe. */
+export interface MudouPob { caminho: string; nome: string; quando: number; certa: boolean }
+
+// ---------- perfis e ajustes ----------
+export interface Mudanca { quando: number; texto: string }
+export interface Perfil {
+  id: string; nome: string; origem: { tipo: 'ninja' | 'arquivo' | 'codigo' | 'jogo' | 'guia'; ref: string };
+  /** só no personagem montado pela própria Forja */
+  jogo?: Personagem;
+  skill: string | null; cenario: Cenario; proprio: Record<string, number | boolean>; combate?: Combate; nivel: number | null; objetivo: Objetivo;
+  /** o que ficou de fora quando a build veio de um guia */
+  avisos?: string[];
+  /** a última Rage identificada pela tela do jogo */
+  rageLida?: { quando: number; rage: number; max: number };
+  /** peças trocadas à mão, por cima da build: espaço -> texto da peça */
+  pecas: Record<string, string>; mudancas: Mudanca[]; atualizado: number;
+  /** o que a pessoa escolheu em Melhorar uma peça, nesta build */
+  filtros?: FiltrosMelhora;
+}
+/** `lugares`: por categoria de espaço ("Ring", "Weapon"...), porque o que se exige de uma luva não serve para um anel. */
+/** O mínimo de cada resistência que uma troca não pode furar, em %; null: tanto faz. Fica em cada build. */
+export interface MinimosResist { fire: number | null; cold: number | null; lightning: number | null; chaos: number | null }
+export interface FiltrosMelhora { resist?: MinimosResist; teto: number; moeda: 'divine' | 'exalted' | 'chaos'; ganho: number; lugares: Record<string, FiltrosLugar> }
+export interface FiltrosLugar { ilvl: number; semCorrompido: boolean; exige: string[]; fora: string[] }
+/** Conjuntos salvos dentro da build no Path of Building: gemas, peças e árvore trocam separados. */
+export interface Conjuntos { gemas: { nome: string; ativo: boolean }[]; pecas: { nome: string; ativo: boolean }[]; arvore: { nome: string; ativo: boolean }[] }
+export type Cenario = 'build' | 'mapa' | 'raro' | 'boss' | 'pinaculo' | 'proprio';
+export interface Regua { excelente: number; significativo: number; upgrade: number; marginal: number; res_min: number }
+export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout';
+export interface AjustesArvore { x: number; y: number; escala: number; opacidade: number; acompanha: boolean; oculta?: FiltroArvore[] }
+/** O que a pessoa pode ligar e desligar na árvore por cima do jogo */
+export type FiltroArvore = 'falta' | 'igual' | 'sobra' | 'futura' | 'outra' | 'especial'
+export interface Ajustes {
+  painel: boolean; teclas: Record<Acao, string>;
+  /** o jogo não recebe a tecla que é atalho da Forja */
+  segura: boolean;
+  /** a tecla também aperta Ctrl+C no jogo; desligado, vale o que já foi copiado ou uma foto */
+  copia: boolean;
+  registro: boolean; registroArquivo: string;
+  /** pasta de builds do Path of Building; vazio: a que ele usa de fábrica */
+  pastaPob: string;
+  idioma: string; liga: string; ociosoMin: number;
+  /** idioma de nomes e atributos de itens e habilidades; a interface é sempre em português */
+  itensEm: 'en' | 'pt';
+  opacidade: number; preso: boolean; lugar: { x: number; y: number; l: number; a: number }; modoPainel: 'completo' | 'compacto';
+  arvore: AjustesArvore; regua: Regua; animar: boolean; zoom: number; menuCurto: boolean; atualiza: boolean;
+  /** procurar versão nova da Forja ao abrir */
+  versaoNova: boolean;
+  /** simples: o essencial, com filtros automáticos. avancado: todos os filtros, pesos, mínimos e contas por atributo */
+  modo: 'simples' | 'avancado';
+  /** buscar na internet as imagens dos itens, conforme aparecem */
+  imagens: boolean;
+  /** onde a busca do mercado oficial abre */
+  mercadoEm: 'janela' | 'navegador';
+  /** o X da janela: guarda a Forja perto do relógio, com as teclas valendo, ou encerra */
+  aoFechar: 'bandeja' | 'sair';
+}
+export interface Registro {
+  id: string; quando: number; perfil: string; nome: string; base: string; rar: string; slot: string; skill: string; antes: number; depois: number;
+  pct: number; vidaPct: number; selo: Selo; seloNome: string; objetivo?: string; pontos?: number; preco: [number, string] | null; favorito: boolean; raw: string;
+}
+/** `pedida`: a liga escolhida em Ajustes quando esta lista veio; difere de `liga` se aquela acabou */
+export interface Mercado { liga: string; pedida?: string; ligas: string[]; quando: number; porDivine: Record<string, number>; nomes: Record<string, string> }
+
+// ---------- o que as telas recebem ----------
+export interface Estado {
+  versao: string; motorVersao: { pob: string; arvore: string } | null;
+  perfis: { id: string; nome: string; detalhe: string }[]; perfil: Perfil | null; conjuntos: Conjuntos | null; minha: Fase | null; resumo: Resumo | null;
+  calculando: string; erro: string;
+  referencias: { id: string; nome: string; classe: string; ascendencia: string; tipo: Referencia['origem']['tipo']; fases: number }[];
+  referencia: Referencia | null; fase: number; resumoFase: Resumo | null; calculandoFase: boolean; faseSugerida: number | null;
+  ajustes: Ajustes; teclasRuins: Acao[]; mercado: Mercado | null; mercadoErro: string;
+  jogo: { aberto: boolean; estorvo: string }; registro: { ok: boolean; texto: string; nivel: number | null; personagem: string };
+  arvoreVersao: string;
+  /** a janela do mercado está com a conta conectada */
+  contaMercado: boolean;
+  /** há uma versão mais nova da build no Path of Building */
+  mudouPob: MudouPob | null;
+  /** só no personagem montado na Forja: o que está completo e o que falta */
+  falta: Falta[] | null;
+}
+export type AbaPainel = 'geral' | 'gemas' | 'pecas' | 'passivas' | 'numeros' | 'fases' | 'notas' | 'diferencas';
+export type Cena =
+  | { tipo: 'build'; aba: AbaPainel }
+  | { tipo: 'espera'; titulo: string; texto: string }
+  | { tipo: 'aviso'; titulo: string; texto: string; tom: 'alerta' | 'ganho' | 'perda' | '' }
+  | { tipo: 'comparar'; comp: Comparacao; origem: OrigemItem; ms: number }
+  | { tipo: 'preco'; preco: Preco; origem: OrigemItem }
+  | { tipo: 'mercado'; precos: PrecosTela }
+  /** `slot` vazio: a peça cabe em mais de um lugar e falta escolher */
+  | { tipo: 'vestir'; raw: string; item: Peca; slot: string; antes: string; lugares: { slot: string; atual: string }[]; origem: OrigemItem }
+  /** peça ou habilidade do personagem montado aqui; com `lugares`, falta dizer onde ela está */
+  | { tipo: 'registrou'; titulo: string; texto: string; raw: string; lugares: { slot: string; atual: string }[] }
+  | { tipo: 'melhorar'; slot: string; atual: Peca | null; rende: Rende[] }
+  | { tipo: 'skills'; skills: SkillLida[]; rage: LeituraRage | null }
+  | { tipo: 'ficha'; ficha: Record<string, number> };
+export interface MediaBase { base: string; corrompido: boolean; divine: number; anuncios: number | null; semana: number | null }
+/** Preço médio no poe.ninja; `exata` diz se a base é a mesma do item */
+export interface Media extends MediaBase { exata: boolean; outras: MediaBase[] }
+export interface PrecosTela { vistos: { valor: number; moeda: string; divine: number }[]; mediana: number; media: number }
+export interface PropBusca { id: string; pt: string; en: string; valor: number; marca: boolean }
+/** De onde a linha veio. Vazio: atributo comum, ou lido da foto, que não diz. */
+export type Origem = '' | 'rune' | 'implicit' | 'enchant' | 'fractured' | 'desecrated' | 'crafted';
+/** `ids`: como o site conhece este atributo; o primeiro é o tipo do próprio item, os outros são os tipos em que ele também aparece */
+export interface LinhaBusca { id: string; t: string; pt: string; valor: number | null; origem: Origem; ids: string[]; faixa?: Faixa; marca: boolean; varia?: number[][];
+  /** o site guarda "30% reduced" como -30: aqui o melhor é o menor */
+  inverte?: boolean }
+export type IdNumero = 'ilvl' | 'quality' | 'rune_sockets' | 'gem_level' | 'gem_sockets' | 'map_tier' | 'area_level';
+/** Número que não é atributo: nível do item, tier da waystone. `exato`: tier 15 procura só tier 15. */
+export interface NumeroBusca { id: IdNumero; pt: string; valor: number; marca: boolean; exato?: boolean }
+export type SimNao = '' | 'sim' | 'nao';
+export interface FiltroBusca {
+  props: { id: string; min: number | null; max: number | null }[]; linhas: { ids: string[]; min: number | null; max: number | null }[];
+  categoria: string | null; base: string; raridade: 'any' | 'unique' | 'nonunique' | 'rare' | 'magic' | 'normal'; nome: string; numeros: { id: IdNumero; min: number | null; max: number | null }[]; identificado: SimNao;
+  corrupted: SimNao; mirrored: SimNao; sanctified: SimNao; venda: 'securable' | 'available' | 'online' | 'any'; moeda: string; desde: string;
+}
+export interface Preco {
+  media: Media | null; mediaErro: string;
+  item: Peca | null; nome: string; pedido: [number, string, string] | null; pedidoDivine: number | null;
+  /** cotação direta, quando é uma moeda */
+  moeda: { nome: string; divine: number } | null;
+  /** números da peça inteira que o site também filtra: dano por segundo, armadura, soma das resistências */
+  props: PropBusca[]; linhas: LinhaBusca[]; raw: string;
+  numeros: NumeroBusca[];
+  /** nome da categoria, e se o preço deste tipo de item se procura pela base */
+  classe: string; porBase: boolean; baseDeCraft: boolean; identificado: boolean; espelhado: boolean; santificado: boolean;
+  /** o Path of Building conhece a peça: dá para comparar com a build e ver o crafting */
+  naBuild: boolean;
+}
+export interface PedidoBusca {
+  slot: string; categoria: string; teto: number; moeda: string; nivel: number; objetivo: Objetivo; liga: string; ilvl_min: number; sem_corrompido: boolean; exige: string[]; fora: string[];
+  /** quanto a peça tem que ganhar da que está em uso, em pontos do objetivo */
+  ganho: number;
+}
+export interface ArquivoPob { caminho: string; nome: string; quando: number; classe?: string; asc?: string; nivel?: number }
+export interface VistaArvore { painel: boolean; altura: number; largura: number }
+
+/** Um único que melhora a build, já calculado, com o preço médio dele. */
+export interface Compra { c: Comparacao; media: Media }
+export interface Compras { itens: Compra[]; testados: number; quebram: number; resist: number; semPreco: number }
+/** Uma rara montada e calculada inteira: com estes atributos ela já muda a build deste tanto. */
+export interface Alvo { c: Comparacao; linhas: { t: string; pt: string; tipo: 'Prefix' | 'Suffix' }[]; ganho: number;
+  /** pontos da busca que empatam com a peça em uso */
+  empate: number;
+  /** quanto de cada resistência a peça nova precisa ter para a build não cair abaixo do mínimo */
+  resist: FaltaResist[] }
+export interface FaltaResist { id: keyof MinimosResist; nome: string; min: number }
+
+/** Um item achado num texto copiado. `texto` vem sem o preço; `nao`: linhas que não batem com o texto do jogo. */
+export interface ItemLido { texto: string; nome: string; base: string | null; rar: string; ilvl: number; preco: [number, string, string] | null; nao: string[] }
+/** Uma peça à venda, calculada na build. `velho`: a build mudou depois da conta. */
+export interface Candidato { id: string; slot: string; c: Comparacao; velho: boolean }
+export interface EstadoBusca { etapa: '' | 'lendo' | 'calculando' | 'pronto' | 'parada'; achados: number; feitos: number; repetidos: number; velhos: number; fora: { nome: string; porque: string }[]; itens: Candidato[];
+  /** só nos avisos: a peça que acabou de ser calculada */
+  novo?: Candidato }
+/** O que a barra da janela do mercado mostra. Do site, só o endereço: nada da página passa por aqui. */
+export interface BarraMercado { site: string; lista: boolean; entrar: boolean; carregando: boolean; volta: boolean; trazendo: boolean; texto: string; tom: '' | 'ganho' | 'perda' }
+/** Anúncios parecidos que a pessoa copiou do site, só para ver o preço. */
+export interface PrecosCopiados { itens: { nome: string; base: string; rar: string; preco: [number, string, string]; divine: number | null }[]; semPreco: number; menor: number | null; mediana: number | null }
+
+/** `publicada`: o projeto já tem um endereço no GitHub de onde se atualizar. */
+export interface EstadoVersao { tipo: 'portatil' | 'instalada' | 'dev'; atual: string; publicada: boolean; etapa: '' | 'procurando' | 'emdia' | 'tem' | 'baixando' | 'instalando' | 'erro'; nova: string; notas: string; link: string; progresso: number; texto: string; quando: number }
+
+/** Pedidos que as telas fazem ao programa. Cada um é validado em shared/validadores.ts. */
+export interface Api {
+  estado: { a: null; r: Estado };
+  /** `fases`: o link é de um guia com mais de uma, e falta a pessoa escolher (build.fase) */
+  'build.importa': { a: { texto: string }; r: { nome: string; fases?: { i: number; titulo: string; nivel: number | null }[] } };
+  'build.fase': { a: { i: number }; r: { nome: string } };
+  'build.arquivos': { a: null; r: ArquivoPob[] };
+  'build.arquivo': { a: { caminho: string }; r: { nome: string } };
+  'build.escolhe': { a: { id: string }; r: null };
+  'build.apaga': { a: { id: string }; r: null };
+  'build.renomeia': { a: { id: string; nome: string }; r: null };
+  'build.atualiza': { a: null; r: { texto: string } };
+  'build.desfaz': { a: null; r: { texto: string } };
+  'build.ajusta': { a: { skill?: string | null; cenario?: Cenario; proprio?: Record<string, number | boolean>; combate?: Combate; nivel?: number | null; objetivo?: Objetivo }; r: null };
+  'build.conjunto': { a: { tipo: keyof Conjuntos; i: number }; r: null };
+  'build.veste': { a: { slot: string; raw: string }; r: null };
+  'build.larga': { a: { slot: string }; r: null };
+  'build.codigo': { a: null; r: string };
+  /** passa a acompanhar um arquivo do Path of Building, ou para de perguntar por ele */
+  'build.liga': { a: { caminho: string }; r: { texto: string } };
+  'build.naoLiga': { a: { caminho: string }; r: null };
+  /** os personagens que o registro do jogo mostra */
+  'jogo.acha': { a: null; r: { arquivo: string; lista: AchadoLog[] } };
+  /** o registro do jogo está neste PC? Só confere se o arquivo existe, sem abrir */
+  'jogo.cria': { a: { nome: string }; r: { nome: string } };
+  'jogo.criaMao': { a: { nome: string; classe: string; asc: string; nivel: number }; r: { nome: string } };
+  'jogo.extras': { a: null; r: ExtrasJogo };
+  'jogo.muda': { a: { nivel?: number; asc?: string; bonus?: Escolhida[]; escolhas?: Escolhida[]; atributos?: { str: number; dex: number; int: number }; arma?: 1 | 2 | 3; vazios?: string[]; bonusOk?: boolean }; r: null };
+  /** tira do personagem os pontos do registro que não ligam na árvore */
+  'jogo.esquece': { a: null; r: null };
+  'jogo.registra': { a: { texto: string; slot?: string }; r: Registrado };
+  'jogo.skills': { a: { skills: HabilidadeJogo[] }; r: null };
+  /** marca ou desmarca uma passiva, com o caminho até ela; `conjunto` diz para qual conjunto de armas */
+  'jogo.ponto': { a: { no: number; conjunto: Conjunto }; r: { texto: string } };
+  /** os suportes que o Path of Building aceita nesta habilidade */
+  'jogo.suportes': { a: { en: string }; r: string[] };
+  /** os pedaços que dá para calcular, com o dano de cada um */
+  'jogo.partes': { a: { en: string }; r: (ParteSkill & { dps: number })[] };
+  'gemas.lista': { a: null; r: GemaLista[] };
+  'ref.importa': { a: { texto: string }; r: { nome: string } };
+  'ref.escolhe': { a: { id: string }; r: null };
+  'ref.fase': { a: { i: number }; r: null };
+  'ref.apaga': { a: { id: string }; r: null };
+  'ref.calcula': { a: null; r: null };
+  'ref.usa': { a: null; r: { nome: string } };
+  'item.compara': { a: { texto?: string; raw?: string; slots?: string[] }; r: Comparacao };
+  'item.atual': { a: { slot: string }; r: { raw: string | null; info: Peca | null } };
+  'item.linhas': { a: { slot: string; raw: string }; r: Efeito[] };
+  'item.copiado': { a: null; r: string };
+  'item.craft': { a: { raw: string }; r: Craft };
+  /** o que melhoraria mais a build num espaço livre da peça */
+  'item.cabe': { a: { slot: string; raw: string; tipo: 'Prefix' | 'Suffix'; nivel: number }; r: Rende[] };
+  'melhora.rende': { a: { slot: string; nivel: number }; r: Rende[] };
+  'melhora.passos': { a: null; r: Efeito[] };
+  'melhora.compras': { a: { slot: string; teto: number; moeda: string; nivel: number }; r: Compras };
+  'melhora.alvo': { a: { slot: string; nivel: number; ganho: number; exige: string[]; fora: string[] }; r: Alvo | null };
+  'melhora.busca': { a: PedidoBusca; r: { link: string } };
+  'melhora.filtros': { a: { filtros: FiltrosMelhora | null }; r: null };
+  'melhora.avalia': { a: { texto: string; slot: string }; r: { achados: number; novos: number } };
+  'melhora.estado': { a: null; r: EstadoBusca };
+  'melhora.refaz': { a: null; r: null };
+  'melhora.para': { a: null; r: null };
+  'melhora.tira': { a: { id: string | null }; r: null };
+  /** põe um texto da Forja na área de transferência */
+  'copia': { a: { texto: string }; r: null };
+  'preco.anuncios': { a: { texto: string }; r: PrecosCopiados };
+  'preco.consulta': { a: { texto: string }; r: Preco };
+  'preco.link': { a: { filtro: FiltroBusca }; r: { link: string } };
+  'mercado.atualiza': { a: null; r: null };
+  'historico.lista': { a: null; r: Registro[] };
+  'historico.guarda': { a: { raw: string; slot: string; preco?: [number, string, string] | null }; r: null };
+  'historico.favorita': { a: { id: string }; r: null };
+  'historico.apaga': { a: { id: string | null }; r: null };
+  'leitura.skills': { a: { skills: SkillLida[] }; r: { texto: string } };
+  'leitura.nivel': { a: { nivel: number }; r: null };
+  'ajustes.muda': { a: Partial<Ajustes>; r: null };
+  'ajustes.registro': { a: null; r: { arquivo: string } };
+  'ajustes.pastaPob': { a: null; r: { pasta: string } };
+  'motor.para': { a: null; r: null };
+  abre: { a: { url: string }; r: null };
+  /** `para`: o que fazer com os anúncios que a pessoa copiar na janela do mercado; `slot` é o lugar da peça procurada */
+  'mercado.abre': { a: { url: string; para?: 'melhorar' | 'preco'; slot?: string }; r: null };
+  'mercado.entra': { a: null; r: void };
+  /** a barra da janela do mercado; `traz` seleciona e copia a página uma vez, a cada clique */
+  'mercado.barra': { a: null; r: BarraMercado };
+  'mercado.traz': { a: null; r: void };
+  'mercado.ver': { a: null; r: null };
+  'mercado.anda': { a: { o: 'volta' | 'recarrega' }; r: null };
+  'mercado.esquece': { a: null; r: null };
+  'gema.texto': { a: { nome: string }; r: TextoGema | null };
+  'imagens.info': { a: null; r: InfoImagens };
+  'imagens.atualiza': { a: null; r: InfoImagens };
+  'imagens.limpa': { a: null; r: InfoImagens };
+  'arvore.dados': { a: null; r: DadosArvore };
+  'arvore.fecha': { a: null; r: null };
+  'arvore.encaixa': { a: null; r: null };
+  'arvore.areas': { a: { areas: { x: number; y: number; l: number; a: number }[] }; r: null };
+  'painel.mostra': { a: { acao: Acao }; r: null };
+  'painel.fecha': { a: null; r: null };
+  /** um campo do painel no jogo precisa do teclado, ou terminou com ele. Devolve se conseguiu */
+  'painel.teclado': { a: { onde: 'painel' | 'arvore'; o: 'pega' | 'devolve' }; r: boolean };
+  'painel.altura': { a: { a: number }; r: null };
+  'painel.cena': { a: null; r: Cena | null };
+  'versao.estado': { a: null; r: EstadoVersao };
+  'versao.procura': { a: null; r: EstadoVersao };
+  'versao.instala': { a: null; r: void };
+  'janela.faz': { a: { o: 'minimiza' | 'maximiza' | 'fecha' }; r: null };
+  'janela.abre': { a: { rota: string }; r: null };
+}
+export type Nome = keyof Api;
+export interface Eventos {
+  estado: Partial<Estado>;
+  melhoria: Partial<EstadoBusca>;
+  anuncios: PrecosCopiados;
+  mercado: BarraMercado;
+  versao: EstadoVersao;
+  cena: Cena;
+  rota: string;
+  arvore: { encaixe?: 'procura' | 'nada' | { escala: number; x: number; y: number }; mostra?: { altura: number; largura: number }; anda?: { dx: number; dy: number; fim: boolean }; tecla?: string };
+  maximizada: boolean;
+}
+
+export type TipoNo = 'comum' | 'notavel' | 'chave' | 'joia' | 'atributo' | 'inicio' | 'asc';
+/** n e f: nome e efeitos em inglês; p e e: no idioma escolhido para os itens */
+export interface NoArvore { i: number; x: number; y: number; t: TipoNo; n: string; p: string; e: string[]; f?: string[]; a?: string;
+  /** qual desenho: passivas com o mesmo número usam a mesma imagem */
+  g?: number }
+/** [de, para] em linha reta, ou [de, para, cx, cy, raio, começo, fim, anti-horário] em arco */
+export type Ligacao = number[];
+export interface DadosArvore {
+  /** onde cada classe começa, inclusive as que ainda não dá para jogar: algumas joias abrem o começo delas */
+  inicios?: Record<string, number>;
+  versao: string; limites: [number, number, number, number];
+  classes: { id: number; nome: string; inicio: number | null; asc: { id: string; nome: string; interno: string }[] }[];
+  nos: NoArvore[]; ligacoes: Ligacao[];
+}
+
+/** O que o preload entrega às telas. */
+export interface Ponte {
+  pede<N extends Nome>(nome: N, args: Api[N]['a']): Promise<Api[N]['r']>;
+  ouve<E extends keyof Eventos>(evento: E, f: (v: Eventos[E]) => void): () => void;
+}

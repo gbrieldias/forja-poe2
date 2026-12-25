@@ -1,0 +1,952 @@
+// O estado do programa: builds, referências, contas e ajustes. As janelas só mostram o que sai daqui.
+import { randomUUID } from 'node:crypto';
+import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, readFileSync, unlinkSync } from 'node:fs';
+import path from 'node:path';
+import { AJUSTES, reserva } from '../../../shared/constantes';
+import { faseDoNivel, tituloFase } from '../../../shared/fases';
+import { nomeObjetivo, OBJETIVO, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
+import type {
+  AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Resumo, SkillLida,
+} from '../../../shared/tipos';
+import { limpaAjustes } from '../../../shared/validadores';
+import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
+import { grava, gravador, le } from '../database/arquivo';
+import { PARADO, type Ajudante } from '../pob/ajudante';
+import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild } from '../pob/build-xml';
+import { completude } from '../../../shared/completude';
+import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
+import { gemaDe, gemasEmIngles, listaGemas } from '../pob/gemas';
+import { Motor, type ResumoBruto, type Sessao, type SkillSalva } from '../pob/motor';
+import { mercado, precosDaTela, precoTroca, precoUnico, unicosDaLiga } from '../prices/mercado';
+import { Historia } from '../client-log/historia';
+import { daBuild, type Subiu } from '../client-log/registro-jogo';
+import { baixa } from '../services/rede';
+import { linhasDeBusca } from '../trade/atributos';
+import { empate, melhores, parecidos, propsDaPeca } from '../trade/busca';
+import { categoria, marca, propsDeMapa } from '../trade/categorias';
+import { codigoNinja, reconhece, type Fonte } from './fontes';
+import { maxroll, type Montagem } from './maxroll';
+import { PASSOS } from './passos';
+import { Melhorias } from './melhorias';
+import * as pob from './pasta-pob';
+import * as eu from './personagem';
+
+interface Foto { quando: number; texto: string; codigo: string; pecas: Record<string, string>; nivel: number | null; skills: SkillSalva[]; skill?: string | null; jogo?: Personagem }
+/** A build como estava quando a conta começou: trocar de build ou de habilidade no meio não mistura as duas. */
+interface Vez { p: PerfilSalvo; s: Sessao }
+interface PerfilSalvo extends Omit<Perfil, 'mudancas'> { codigo: string; recebida: string; skills: SkillSalva[]; mudancas: Foto[];
+  /** arquivos do Path of Building que a pessoa disse que não são desta build */
+  naoLiga?: string[] }
+/** `codigos`: um por fase (Mobalytics), ou um só com todas as fases dentro (Path of Building). */
+/** `nomes`: idioma em que os nomes foram gravados; sem ele, português */
+/** `montagens`: o Maxroll traz os dados de cada fase, e o código do Path of Building é feito só quando alguém pede */
+interface RefSalva extends Referencia { codigos: string[]; nomes?: 'en' | 'pt'; montagens?: Montagem[] }
+interface Banco { formato: 1; perfis: PerfilSalvo[]; ativo: string | null; refs: { id: string; fase: number }[]; refAtiva: string | null; ajustes: Ajustes; historico: Registro[]; mercado: Mercado | null; ultimoIdioma: string; revisao?: number; avisouBandeja?: boolean; antigosTrazidos?: boolean;
+  /** a última notícia da janela do mercado: a conta estava conectada */
+  contaMercado?: boolean }
+
+const NOVO = (): Banco => ({ formato: 1, perfis: [], ativo: null, refs: [], refAtiva: null, ajustes: structuredClone(AJUSTES), historico: [], mercado: null, ultimoIdioma: '', revisao: 3 });
+const DEZ_MIN = 600_000;
+
+const seguro = (id: string) => /^[a-z0-9-]{8,60}$/.test(id);
+
+/** Como o motor devolve uma comparação: só números, sem julgamento. */
+type Cru = Omit<Comparacao, 'op'> & { op: (Omit<Comparacao['op'][number], 'veredito'> & { perde: string[] | object })[] };
+/** Rage no máximo: segue o máximo da build mesmo que ele mude com uma peça. */
+const CHEIA = 999;
+export interface Pastas { dados: string; usuario: string; documentos: string; versao: string }
+export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Ajustes]; recado: [string, string]; melhoria: [Partial<EstadoBusca>] }> {
+  readonly b: Banco;
+  private disco;
+  private motor: Motor;
+  /** a referência calcula à parte, para não tirar a sua build do motor */
+  private motorRef: Motor;
+  private ref: RefSalva | null = null;
+  private refsLeves = new Map<string, Estado['referencias'][number]>();
+  resumo: Resumo | null = null;
+  private resumoFase: Resumo | null = null;
+  private minha: Fase | null = null;
+  private sets: Estado['conjuntos'] = null;
+  private calculando = '';
+  private calculandoFase = false;
+  private erro = '';
+  private mercadoErro = '';
+  private vez = 0;
+  private versoes: Estado['motorVersao'] = null;
+  private arv: DadosArvore | null = null;
+  private vistoNinja = 0;
+  private subidas = new Map<string, Subiu>();
+  private historia = new Historia();
+  private mudouPob: MudouPob | null = null;
+  readonly melhorias = new Melhorias<Cru>({
+    separa: async (texto) => lista<ItemLido>((await this.motor.solto<{ l: unknown }>('anuncios', { texto })).l),
+    calcula: async (texto, slot) => {
+      const v = this.agora(), r = await this.pergunta<Cru>('comparar', { ...(await this.alvo(1, v)), texto, ...(slot ? { slots: [slot] } : {}) }, v), melhor = this.ordena(this.julgada(r).op, r.antes.conjunto)[0], op = lista<Cru['op'][number]>(r.op).find((o) => o.slot === melhor?.slot);
+      return op ? { slot: op.slot, c: { ...r, op: [op] } } : null;
+    },
+    julga: (c, preco, nao) => ({ ...this.julgada(c), preco: preco ?? c.preco, naoCalculado: [...new Set([...lista<string>(c.naoCalculado), ...nao])] }),
+    chave: () => { const p = this.perfil; return p ? createHash('sha1').update(JSON.stringify([p.id, this.sessao(p)])).digest('base64') : ''; },
+    diz: (e) => this.emit('melhoria', e),
+  });
+  teclasRuins: Estado['teclasRuins'] = [];
+  jogoEstado: Estado['jogo'] = { aberto: false, estorvo: '' };
+  registro: Estado['registro'] = { ok: false, texto: '', nivel: null, personagem: '' };
+
+  constructor(readonly p: Pastas, aj: Ajudante, ajRef: Ajudante) {
+    super();
+    const arq = path.join(p.usuario, 'forja.json'), lido = le<Partial<Banco>>(arq);
+    this.b = { ...NOVO(), ...(lido?.formato === 1 ? { ...lido, revisao: lido.revisao ?? 1 } : {}) };
+    // arquivo estragado: a Forja começa vazia, mas o que havia nele fica guardado ao lado
+    if (!lido && existsSync(arq)) { try { copyFileSync(arq, `${arq}.estragado`); } catch { /* sem espaço ou sem permissão */ } }
+    for (const k of ['perfis', 'refs', 'historico'] as const) if (!Array.isArray(this.b[k])) this.b[k] = [];
+    this.b.perfis = this.b.perfis.filter((x) => typeof x?.id === 'string' && typeof x.codigo === 'string');
+    const limpo = limpaAjustes(this.b.ajustes) as Partial<Ajustes>;
+    this.b.ajustes = { ...structuredClone(AJUSTES), ...limpo, teclas: { ...AJUSTES.teclas, ...limpo.teclas } };
+    // até a 1.1 a árvore vinha de fábrica sem acompanhar o arrasto
+    if (this.b.revisao === 1) { this.b.ajustes.arvore = { ...this.b.ajustes.arvore, acompanha: true }; this.b.revisao = 2; }
+    // a 1.2 abre no modo simples; quem já usava continua vendo tudo o que via
+    if (this.b.revisao === 2) { if (lido?.formato === 1) this.b.ajustes.modo = 'avancado'; this.b.revisao = 3; }
+    for (const x of this.b.perfis) x.objetivo ??= structuredClone(OBJETIVO);
+    this.disco = gravador(arq, () => this.b);
+    gemasEmIngles(this.aj.itensEm === 'en');
+    this.motor = new Motor(aj);
+    this.motorRef = new Motor(ajRef);
+    for (const m of [this.motor, this.motorRef]) m.nomes(this.aj.itensEm === 'en');
+    this.b.refs = this.b.refs.filter((r) => { const x = this.leRef(r.id); if (x) this.refsLeves.set(r.id, leve(x)); return !!x; });
+    this.ref = this.b.refAtiva ? this.leRef(this.b.refAtiva) : null;
+    this.releMinha();
+    void this.nomeiaRef();
+  }
+  get aj(): Ajustes { return this.b.ajustes; }
+  get perfil(): PerfilSalvo | null { return this.b.perfis.find((x) => x.id === this.b.ativo) ?? null; }
+  get faseI(): number { return Math.min(this.b.refs.find((r) => r.id === this.b.refAtiva)?.fase ?? 0, Math.max(0, (this.ref?.fases.length ?? 1) - 1)); }
+  get pastaPob(): string { return this.aj.pastaPob || pob.pasta(this.p.documentos); }
+  fecha(): void { this.disco.agora(); }
+  arvore(): DadosArvore {
+    if (!this.arv) {
+      this.arv = JSON.parse(readFileSync(path.join(this.p.dados, 'arvore.json'), 'utf8')) as DadosArvore;
+      const en = this.aj.itensEm === 'en';
+      for (const n of this.arv.nos) { if (en) { n.p = n.n; n.e = n.f ?? n.e; } delete n.f; }
+    }
+    return this.arv;
+  }
+  /** A árvore ocupa memória e quase não muda: some depois de entregue. */
+  soltaArvore(): void { this.arv = null; }
+
+  // ---------- o que as telas veem ----------
+  estado(): Estado {
+    return {
+      versao: this.p.versao, motorVersao: this.versoes, ...this.parte('perfis', 'conta', 'refs', 'ref'),
+      ajustes: this.aj, teclasRuins: this.teclasRuins, mercado: this.b.mercado, mercadoErro: this.mercadoErro, jogo: this.jogoEstado, registro: this.registro, arvoreVersao: '1_0', falta: this.falta(), contaMercado: !!this.b.contaMercado, mudouPob: this.mudouPob,
+    } as Estado;
+  }
+  private falta(): Falta[] | null { const j = this.perfil?.jogo; return j ? completude(j, extrasDe(j, this.arvore(), pontosDe(this.p.dados), true)) : null; }
+  private parte(...q: ('perfis' | 'conta' | 'refs' | 'ref')[]): Partial<Estado> {
+    const r: Partial<Estado> = {}, p = this.perfil;
+    if (q.includes('perfis')) {
+      r.perfis = this.b.perfis.map((x) => ({ id: x.id, nome: x.nome, detalhe: { ninja: 'poe.ninja', arquivo: 'Path of Building', jogo: 'do jogo', codigo: 'código colado', guia: 'guia' }[x.origem.tipo] }));
+      r.perfil = p && { id: p.id, nome: p.nome, origem: p.origem.tipo === 'codigo' ? { tipo: 'codigo', ref: '' } : p.origem, skill: p.skill, cenario: p.cenario, proprio: p.proprio, combate: p.combate, rageLida: p.rageLida, nivel: p.nivel, objetivo: p.objetivo, filtros: p.filtros, jogo: p.jogo, avisos: p.avisos, pecas: p.pecas, mudancas: p.mudancas.map((m) => ({ quando: m.quando, texto: m.texto })), atualizado: p.atualizado };
+      r.falta = this.falta();
+      r.minha = this.minha;
+      r.conjuntos = this.sets;
+    }
+    if (q.includes('conta')) Object.assign(r, { resumo: this.resumo, calculando: this.calculando, erro: this.erro, minha: this.minha, faseSugerida: this.sugerida() } satisfies Partial<Estado>);
+    if (q.includes('refs')) r.referencias = this.b.refs.map((x) => this.refsLeves.get(x.id)!).filter(Boolean);
+    if (q.includes('ref')) {
+      r.referencia = null;
+      if (this.ref) { const { codigos: _, montagens: _m, ...x } = this.ref; r.referencia = x; }
+      Object.assign(r, { fase: this.faseI, resumoFase: this.resumoFase, calculandoFase: this.calculandoFase, faseSugerida: this.sugerida() } satisfies Partial<Estado>);
+    }
+    return r;
+  }
+  private diz(...q: ('perfis' | 'conta' | 'refs' | 'ref')[]): void { this.emit('muda', this.parte(...q)); }
+  marca(): void { this.salva(); }
+  private salva(): void { this.disco.marca(); }
+  nivel(): number | null { return this.registro.nivel ?? this.resumo?.nivel ?? this.perfil?.nivel ?? null; }
+  private sugerida(): number | null { const n = this.nivel(); return this.ref && n != null ? faseDoNivel(this.ref.fases, n) : null; }
+
+  // ---------- conta da minha build ----------
+  private sessao(p: PerfilSalvo): Sessao {
+    return { codigo: p.codigo, pecas: { ...p.pecas }, nivel: p.nivel, skills: structuredClone(this.porCima(p)), cenario: p.cenario, proprio: p.proprio, combate: p.combate, manual: p.skill };
+  }
+  /** O que entra depois de a build abrir: habilidades lidas da tela e suportes das que vêm de peça. */
+  private porCima(p: PerfilSalvo): SkillSalva[] { return p.jogo ? [...suportesDados(p.jogo).filter((x) => !p.skills.some((y) => y.en === x.en)), ...p.skills] : p.skills; }
+  private releMinha(): void {
+    const p = this.perfil;
+    this.minha = this.sets = null;
+    if (!p) return;
+    try {
+      const xml = decodifica(p.codigo), m = leBuild(xml).ativa;
+      this.sets = conjuntos(xml);
+      for (const s of this.porCima(p)) {
+        const g = m.grupos.find((x) => x.gemas[0]?.nome === s.en);
+        const n = { ...(g?.gemas[0] ?? gemaDe(s.en)), ...(s.base != null ? { nivel: s.base } : {}) };
+        const sup = s.suportes.length ? s.suportes.map((x) => gemaDe(x, true)) : (g?.gemas.slice(1) ?? []);
+        if (g) g.gemas = [n, ...sup]; else m.grupos.push({ rotulo: '', ligado: true, espaco: '', fonte: '', conjuntos: [1, 2, 3], gemas: [n, ...sup] });
+      }
+      this.minha = m;
+    } catch (e) { this.erro = (e as Error).message; }
+  }
+  async calcula(): Promise<void> {
+    const p = this.perfil, vez = ++this.vez;
+    if (!p) { this.resumo = null; this.minha = null; this.calculando = ''; return this.diz('perfis', 'conta'); }
+    Object.assign(this, { calculando: this.resumo ? 'Refazendo a conta' : 'Abrindo a build no Path of Building', erro: '' });
+    this.diz('conta');
+    try {
+      const r = await this.motor.conta<ResumoBruto>(this.sessao(p), 'abrir');
+      this.versoes ??= await this.motor.solto<{ pob: string; arvore: string }>('versao', {});
+      if (vez !== this.vez) return;
+      this.resumo = r;
+      if (r.bases) for (const s of p.skills) s.base = r.bases[s.en] ?? s.base;
+      // habilidades lidas da tela: com o nível da gema descoberto, passam a ser do personagem
+      if (p.jogo && p.skills.length) {
+        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? s.nivel ?? 1, de: 'foto', ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
+        p.skills = [];
+        this.refaz(p);
+      }
+      if (r.notas?.length && p.skills.length) this.emit('recado', 'alerta', r.notas.join(' '));
+      this.releMinha();
+      if (this.minha) {
+        const resto = this.minha.pecas.filter((x) => !(x.slot in r.pecas));
+        this.minha.pecas = [...Object.entries(r.pecas).map(([slot, x]) => paraRef(slot, x)), ...resto];
+        await this.traduz([{ ...this.minha, pecas: resto }]);
+        // outra conta começou enquanto traduzia: quem avisa que terminou é ela
+        if (vez !== this.vez) return;
+      }
+      this.salva();
+    } catch (e) {
+      if (vez !== this.vez) return;
+      const m = (e as Error).message;
+      this.erro = m === PARADO ? 'A conta foi interrompida.' : m;
+      this.resumo = null;
+    }
+    this.calculando = '';
+    this.emit('muda', { ...this.parte('perfis', 'conta'), motorVersao: this.versoes });
+    this.nivelDoJogo();
+    this.melhorias.reve();
+  }
+  private agora(): Vez {
+    const p = this.perfil;
+    if (!p) throw new Error('Carregue a sua build primeiro, em Builds salvas.');
+    return { p, s: this.sessao(p) };
+  }
+  /** Pergunta ao motor sobre a build ativa. Se a pessoa abriu outra no meio, a resposta não serve mais. */
+  private async pergunta<T>(op: string, a: Record<string, unknown> = {}, v = this.agora()): Promise<T> {
+    const r = await this.motor.conta<T>(v.s, op, a);
+    if (this.b.ativo !== v.p.id) throw new Error('Você abriu outra build antes de a conta terminar. Tente de novo.');
+    return r;
+  }
+  /** Habilidade da conta. Vazia numa build sem dano, como suporte ou personagem novo: aí só as defesas contam. */
+  private async alvo(todas = this.perfil?.objetivo.pesos.outras, v = this.agora()): Promise<{ skill: string; outras: string[] }> {
+    // o resumo na tela pode ser o de antes da última escolha; este é o desta build, e quase sempre já está guardado
+    const r = await this.pergunta<ResumoBruto>('abrir', {}, v), usar = r.usar ?? '';
+    return { skill: usar, outras: todas ? lista<Resumo['skills'][number]>(r.skills).filter((s) => s.dps > 0 && s.id !== usar).sort((a, b) => b.dps - a.dps).slice(0, 3).map((s) => s.id) : [] };
+  }
+  private async traduz(fs: Pick<Fase, 'pecas' | 'passivas'>[], em = this.aj.itensEm): Promise<void> {
+    const pecas = fs.flatMap((f) => f.pecas), joias = fs.flatMap((f) => f.passivas?.joias ?? []);
+    if (!pecas.length && !joias.length) return;
+    if (em === 'en') { for (const x of pecas) { x.pt = x.linhas; x.basePt = x.base; } for (const x of joias) x.pt = x.linhas; return; }
+    const linhas = [...new Set([...pecas, ...joias].flatMap((x) => x.linhas))], nomes = [...new Set(pecas.map((x) => x.base))];
+    const t = await this.motor.solto<{ nomes: string[]; linhas: string[] }>('traduz', { nomes, linhas });
+    const L = new Map(linhas.map((x, i) => [x, t.linhas[i]])), N = new Map(nomes.map((x, i) => [x, t.nomes[i]]));
+    for (const x of pecas) { x.pt = x.linhas.map((l) => L.get(l) ?? l); x.basePt = N.get(x.base) ?? x.base; }
+    for (const x of joias) x.pt = x.linhas.map((l) => L.get(l) ?? l);
+  }
+
+  /** A referência é gravada com os nomes prontos: se o idioma dos itens mudou, refaz. */
+  private async nomeiaRef(): Promise<void> {
+    if (this.nomeando) return;
+    this.nomeando = true;
+    try {
+      // o idioma ou a referência pode mudar enquanto traduz: repete até estar certo
+      for (let r = this.ref, quer = this.aj.itensEm; r && (r.nomes ?? 'pt') !== quer; r = this.ref, quer = this.aj.itensEm) {
+        for (const g of r.fases.flatMap((f) => f.grupos)) for (const x of g.gemas) x.pt = gemaDe(x.nome).pt;
+        await this.traduz(r.fases, quer);
+        r.nomes = quer;
+        if (quer !== this.aj.itensEm) continue;
+        grava(this.arqRef(r.id), r);
+        this.diz('ref');
+      }
+    } catch (e) { console.error('nomes', (e as Error).message); } finally { this.nomeando = false; }
+  }
+  private nomeando = false;
+  /** O dano da referência só vale para o inimigo, a fase e o idioma em que foi calculado. */
+  private vezRef = 0;
+  private semFase(): void { this.vezRef++; this.resumoFase = null; this.calculandoFase = false; }
+
+  // ---------- minhas builds ----------
+  private async codigoDe(f: Fonte): Promise<string> {
+    if (f.tipo === 'codigo') return f.texto;
+    if (f.tipo === 'site') return (await baixa(f.url)).trim();
+    if (f.tipo === 'ninja') return codigoNinja(f);
+    throw new Error('Esse link é de um guia: importe de novo por ele.');
+  }
+  private async poe(codigo: string, nome: string, origem: Perfil['origem'], avisos: string[] = []): Promise<{ nome: string }> {
+    const l = leBuild(decodifica(codigo));
+    const ja = origem.tipo !== 'codigo' ? this.b.perfis.find((x) => x.origem.tipo === origem.tipo && x.origem.ref === origem.ref) : undefined;
+    if (ja) { ja.avisos = avisos; if (ja.id !== this.b.ativo || !this.resumo) this.troca(ja.id); await this.recebe(ja, codigo, true); return { nome: ja.nome }; }
+    const n = (nome || `${l.asc || l.classe}${l.principal ? `, ${l.principal}` : ''}`).slice(0, 60);
+    const p: PerfilSalvo = { id: randomUUID(), nome: n, origem, skill: null, cenario: 'build', proprio: {}, nivel: null, objetivo: structuredClone(OBJETIVO), pecas: {}, mudancas: [], atualizado: Date.now(), avisos, codigo: codifica(decodifica(codigo)), recebida: '', skills: [] };
+    p.recebida = p.codigo;
+    this.b.perfis.push(p);
+    this.troca(p.id);
+    return { nome: n };
+  }
+  /** Perfis da versão 0.5. */
+  traz(l: { nome: string; codigo: string; pecas?: Record<string, string>; origem?: string }[], ativo: number): void {
+    for (const v of l) {
+      try { decodifica(v.codigo); } catch { continue; }
+      const o = v.origem ?? '';
+      this.b.perfis.push({
+        id: randomUUID(), nome: v.nome, origem: /poe\.ninja/.test(o) ? { tipo: 'ninja', ref: o } : /\.xml$/i.test(o) ? { tipo: 'arquivo', ref: o } : { tipo: 'codigo', ref: '' },
+        skill: null, cenario: 'build', proprio: {}, nivel: null, objetivo: structuredClone(OBJETIVO), pecas: v.pecas ?? {}, mudancas: [], atualizado: Date.now(), codigo: v.codigo, recebida: v.codigo, skills: [],
+      });
+    }
+    const a = this.b.perfis[ativo] ?? this.b.perfis[0];
+    if (a) this.troca(a.id);
+  }
+  private troca(id: string | null): void {
+    this.b.ativo = id;
+    this.melhorias.tira(null);
+    this.resumo = null;
+    this.semFase();
+    this.registro.nivel = null;
+    this.mudouPob = null;
+    this.releMinha();
+    this.salva();
+    this.diz('perfis', 'conta', 'ref');
+    void this.calcula().then(() => this.verifica());
+  }
+  /** O guia que a pessoa acabou de trazer para ser a build dela, esperando a escolha da fase. */
+  private esperaFase: Omit<RefSalva, 'id' | 'importada'> | null = null;
+  async importa(texto: string, pagina: (url: string) => Promise<string> = async () => ''): Promise<Api['build.importa']['r']> {
+    const f = reconhece(texto);
+    this.esperaFase = null;
+    if (f.tipo === 'mobalytics' || f.tipo === 'pagina' || f.tipo === 'maxroll') {
+      const { r, fase } = await this.guia(f, pagina), servem = r.fases.map((x, i) => ({ i, titulo: x.titulo, nivel: x.nivel }));
+      this.esperaFase = r;
+      return fase != null || servem.length === 1 ? this.importaFase(fase ?? servem[0].i) : { nome: r.nome, fases: servem };
+    }
+    return this.poe(await this.codigoDe(f), f.tipo === 'ninja' ? f.personagem : '', f.tipo === 'ninja' ? { tipo: 'ninja', ref: f.url } : { tipo: 'codigo', ref: '' });
+  }
+  async importaFase(i: number): Promise<{ nome: string }> {
+    const r = this.esperaFase;
+    if (!r?.fases[i]) throw new Error('Cole o link do guia de novo.');
+    const c = await this.monta(r, i);
+    const x = await this.poe(c, r.fases.length > 1 && r.fases[i].titulo ? `${r.nome}, ${r.fases[i].titulo}` : r.nome, { tipo: 'guia', ref: `${r.origem.url}#${r.fases[i].id}` }, r.fases[i].avisos);
+    this.esperaFase = null;
+    return x;
+  }
+  async usaArquivo(c: string): Promise<{ nome: string }> {
+    return this.poe(await pob.abre(this.pastaPob, c), path.basename(c).replace(/\.xml$/i, '').replace(/^Unnamed build$/i, ''), { tipo: 'arquivo', ref: path.resolve(c) });
+  }
+  escolhe(id: string): void { if (id !== this.b.ativo && this.b.perfis.some((p) => p.id === id)) this.troca(id); }
+  apaga(id: string): void {
+    this.b.perfis = this.b.perfis.filter((p) => p.id !== id);
+    if (this.b.ativo === id) this.troca(this.b.perfis[0]?.id ?? null); else { this.salva(); this.diz('perfis'); }
+  }
+  renomeia(id: string, nome: string): void { const p = this.b.perfis.find((x) => x.id === id); if (p) p.nome = nome.trim() || p.nome; this.salva(); this.diz('perfis'); }
+
+  /** Chegou uma cópia nova do personagem. Troca só o que mudou na origem: o que você marcou num espaço que continua igual fica. */
+  private async recebe(p: PerfilSalvo, bruto: string, deNovo: boolean): Promise<string> {
+    const novo = codifica(decodifica(bruto));
+    if (novo === p.codigo || (novo === p.recebida && !deNovo)) { p.recebida = novo; p.atualizado = Date.now(); this.salva(); return ''; }
+    const d = await this.motor.solto<{ espacos: string[]; nivel: boolean; skills: boolean }>('diferenca', { de: p.codigo, para: novo });
+    this.fotografa(p, 'personagem atualizado');
+    p.codigo = p.recebida = novo;
+    p.pecas = Object.fromEntries(Object.entries(p.pecas).filter(([k]) => !d.espacos.includes(k)));
+    if (d.nivel) p.nivel = null;
+    if (d.skills) p.skills = [];
+    p.atualizado = Date.now();
+    const t = [d.espacos.length ? `${d.espacos.length} ${d.espacos.length === 1 ? 'peça mudou' : 'peças mudaram'}` : '', d.nivel ? 'nível novo' : '', d.skills ? 'gemas novas' : ''].filter(Boolean).join(', ') || 'passivas ou ajustes mudaram';
+    this.salva();
+    if (p.id === this.b.ativo) { this.releMinha(); await this.calcula(); }
+    return t;
+  }
+  async atualiza(): Promise<{ texto: string }> {
+    const p = this.perfil;
+    if (!p) throw new Error('Carregue uma build antes.');
+    if (p.origem.tipo === 'jogo') { const t = await this.segueRegistro(true); return { texto: t ? `Personagem atualizado: ${t}.` : 'O registro do jogo não tem nada novo desse personagem.' }; }
+    if (p.origem.tipo === 'codigo') {
+      const t = (await this.copiado()).trim(), dica = 'No Path of Building, abra Import/Export Build, clique em Generate e em Copy. Depois clique em Atualizar aqui.';
+      let l;
+      try { l = leBuild(decodifica(t)); } catch { throw new Error(`Não achei um código do Path of Building copiado. ${dica}`); }
+      if (this.resumo && l.classe !== this.resumo.classe) throw new Error(`O código copiado é de ${l.asc || l.classe}, e esta build é de ${this.resumo.asc || this.resumo.classe}. Para trazer como outra build, use Builds salvas.`);
+      const r = await this.recebe(p, t, false);
+      return { texto: r ? `Build atualizada: ${r}.` : 'Já está em dia com o código copiado.' };
+    }
+    if (p.origem.tipo === 'guia') throw new Error('Esta build veio de um guia. Para pegar a versão nova dele, importe o link outra vez.');
+    const f = p.origem.tipo === 'ninja' ? reconhece(p.origem.ref) : null;
+    const c = f?.tipo === 'ninja' ? await codigoNinja(f) : await pob.abre(this.pastaPob, p.origem.ref);
+    this.vistoNinja = Date.now();
+    const t = await this.recebe(p, c, false);
+    void this.verifica();
+    return { texto: t ? `Personagem atualizado: ${t}.` : 'Já está em dia.' };
+  }
+  /** Ao abrir o jogo ou o programa. O poe.ninja é consultado no máximo a cada dez minutos. */
+  async atualizaSozinho(): Promise<void> {
+    const p = this.perfil;
+    if (!this.aj.atualiza || p?.origem.tipo !== 'ninja' || Date.now() - this.vistoNinja < DEZ_MIN) return;
+    this.vistoNinja = Date.now();
+    try { const r = await this.atualiza(); if (!r.texto.startsWith('Já')) this.emit('recado', 'ganho', r.texto); } catch (e) { console.error('atualizar', (e as Error).message); }
+  }
+  async arquivoMudou(c: string): Promise<void> {
+    const p = this.b.perfis.find((x) => x.origem.tipo === 'arquivo' && x.origem.ref.toLowerCase() === path.resolve(c).toLowerCase());
+    if (!p || !this.aj.atualiza) return this.verifica();
+    try { const t = await this.recebe(p, await pob.abre(this.pastaPob, c), false); if (t && p.id === this.b.ativo) this.emit('recado', 'ganho', `Personagem atualizado: ${t}.`); } catch (e) { this.emit('recado', 'alerta', (e as Error).message); }
+    // o aviso de antes já não vale
+    await this.verifica();
+  }
+  /** O que a pessoa copiou por último; quem liga a área de transferência é o main.ts. */
+  copiado: () => Promise<string> = async () => '';
+  private verificando = false;
+  /**
+   * A build do Path of Building ficou mais nova que a daqui? Vale também para o que foi salvo com a Forja fechada. Com a atualização
+   * automática ligada, traz; senão avisa, e quem clica é a pessoa. Build de código colado não sabe o arquivo dela: aí é só um palpite, pela classe.
+   */
+  async verifica(): Promise<void> {
+    const p = this.perfil, diz = (m: MudouPob | null) => { if (JSON.stringify(m) !== JSON.stringify(this.mudouPob)) { this.mudouPob = m; this.emit('muda', { mudouPob: m }); } };
+    if (this.verificando) return;
+    if (!p || !['arquivo', 'codigo'].includes(p.origem.tipo)) return diz(null);
+    this.verificando = true;
+    try {
+      const l = await pob.builds(this.pastaPob), meu = p.origem.ref.toLowerCase();
+      if (p.origem.tipo === 'arquivo') {
+        const a = l.find((x) => x.caminho.toLowerCase() === meu), novo = a && codifica(decodifica(await pob.abre(this.pastaPob, a.caminho)));
+        if (!a || novo === p.recebida || novo === p.codigo || p.naoLiga?.includes(`${a.caminho} ${a.quando}`)) return diz(null);
+        if (!this.aj.atualiza) return diz({ ...a, certa: true });
+        const t = await this.recebe(p, novo!, false);
+        if (t && p.id === this.b.ativo) this.emit('recado', 'ganho', `Personagem atualizado: ${t}.`);
+        return diz(null);
+      }
+      const era = leBuild(decodifica(p.codigo)), donos = new Set(this.b.perfis.map((x) => x.origem.ref.toLowerCase()));
+      for (const a of l.filter((x) => x.quando > p.atualizado && !p.naoLiga?.includes(x.caminho) && !donos.has(x.caminho.toLowerCase())).slice(0, 10)) {
+        try { const x = await pob.abre(this.pastaPob, a.caminho), n = leBuild(x); if (n.classe === era.classe && n.asc === era.asc && codifica(x) !== p.codigo) return diz({ ...a, certa: false }); } catch { /* outro arquivo pode servir */ }
+      }
+      diz(null);
+    } catch (e) { console.error('verificar', (e as Error).message); } finally { this.verificando = false; }
+  }
+  /** A pessoa disse que a build de código colado é este arquivo: a partir daqui ela se atualiza por ele. */
+  async ligaPob(c: string): Promise<{ texto: string }> {
+    const { p } = this.agora(), x = await pob.abre(this.pastaPob, c);
+    p.origem = { tipo: 'arquivo', ref: path.resolve(c) };
+    const t = await this.recebe(p, x, false);
+    this.mudouPob = null;
+    this.emit('muda', { ...this.parte('perfis'), mudouPob: null });
+    return { texto: t ? `Build atualizada: ${t}.` : 'Build ligada ao arquivo.' };
+  }
+  naoLigaPob(c: string): void {
+    const { p } = this.agora(), m = this.mudouPob;
+    p.naoLiga = [...(p.naoLiga ?? []), m?.certa ? `${c} ${m.quando}` : c].slice(-50);
+    this.mudouPob = null;
+    this.salva();
+    this.emit('muda', { mudouPob: null });
+  }
+
+  // ---------- personagem montado aqui, sem o Path of Building ----------
+  /** O código que o motor abre é refeito a partir do personagem a cada mudança. */
+  private refaz(p: PerfilSalvo): void { p.codigo = p.recebida = codifica(xmlDoJogo(p.jogo!, this.arvore(), pontosDe(this.p.dados)).xml); p.atualizado = Date.now(); }
+  private jogo(): { p: PerfilSalvo; j: Personagem } { const p = this.perfil; if (!p?.jogo) throw new Error('Isso só vale para o personagem montado na Forja.'); return { p, j: p.jogo }; }
+  private mudaJogo(texto: string, f: (j: Personagem) => void): Promise<void> {
+    const { p, j } = this.jogo(), novo = structuredClone(j);
+    f(novo);
+    return this.muda(texto, () => { p.jogo = novo; this.refaz(p); });
+  }
+  /** o arquivo do registro: quem acha é o main.ts */
+  arquivoLog: () => Promise<string> = async () => '';
+  async achaPersonagens(): Promise<{ arquivo: string; lista: AchadoLog[] }> {
+    const arquivo = await this.arquivoLog();
+    if (!arquivo) return { arquivo: '', lista: [] };
+    const d = this.arvore(), t = pontosDe(this.p.dados), l = await this.historia.personagens(arquivo);
+    return { arquivo, lista: l.map((x) => eu.achado(x, d, t, this.b.perfis.find((y) => y.origem.tipo === 'jogo' && y.origem.ref === x.nome)?.id ?? '')) };
+  }
+  async criaDoJogo(nome: string): Promise<{ nome: string }> {
+    const ja = this.b.perfis.find((x) => x.origem.tipo === 'jogo' && x.origem.ref === nome), a = await this.arquivoLog(), l = a ? (await this.historia.personagens(a)).find((x) => x.nome === nome) : undefined;
+    if (ja) { this.escolhe(ja.id); await this.segueRegistro(true); return { nome: ja.nome }; }
+    if (!l) throw new Error('Não achei mais esse personagem no registro do jogo.');
+    const r = this.guardaJogo(eu.doRegistro(l, this.arvore(), pontosDe(this.p.dados)));
+    // a pessoa acabou de pedir para montar por ele: o acompanhamento liga junto, e a tela diz
+    if (!this.aj.registro) this.mudaAjustes({ registro: true });
+    return r;
+  }
+  criaMao(a: Api['jogo.criaMao']['a']): { nome: string } {
+    const c = this.arvore().classes.find((x) => x.nome === a.classe);
+    if (!c || (a.asc && !c.asc.some((x) => x.nome === a.asc))) throw new Error('Escolha a classe e a ascendência.');
+    return this.guardaJogo(eu.novo(a.nome.trim() || a.asc || a.classe, a.classe, a.asc, Math.round(a.nivel)));
+  }
+  private guardaJogo(j: Personagem): { nome: string } {
+    const p: PerfilSalvo = { id: randomUUID(), nome: j.nome.slice(0, 60), origem: { tipo: 'jogo', ref: j.nome }, jogo: j, skill: null, cenario: 'build', proprio: {}, nivel: null, objetivo: structuredClone(OBJETIVO), pecas: {}, mudancas: [], atualizado: 0, codigo: '', recebida: '', skills: [] };
+    this.refaz(p);
+    this.b.perfis.push(p);
+    this.troca(p.id);
+    return { nome: p.nome };
+  }
+  private seguindo = false;
+  /** Aplica no personagem o que o jogo gravou de novo. `falha`: quem pediu quer saber por que não deu. */
+  async segueRegistro(falha = false): Promise<string> {
+    const p = this.perfil;
+    if (!p?.jogo || this.seguindo) return '';
+    this.seguindo = true;
+    try {
+      const a = await this.arquivoLog(), l = a ? (await this.historia.personagens(a)).find((x) => x.nome === p.origem.ref) : undefined;
+      if (!l) { if (falha) throw new Error(a ? 'O registro do jogo não mostra esse personagem.' : 'Não achei o registro do jogo. Escolha o arquivo Client.txt em Ajustes.'); return ''; }
+      const novo = structuredClone(p.jogo), t = eu.segue(novo, l, this.arvore(), pontosDe(this.p.dados));
+      if (!t || this.perfil !== p) return '';
+      await this.muda(`pelo jogo: ${t}`, () => { p.jogo = novo; this.refaz(p); });
+      return t;
+    } catch (e) { if (falha) throw e; console.error('registro', (e as Error).message); return ''; } finally { this.seguindo = false; }
+  }
+  extras(): ExtrasJogo { return extrasDe(this.jogo().j, this.arvore(), pontosDe(this.p.dados), this.aj.itensEm === 'en'); }
+  /** O jogo grava o clique antes de a pessoa confirmar: quem desistiu deixa pontos que ela não tem. */
+  async esqueceSoltos(): Promise<void> { const f = new Set(this.extras().fora); await this.mudaJogo('pontos soltos do registro', (j) => { j.nos = j.nos.filter((n) => !f.has(n)); }); }
+  async mudaExtras(a: Api['jogo.muda']['a']): Promise<void> {
+    // conferir sem mudar nada não refaz a conta
+    if (Object.keys(a).every((k) => k === 'bonusOk' || k === 'vazios')) { Object.assign(this.jogo().j, a); this.salva(); return this.diz('perfis'); }
+    if (a.asc && !this.arvore().classes.find((c) => c.nome === this.jogo().j.classe)?.asc.some((x) => x.nome === a.asc)) throw new Error('Essa ascendência é de outra classe.');
+    await this.mudaJogo(a.nivel != null ? `nível ${a.nivel}` : a.asc != null ? 'ascendência' : a.atributos ? 'pontos de atributo' : a.arma ? 'conjunto de armas na mão' : 'bônus e escolhas', (j) => { Object.assign(j, a); if (a.asc != null) { const deOutra = new Set(this.arvore().nos.filter((x) => x.a && x.a !== a.asc).map((x) => x.i)); j.nos = j.nos.filter((x) => !deOutra.has(x)); } });
+  }
+  /**
+   * Uma peça ou gema que a pessoa copiou no jogo e colou aqui, dizendo que é dela. Só escolhe o lugar sozinha quando não há dúvida:
+   * um lugar só, ou um único vazio entre os do conjunto de armas principal. Peça que a build não aceita é erro, não vira dado.
+   */
+  async registra(texto: string, slot?: string, de: 'copiado' | 'foto' = 'copiado'): Promise<Registrado> {
+    const { p, j } = this.jogo();
+    const g = slot ? null : await this.motor.solto<{ info: Peca; lido?: { gema: string | null; extras: Record<string, number> } }>('procuraveis', { texto }).catch(() => null), en = g?.lido?.gema;
+    if (g && en) {
+      const x = gemaDe(en);
+      if (x.suporte) return { tipo: 'gema', en, nome: x.pt, suporte: true };
+      await this.mudaJogo(`habilidade ${x.pt}`, (n) => eu.poeSkill(n, { en, nivel: Math.min(40, Math.max(1, g.lido?.extras['gem_level'] ?? 1)), qualidade: g.info.q || 0, de, ...(g.info.corrompido ? { corr: true } : {}) }));
+      return { tipo: 'gema', en, nome: x.pt, suporte: false };
+    }
+    const r = await this.pergunta<{ raw: string; slots: string[] | object; info: Peca }>('ler', { texto, todos: true }), l = lista<string>(r.slots), nome = r.info.nomePt;
+    if (this.perfil !== p) throw new Error('Você abriu outra build. Tente de novo.');
+    if (!l.length) throw new Error(r.info.tipo === 'Jewel' ? 'Nenhum encaixe de joia está marcado na sua árvore. Marque o encaixe em Árvore e registre de novo.' : r.info.tipo === 'Quiver' ? 'A aljava precisa do arco. Registre o arco antes.' : 'Essa peça não entra em nenhum espaço do personagem. Se ela depende da arma, registre a arma antes.');
+    const nomes = new Map((this.minha?.pecas ?? []).map((x) => [x.slot, x.nome])), joias = new Map((this.minha?.passivas?.joias ?? []).map((x) => [`Jewel ${x.no}`, x.nome])), atual = (s: string) => (j.pecas[s] ? (nomes.get(s) ?? joias.get(s) ?? 'ocupado') : '');
+    if (slot && !l.includes(slot)) throw new Error('Essa peça não entra nesse espaço.');
+    // joia que age em volta dela muda de efeito conforme o encaixe: aí quem diz é a pessoa
+    const deRaio = /^Radius: |in Radius/m.test(r.raw);
+    // a mesma peça copiada de novo não ocupa o segundo anel
+    const igual = l.find((s) => j.pecas[s]?.raw === r.raw), comuns = l.filter((s) => !/Swap/.test(s)), livres = comuns.filter((s) => !j.pecas[s]);
+    // com a arma principal já no lugar, a próxima pode ser da segunda mão ou do outro conjunto
+    const segunda = livres[0] === 'Weapon 2' && (l.includes('Weapon 1 Swap') || !!j.pecas['Weapon 1 Swap']);
+    const certo = slot ?? igual ?? (l.length === 1 ? l[0] : (livres.length === 1 && !segunda) || (livres.length && !deRaio && comuns.every((s) => /^(Charm|Jewel)/.test(s))) ? livres[0] : null);
+    if (!certo) return { tipo: 'escolhe', nome, raw: texto, lugares: l.map((s) => ({ slot: s, atual: atual(s), ...(/^Jewel \d/.test(s) ? { perto: pertoDe(this.arvore(), Number(s.slice(6)), this.aj.itensEm === 'en') } : {}) })) };
+    const antes = atual(certo);
+    if (j.pecas[certo]?.raw !== r.raw) await this.mudaJogo(`peça nova em ${certo}`, (n) => { n.pecas[certo] = { raw: r.raw, de, quando: Date.now() }; n.vazios = n.vazios?.filter((s) => s !== certo); });
+    return { tipo: 'peca', slot: certo, nome, antes };
+  }
+  async poeSkills(l: HabilidadeJogo[]): Promise<void> { await this.mudaJogo('habilidades', (j) => { j.skills = l.map((s) => ({ ...s, suportes: [...new Set(s.suportes)] })); }); }
+  async ponto(no: number, conjunto: Conjunto): Promise<{ texto: string }> {
+    const { p, j } = this.jogo(), n = structuredClone(j), texto = eu.ponto(n, no, conjunto, this.arvore());
+    void this.muda(texto, () => { p.jogo = n; this.refaz(p); });
+    return { texto: `${texto}.` };
+  }
+  async partes(en: string): Promise<Api['jogo.partes']['r']> { return lista((await this.pergunta<{ l: unknown }>('partes', { en })).l); }
+  async suportes(en: string): Promise<string[]> { return lista<string>((await this.pergunta<{ l: unknown }>('suportes', { en })).l); }
+  gemas(): GemaLista[] { return listaGemas(this.p.dados); }
+
+  private fotografa(p: PerfilSalvo, texto: string): void {
+    p.mudancas.push({ ...(p.jogo ? { jogo: structuredClone(p.jogo) } : {}), quando: Date.now(), texto, codigo: p.codigo, pecas: { ...p.pecas }, nivel: p.nivel, skills: structuredClone(p.skills), skill: p.skill });
+    if (p.mudancas.length > 20) p.mudancas.shift();
+  }
+  private muda(texto: string, f: (p: PerfilSalvo) => void): Promise<void> {
+    const p = this.perfil;
+    if (!p) throw new Error('Carregue uma build antes.');
+    if (texto) this.fotografa(p, texto);
+    f(p);
+    this.salva();
+    this.releMinha();
+    this.diz('perfis');
+    return this.calcula();
+  }
+  /** O que a pessoa escolheu em Melhorar uma peça. Não mexe em conta nenhuma. */
+  filtros(f: FiltrosMelhora | null): void { const p = this.perfil; if (!p) return; const era = p.filtros?.resist; if (f) p.filtros = f; else delete p.filtros; this.salva(); this.diz('perfis'); if (JSON.stringify(era) !== JSON.stringify(p.filtros?.resist)) this.melhorias.reve(); }
+  desfaz(): { texto: string } {
+    const m = this.perfil?.mudancas.at(-1);
+    if (!m) throw new Error('Não há nada para desfazer.');
+    void this.muda('', (p) => { p.mudancas.pop(); Object.assign(p, { codigo: m.codigo, pecas: m.pecas, nivel: m.nivel, skills: m.skills }, m.jogo ? { jogo: m.jogo } : {}, m.skill !== undefined ? { skill: m.skill } : {}); });
+    return { texto: `Desfeito: ${m.texto}.` };
+  }
+  ajusta(a: Api['build.ajusta']['a']): void {
+    // o objetivo só muda como os números são julgados: não precisa refazer a conta
+    if (a.objetivo) { const p = this.perfil; if (!p) throw new Error('Carregue uma build antes.'); p.objetivo = a.objetivo; this.salva(); this.diz('perfis'); this.melhorias.reve(); if (Object.keys(a).length === 1) return; }
+    // o dano da referência foi feito contra o inimigo antigo: não serve mais para comparar
+    if ((a.cenario && a.cenario !== this.perfil?.cenario) || a.proprio || a.combate) { this.semFase(); this.diz('ref'); }
+    void this.muda(a.nivel !== undefined ? 'nível' : '', (p) => Object.assign(p, a));
+  }
+  /** Troca o conjunto do Path of Building que está valendo. O que a pessoa tinha trocado à mão naquele conjunto fica no Desfazer. */
+  conjunto(tipo: keyof Conjuntos, i: number): void {
+    const l = this.sets?.[tipo];
+    if (!l?.[i]) throw new Error('Esse conjunto não existe mais na build.');
+    if (l[i].ativo) return;
+    void this.muda(`${{ gemas: 'gemas', pecas: 'peças', arvore: 'árvore' }[tipo]}: ${l[i].nome}`, (p) => { p.codigo = codifica(comConjunto(decodifica(p.codigo), tipo, i)); if (tipo === 'pecas') p.pecas = {}; if (tipo === 'gemas') { p.skills = []; p.skill = null; } });
+  }
+  veste(slot: string, raw: string): void {
+    if (this.perfil?.jogo) return void this.mudaJogo(`peça nova em ${slot}`, (j) => { j.pecas[slot] = { raw, de: 'copiado', quando: Date.now() }; });
+    void this.muda(`peça nova em ${slot}`, (p) => { p.pecas = { ...p.pecas, [slot]: raw }; });
+  }
+  larga(slot: string): void {
+    if (this.perfil?.jogo) return void this.mudaJogo(`sem peça em ${slot}`, (j) => { delete j.pecas[slot]; });
+    void this.muda(`peça da build em ${slot}`, (p) => { const { [slot]: _, ...r } = p.pecas; p.pecas = r; });
+  }
+  codigo(): string { const p = this.perfil; if (!p) throw new Error('Carregue uma build antes.'); return p.codigo; }
+  /**
+   * Acha a Rage pelo DPS que a tela do jogo mostra, e põe na conta quando ela explica o número. Só vale se a habilidade está
+   * na build com o nível lido: com o nível errado, a diferença seria do nível.
+   */
+  async identifica(l: SkillLida[]): Promise<LeituraRage | null> {
+    const v = l.filter((s) => !s.suporte && s.certeza >= 2 && s.valores['dps'] > 0 && s.valores['nivel'] > 0);
+    if (!v.length || !this.perfil) return null;
+    const p = this.perfil, r = await this.pergunta<LeituraRage & { nada?: boolean }>('rage', { skills: v.map((s) => ({ en: s.en, dps: s.valores['dps'], nivel: s.valores['nivel'] })) });
+    if (r.nada) return null;
+    const vale = r.rage;
+    if (vale == null) return r;
+    p.rageLida = { quando: Date.now(), rage: vale, max: r.max };
+    const era = this.resumo?.estados?.find((x) => x.id === 'rage')?.atual;
+    if (era !== vale) this.ajusta({ combate: { ...p.combate, rage: vale >= r.max ? CHEIA : vale } });
+    else { this.salva(); this.diz('perfis'); }
+    return r;
+  }
+  async aplicaSkills(l: SkillLida[]): Promise<{ texto: string }> {
+    const v = l.filter((s) => !s.suporte && s.certeza >= 2);
+    if (!v.length) throw new Error('Nenhuma habilidade lida com certeza.');
+    await this.muda(`${v.length} habilidades lidas`, (p) => {
+      p.skills = [...p.skills.filter((x) => !v.some((s) => s.en === x.en)), ...v.map((s) => ({ en: s.en, nivel: s.valores['nivel'] ?? null, base: null, qualidade: s.valores['qualidade'] ?? null, suportes: s.suportes }))];
+    });
+    const g = await this.identifica(l).catch((e: Error) => { console.error('rage', e.message); return null; });
+    return { texto: (v.length === 1 ? '1 habilidade aplicada na build.' : `${v.length} habilidades aplicadas na build.`) + (g?.rage != null ? ` Rage identificada: ${g.rage} de ${g.max}.` : '') };
+  }
+
+  // ---------- builds de referência ----------
+  private arqRef(id: string): string { return path.join(this.p.usuario, 'referencias', `${id}.json`); }
+  private leRef(id: string): RefSalva | null { const r = seguro(id) ? le<RefSalva>(this.arqRef(id)) : null; return r && Array.isArray(r.fases) && r.fases.length ? r : null; }
+  /** Um guia do Mobalytics ou do Maxroll, com o código do Path of Building de cada fase que deu para montar. */
+  private async guia(f: Extract<Fonte, { tipo: 'mobalytics' | 'pagina' | 'maxroll' }>, pagina: (url: string) => Promise<string>): Promise<{ r: Omit<RefSalva, 'id' | 'importada'>; fase: number | null }> {
+    if (f.tipo === 'maxroll') {
+      const r = await maxroll(f, this.arvore(), this.p.dados);
+      this.soltaArvore();
+      r.fases.forEach((x, i) => { x.calcula = true; x.avisos = r.montagens[i].faltas; });
+      return { r: { ...r, codigos: r.fases.map(() => '') }, fase: null };
+    }
+    const g = await this.motorRef.solto<{ nome: string; slug: string; classe: string; ascendencia: string; fases: { id: string; titulo: string; dados: unknown }[] }>('guia', { pagina: f.tipo === 'pagina' ? f.texto : await pagina(f.url) });
+    const fases: Fase[] = [], codigos: string[] = [];
+    for (const x of g.fases) {
+      try {
+        const m = await this.motorRef.solto<{ codigo: string; faltas: string[] | object; nivel: number }>('montar', { classe: g.classe, ascendencia: g.ascendencia, fase: x.dados });
+        const l = leBuild(decodifica(m.codigo)).ativa, pist = tituloFase(x.titulo);
+        fases.push({ ...l, id: x.id, ...pist, avisos: Array.isArray(m.faltas) ? m.faltas : [] });
+        codigos.push(m.codigo);
+      } catch (e) { console.error('fase', x.titulo, (e as Error).message); }
+    }
+    if (!fases.length) throw new Error('Não consegui montar nenhuma fase desse guia.');
+    const i = f.tipo === 'mobalytics' && f.fase ? fases.findIndex((x) => x.id === f.fase) : -1;
+    return { r: { nome: g.nome, classe: g.classe, ascendencia: g.ascendencia, origem: { tipo: 'mobalytics', url: f.tipo === 'mobalytics' ? f.url : `https://mobalytics.gg/poe-2/builds/${g.slug}` }, notas: '', principal: fases[0].grupos[0]?.gemas[0]?.pt ?? '', fases, codigos }, fase: i < 0 ? null : i };
+  }
+  async importaRef(texto: string, pagina: (url: string) => Promise<string>): Promise<{ nome: string }> {
+    const f = reconhece(texto), em = this.aj.itensEm;
+    let r: Omit<RefSalva, 'id' | 'importada'>, fase = 0;
+    if (f.tipo === 'mobalytics' || f.tipo === 'pagina' || f.tipo === 'maxroll') {
+      const g = await this.guia(f, pagina);
+      r = g.r; fase = g.fase ?? 0;
+    } else {
+      const c = codifica(decodifica(await this.codigoDe(f))), l = leBuild(decodifica(c));
+      fase = Math.max(0, l.fases.findIndex((x) => JSON.stringify([x.grupos, x.passivas]) === JSON.stringify([l.ativa.grupos, l.ativa.passivas])));
+      r = { nome: (f.tipo === 'ninja' ? f.personagem : '') || `${l.asc || l.classe}${l.principal ? `, ${l.principal}` : ''}`, classe: l.classe, ascendencia: l.asc, origem: { tipo: f.tipo === 'ninja' ? 'ninja' : 'pob', url: f.tipo === 'ninja' ? f.url : '' }, notas: l.notas, principal: l.principal, fases: l.fases, codigos: [c] };
+    }
+    await this.traduz(r.fases, em);
+    const ja = r.origem.url ? this.b.refs.find((x) => this.refsLeves.has(x.id) && this.leRef(x.id)?.origem.url === r.origem.url) : undefined;
+    const x: RefSalva = { ...r, nome: r.nome.slice(0, 80), id: ja?.id ?? randomUUID(), importada: Date.now(), nomes: em };
+    grava(this.arqRef(x.id), x);
+    this.refsLeves.set(x.id, leve(x));
+    if (ja) ja.fase = fase; else this.b.refs.push({ id: x.id, fase });
+    this.escolheRef(x.id);
+    const s = this.sugerida();
+    if (s != null && !fase) this.fase(s);
+    return { nome: x.nome };
+  }
+  escolheRef(id: string): void {
+    const r = this.leRef(id);
+    if (!r) throw new Error('Não achei mais essa referência.');
+    this.ref = r; this.b.refAtiva = id; this.semFase();
+    this.salva(); this.diz('refs', 'ref');
+    void this.nomeiaRef();
+  }
+  fase(i: number): void {
+    const x = this.b.refs.find((r) => r.id === this.b.refAtiva);
+    if (!x || !this.ref?.fases[i]) return;
+    x.fase = i; this.semFase();
+    this.salva(); this.diz('ref');
+  }
+  apagaRef(id: string): void {
+    if (!this.refsLeves.has(id)) return;
+    for (const a of [this.arqRef(id), this.arqRef(id) + '.bak']) if (existsSync(a)) unlinkSync(a);
+    this.refsLeves.delete(id);
+    this.b.refs = this.b.refs.filter((r) => r.id !== id);
+    if (this.b.refAtiva === id) { this.b.refAtiva = this.b.refs[0]?.id ?? null; this.ref = this.b.refAtiva ? this.leRef(this.b.refAtiva) : null; this.semFase(); }
+    this.salva(); this.diz('refs', 'ref');
+  }
+  /** O código do Path of Building de uma fase do guia. O do Maxroll é feito aqui, na primeira vez. */
+  private async monta(r: Omit<RefSalva, 'id' | 'importada'>, i: number): Promise<string> {
+    const x = r.montagens?.[i];
+    if (!r.codigos[i] && x) {
+      const m = await this.motorRef.solto<{ codigo: string; faltas: string[] | object }>('montar', { classe: r.classe, ascendencia: r.ascendencia, fase: x });
+      r.codigos[i] = m.codigo;
+      r.fases[i].avisos = [...x.faltas, ...(Array.isArray(m.faltas) ? m.faltas as string[] : [])];
+    }
+    return r.codigos[i] ?? '';
+  }
+  /** Código do Path of Building da fase escolhida; vazio quando a origem não permite calcular. */
+  private async codigoFase(): Promise<string> {
+    const r = this.ref, i = this.faseI, f = r?.fases[i];
+    if (!r || !f?.calcula) return '';
+    if (r.origem.tipo !== 'mobalytics' && r.origem.tipo !== 'maxroll') return codifica(comFase(decodifica(r.codigos[0]), Number(f.id) - 1));
+    const novo = !r.codigos[i], c = await this.monta(r, i);
+    if (novo && c) { grava(this.arqRef(r.id), r); if (this.ref === r) this.diz('ref'); }
+    return c;
+  }
+  async calculaRef(): Promise<void> {
+    const c = await this.codigoFase();
+    if (!c) throw new Error('Esta referência não traz os dados que o Path of Building precisa. Dá para comparar gemas, peças e passivas, mas não o dano.');
+    this.semFase();
+    const vez = this.vezRef;
+    this.calculandoFase = true;
+    this.diz('ref');
+    try {
+      const p = this.perfil;
+      const r = await this.motorRef.conta<Resumo>({ codigo: c, pecas: {}, nivel: null, skills: [], cenario: p?.cenario ?? 'build', proprio: p?.proprio ?? {}, combate: p?.combate, manual: null }, 'abrir');
+      if (vez === this.vezRef) this.resumoFase = r;
+    } finally { if (vez === this.vezRef) { this.calculandoFase = false; this.diz('ref'); } }
+  }
+  async usaRef(): Promise<{ nome: string }> {
+    const c = await this.codigoFase();
+    if (!c) throw new Error('Esta referência não pode virar a sua build: faltam dados para o Path of Building.');
+    const r = this.ref!, g = r.origem.tipo === 'mobalytics' || r.origem.tipo === 'maxroll';
+    return this.poe(c, r.nome, g ? { tipo: 'guia', ref: `${r.origem.url}#${r.fases[this.faseI].id}` } : { tipo: 'codigo', ref: '' }, r.fases[this.faseI].avisos);
+  }
+
+  // ---------- peças ----------
+  async compara(a: Api['item.compara']['a']): Promise<Comparacao> {
+    if (!a.texto && !a.raw) throw new Error('Falta o item.');
+    const v = this.agora(), r = await this.pergunta<Cru>('comparar', { ...(await this.alvo(1, v)), ...a }, v), { op } = this.julgada(r);
+    return { ...r, op: this.ordena(op, r.antes.conjunto) };
+  }
+  /** O melhor lugar para a peça vem primeiro. */
+  private ordena(op: Comparacao['op'], conjunto?: number): Comparacao['op'] {
+    const ruim = (x: (typeof op)[number]) => (x.veredito.selo === 'Incompativel' ? 2 : x.veredito.selo === 'Minimo' ? 1 : 0);
+    return op.sort((x, y) => ruim(x) - ruim(y) || y.veredito.pontos - x.veredito.pontos || Number(reserva(x.slot, conjunto)) - Number(reserva(y.slot, conjunto)));
+  }
+  atual(slot: string): Promise<{ raw: string | null; info: Peca | null }> { return this.pergunta('atual', { slot }); }
+  /** Quanto cada atributo da peça contribui: a conta com ela inteira contra a conta sem aquela linha. */
+  async linhas(slot: string, raw: string): Promise<Api['item.linhas']['r']> {
+    const v = this.agora(), r = await this.pergunta<Medidos<{ t: string; pt: string }>>('linhas', { ...(await this.alvo(undefined, v)), slot, item: raw }, v);
+    return lista<Medido<{ t: string; pt: string }>>(r.l).map(({ muda, ...x }) => ({ ...x, v: variacoes(com(r.antes, muda), r.antes) })).filter((x) => Object.keys(x.v).length);
+  }
+  /** Todos os atributos que cabem na peça, mesmo os que não mudam nada na build de agora. */
+  private async rendeTudo(slot: string, nivel: number, sobre?: { raw: string; tipo: 'Prefix' | 'Suffix' }, v = this.agora()): Promise<Rende[]> {
+    const r = await this.pergunta<Medidos<Omit<Rende, 'v'>>>('rende', { ...(await this.alvo(undefined, v)), slot, nivel, ...sobre }, v);
+    return lista<Medido<Omit<Rende, 'v'>>>(r.l).map(({ muda, ...x }) => ({ ...x, v: variacoes(r.antes, com(r.antes, muda)) }));
+  }
+  async rende(slot: string, nivel: number, sobre?: { raw: string; tipo: 'Prefix' | 'Suffix' }): Promise<Rende[]> {
+    return (await this.rendeTudo(slot, nivel, sobre)).filter((x) => Object.keys(x.v).length);
+  }
+  async passos(): Promise<Api['melhora.passos']['r']> {
+    const v = this.agora(), r = await this.pergunta<Medidos<{ t: string; pt: string }>>('passos', { ...(await this.alvo(undefined, v)), passos: PASSOS }, v);
+    return lista<Medido<{ t: string; pt: string }>>(r.l).map(({ muda, ...x }) => ({ ...x, v: variacoes(r.antes, com(r.antes, muda)) })).filter((x) => Object.keys(x.v).length);
+  }
+  async busca(p: Api['melhora.busca']['a']): Promise<{ link: string }> {
+    const a = await this.rara(p, p.objetivo);
+    // o mesmo atributo numa base fraca dá uma arma fraca: quando o que rende é o dano da própria arma, ela precisa chegar perto do da peça calculada
+    const nova = a?.c.item.arma?.dps ?? 0, velha = a?.c.op[0]?.atual?.arma?.dps ?? nova, local = a?.linhas.some((x) => /^\d+% increased Physical Damage$|^Adds .+ Damage$/i.test(x.t));
+    return { link: melhores(p, await this.rende(p.slot, p.nivel), a?.empate ?? null, local ? Math.floor(Math.min(nova, velha) * 0.9) : 0, a?.resist) };
+  }
+  private julgada(r: Cru, objetivo: Objetivo = this.perfil!.objetivo): Comparacao {
+    return { ...r, op: lista<Cru['op'][number]>(r.op).map((o) => ({ ...o, perde: lista<string>(o.perde), veredito: julga(r.antes, o.novo, { nivelItem: r.item.nivelReq, nivelPersonagem: r.nivelPersonagem, perde: lista(o.perde), regua: this.aj.regua, objetivo, resist: this.perfil?.filtros?.resist }) })) };
+  }
+  /** Os únicos à venda que melhoram a build neste espaço: cada um é calculado inteiro antes de aparecer, e o que não melhora fica de fora. */
+  async compras(a: Api['melhora.compras']['a']): Promise<Compras> {
+    const vz = this.agora(), liga = await unicosDaLiga(this.ligaAtual()), t = a.moeda === 'divine' ? 1 : this.b.mercado?.porDivine[a.moeda];
+    if (a.teto > 0 && !t) throw new Error('Ainda não tenho a cotação dessa moeda. Escolha o limite em Divine Orb, ou atualize os preços.');
+    if (!liga.nomes.length) throw new Error(`O poe.ninja não tem preço de únicos na liga ${this.ligaAtual()}. A liga se escolhe em Preços e moedas.`);
+    const max = a.teto > 0 ? a.teto / t! : Infinity;
+    const l = lista<Cru>(await this.pergunta<Cru[]>('unicos', { ...(await this.alvo(1, vz)), slot: a.slot, nivel: a.nivel, nomes: liga.nomes }, vz)), r: Compras = { itens: [], testados: l.length, quebram: 0, resist: 0, semPreco: 0 };
+    for (const x of l) {
+      const c = this.julgada(x), v = c.op[0]?.veredito;
+      if (!v || v.pontos < 0.1) continue;
+      if (v.quebra.length) { if (v.selo === 'Minimo' && v.resist) r.resist++; else r.quebram++; continue; }
+      const media = liga.preco(c.item.nome, c.item.base);
+      // preço de outra base, ou da versão corrompida, não é o preço deste
+      if (!media?.exata || media.corrompido) { r.semPreco++; continue; }
+      if (media.divine <= max) r.itens.push({ c: { ...c, preco: [media.divine, 'divine', 'Divine Orb'] }, media });
+    }
+    r.itens.sort((x, y) => y.c.op[0].veredito.pontos - x.c.op[0].veredito.pontos);
+    r.itens = r.itens.slice(0, 20);
+    return r;
+  }
+  /**
+   * A menor rara que já melhora a build: monta com os atributos que mais rendem, de dois até seis, e calcula cada uma inteira.
+   * Os valores são os menores do melhor tier que o nível permite. Se nem com seis melhora, devolve essa mesma, com o ganho negativo à vista.
+   * A resistência que a peça em uso segura vem antes de tudo: é o que falta quando o lugar fica com uma peça lisa.
+   */
+  async rara(a: Api['melhora.alvo']['a'], o: Objetivo = this.perfil!.objetivo): Promise<Alvo | null> {
+    const vz = this.agora(), lisa = (await this.pergunta<{ raw: string }>('lisa', { slot: a.slot }, vz)).raw, vistos = new Set<string>();
+    const testa = async (linhas: string[]) => this.julgada(await this.pergunta<Cru>('comparar', { ...(await this.alvo(1, vz)), raw: [lisa, ...linhas].join('\n'), slots: [a.slot] }, vz), o);
+    const todos = await this.rendeTudo(a.slot, a.nivel, undefined, vz), nua = await testa([]), depois = nua.op[0]?.novo.ficha, resist: FaltaResist[] = [], segura: { x: Rende; g: number; min: string }[] = [];
+    if (!depois) return null;
+    const minimos = minimosResist(this.aj.regua, this.perfil?.filtros?.resist);
+    for (const [k, nome, id] of RESISTENCIAS) {
+      if (minimos[id] == null) continue;
+      const min = Math.ceil(Math.min(minimos[id], nua.antes.ficha[k] ?? 0) - (depois[k] ?? 0));
+      if (min <= 0) continue;
+      resist.push({ id, nome, min });
+      const x = todos.find((y) => new RegExp(`^\\+\\d+% to ${id} Resistance$`, 'i').test(y.t));
+      // nunca promete mais do que uma rolagem média do melhor tier dá
+      if (x) { segura.push({ x, g: pontos(x.v, o), min: x.t.replace(/\d+/, (v) => String(Math.min(Number(v), min))) }); vistos.add(x.familia); }
+    }
+    const l = todos.filter((x) => Object.keys(x.v).length).map((x) => ({ x, g: pontos(x.v, o), e: a.exige.includes(x.ids[0]) })).filter((y) => (y.e || y.g > 0.05) && !a.fora.includes(y.x.ids[0])).sort((p, q) => Number(q.e) - Number(p.e) || q.g - p.g).filter((y) => !vistos.has(y.x.familia) && vistos.add(y.x.familia));
+    const linha = (y: { x: Rende; g: number }) => ({ ...y, min: y.x.min }), pre = l.filter((y) => y.x.tipo === 'Prefix').map(linha), livres = l.filter((y) => y.x.tipo === 'Suffix'), pedidos = livres.filter((y) => y.e).map(linha);
+    const suf = [...pedidos, ...segura, ...livres.filter((y) => !y.e).map(linha)], fixos = segura.length ? pedidos.length + segura.length : 0;
+    let melhor: Alvo | null = null;
+    for (const [p, s] of [[1, 1], [2, 1], [2, 2], [3, 2], [3, 3]]) {
+      const usa = [...pre.slice(0, p), ...suf.slice(0, Math.min(3, Math.max(s, fixos)))];
+      if (!usa.length) return null;
+      const c = await testa(usa.flatMap((y) => y.min.split(' / '))), v = c.op[0]?.veredito;
+      if (!v) return null;
+      melhor = { c, ganho: v.pontos, empate: empate(usa.map((y) => ({ t: y.x.t, min: y.min, g: y.g })), v.pontos), linhas: usa.map((y) => ({ t: y.min, pt: '', tipo: y.x.tipo })), resist };
+      if (v.pontos >= a.ganho && !v.quebra.length && !sacrifica(v.medidas, o).length) break;
+    }
+    if (melhor) { const pt = this.aj.itensEm === 'en' ? melhor.linhas.map((x) => x.t) : (await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: melhor.linhas.map((x) => x.t) })).linhas; melhor.linhas.forEach((x, i) => { x.pt = pt[i]; }); }
+    return melhor;
+  }
+  /** Só fatos da peça: não depende da build aberta. */
+  async craft(raw: string): Promise<Craft> { const r = await this.motor.solto<Craft>('craft', { raw }); return { ...r, mods: lista(r.mods) }; }
+  /** O que melhoraria mais a build num espaço livre da peça. Um atributo do mesmo grupo não entra duas vezes. */
+  async cabe(a: Api['item.cabe']['a']): Promise<Rende[]> {
+    const tem = new Set((await this.craft(a.raw)).mods.map((m) => m.familia));
+    return (await this.rende(a.slot, a.nivel, { raw: a.raw, tipo: a.tipo })).filter((x) => !tem.has(x.familia));
+  }
+  /** Se a cotação da liga escolhida ainda não chegou, vale a escolhida: a de antes levaria os preços para a liga errada. */
+  ligaAtual(): string { const m = this.b.mercado, e = this.aj.liga; return (e && m && (m.pedida ?? m.liga) !== e ? e : m?.liga || e) || 'Standard'; }
+  /** Preço e filtros de qualquer item. Não olha para a build: o valor de mercado é o mesmo para todo mundo. */
+  async preco(texto: string): Promise<Preco> {
+    const divine = (v: number, m: string) => { const t = this.b.mercado?.porDivine[m]; return m === 'divine' ? v : t ? v / t : null; };
+    const base: Preco = { item: null, nome: '', pedido: null, pedidoDivine: null, moeda: null, media: null, mediaErro: '', props: [], linhas: [], numeros: [], raw: texto, classe: '', porBase: false, baseDeCraft: false, identificado: true, espelhado: false, santificado: false, naBuild: false };
+    const nomes = Object.entries(this.b.mercado?.nomes ?? {}), ls = texto.split(/\r?\n/).map((l) => l.trim());
+    const cotada = (l: string[]) => { const m = nomes.find(([, n]) => l.includes(n)); return m ? { nome: m[1], divine: divine(1, m[0]) ?? 0 } : null; };
+    // moeda que o poe.ninja cota não precisa do Path of Building
+    const m = cotada(ls.slice(0, 5));
+    if (m) return { ...base, nome: m.nome, moeda: m, classe: 'Moeda' };
+    type Lido = { info: Peca; linhas: { id: string; t: string }[] | object; raw: string | null; foraDoPob?: boolean; lido?: { extras: Partial<Record<string, number>>; identificado: boolean; espelhado: boolean; santificado: boolean } };
+    const r = await this.motor.solto<Lido>('procuraveis', /^-{8}/m.test(texto) ? { texto } : { raw: texto }).catch((e: Error) => e);
+    // coisa nova que o catálogo ainda não tem, mas o poe.ninja já lista
+    if (r instanceof Error) { const t = await precoTroca(this.ligaAtual(), ls.slice(0, 5)).catch((e: Error) => { throw new Error(`${r.message} Também não consegui procurar o nome nos preços: ${e.message}`); }); if (!t) throw r; return { ...base, nome: t.nome, moeda: t, classe: 'Troca' }; }
+    const p: Peca = { ...r.info, linhas: lista(r.info.linhas) }, c = categoria(p.classe), extras = r.lido?.extras ?? {}, identificado = r.lido?.identificado ?? true;
+    let moeda: Preco['moeda'] = null;
+    if (['troca', 'gema', 'mapa', 'outro'].includes(c.grupo) && p.rar !== 'UNIQUE') {
+      moeda = cotada([p.base]);
+      if (!moeda) try { moeda = await precoTroca(this.ligaAtual(), [p.base], extras['gem_level'] ?? p.ilvl); } catch (e) { base.mediaErro = (e as Error).message; }
+    }
+    if (p.rar === 'UNIQUE' && identificado) { try { base.media = await precoUnico(this.ligaAtual(), p.categoria, p.nome, p.base, p.corrompido); } catch (e) { base.mediaErro = (e as Error).message; } }
+    const nota = /(?:~(?:price|b\/o)|:)\s*([\d.,/]+)\s*(?:x\s*)?([a-z][a-z-]{2,40})\s*$/im.exec(ls.find((l) => l.includes('~')) ?? '');
+    const v = nota ? Number(nota[1].replace(',', '.')) : NaN;
+    return {
+      ...base, item: p, nome: p.nomePt, moeda, raw: r.raw ?? texto, classe: c.nome, porBase: !!c.base, naBuild: !r.foraDoPob, identificado, espelhado: !!r.lido?.espelhado, santificado: !!r.lido?.santificado,
+      ...marca(p, [...propsDaPeca(p), ...propsDeMapa(extras)], linhasDeBusca(p.linhas, lista(r.linhas), texto), extras, identificado),
+      ...(nota && v > 0 ? { pedido: [v, nota[2], this.b.mercado?.nomes[nota[2]] ?? nota[2]] as Preco['pedido'], pedidoDivine: divine(v, nota[2]) } : {}),
+    };
+  }
+  async precoLink(a: Api['preco.link']['a']): Promise<{ link: string }> {
+    const f = a.filtro;
+    if (!f.linhas.length && !f.props.length && !f.categoria && !f.base && !f.nome) throw new Error('Escolha pelo menos um filtro.');
+    return { link: parecidos(this.ligaAtual(), f) };
+  }
+  /** Os preços dos anúncios que a pessoa copiou no site, só com a cotação do dia. */
+  async precosCopiados(texto: string): Promise<PrecosCopiados> {
+    const l = lista<ItemLido>((await this.motor.solto<{ l: unknown }>('anuncios', { texto })).l);
+    if (!l.length) throw new Error('Não achei nenhuma peça. Espere a lista de anúncios abrir, clique numa parte vazia da página e tente de novo.');
+    const t = this.b.mercado?.porDivine ?? {}, itens = l.flatMap((x) => (x.preco ? [{ nome: x.nome, base: x.base ?? '', rar: x.rar, preco: x.preco, divine: x.preco[1] === 'divine' ? x.preco[0] : t[x.preco[1]] ? x.preco[0] / t[x.preco[1]] : null }] : [])).sort((a, b) => (a.divine ?? Infinity) - (b.divine ?? Infinity));
+    const v = itens.flatMap((x) => (x.divine == null ? [] : [x.divine])), m = v.length >> 1;
+    return { itens, semPreco: l.length - itens.length, menor: v[0] ?? null, mediana: !v.length ? null : v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2 };
+  }
+  /** Os preços da tela do mercado do jogo, sem consultar nada. */
+  precosDaTela(linhas: string[]): PrecosTela | null { return precosDaTela(linhas, this.b.mercado); }
+  async mercado(): Promise<void> {
+    this.mercadoErro = '';
+    const quer = this.aj.liga;
+    try { const m = await mercado(quer); if (quer !== this.aj.liga) return; this.b.mercado = m; this.semRede = 0; this.salva(); } catch (e) { if (quer !== this.aj.liga) return; this.mercadoErro = (e as Error).message; this.semRede = Date.now(); }
+    this.emit('muda', { mercado: this.b.mercado, mercadoErro: this.mercadoErro });
+    if (this.mercadoErro) throw new Error(this.mercadoErro);
+  }
+  /** quando a última consulta falhou: sem isso, cada tecla esperaria a rede de novo */
+  private semRede = 0;
+  async mercadoVelho(): Promise<void> { const m = this.b.mercado; if (Date.now() - this.semRede < 120_000) return; if (!m || Date.now() - m.quando > 3_600_000 || (m.pedida ?? m.liga) !== this.aj.liga && !!this.aj.liga) await this.mercado().catch(() => undefined); }
+
+  // ---------- histórico ----------
+  async guarda(raw: string, slot: string, preco: Comparacao['preco'] = null): Promise<void> {
+    const { p } = this.agora(), objetivo = p.objetivo, c = await this.compara({ raw, slots: [slot] }), o = c.op[0];
+    if (!o) throw new Error('Essa peça não entra nesse espaço.');
+    this.b.historico.unshift({
+      id: randomUUID(), quando: Date.now(), perfil: p.nome, objetivo: nomeObjetivo(objetivo), pontos: o.veredito.pontos, nome: c.item.nomePt, base: c.item.basePt, rar: c.item.rar, slot, skill: this.resumo?.skills.find((s) => s.id === c.antes.skill)?.pt ?? this.resumo?.skills.find((s) => s.id === this.resumo?.usar)?.pt ?? '', antes: c.antes.dps, depois: o.novo.dps,
+      pct: o.veredito.pct, vidaPct: o.veredito.vida_pct, selo: o.veredito.selo, seloNome: o.veredito.nome, preco: (c.preco ?? preco) ? [(c.preco ?? preco)![0], (c.preco ?? preco)![2]] : null, favorito: false, raw,
+    });
+    const fora = this.b.historico.filter((h) => !h.favorito).slice(300);
+    if (fora.length) this.b.historico = this.b.historico.filter((h) => !fora.includes(h));
+    this.salva();
+  }
+  favorita(id: string): void { const h = this.b.historico.find((x) => x.id === id); if (h) h.favorito = !h.favorito; this.salva(); }
+  apagaHistorico(id: string | null): void { this.b.historico = this.b.historico.filter((h) => (id ? h.id !== id : h.favorito)); this.salva(); }
+
+  // ---------- ajustes ----------
+  contaMercado(sim: boolean): void { if (!!this.b.contaMercado === sim) return; this.b.contaMercado = sim; this.salva(); this.emit('muda', { contaMercado: sim }); }
+  mudaAjustes(a: Partial<Ajustes>, calado = false): void {
+    const liga = a.liga !== undefined && a.liga !== this.aj.liga, nomes = a.itensEm !== undefined && a.itensEm !== this.aj.itensEm;
+    this.b.ajustes = { ...this.aj, ...a, teclas: { ...this.aj.teclas, ...a.teclas } };
+    this.salva();
+    if (!calado) this.emit('ajustes', this.aj);
+    this.emit('muda', { ajustes: this.aj });
+    if (nomes) {
+      gemasEmIngles(this.aj.itensEm === 'en');
+      for (const m of [this.motor, this.motorRef]) m.nomes(this.aj.itensEm === 'en');
+      this.semFase();
+      this.soltaArvore();
+      void this.nomeiaRef();
+    }
+    if (nomes) void this.calcula(); else if (a.regua) this.melhorias.reve();
+    if (liga) {
+      // os números da liga de antes saem já: preço errado é pior que preço nenhum
+      const m = this.b.mercado;
+      if (m && this.aj.liga && m.liga !== this.aj.liga) { this.b.mercado = { ...m, liga: this.aj.liga, pedida: this.aj.liga, porDivine: {}, quando: 0 }; this.emit('muda', { mercado: this.b.mercado }); }
+      void this.mercado().catch(() => undefined);
+    }
+  }
+  /** Quem subiu de nível no registro do jogo, inclusive gente do grupo. Fica guardado para quando a build certa abrir. */
+  subiram(l: Subiu[]): void {
+    for (const s of l) { this.subidas.delete(s.personagem); this.subidas.set(s.personagem, s); }
+    while (this.subidas.size > 60) this.subidas.delete(this.subidas.keys().next().value!);
+    this.nivelDoJogo();
+  }
+  /** Classes e ascendências como o jogo as escreve em inglês. */
+  private classes: string[] | null = null;
+  private nivelDoJogo(): void {
+    const p = this.perfil, r = this.resumo;
+    if (!p || !r || !this.subidas.size) return;
+    this.classes ??= this.arvore().classes.flatMap((c) => [c.nome, ...c.asc.map((a) => a.nome)]);
+    const f = p.origem.tipo === 'ninja' ? reconhece(p.origem.ref) : null;
+    const d = { personagem: p.origem.tipo === 'jogo' ? p.origem.ref : f?.tipo === 'ninja' ? f.personagem : '', classe: r.classe, asc: r.asc, nivel: r.nivel, classes: this.classes };
+    const s = [...this.subidas.values()].filter((x) => daBuild(x, d)).at(-1);
+    if (!s || (s.nivel === this.registro.nivel && s.personagem === this.registro.personagem)) return;
+    this.registro = { ...this.registro, nivel: s.nivel, personagem: s.personagem };
+    this.emit('muda', { registro: this.registro, faseSugerida: this.sugerida() });
+  }
+  para(): void { this.melhorias.para(); this.motor.para(); this.motorRef.para(); }
+}
+
+/** O motor devolve a conta inteira uma vez e, para cada troca, só os números que mudaram. */
+type Muda = { dps?: number; ficha: Record<string, number>; of: Record<string, number>; outras?: Record<string, number> };
+type Medido<T> = T & { muda: Muda };
+interface Medidos<T> { antes: Conta; l: Medido<T>[] | object }
+const com = (a: Conta, m: Muda): Conta => ({ ...a, dps: m.dps ?? a.dps, ficha: { ...a.ficha, ...m.ficha }, of: { ...a.of, ...m.of }, outras: m.outras ?? a.outras });
+const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const leve = (r: Referencia): Estado['referencias'][number] => ({ id: r.id, nome: r.nome, classe: r.classe, ascendencia: r.ascendencia, tipo: r.origem.tipo, fases: r.fases.length });
+const paraRef = (slot: string, p: Peca): PecaRef => ({ slot, nome: p.nome, base: p.base, basePt: p.basePt, rar: p.rar, linhas: p.linhas.map((l) => l.t), pt: p.linhas.map((l) => l.pt), runas: p.linhas.filter((l) => l.k === 'runa').length });

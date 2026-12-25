@@ -1,0 +1,195 @@
+# Mudanças
+
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
+
+## 0.3.0 (25/12/2026)
+
+- **Dois caminhos no começo:** usar os seus itens, um a um (registro do jogo, Ctrl+C e Ctrl+V), ou importar uma build pronta de uma vez.
+- **Importar uma build pronta** mostra o caminho de cada lugar: poe.ninja, Path of Building, Maxroll, Mobalytics e outros. Um caminho leva ao outro a qualquer hora.
+- **Guias do Maxroll e do Mobalytics viram a sua build.** Se o guia tem fases, você escolhe qual. As peças são as do autor, e a tela diz isso.
+- **O Maxroll agora tem conta de dano**, também em Referência: peças com runas e valores, gemas com nível e qualidade, passivas, joias e atributos vão para o Path of Building. O que não foi reconhecido aparece numa lista no Resumo.
+- Corrigido: olhar um espaço sem peça parava o motor de cálculo, que religava sozinho.
+- Corrigido: um erro do Path of Building numa build fazia as seguintes falharem.
+
+## 0.2.0 (25/12/2026)
+
+- **O seu personagem sem o Path of Building:** "Conectar meu personagem" lê o registro que o jogo grava (Client.txt) e mostra os personagens achados. Classe, ascendência, nível e passivas vêm dele. Peças e habilidades entram por Ctrl+C no jogo e Ctrl+V na Forja; suportes, bônus de missão e pontos de atributo se escolhem na tela.
+- **Primeiro uso novo:** boas-vindas e um assistente em seis partes, que pode ficar pela metade. O Path of Building só é oferecido ali quando o registro não é achado.
+- **O que falta:** cada parte aparece como completa, parcial, pendente ou para conferir.
+- **Árvore editável** e desfazer para o personagem montado na Forja.
+- **Passivas que você clicou e não confirmou** aparecem à parte e podem ser descartadas.
+- **Aviso quando a build muda no Path of Building**, com Atualizar agora e Ignorar, também para o que mudou com a Forja fechada.
+- **Passo a passo do Path of Building**, com o motivo de cada parte e os erros comuns. A lista de builds mostra ascendência e nível, e a pasta pode ser escolhida.
+- **F5 vai para o hideout.** A tecla muda em Painéis no jogo.
+- **Mercado oficial em Ajustes** mostra "Logado", e a entrada não se perde ao fechar o programa.
+
+## 0.1.0 (25/12/2026)
+
+A numeração recomeça aqui. As versões abaixo, de 1.0 a 1.5.0-beta.1, foram de teste e nunca foram publicadas.
+
+- **Anúncios com um clique:** o botão "Trazer para a Forja", na janela do mercado, copia a página inteira e calcula tudo. Não precisa mais de Ctrl+A e Ctrl+C.
+- **Não diminuir as resistências abaixo de:** fogo, frio, raio e caos com marca e mínimo próprios em cada build. Vale para as recomendações e já sai como exigência na pesquisa do site. O caos começa no valor que a build tem.
+- **Versão no pé do menu**, e a atualização em Ajustes. Começa a procurar versão nova quando o projeto for publicado.
+- **Painel do Alt+B com o jogo aberto:** listas, campos de número e buscas agora recebem o mouse e o teclado. Antes só funcionavam na janela da Forja.
+
+## 1.5.0-beta.1 (25/12/2026)
+
+- **Melhorar uma peça refeita:** lista de resultados à esquerda, ficha da peça no centro e o que muda na build à direita. Ordena e filtra sem consultar nada de novo.
+- **Vários anúncios de uma vez:** na lista do site, Ctrl+A e Ctrl+C. A Forja separa os anúncios, tira os repetidos, calcula cada um na sua build, mostra o andamento e dá para parar. Os prontos já aparecem.
+- **As preferências ficam em cada build:** preço máximo, ganho mínimo, atributos exigidos e o resto. "Filtros recomendados" volta ao sugerido.
+- **A build mudou, a lista se refaz sozinha.**
+- **Preço de rara pelos anúncios copiados:** no Ctrl+D e em Preços aparecem o mais barato, o valor do meio e a lista.
+- **Menos passos:** a liga, a última build e os últimos filtros voltam sozinhos; falha passageira de internet é tentada de novo.
+- **Menos memória em uso pesado:** cerca de 100 MB a menos depois de centenas de contas.
+- **Licença MIT** para o código próprio.
+- Inclui tudo da 1.4.1, que não chegou a ser lançada.
+
+Corrigido, entre outros:
+
+- **O conjunto de armas errado:** quando a habilidade usa o segundo conjunto, "Pôr na build" oferecia o primeiro. Agora vale o conjunto que a habilidade usa.
+- Peça do conjunto guardado podia ganhar o selo "Comprar esta" por um efeito que só vale com ele em uso. Agora avisa, não recomenda e fica fora de "Todas as peças".
+- Peça que subia o dano contra o inimigo mas derrubava 5% ou mais do DPS da tela do jogo aparecia como melhora. Agora aparece como troca.
+- Trocar uma peça que concede habilidade mantinha na simulação o bônus da habilidade que saía. Numa build de teste a conta errava 15%.
+- Terceiro conjunto de armas e terceiro anel ficavam fora de algumas contas.
+- Um arquivo de ajustes corrompido ou pela metade podia impedir o programa de abrir. Agora vale a cópia de segurança.
+- O último acerto da árvore por cima do jogo se perdia ao fechar rápido.
+- Clique duplo repetia o pedido, e uma resposta atrasada podia aparecer no lugar da nova.
+- Colunas da lista de melhorias vazavam em janelas médias.
+
+## 1.4.1 (não lançada)
+
+- **A Forja identifica a Rage:** abra a tela de habilidades no jogo e aperte F8. Ela procura com quanta Rage a conta desta build chega no DPS que o jogo mostra, usa esse valor e diz qual foi. Se nenhuma quantidade explica o número, nada muda e ela avisa.
+- **DPS sem Rage e com ela cheia** aparecem juntos no Resumo, e a Rage em uso aparece ao lado do DPS no alto da janela.
+- **Nenhuma peça que derrube fogo, frio ou raio abaixo de 75% é recomendada.** Vale para único, rara sugerida e peça colada. A rara sugerida já vem com a resistência que falta, e a busca no site exige isso. O mínimo se muda em Ajustes.
+- **O atalho não chega mais ao jogo:** o D de Ctrl+D não faz o personagem andar. Dá para desligar em Painéis no jogo.
+- **Filtros na árvore do Alt+T:** build seguida, já tem, só na sua, futuros, fases anteriores e destaque de chaves e joias. Cada um liga e desliga, e a escolha fica gravada.
+- **Peça sem o botão de copiar do site:** vale o texto do anúncio selecionado com o mouse. A instrução antiga falava de um botão que o site não mostra.
+
+Corrigido:
+
+- O potencial de crafting de uma peça mágica dizia só o que cabe hoje. Agora diz também quanto cabe virando rara.
+- O atributo fixo da base, lido na foto, era tratado como atributo desconhecido e podia ocupar um lugar que não ocupa.
+
+## 1.4.0 (25/12/2026)
+
+O que o teste no jogo real mostrou.
+
+- **O que comprar:** a Forja calcula na sua build os únicos à venda que cabem em cada espaço e mostra só os que melhoram, com preço médio, DPS que o jogo vai mostrar e % de ganho. "Todas as peças" diz onde o dinheiro rende mais.
+- **Raras:** antes de abrir o site, uma peça é montada e calculada inteira. A tela diz com quais atributos ela já melhora, quanto, e quando não vale procurar.
+- **A busca no site parte da peça em uso.** Antes o mínimo ignorava o que você já tem, e o site mostrava peças que pioravam a build.
+- **Troca não é melhora:** peça que sobe a média derrubando em 5% ou mais algo que você pediu para melhorar aparece como "Troca", no fim da lista, e nunca como recomendação.
+- **DPS no jogo:** o número grande agora é o que a tela do jogo mostra, sem inimigo. O dano contra o inimigo escolhido aparece ao lado, com o nome dele.
+- **Rage e cargas:** dá para dizer com quanto a build luta. O Path of Building supõe zero.
+- **Números completos**, como no jogo: 193.104, não 193 mil.
+- **Entrar na conta:** botão em Ajustes e ao lado das buscas. A senha é digitada no site.
+- **Fechar guarda a Forja perto do relógio:** as teclas no jogo continuam valendo. Dá para voltar ao jeito antigo em Ajustes.
+
+Corrigido:
+
+- A janela do mercado não passava na verificação da Cloudflare porque a própria Forja barrava um endereço dela. O mesmo valia para o Mobalytics.
+- Fechar a janela principal encerrava tudo sem aviso. Agora `usuario/forja.log` registra por que o programa fechou.
+- O nível de uma gema lido no jogo ficava errado depois de trocar uma peça que dá níveis.
+- Voltar do site para o jogo apagava os filtros marcados no painel.
+- Item mágico lido da tela perdia o nome e ficava em minúsculas.
+
+## 1.3.0 (24/12/2026)
+
+Imagens do jogo no lugar dos ícones genéricos, e o mercado oficial numa janela da Forja.
+
+- **Imagens** de armas, armaduras, joias, únicos, habilidades, suportes, moedas, runas, essências, passivas e classes, na janela e nos painéis do jogo. Não vêm no programa: são baixadas quando aparecem e guardadas no seu PC. Dá para desligar em Ajustes.
+- **Equipamento** no formato do personagem, com os dois conjuntos de armas, frascos, patuás e joias.
+- **Comparar peça** em três partes: em uso, resultado e nova, com os atributos equivalentes alinhados e coloridos.
+- **Melhorar uma peça:** escolha pela imagem da peça; candidatos com imagem, preço e DPS final.
+- **Habilidades** com ícone, custo da principal, suportes que faltam e os que só você usa.
+- **Árvore** com o desenho de cada passiva quando aproximada.
+- **Dica** ao passar o mouse em peça e habilidade, igual em todas as telas.
+- **Moedas** com o ícone ao lado do nome; a busca aceita siglas como div, ex e alch.
+- **Pesquisar no site** abre numa janela da Forja. Quem usa o site é você; a Forja não lê nem clica. O navegador comum continua como opção em Ajustes.
+
+Corrigido:
+
+- Trocar de tela abria a nova já rolada, no meio, e em janela baixa o item ativo do menu ficava escondido.
+- O pacote levava 30 MB de desenhos do jogo que vêm no Path of Building e não eram usados. Saíram.
+- Em janela estreita, a tabela dos anúncios testados espremia o nome da peça.
+- Na comparação, "36%" podia ser casado com "46%" mesmo havendo outro "36%".
+
+## 1.2.0 (24/12/2026)
+
+O programa serve para qualquer build, não para uma só.
+
+- **Objetivos:** cada build guarda o que importa para ela. 19 prontos ou próprio, com pesos e mínimos. Perder dano deixou de ser piora quando o objetivo é outro. Build sem habilidade de dano também compara e melhora.
+- **Avaliar item em três partes:** valor de mercado, compatibilidade com a build e potencial de crafting, na página e no painel do jogo.
+- **Busca de preço para tudo:** armas, armaduras, joias, frascos, amuletos, gemas, waystones, tablets, relíquias, fragmentos e bases para craft, com os filtros certos de cada categoria já marcados. Itens não identificados e atributos "reduced" entram certo.
+- **Melhorar uma peça** refeita: mede 28 números de cada atributo e ordena pelo objetivo.
+- **Modo simples e avançado.** Quem já usava continua vendo tudo.
+- **Itens em inglês ou português**, separado do idioma da tela.
+- A árvore por cima do jogo acompanha enquanto a do jogo é arrastada.
+- Textos em português neutro.
+
+Corrigido:
+
+- Trocar a arma de um conjunto tirava da conta a segunda mão do outro, e cetro contava como arma de duas mãos.
+- "Não tem" em peça única que estava no segundo conjunto de armas.
+- A busca abria com "The search is no longer valid" quando havia muitos filtros.
+- Peso muito pequeno virava zero na busca de melhoria.
+- Anel que copia o outro não mostrava nenhum atributo para melhorar.
+- Uma linha de dano sem sentido aparecia em armas com a base diferente no Path of Building.
+
+## 1.1.0 (24/12/2026)
+
+Visual refeito e revisão geral.
+
+- Saíram todas as texturas, molduras, ornamentos e letras medievais. Superfícies lisas, cores tiradas do Guia do Exilado, letra Source Sans 3, ícones de traço.
+- Barra de cima com a build, a skill calculada, o inimigo e o DPS em qualquer tela. Menu em grupos, que encolhe e guarda a escolha.
+- Resumo novo: ataque, defesa, peças, habilidades e o que falta do guia numa tela só.
+- Conjuntos do Path of Building: troca de gemas, peças e árvore salvos dentro da build, sem sair da Forja.
+- Melhorar uma peça: tabela que ordena por qualquer coluna, linha que abre com as defesas, ganho mínimo, item level, atributos para exigir ou não contar, e aviso quando a build muda depois da conta.
+- Painéis no jogo ganharam página própria. O painel pode ficar preso no lugar.
+- Tabelas de moedas e do histórico ordenam pelo cabeçalho.
+
+Corrigido:
+
+- O DPS da referência ficava velho depois de trocar o inimigo.
+- Uma conta antiga podia apagar o aviso da conta nova, e duas tarefas juntas apagavam o aviso uma da outra.
+- Conta impossível aparecia como "NaN"; agora diz "sem dado". Campo de número vazio ou fora do limite dava "Pedido inválido".
+- Nome de peça com acento virava "?" depois de guardada.
+- Aviso de erro continuava na tela depois de a tarefa seguinte dar certo.
+- O painel aberto para ver continuava aberto fora do jogo depois que o jogo passava pela frente.
+- A árvore por cima do jogo ficava na memória quando o jogo fechava, e o jogo fechado por trás de outra janela não era percebido.
+- Painel que caísse não voltava a abrir.
+- Terceiro anel e conjunto de armas 3 não apareciam no equipamento.
+- A janela era maior que a tela em 1366x768 com o Windows a 200%.
+- O arquivo do ajudante trazia o caminho das pastas de quem compilou.
+- A barra da árvore criava um observador novo a cada mudança de tamanho.
+
+## 1.0.2 (24/12/2026)
+
+- Corrigido: "Não reconheci a base". As dicas do jogo ao lado do mouse (Inspect, Compare, Price Check) partiam a descrição em duas. A foto também espera soltar Shift e Alt, que mudam a descrição no jogo.
+- Corrigido: arrastar a árvore do jogo movia as linhas da Forja mesmo quando o jogo ficava parado. O mouse não move mais o desenho; quem quiser liga "Mover junto quando eu arrasto".
+- A busca filtra por DPS total, físico e elemental, ataques por segundo, crítico, armadura, evasão, escudo, bloqueio, espírito, vida e resistências somadas. Cada mínimo pode ser mudado.
+- Botão "Comparar com o equipado" no painel de preço. A comparação mostra a diferença em DPS, além da porcentagem.
+- O preço e a taxa em ouro da banca não entram mais como atributo da peça.
+
+## 1.0.1 (24/12/2026)
+
+Primeira rodada com o jogo de verdade.
+
+- A árvore (Alt+T) se encaixa sozinha: acha posição e zoom numa foto. Mudou o zoom do jogo, botão Encaixar.
+- Corrigido: a busca abria com "The search is no longer valid". O mercado mudou para pathofexile2.com em 18/12 e só aceita a consulta no endereço.
+- Preço médio de únicos, runas, essências, gemas brutas e outros itens de troca, pelo poe.ninja.
+- Preço de raros: com o mercado do jogo aberto, Ctrl+D ou F8 lê os preços da tela e mostra o valor do meio e a média. Ainda não testado com a tela real do mercado.
+- Tecla nova, Ctrl+Shift+E: põe na build a peça que está embaixo do mouse. Tem Desfazer.
+- Corrigido: a ficha lia mana 12 (a hora do chat) e espírito 0. Agora lê também escudo e resistências.
+- Corrigido: aviso repetido no fim da comparação.
+- A busca marca os atributos que mais pesam no preço, e não os quatro primeiros.
+
+## 1.0.0 (24/12/2026)
+
+- Programa refeito em Electron e Angular. O motor do Path of Building e o leitor de tela continuam, em processos separados.
+- Build de referência com fases, do Mobalytics, Maxroll e Path of Building. Diferenças em ordem e progressão.
+- No jogo: painel da build (Alt+B) e árvore por cima da do jogo (Alt+T).
+- "Melhorar uma peça" compara vários candidatos colados e ordena por dano, vida ou custo.
+- Corrigido: runa aparecia com peso 0% em "Quanto cada atributo pesa".
+- Motor de contas usa 267 MB em vez de 403 MB.
+
+Versões até 0.5: `../poe2-forja/CHANGELOG.md`.

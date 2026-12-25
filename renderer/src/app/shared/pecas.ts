@@ -1,0 +1,130 @@
+// Peças de tela que aparecem em mais de um lugar.
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { casas, MEDIDAS, variacao } from '../../../../shared/objetivos';
+import { emparelha, type Identidade, type Par } from '../../../../shared/identidade';
+import type { Conta, LinhaPeca, Medida, Peca, PecaRef, Selo } from '../../../../shared/tipos';
+import { NumPipe, num, pct, sinal, tom } from '../core/formato';
+import { Loja } from '../core/loja';
+import { Arte } from './arte';
+import { Icone } from './icone';
+
+const OnPush = ChangeDetectionStrategy.OnPush;
+/** Item pela imagem e pelo nome, numa linha: listas, tabelas e escolhas. */
+@Component({
+  selector: 'f-nome-peca', changeDetection: OnPush, imports: [Arte],
+  template: `<f-arte class="caixinha" [peca]="p()" [t]="t()" /><span class="tx"><span [class]="p().rar ?? ''">{{ nome() }}</span>@if (sob()) { <small class="aux">{{ sob() }}</small> }</span>`,
+  styles: ':host { display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%; } .tx { display: grid; min-width: 0; line-height: 1.25; }',
+})
+export class NomePeca { readonly p = input.required<Identidade>(); readonly nome = input.required<string>(); readonly sob = input(''); readonly t = input(36); }
+
+/** Único aparece pelo nome; o resto, pela base, que é o que diz o que a peça é. */
+export const nomePeca = (p: PecaRef): string => (p.rar === 'UNIQUE' ? p.nome : p.basePt || p.nome);
+
+const TIPO: Record<string, string> = { Helmet: 'Capacete', 'Body Armour': 'Peitoral', Gloves: 'Luvas', Boots: 'Botas', Belt: 'Cinto', Amulet: 'Amuleto', Ring: 'Anel', Quiver: 'Aljava', Shield: 'Escudo', Focus: 'Foco', Jewel: 'Joia', Flask: 'Frasco', Charm: 'Patuá', Trap: 'Armadilha', Bow: 'Arco', Crossbow: 'Besta', Wand: 'Varinha', Sceptre: 'Cetro', Staff: 'Cajado', Spear: 'Lança', Flail: 'Mangual', Claw: 'Garra', Dagger: 'Adaga', Talisman: 'Talismã', 'One Hand Sword': 'Espada de uma mão', 'Two Hand Sword': 'Espada de duas mãos', 'One Hand Axe': 'Machado de uma mão', 'Two Hand Axe': 'Machado de duas mãos', 'One Hand Mace': 'Maça de uma mão', 'Two Hand Mace': 'Maça de duas mãos' };
+/** Categoria da peça em português; a que ainda não tem nome aqui aparece como o Path of Building chama. */
+export const tipoPeca = (p: Pick<Peca, 'tipo'>): string => TIPO[p.tipo] ?? p.tipo;
+
+/** O item como o jogo descreve, com a faixa de cada atributo. */
+@Component({
+  selector: 'f-item', changeDetection: OnPush, imports: [NumPipe, Arte],
+  template: `
+    @let p = peca();
+    @if (!semNome()) { <header><f-arte [peca]="p" [l]="arte() * .8" [a]="arte()" /><div><strong [class]="p.rar">{{ p.nomePt }}</strong>@if (p.basePt !== p.nomePt) { <span class="fraco">{{ p.basePt }}</span> }@if (p.tipo) { <span class="aux">{{ rotuloTipo() }}</span> }</div></header> }
+    @if (p.arma; as a) { <p class="num arma"><span><b>{{ a.pdps + a.edps | num }}</b> DPS da arma</span><span>{{ a.pdps | num }} físico</span>@if (a.edps >= 1) { <span>{{ a.edps | num }} elemental</span> }<span>{{ a.aps | num: 2 }} ataques/s</span><span>{{ a.crit | num: 1 }}% crítico</span></p> }
+    @if (defesas().length) { <p class="num arma">@for (d of defesas(); track d[0]) { <span><b>{{ d[1] | num }}{{ d[2] }}</b> {{ d[0] }}</span> }</p> }
+    <ul>@for (x of linhas(); track $index) { @let l = x.l; <li [class]="l.k + ' ' + x.p" [title]="diz(x.p)"><span>{{ l.pt || l.t }}</span>@if (l.faixa; as f) { <small class="marca" [title]="'Faixa ' + f.tier + ' de ' + f.de + (f.tipo === 'Prefix' ? ', prefixo' : ', sufixo')">T{{ f.tier }}</small> }</li> }</ul>
+    @if (p.concede.length) { <p class="aux">Concede a habilidade {{ p.concede.join(', ') }}</p> }
+    <p class="aux num">Pede nível {{ p.nivelReq | num }}@if (p.ilvl) {, item nível {{ p.ilvl | num }}}@if (p.q) {, qualidade {{ p.q | num }}%}@if (p.corrompido) {, <span class="perda">corrompido</span>}</p>
+    @if (p.naoLidas.length) { <p class="alerta aux">O Path of Building não calcula: {{ p.naoLidas.join('; ') }}</p> }`,
+  styles: `
+    :host { display: grid; gap: 6px; }
+    header { display: flex; align-items: center; gap: 14px; > div { display: grid; min-width: 0; } strong { font-size: 15px; line-height: 1.25; } }
+    li { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; padding: 1px 0; color: var(--explicito); small { font-size: 11px; line-height: 16px; padding: 0 5px; } }
+    .implicito { color: var(--implicito); } .runa { color: var(--runa); } .encanto { color: var(--encanto); }
+    .sobe { color: var(--ganho); } .desce { color: var(--perda); } .muda { color: var(--alerta); } .igual { color: var(--fraco); }
+    .arma { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--fraco); font-size: 13px; b { color: var(--titulo); } }`,
+})
+export class Item {
+  readonly peca = input.required<Peca>(); readonly semNome = input(false);
+  /** altura da imagem no alto */
+  readonly arte = input(88);
+  protected readonly rotuloTipo = computed(() => tipoPeca(this.peca()));
+  /** com outra peça ao lado: `lado` é qual das duas é esta */
+  readonly contra = input<{ outra: Peca | null; lado: 'atual' | 'nova' } | null>(null);
+  protected readonly linhas = computed((): { l: LinhaPeca; p: Par | '' }[] => { const c = this.contra(), p = this.peca(); return !c || (c.lado === 'nova' && !c.outra) ? p.linhas.map((l) => ({ l, p: '' as const })) : c.lado === 'atual' ? emparelha(p, c.outra!).a : emparelha(c.outra, p).b; });
+  protected diz(p: Par | ''): string { const n = this.contra()?.lado === 'nova'; return p === 'unica' ? (n ? 'A peça em uso não tem' : 'A peça nova não tem') : p === 'sobe' ? 'Maior que na peça em uso' : p === 'desce' ? 'Menor que na peça em uso' : p === 'muda' ? 'Diferente da peça em uso' : ''; }
+  protected readonly defesas = computed((): [string, number, string][] => { const d = this.peca().defesa ?? {}; return ([['armadura', d.ar, ''], ['evasão', d.ev, ''], ['escudo de energia', d.es, ''], ['ward', d.ward, ''], ['bloqueio', d.block, '%'], ['espírito', d.spirit, '']] as [string, number | undefined, string][]).filter((x): x is [string, number, string] => !!x[1]); });
+}
+
+const COR: Record<Selo, string> = { Excelente: 'ganho', Significativo: 'ganho', Upgrade: 'ganho', Marginal: '', Equivalente: '', Downgrade: 'perda', DowngradeSignificativo: 'perda', Minimo: 'alerta', Incompativel: 'alerta', SemDados: 'alerta' };
+@Component({ selector: 'f-selo', changeDetection: OnPush, template: '{{ nome() }}', host: { '[class]': '"marca " + cor()' }, styles: ':host { font-weight: 600; }' })
+export class SeloTela { readonly selo = input.required<Selo>(); readonly nome = input.required<string>(); protected readonly cor = computed(() => COR[this.selo()]); }
+
+const BASICAS: Medida[] = ['dps', 'ehp', 'vida', 'escudo', 'fogo', 'frio', 'raio', 'caos'];
+/** Antes e depois de cada medida que mudou. No modo simples, só as principais e as do objetivo. */
+@Component({
+  selector: 'f-mudancas', changeDetection: OnPush,
+  template: `@if (linhas().length) { <div class="cab aux"><span></span><span>Agora</span><span>Com ela</span><span>Diferença</span></div> }
+    @for (l of linhas(); track l.id) { <div [title]="l.nota"><span class="fraco" [class.foco]="l.foco">{{ l.nome }}</span><span class="num v">{{ l.a }}</span><b class="num v">{{ l.d }}</b><span class="num v" [class]="l.cor">{{ l.dif }}</span></div> } @empty { <p class="fraco">Nenhum número muda.</p> }`,
+  styles: `:host { display: grid; } div { display: grid; grid-template-columns: minmax(0, 1fr) 76px 76px 66px; gap: 6px; padding: 4px 0; border-top: 1px solid var(--linha); } .cab { border: 0; padding-top: 0; text-align: right; } .v { text-align: right; } .foco { color: var(--titulo); }`,
+})
+export class Mudancas {
+  private readonly loja = inject(Loja);
+  readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>(); readonly max = input(40);
+  protected readonly linhas = computed(() => {
+    const a = this.antes(), d = this.depois(), o = this.loja.objetivo(), so = this.loja.simples();
+    const jogo = a.jogo && d.jogo && num(a.jogo.dps) !== num(d.jogo.dps) ? [{ id: 'jogo', nome: 'DPS no jogo', nota: 'O número que a tela do jogo mostra, sem inimigo', foco: !!o.pesos.dps, a: num(a.jogo.dps), d: num(d.jogo.dps), v: d.jogo.dps - a.jogo.dps, cor: tom(d.jogo.dps - a.jogo.dps), dif: a.jogo.dps ? pct((d.jogo.dps / a.jogo.dps - 1) * 100) : 'novo' }] : [];
+    return [...jogo, ...MEDIDAS.filter((m) => m.id !== 'outras' && (!so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).map((m) => {
+      const x = m.le(a), y = m.le(d), v = variacao(m, a, d), foco = !!o.pesos[m.id] || o.minimos[m.id] != null;
+      return { id: m.id, nome: m.id === 'dps' ? `DPS contra ${this.loja.cenario()}` : m.nome, nota: m.nota ?? '', foco, a: casas(m, x), d: casas(m, y), v, cor: tom(v), dif: m.escala === 'pontos' ? sinal(v, m.casas ? 1 : 0) : x === 0 ? 'novo' : pct(v) };
+    }).filter((l) => l.a !== l.d)].slice(0, this.max());
+  });
+}
+
+/** A peça em uso, o que muda e a peça nova, lado a lado. O que vier dentro da marca fica no meio, embaixo dos números. */
+@Component({
+  selector: 'f-lado-a-lado', changeDetection: OnPush, imports: [Item, Mudancas],
+  template: `<section><h3>Em uso</h3>@if (atual(); as a) { <f-item [peca]="a" [contra]="{ outra: nova(), lado: 'atual' }" /> } @else { <p class="fraco">Nada equipado aqui.</p> }</section>
+    <section class="meio"><ng-content select="[alto]" /><f-mudancas [antes]="antes()" [depois]="depois()" /><ng-content /></section>
+    <section><h3>Nova</h3><f-item [peca]="nova()" [contra]="{ outra: atual(), lado: 'nova' }" /></section>`,
+  styles: `:host { display: grid; gap: 14px 26px; align-items: start; grid-template-columns: minmax(0, 1fr); container-type: normal; } section { min-width: 0; display: grid; gap: 8px; align-content: start; } .meio { order: -1; }
+    @container (min-width: 620px) { :host { grid-template-columns: repeat(2, minmax(0, 1fr)); } .meio { grid-column: 1 / -1; } } @container (min-width: 1000px) { :host { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); } .meio { grid-column: auto; order: 0; } }`,
+})
+export class LadoALado { readonly atual = input.required<Peca | null>(); readonly nova = input.required<Peca>(); readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>(); }
+
+/** Personagem montado na Forja com partes faltando: avisa antes de a pessoa confiar no número. */
+@Component({
+  selector: 'f-incompleta', changeDetection: OnPush, imports: [RouterLink],
+  template: `@if (falta(); as f) { <div class="faixa"><span class="cresce">Seu personagem está incompleto: {{ f }}. Os números podem ser diferentes dos do jogo.</span><a class="bt" routerLink="/montar">Completar</a></div> }`,
+  styles: ':host { display: contents; } .bt { flex: none; }',
+})
+export class Incompleta { private readonly loja = inject(Loja); protected readonly falta = computed(() => (this.loja.e().falta ?? []).filter((f) => f.estado === 'pendente' || f.estado === 'parcial').map((f) => `${f.nome.toLowerCase()} (${f.diz.charAt(0).toLowerCase()}${f.diz.slice(1)})`).join('; ')); }
+
+/** Tela sem nada ainda: diz o que falta e leva até lá. */
+@Component({
+  selector: 'f-falta', changeDetection: OnPush, imports: [RouterLink],
+  template: `<div class="quadro"><div class="vazio"><h2>{{ titulo() }}</h2><p>{{ texto() }}</p><a class="bt brasa" [routerLink]="rota()">{{ botao() }}</a></div></div>`,
+})
+export class Falta { readonly titulo = input('Falta uma build'); readonly texto = input('Conecte o seu personagem ou traga uma build, e esta tela se preenche.'); readonly botao = input('Começar'); readonly rota = input('/resumo'); }
+
+/** Minha build ou a de referência. */
+@Component({
+  selector: 'f-lado', changeDetection: OnPush, host: { class: 'grupo' },
+  template: `<button [attr.aria-pressed]="!ref()" (click)="muda.emit(false)">Minha build</button><button [attr.aria-pressed]="ref()" [disabled]="!loja.fase()" (click)="muda.emit(true)">Referência</button>`,
+})
+export class Lado { protected readonly loja = inject(Loja); readonly ref = input.required<boolean>(); readonly muda = output<boolean>(); }
+
+/** Escolha da fase da referência. */
+@Component({
+  selector: 'f-fase', changeDetection: OnPush, imports: [Icone],
+  template: `
+    @if (loja.e().referencia; as r) {
+      <button class="leve so" title="Fase anterior" aria-label="Fase anterior" [disabled]="loja.e().fase === 0" (click)="vai(loja.e().fase - 1)"><f-icone n="esquerda" /></button>
+      <select aria-label="Fase da referência" (change)="vai(+$any($event.target).value)">@for (f of r.fases; track f.id; let i = $index) { <option [value]="i" [selected]="i === loja.e().fase">{{ f.titulo || 'Fase ' + (i + 1) }}</option> }</select>
+      <button class="leve so" title="Próxima fase" aria-label="Próxima fase" [disabled]="loja.e().fase >= r.fases.length - 1" (click)="vai(loja.e().fase + 1)"><f-icone n="direita" /></button>
+    }`,
+  styles: ':host { display: inline-flex; align-items: center; gap: 2px; min-width: 0; } select { width: 230px; min-width: 90px; flex: 0 1 auto; }',
+})
+export class SeletorFase { protected readonly loja = inject(Loja); protected vai(i: number): void { void this.loja.tenta('ref.fase', { i }); } }
+

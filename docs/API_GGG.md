@@ -1,0 +1,43 @@
+# O que a Grinding Gear Games permite, e o que isso muda na Forja
+
+Conferido em 25/12/2026 na documentação oficial, https://www.pathofexile.com/developer/docs.
+
+## A limitação
+
+Não existe endereço oficial que devolva anúncios de itens do Path of Exile 2 para outro programa.
+
+| Caminho | Situação |
+|---|---|
+| Busca de anúncios do Path of Exile 2 | não está na documentação |
+| Public Stashes | só Path of Exile 1, e só para serviços aprovados |
+| Endereços internos do site (`/api/trade2`) | a documentação diz que pedidos de acesso serão negados; descobrir e usar endereços não documentados contraria os termos |
+| Personagem do Path of Exile 2 (`/character/poe2`) | existe, exige um programa registrado e a autorização da pessoa |
+| Registro de programas novos | suspenso: a GGG diz que não consegue processar pedidos agora |
+| Currency Exchange | médias por hora da troca de moedas, para serviços registrados; não traz equipamentos |
+
+Outros programas consultam o endereço interno com a sessão da pessoa. Isso não prova autorização, e a Forja não faz.
+
+## O que a Forja faz no lugar
+
+1. Calcula o que a peça precisa ter e monta a pesquisa.
+2. Abre o site oficial numa janela isolada. A pessoa entra na conta e vê a lista.
+3. A pessoa clica em "Trazer para a Forja", na barra da janela. O clique usa o Selecionar tudo e o Copiar do navegador, uma vez, e o programa lê a área de transferência. Ctrl+A e Ctrl+C na página fazem o mesmo. Nada é copiado ao abrir a página, ao rolar nem por tempo: sem clique seria consulta automática do site.
+4. Cada anúncio é separado, os repetidos saem, e todos são simulados na build.
+
+O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido, e não há link para um anúncio específico. "Voltar aos anúncios" reabre a pesquisa.
+
+Os únicos não dependem disso: o preço médio vem do poe.ninja e a conta é automática.
+
+## Quando o registro reabrir
+
+O modelo do personagem já está pronto para isso: a resposta de `/character/poe2/<nome>` (peças, gemas, joias, passivas, conjuntos e bônus de missão) entraria em `main/src/builds/personagem.ts`, no lugar do registro do jogo e das cópias. Não há botão nem código de conexão no programa: nada finge funcionar.
+
+1. Pedir o registro pelo caminho indicado na documentação, com nome, descrição, contato e os dados que o programa usa.
+2. Tipo **cliente público**: programa instalado no PC não guarda segredo. Usa PKCE e retorno para um endereço local.
+3. Permissões mínimas: `account:characters` para trazer a build e `account:leagues` para a liga. Nada mais.
+4. O acesso vale 10 horas, e a renovação, 7 dias. Guardar cifrado no PC (`safeStorage` do Electron) e apagar quando a pessoa sair.
+5. Identificar-se como a documentação pede: `OAuth {id}/{versão} (contact: …)`, com o contato do projeto.
+6. Obedecer aos cabeçalhos `X-Rate-Limit-*` e `Retry-After`.
+7. O identificador do programa é público e pode ficar no código. Nenhum segredo entra no repositório nem no pacote. Não usar o identificador de outro projeto.
+
+Se um dia houver endereço oficial de anúncios, ele entra em `main/src/builds/melhorias.ts`: a fila, os repetidos, o cálculo e a tela já não dependem de onde o texto veio.

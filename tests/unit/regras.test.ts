@@ -1,0 +1,300 @@
+import { codigo } from '../../main/src/shortcuts/filtro';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { before, test } from 'node:test';
+import { reconhece } from '../../main/src/builds/fontes';
+import { passivas } from '../../main/src/builds/maxroll';
+import { linhaNivel, nomeValido } from '../../main/src/client-log/registro-jogo';
+import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild } from '../../main/src/pob/build-xml';
+import { entre, escalaTela, num, pct, sinal, tom } from '../../renderer/src/app/core/formato';
+import { abreGemas } from '../../main/src/pob/gemas';
+import { gunzipSync } from 'node:zlib';
+import { cotacoes, escolheUnico, precosDaTela } from '../../main/src/prices/mercado';
+import { noPainelDoJogo } from '../../main/src/overlay/arvore';
+import { abreAtributos, linhasDeBusca } from '../../main/src/trade/atributos';
+import { parecidos, propsDaPeca } from '../../main/src/trade/busca';
+import type { FiltroBusca } from '../../shared/tipos';
+import { siteLiberado } from '../../shared/constantes';
+import { diferencas } from '../../shared/diferencas';
+import { medida, MEDIDAS, OBJETIVO, OBJETIVOS, pontos, variacoes, sacrifica } from '../../shared/objetivos';
+import { julga } from '../../shared/veredito';
+import { abreCategorias, categoria, marca } from '../../main/src/trade/categorias';
+import { empate, melhores } from '../../main/src/trade/busca';
+import { PASSOS } from '../../main/src/builds/passos';
+import type { Conta, LinhaBusca, MinimosResist, Objetivo, Peca, Rende } from '../../shared/tipos';
+import { faseDoNivel, pistas } from '../../shared/fases';
+import { arrumaTecla, repetidas } from '../../shared/teclas';
+import { ehPedido, limpaAjustes, valida } from '../../shared/validadores';
+
+before(() => { abreGemas(path.resolve('dados')); abreAtributos(path.resolve('dados')); abreCategorias(path.resolve('dados')); });
+const FILTRO: FiltroBusca = { props: [], linhas: [], categoria: 'weapon.twosword', base: '', raridade: 'rare', nome: '', numeros: [], identificado: '', corrupted: 'nao', mirrored: '', sanctified: '', venda: 'securable', moeda: '', desde: '' };
+const leLink = (u: string) => JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: unknown[]; value?: { min: number } }[]; filters: Record<string, { filters: Record<string, unknown> }> };
+const XML = `<?xml version="1.0"?><PathOfBuilding2><Build level="40" className="Warrior" ascendClassName="None" mainSocketGroup="1"/>
+<Skills activeSkillSet="2"><SkillSet id="1" title="1-20"><Skill enabled="true"><Gem nameSpec="Boneshatter" level="5" quality="0" enabled="true"/></Skill></SkillSet>
+<SkillSet id="2" title="Level 40+"><Skill enabled="true"><Gem nameSpec="Boneshatter" level="12" quality="0" enabled="true"/><Gem nameSpec="Brutality I" gemId="Metadata/Items/Gems/SupportGemBrutality" level="1" enabled="true"/></Skill></SkillSet></Skills>
+<Tree activeSpec="2"><Spec title="1-20" treeVersion="1_0" classId="1" ascendClassId="0" nodes="1,2,3"/><Spec title="Level 40+" treeVersion="1_0" classId="1" ascendClassId="0" nodes="2,3,4,5"/></Tree>
+<Items activeItemSet="1"><Item id="1">Rarity: RARE
+Nome
+Broadhelm
+Implicits: 0
+{range:0.5}+(10-20) to maximum Life</Item><ItemSet id="1"><Slot name="Helmet" itemId="1"/></ItemSet></Items><Notes>oi ^1cor</Notes></PathOfBuilding2>`;
+
+test('código vai e volta, e lixo é recusado', () => {
+  assert.equal(decodifica(codifica(XML)), XML);
+  assert.throws(() => decodifica('isto não é código'), /não é do Path of Building/);
+  assert.throws(() => decodifica(codifica('<PathOfBuilding></PathOfBuilding>')), /Exile 1/);
+  assert.throws(() => decodifica(codifica('<PathOfBuilding2>' + ' '.repeat(9_000_000))));
+});
+test('lê fases, peças e notas do Path of Building', () => {
+  const b = leBuild(XML);
+  assert.deepEqual(b.fases.map((f) => [f.titulo, f.nivel, f.passivas?.nos.length]), [['1-20', 1, 3], ['Level 40+', 40, 4]]);
+  assert.equal(b.ativa.grupos[0].gemas[0].nivel, 12);
+  assert.equal(b.ativa.pecas[0].linhas[0], '+15 to maximum Life');
+  assert.equal(b.notas, 'oi cor');
+  assert.equal(leBuild(comFase(XML, 0)).ativa.grupos[0].gemas[0].nivel, 5);
+});
+test('diferenças entre duas fases', () => {
+  const [a, b] = leBuild(XML).fases, d = diferencas(a, b, null, 20);
+  assert.deepEqual(d.passivas, { igual: [2, 3], falta: [4, 5], sobra: [1] });
+  assert.equal(d.gemasFaltando, 1);
+  assert.ok(d.prioridades.some((p) => p.tipo === 'nivel'));
+});
+test('texto malicioso não trava a leitura', () => {
+  const t = Date.now();
+  leBuild('<PathOfBuilding2>' + '<Skills '.repeat(60_000) + '</PathOfBuilding2>');
+  assert.ok(Date.now() - t < 1500, String(Date.now() - t));
+});
+test('nível escrito no título', () => {
+  assert.deepEqual(pistas('Act 2 (15-24)'), { nivel: 15, ato: 2 });
+  assert.deepEqual(pistas('Nível 65+'), { nivel: 65, ato: null });
+  assert.deepEqual(pistas('Endgame'), { nivel: null, ato: null });
+  assert.equal(faseDoNivel([{ nivel: 1 }, { nivel: 40 }, { nivel: null }], 50), 1);
+  assert.equal(faseDoNivel([{ nivel: null }], 50), null);
+});
+test('links conhecidos', () => {
+  assert.deepEqual(reconhece('https://poe.ninja/poe2/builds/liga/character/conta-1/Nome?x=1'), { tipo: 'ninja', conta: 'conta-1', liga: 'liga', personagem: 'Nome', url: 'https://poe.ninja/poe2/builds/liga/character/conta-1/Nome?x=1' });
+  assert.equal((reconhece('pobb.in/AbC') as { url: string }).url, 'https://pobb.in/pob/AbC');
+  assert.equal((reconhece('https://mobalytics.gg/poe-2/builds/x-y?a=activeVariantId%2C8') as { fase: string }).fase, '8');
+  assert.equal(reconhece('https://maxroll.gg/poe2/planner/ab12').tipo, 'maxroll');
+  assert.throws(() => reconhece('https://exemplo.com/abc'), /Não conheço/);
+});
+test('só abre sites da lista', () => {
+  assert.ok(siteLiberado('https://www.pathofexile.com/trade2/search/poe2/Standard/x'));
+  for (const u of ['http://poe.ninja/', 'https://poe.ninja.mal.com/', 'https://a:b@poe.ninja/', 'file:///c:/x', 'javascript:1', 'https://poe.ninja:8080/']) assert.ok(!siteLiberado(u), u);
+});
+test('teclas', () => {
+  assert.equal(arrumaTecla('shift + CTRL+c'), 'Ctrl+Shift+C');
+  assert.equal(arrumaTecla('f8'), 'F8');
+  for (const t of ['A', 'Shift+A', 'Ctrl+C', 'Alt+F4', 'Ctrl', 'Ctrl+A+B']) assert.equal(arrumaTecla(t), null, t);
+  assert.deepEqual(repetidas({ a: 'F1', b: 'F1', c: 'F2', d: '' }), ['a', 'b']);
+});
+test('pedidos das telas são conferidos', () => {
+  assert.ok(ehPedido('estado') && !ehPedido('constructor') && !ehPedido('__proto__'));
+  assert.throws(() => valida('build.veste', { slot: 'Bolso', raw: 'x' }));
+  assert.throws(() => valida('ajustes.muda', { teclas: { build: 'Ctrl+C' } }));
+  assert.throws(() => valida('melhora.busca', { slot: 'Helmet', exige: ['1); rm'] }));
+  assert.deepEqual(valida('ajustes.muda', { painel: true, intruso: 1 }), { painel: true });
+  assert.deepEqual(limpaAjustes({ painel: 'sim', copia: true, liga: 5 }), { copia: true });
+});
+test('registro do jogo: só linha de nível, nunca bate-papo', () => {
+  assert.deepEqual(linhaNivel('2026/12/24 10:00:00 1 a [INFO Client 1] : Fulano (Duelist) is now level 88'), { personagem: 'Fulano', classe: 'Duelist', nivel: 88 });
+  assert.equal(linhaNivel('2026/12/24 10:00:00 1 a [INFO Client 1] #Outro: Fulano (Duelist) is now level 88'), null);
+  assert.ok(nomeValido('C:\\Jogos\\PoE2\\logs\\Client.txt') && !nomeValido('\\\\pc\\x\\Client.txt') && !nomeValido('C:\\x\\senhas.txt'));
+});
+test('cotação relativa ao divine, qualquer que seja a moeda de base', () => {
+  const a = cotacoes({ lines: [{ id: 'divine', primaryValue: 200 }, { id: 'exalted', primaryValue: 1 }], items: [{ id: 'exalted', name: 'Exalted Orb' }] }), b = cotacoes({ lines: [{ id: 'divine', primaryValue: 1 }, { id: 'exalted', primaryValue: 0.005 }] });
+  assert.equal(a.porDivine['exalted'], 200);
+  assert.ok(Math.abs(b.porDivine['exalted'] - 200) < 1e-9);
+  assert.deepEqual(cotacoes({ lines: [{ id: 'exalted', primaryValue: 1 }] }).porDivine, {});
+});
+test('histórico do Maxroll põe e tira passivas', () => {
+  assert.deepEqual(passivas({ history: [{ add: [1, 2, { id: 3, set: 1 }] }, { remove: [2] }] }, '1_0', 1, 1)!.nos, [1, 3]);
+});
+test('a busca vai no formato que o site novo lê: só a consulta, sem "sort" e sem "="', () => {
+  for (const u of [parecidos('Fate of the Vaal', { ...FILTRO, linhas: [{ ids: ['explicit.stat_123'], min: 41, max: null }] }), parecidos('Standard', { ...FILTRO, nome: 'Goregirdle', base: 'Plate Belt', raridade: 'unique' })]) {
+    const m = /^https:\/\/pathofexile2\.com\/trade\/search\/poe2\/([^/]+)\/([\w-]+)$/.exec(u);
+    assert.ok(m, u);
+    const q = JSON.parse(gunzipSync(Buffer.from(m[2], 'base64url')).toString()) as Record<string, unknown>;
+    assert.ok(q['stats'] && !q['query'] && !q['sort']);
+    assert.ok(siteLiberado(u));
+  }
+});
+test('preço médio do único: a base certa primeiro, as outras junto', () => {
+  const l = { core: { primary: 'divine' }, lines: [{ name: 'A', baseType: 'Long', primaryValue: 0.02, listingCount: 1592, corrupted: false }, { name: 'A', baseType: 'Runeforged Long', primaryValue: 0.6, listingCount: 58, corrupted: false }, { name: 'B', baseType: 'Long', primaryValue: 9 }] };
+  const m = escolheUnico(l, 'A', 'Runeforged Long', false)!;
+  assert.deepEqual([m.divine, m.exata, m.outras.length], [0.6, true, 1]);
+  assert.equal(escolheUnico(l, 'A', 'Outra', false)!.exata, false);
+  assert.equal(escolheUnico(l, 'C', 'Long', false), null);
+  assert.equal(escolheUnico({ core: { primary: 'exalted', rates: { divine: 0.005 } }, lines: [{ name: 'A', baseType: 'x', primaryValue: 200 }] }, 'A', 'x', false)!.divine, 1);
+});
+test('preços da tela: valor do meio, sem contar a conversa', () => {
+  const m = { liga: '', ligas: [], quando: 0, porDivine: { divine: 1, exalted: 300 }, nomes: { divine: 'Divine Orb', exalted: 'Exalted Orb' } };
+  const r = precosDaTela(['Viper Song', '2× Divine Orb', '30 Exalted Orb', '1x Divine Orb', '[12:48] $Fulano: WTS 8 Divine Orb', 'Divine Orb', '5 Divine Orb'], m)!;
+  assert.deepEqual([r.vistos.length, r.mediana, r.vistos[0].divine], [4, 1.5, 0.1]);
+  assert.equal(precosDaTela(['1x Divine Orb'], m), null);
+});
+test('números da peça viram filtros do site', () => {
+  const p = propsDaPeca({ arma: { aps: 1.56, crit: 5, dps: 537.4, edps: 135.7, pdps: 401.7 }, linhas: [{ t: '+30% to Fire and Cold Resistances', pt: '', k: 'explicito' }, { t: '+17% to Chaos Resistance', pt: '', k: 'explicito' }, { t: '+92 to maximum Life', pt: '', k: 'explicito' }, { t: '92% increased Damage', pt: '', k: 'explicito' }] });
+  assert.deepEqual(p.map((x) => [x.id, x.valor]), [['dps', 537.4], ['edps', 135.7], ['pdps', 401.7], ['aps', 1.56], ['crit', 5], ['pseudo_total_life', 92], ['pseudo_total_elemental_resistance', 60], ['pseudo_total_chaos_resistance', 17]]);
+  const q = leLink(parecidos('S', { ...FILTRO, props: [{ id: 'pdps', min: 361, max: null }, { id: 'pseudo_total_life', min: 80, max: 120 }] }));
+  assert.deepEqual(q.filters['equipment_filters'], { filters: { pdps: { min: 361 } } });
+  assert.deepEqual(q.stats, [{ type: 'and', filters: [{ id: 'pseudo.pseudo_total_life', value: { min: 80, max: 120 }, disabled: false }] }]);
+});
+test('o link usa a compactação que o site abre: um bloco só, de tabela fixa', () => {
+  const linhas = Array.from({ length: 12 }, (_, i) => ({ ids: [`explicit.stat_${4000000 + i * 7919}`, `desecrated.stat_${4000000 + i * 7919}`], min: i * 3.3, max: null }));
+  const b = Buffer.from(parecidos('S', { ...FILTRO, linhas }).split('/').pop()!, 'base64url');
+  assert.deepEqual([...b.subarray(0, 10)], [0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff]);
+  assert.equal(b[10] & 7, 0b011, 'último bloco, tabela fixa');
+});
+test('atributo que existe em mais de um tipo aceita qualquer um deles', () => {
+  const q = leLink(parecidos('S', { ...FILTRO, linhas: [{ ids: ['crafted.stat_1', 'explicit.stat_1'], min: 5, max: null }, { ids: ['rune.stat_2'], min: null, max: null }], base: 'Greatsword' }));
+  assert.deepEqual(q.stats.map((g) => [g.type, g.filters.length]), [['and', 1], ['count', 2]]);
+  assert.ok(!('category' in q.filters['type_filters'].filters));
+  assert.deepEqual(q.filters['misc_filters'].filters, { corrupted: { option: 'false' } });
+});
+test('linhas do item viram atributos do site, com a origem que o jogo escreve', () => {
+  const l = (t: string, k: 'explicito' | 'runa' = 'explicito') => ({ t, pt: t, k });
+  const r = linhasDeBusca([l('36% increased Physical Damage', 'runa'), l('46% increased Physical Damage'), l('Adds 45 to 77 Cold Damage'), l('Leeches 5.56% of Physical Damage as Mana'), l('Frase que não existe 3')], [], '36% increased Physical Damage (rune)\n46(40-49)% increased Physical Damage\nLeeches 5.56(5-5.9)% of Physical Damage as Mana (desecrated)');
+  assert.deepEqual(r.slice(0, 2).map((x) => [x.origem, x.ids[0].split('.')[0], x.valor]), [['rune', 'rune', 36], ['', 'explicit', 46]]);
+  assert.equal(r.find((x) => x.t.startsWith('Leeches'))?.ids[0].split('.')[0], 'desecrated');
+  assert.ok(!r.some((x) => x.t.startsWith('Frase')));
+});
+test('peça única em outro conjunto de armas não é peça que falta', () => {
+  const p = (slot: string, nome: string, rar = 'UNIQUE', base = nome) => ({ slot, nome, rar, base, basePt: base, linhas: [], pt: [], runas: 0 });
+  const f = (...pecas: ReturnType<typeof p>[]) => ({ ...leBuild(XML).ativa, pecas });
+  const d = diferencas(f(p('Weapon 1', 'x', 'RARE', 'Greatsword'), p('Weapon 1 Swap', 'Greentusk'), p('Ring 1', 'y', 'RARE', 'Ruby Ring')), f(p('Weapon 1 Set 3', 'Greentusk'), p('Weapon 2', 'Outra'), p('Ring 2', 'z', 'RARE', 'Ruby Ring')), null, 80);
+  assert.deepEqual(d.pecas.map((x) => [x.igual, x.onde]), [[true, 'Weapon 1 Swap'], [false, ''], [true, 'Ring 1']]);
+  assert.deepEqual(d.unicasFaltando.map((x) => x.nome), ['Outra']);
+});
+test('arrastar pelos painéis do jogo não mexe no desenho', () => {
+  assert.deepEqual([[1200, 700], [2500, 300], [200, 1300], [2400, 1400], [1300, 1400]].map(([x, y]) => noPainelDoJogo(x, y, 2560, 1440)), [false, true, true, true, false]);
+});
+test('conjuntos salvos na build: lista e troca só o pedido', () => {
+  assert.deepEqual(conjuntos(XML).gemas.map((x) => x.ativo), [false, true]);
+  const y = comConjunto(XML, 'gemas', 0);
+  assert.deepEqual(conjuntos(y).gemas.map((x) => x.ativo), [true, false]);
+  assert.deepEqual(conjuntos(y).pecas, conjuntos(XML).pecas);
+  assert.equal(leBuild(y).ativa.grupos[0].gemas[0].nivel, 5);
+});
+test('número que não existe nunca vira NaN na tela', () => {
+  for (const v of [NaN, Infinity, -Infinity, null, undefined]) for (const f of [num, sinal, pct]) assert.equal(f(v), 'sem dado');
+  assert.equal(tom(NaN), 'fraco');
+  assert.equal(sinal(-0.01), '0');
+  assert.deepEqual([entre('', 1, 9, 5), entre('abc', 1, 9, 5), entre('-3', 1, 9, 5), entre('99', 1, 9, 5), entre('2.5', 1, 9, 5)], [5, 5, 1, 9, 2.5]);
+  assert.deepEqual([3840, 2560, 1920, 1366].map(escalaTela), [1.5, 1.15, 1, 1]);
+});
+
+// ---------- objetivos, veredito e categorias: nada aqui pode depender de uma classe ou habilidade ----------
+const conta = (dps: number, ficha: Record<string, number> = {}, of: Record<string, number> = {}, outras?: Record<string, number>): Conta => ({ skill: 'X', dps, modo: 'dps', ficha: { Life: 1000, TotalEHP: 5000, FireResist: 75, ColdResist: 75, LightningResist: 75, ...ficha }, of, tipos: {}, nivel: 20, suportes: 5, ...(outras ? { outras } : {}) }) as unknown as Conta;
+const REGUA = { excelente: 15, significativo: 7, upgrade: 2, marginal: 0.5, res_min: 75 };
+const quer = (pesos: Objetivo['pesos'], minimos: Objetivo['minimos'] = {}): Objetivo => ({ id: 'proprio', pesos, minimos });
+const ju = (a: Conta, n: Conta, objetivo: Objetivo, resist?: MinimosResist) => julga(a, n, { nivelItem: 1, nivelPersonagem: 90, perde: [], regua: REGUA, objetivo, resist });
+test('perder dano não é piora quando o objetivo é outro', () => {
+  const a = conta(1000), n = conta(900, { TotalEHP: 6000 });
+  assert.equal(ju(a, n, quer({ dps: 1 })).selo, 'DowngradeSignificativo');
+  assert.equal(ju(a, n, quer({ ehp: 1 })).selo, 'Excelente');
+  assert.equal(ju(a, n, OBJETIVO).selo, 'Upgrade');
+  assert.equal(ju(a, conta(1000, { EffectiveLootRarityMod: 1.2 }), quer({ raridade: 1 })).pontos.toFixed(1), '20.0');
+});
+test('mínimo exigido reprova mesmo com ganho, e só avisa quando já faltava', () => {
+  const o = quer({ dps: 1 }, { fogo: 75, vida: 900 }), a = conta(1000);
+  const v = ju(a, conta(1500, { FireResist: 60 }), o);
+  assert.equal(v.selo, 'Minimo');
+  assert.ok(v.quebra.some((x) => x.includes('75%')));
+  assert.equal(ju(conta(1000, { FireResist: 60 }), conta(1500, { FireResist: 60 }), o).selo, 'Excelente');
+});
+test('derrubar resistência abaixo de 75% reprova, por mais dano que a peça dê', () => {
+  const o = quer({ dps: 1 }), v = ju(conta(1000), conta(2000, { ColdResist: 74 }), o);
+  assert.deepEqual([v.selo, v.nome, v.resist, v.quebra.length], ['Minimo', 'Derruba resistência', true, 1]);
+  // sobra acima do mínimo pode ser gasta, quem já estava abaixo só não pode piorar, e o caos fica fora da regra
+  assert.equal(ju(conta(1000, { FireResist: 80 }), conta(2000, { FireResist: 75 }), o).selo, 'Excelente');
+  assert.equal(ju(conta(1000, { FireResist: 40 }), conta(2000, { FireResist: 41 }), o).selo, 'Excelente');
+  assert.equal(ju(conta(1000, { FireResist: 40 }), conta(2000, { FireResist: 39 }), o).selo, 'Minimo');
+  assert.equal(ju(conta(1000, { ChaosResist: 69 }), conta(2000, { ChaosResist: 0 }), o).selo, 'Excelente');
+  // o mesmo mínimo pedido no objetivo não vira dois avisos
+  assert.equal(ju(conta(1000), conta(2000, { FireResist: 60 }), quer({ dps: 1 }, { fogo: 75 })).quebra.length, 1);
+});
+test('mínimos de resistência escolhidos na build: cada elemento por si, e o caos quando marcado', () => {
+  const o = quer({ dps: 1 }), a = conta(1000, { ChaosResist: 69 }), so = (m: Partial<MinimosResist>): MinimosResist => ({ fire: null, cold: null, lightning: null, chaos: null, ...m });
+  // desmarcado não reprova, mas a queda aparece
+  const livre = ju(a, conta(2000, { FireResist: 40, ChaosResist: 69 }), o, so({}));
+  assert.equal(livre.selo, 'Excelente'); assert.ok(livre.alertas.some((x) => x.includes('fogo cai de 75% para 40%')));
+  assert.ok(ju(a, conta(2000, { ChaosResist: 50 }), o).alertas.some((x) => x.includes('caos cai de 69% para 50%')));
+  assert.equal(ju(a, conta(2000, { ChaosResist: 68 }), o, so({ chaos: 69 })).selo, 'Minimo');
+  assert.equal(ju(a, conta(2000, { ChaosResist: 69 }), o, so({ chaos: 69 })).selo, 'Excelente');
+  assert.equal(ju(a, conta(2000, { ChaosResist: 61 }), o, so({ chaos: 60 })).selo, 'Excelente');
+  assert.equal(ju(a, conta(2000, { ColdResist: 60, ChaosResist: 69 }), o, so({ cold: 60, fire: 75 })).selo, 'Excelente');
+});
+test('build sem dano ainda compara defesas', () => {
+  assert.equal(ju(conta(0), conta(0, { TotalEHP: 5600 }), quer({ ehp: 1 })).selo, 'Significativo');
+  assert.equal(ju(conta(0), conta(0, { TotalEHP: 5600 }), quer({ dps: 1 })).selo, 'SemDados');
+});
+test('objetivos combinados são a média com peso, e as outras habilidades contam', () => {
+  const v = variacoes(conta(100, {}, {}, { a: 100, b: 50 }), conta(110, {}, {}, { a: 100, b: 100 }));
+  assert.deepEqual([v.dps, v.outras], [10, 50]);
+  assert.equal(pontos(v, quer({ dps: 3, outras: 1 })), 20);
+  for (const o of OBJETIVOS) for (const k of Object.keys(o.pesos)) assert.ok(medida(k as (typeof MEDIDAS)[number]['id']), o.id + k);
+});
+test('nenhuma regra cita habilidade, classe ou tipo de arma', () => {
+  assert.ok(new Set(OBJETIVOS.map((o) => o.id)).size === OBJETIVOS.length);
+  // a lista de aumentos cobre os tipos de dano por igual
+  for (const t of ['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos', 'Spell', 'Attack', 'Minion', 'Totem', 'over Time', 'Bleeding', 'Poison', 'Ignite']) assert.ok(PASSOS.some((p) => p.includes(t)), t);
+  assert.ok(!PASSOS.some((p) => /Melee|Sword|Bow|Eviscerate/.test(p)));
+});
+const linha = (t: string, tier: number, de: number, marcas: string[], origem: LinhaBusca['origem'] = ''): LinhaBusca => ({ id: '1', t, pt: t, valor: 1, origem, ids: ['explicit.stat_1'], marca: false, faixa: { tier, de, tipo: 'Prefix', r: [], marcas } });
+const peca = (classe: string, mais: Partial<Peca> = {}): Peca => ({ nome: 'X', nomePt: 'X', base: 'B', basePt: 'B', rar: 'RARE', tipo: classe, classe, categoria: null, ilvl: 80, nivelReq: 1, q: 0, corrompido: false, linhas: [], naoLidas: [], concede: [], ...mais }) as Peca;
+test('filtros automáticos: cada categoria marca o que é dela', () => {
+  const vida = linha('+120 to maximum Life', 1, 10, ['life']), luz = linha('15% increased Light Radius', 1, 3, []), magia = linha('100% increased Spell Damage', 1, 8, ['caster', 'damage']);
+  const m = (c: string, l: LinhaBusca[], p: Partial<Peca> = {}) => marca(peca(c, p), [], l, {}, true).linhas.filter((x) => x.marca).map((x) => x.t);
+  assert.deepEqual(m('Body Armour', [vida, luz]), [vida.t]);
+  assert.deepEqual(m('Wand', [magia, luz]), [magia.t]);
+  assert.deepEqual(m('Relic', [luz]), [luz.t]);
+  assert.deepEqual(m('Charm', [linha('x', 3, 5, [])]), []);
+  assert.equal(marca(peca('Two Hand Mace', { arma: { dps: 1, edps: 0, pdps: 1, aps: 1, crit: 5 } as Peca['arma'] }), [{ id: 'dps', pt: '', en: '', valor: 1, marca: false }], [], {}, true).props[0].marca, true);
+  // waystone: o tier exato
+  assert.deepEqual(marca(peca('Map'), [], [], { map_tier: 15 }, true).numeros.filter((n) => n.marca).map((n) => [n.id, n.exato]), [['map_tier', true]]);
+  // sem identificar, a base com o nível do item
+  assert.deepEqual(marca(peca('Helmet'), [], [], {}, false).numeros.filter((n) => n.marca).map((n) => n.id), ['ilvl']);
+  // tipo que ainda não existe: tudo à mão, sem quebrar
+  assert.deepEqual(m('Categoria Nova', [vida]), []);
+  assert.equal(categoria('Categoria Nova').base, true);
+});
+test('atributo "reduced" entra na busca como valor negativo', () => {
+  const [l] = linhasDeBusca([{ t: 'Rerolling Favours at Ritual Altars in Map costs 27% reduced Tribute', pt: '', k: 'explicito' }], [], '');
+  assert.deepEqual([l.valor, l.inverte], [-27, true]);
+});
+test('números, waystone e nome vão para o grupo certo do site', () => {
+  const q = leLink(parecidos('S', { ...FILTRO, categoria: 'map.waystone', raridade: 'any', corrupted: '', numeros: [{ id: 'map_tier', min: 15, max: 15 }, { id: 'ilvl', min: 80, max: null }, { id: 'gem_level', min: 20, max: null }], props: [{ id: 'map_packsize', min: 10, max: null }], identificado: 'nao' }));
+  assert.deepEqual(q.filters, { map_filters: { filters: { map_packsize: { min: 10 }, map_tier: { min: 15, max: 15 } } }, type_filters: { filters: { category: { option: 'map.waystone' }, ilvl: { min: 80 } } }, misc_filters: { filters: { gem_level: { min: 20 }, identified: { option: 'false' } } } });
+});
+test('a busca de melhoria segue o objetivo: outro objetivo, outros atributos', () => {
+  const r = (id: string, t: string, v: Rende['v']): Rende => ({ t, pt: t, min: t, tipo: 'Prefix', ids: [id], nivel: 1, familia: id, v });
+  const l = [r('1', '100 to maximum Life', { ehp: 10, vida: 10 }), r('2', '20% increased Spell Damage', { dps: 8 }), r('3', '10% increased Rarity of Items found', { raridade: 10 })];
+  const ids = (objetivo: Objetivo) => (leLink(melhores({ slot: 'Ring 1', categoria: 'accessory.ring', teto: 0, moeda: 'divine', nivel: 90, objetivo, liga: 'S', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 }, l)).stats[0].filters as { id: string }[]).map((x) => x.id);
+  assert.deepEqual([ids(quer({ dps: 1 })), ids(quer({ ehp: 1 })), ids(quer({ raridade: 1 }))], [['explicit.stat_2'], ['explicit.stat_1'], ['explicit.stat_3']]);
+  assert.throws(() => ids(quer({ movimento: 1 })), /objetivo/);
+});
+test('a busca parte da peça em uso: o mínimo é o empate mais o ganho pedido', () => {
+  const x: Rende = { t: '100 to maximum Life', pt: '', min: '80 to maximum Life', tipo: 'Prefix', ids: ['1'], nivel: 1, familia: '1', v: { ehp: 10 } };
+  const p = { slot: 'Ring 1', categoria: 'accessory.ring', teto: 0, moeda: 'divine', nivel: 90, objetivo: quer({ ehp: 1 }), liga: 'S', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 };
+  // a peça montada soma 8 pontos e na conta inteira só ganhou 2: quem está em uso vale 6
+  const e = empate([{ t: x.t, min: x.min, g: 10 }], 2);
+  assert.equal(e, 6);
+  const q = leLink(melhores(p, [x], e, 700));
+  const comRes = leLink(melhores(p, [x], e, 0, [{ id: 'cold', nome: 'frio', min: 23 }]));
+  assert.deepEqual(comRes.stats[1], { type: 'and', filters: [{ id: 'pseudo.pseudo_total_cold_resistance', value: { min: 23 }, disabled: false }] });
+  assert.deepEqual([q.stats[0].value, q.filters.equipment_filters], [{ min: 9 }, { filters: { dps: { min: 700 } } }]);
+});
+test('subir a média derrubando o que se pediu é troca, não melhora', () => {
+  const o = quer({ dps: 1, ehp: 1 });
+  assert.deepEqual(sacrifica({ dps: -57.8, ehp: 177.5 }, o).map((m) => m.id), ['dps']);
+  assert.deepEqual([sacrifica({ dps: 12, ehp: -4 }, o), sacrifica({ dps: 5, vida: -30 }, o)], [[], []]);
+});
+test('objetivo que vem da tela é conferido', () => {
+  assert.deepEqual(valida('build.ajusta', { objetivo: { id: 'proprio', pesos: { dps: 2 }, minimos: { fogo: 75 } } }), { objetivo: { id: 'proprio', pesos: { dps: 2 }, minimos: { fogo: 75 } } });
+  assert.throws(() => valida('build.ajusta', { objetivo: { id: 'proprio', pesos: { inventada: 2 }, minimos: {} } }));
+  assert.throws(() => valida('build.ajusta', { objetivo: { id: 'x', pesos: {}, minimos: {} } }));
+});
+test('atalho vira o código que o filtro de teclas espera', () => {
+  assert.deepEqual(['Ctrl+D', 'Ctrl+Shift+C', 'Alt+T', 'F8', 'F11', 'Ctrl+1'].map(codigo), [[1, 68], [5, 67], [2, 84], [0, 0x77], [0, 0x7a], [1, 49]]);
+});

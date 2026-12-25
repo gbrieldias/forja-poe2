@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+LEIA-ME.txt text eol=crlf
+*.png binary
+*.ico binary
+*.woff2 binary
+*.onnx binary
+*.dll binary
+# cópia de terceiros: igual ao original
+dados/pob/** -text linguist-vendored
+dados/*.json linguist-generated
+dados/idiomas/** linguist-generated

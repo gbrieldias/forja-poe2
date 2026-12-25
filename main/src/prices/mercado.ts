@@ -1,0 +1,111 @@
+import type { Media, MediaBase, Mercado, PrecosTela } from '../../../shared/tipos';
+import { baixaJson, ErroSite } from '../services/rede';
+
+interface Ligas { economyLeagues?: { name?: string; indexed?: boolean; hardcore?: boolean }[] }
+interface Moedas { core?: { items?: { id: string; name: string }[]; primary?: string; rates?: Record<string, number> }; items?: { id: string; name: string }[]; lines?: { id: string; primaryValue: number }[] }
+
+/** Quantas unidades de cada moeda valem 1 Divine Orb. A moeda de base muda conforme a liga, então a conta é sempre relativa ao divine. */
+export function cotacoes(e: Moedas): Pick<Mercado, 'porDivine' | 'nomes'> {
+  const v = new Map((e.lines ?? []).filter((l) => l.primaryValue > 0).map((l) => [l.id, l.primaryValue]));
+  // a moeda de base pode vir sem linha própria: ela vale 1
+  const base = e.core?.primary, taxa = e.core?.rates?.['divine'];
+  if (base && !v.has(base) && v.size) v.set(base, 1);
+  if (!v.has('divine') && taxa && taxa > 0) v.set('divine', 1 / taxa);
+  const d = v.get('divine');
+  const porDivine: Record<string, number> = d ? Object.fromEntries([...v].map(([k, x]) => [k, d / x])) : {};
+  const nomes = Object.fromEntries([...(e.core?.items ?? []), ...(e.items ?? [])].map((i) => [i.id, i.name]));
+  return { porDivine, nomes };
+}
+/** Sem uma liga escolhida, ou se ela acabou: a de agora, que não é Standard nem hardcore. */
+export function ligaDaVez(l: NonNullable<Ligas['economyLeagues']>, quer: string): string {
+  const nomes = l.flatMap((x) => (x.name ? [x.name] : []));
+  if (nomes.includes(quer)) return quer;
+  const comum = l.filter((x) => x.name && !x.hardcore && !/^(HC |Hardcore|Standard|SSF)/i.test(x.name));
+  return (comum.find((x) => x.indexed) ?? comum[0])?.name ?? nomes[0] ?? '';
+}
+export async function mercado(liga: string): Promise<Mercado> {
+  const l = await baixaJson<Ligas>('https://poe.ninja/poe2/api/data/index-state', 'a lista de ligas');
+  const ligas = (l.economyLeagues ?? []).flatMap((x) => (x.name ? [x.name] : []));
+  if (!ligas.length) throw new Error('O poe.ninja não listou nenhuma liga.');
+  const usada = ligaDaVez(l.economyLeagues ?? [], liga);
+  const e = await baixaJson<Moedas>(`https://poe.ninja/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(usada)}&type=Currency`, 'essa cotação');
+  const c = cotacoes(e);
+  if (!c.porDivine['divine']) throw new Error(`O poe.ninja ainda não tem cotação na liga ${usada}.`);
+  return { liga: usada, pedida: liga, ligas, quando: Date.now(), ...c };
+}
+
+// ---------- preço médio de um item ----------
+interface Unico { name: string; baseType: string; primaryValue: number; listingCount?: number; corrupted?: boolean; sparkLine?: { totalChange?: number } }
+interface Lista<T> { core?: { primary?: string; rates?: Record<string, number> }; items?: { id: string; name: string }[]; lines?: T[] }
+const UNICOS = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueJewels', 'UniqueFlasks', 'UniqueCharms', 'UniqueTablets'];
+const TROCAS = ['Fragments', 'Runes', 'Essences', 'SoulCores', 'Idols', 'UncutGems', 'LineageSupportGems', 'Breach', 'Delirium', 'Ritual', 'Expedition', 'Abyss', 'Verisium'];
+const HORA = 3_600_000;
+const guardadas = new Map<string, { ate: number; d: Promise<Lista<unknown>> }>();
+export const esqueceListas = (): void => guardadas.clear();
+/** Cada lista é pedida no máximo uma vez por hora, que é o ritmo em que o poe.ninja muda. */
+function pega<T>(liga: string, tipo: string, troca: boolean): Promise<Lista<T>> {
+  const u = `https://poe.ninja/poe2/api/economy/${troca ? 'exchange/current/overview' : 'stash/current/item/overview'}?league=${encodeURIComponent(liga)}&type=${tipo}`, g = guardadas.get(u);
+  if (g && Date.now() < g.ate) return g.d as Promise<Lista<T>>;
+  const d = baixaJson<Lista<T>>(u, 'esse preço'), x = { ate: Date.now() + HORA, d };
+  guardadas.set(u, x);
+  // o erro também fica guardado um pouco: insistir a cada tecla só prolonga a recusa do site
+  d.catch((e: Error) => { x.ate = Date.now() + (e instanceof ErroSite && [403, 429].includes(e.codigo) ? 600_000 : 60_000); });
+  return d;
+}
+/** O valor da lista vem na moeda de base dela; aqui sai sempre em Divine Orb. */
+const emDivine = (l: Lista<unknown>, v: number): number | null => { const p = l.core?.primary ?? 'divine', t = p === 'divine' ? 1 : l.core?.rates?.['divine']; return t && v > 0 ? v * t : null; };
+
+/** Escolhe a versão certa do único: mesma base e mesmo estado de corrompido; as outras vão junto para comparar. */
+export function escolheUnico(l: Lista<Unico>, nome: string, base: string, corrompido: boolean): Media | null {
+  const v = (l.lines ?? []).filter((x) => x.name === nome).flatMap((x) => { const d = emDivine(l, x.primaryValue); return d ? [{ base: x.baseType, corrompido: !!x.corrupted, divine: d, anuncios: x.listingCount ?? null, semana: x.sparkLine?.totalChange ?? null }] : []; });
+  const nota = (x: MediaBase) => Number(x.base === base) * 2 + Number(x.corrompido === corrompido);
+  v.sort((a, b) => nota(b) - nota(a) || (b.anuncios ?? 0) - (a.anuncios ?? 0));
+  return v.length ? { ...v[0], exata: v[0].base === base, outras: v.slice(1, 5) } : null;
+}
+export async function precoUnico(liga: string, categoria: string | null, nome: string, base: string, corrompido: boolean): Promise<Media | null> {
+  const c = categoria ?? '', certa = c.startsWith('weapon') ? 0 : c.startsWith('armour') ? 1 : c.startsWith('accessory') ? 2 : c.startsWith('jewel') ? 3 : 4;
+  let falhou: Error | null = null;
+  for (const t of [UNICOS[certa], ...UNICOS.filter((_, i) => i !== certa)]) {
+    try { const r = escolheUnico(await pega<Unico>(liga, t, false), nome, base, corrompido); if (r) return r; } catch (e) { falhou = e as Error; }
+  }
+  if (falhou) throw falhou;
+  return null;
+}
+/** Os únicos de vestir à venda na liga, cada um com o preço da versão sem corrupção. Arma, armadura e acessório: o que entra num espaço da build. */
+export async function unicosDaLiga(liga: string): Promise<{ nomes: string[]; preco: (nome: string, base: string) => Media | null }> {
+  const l = await Promise.all(UNICOS.slice(0, 3).map((t) => pega<Unico>(liga, t, false)));
+  return {
+    nomes: [...new Set(l.flatMap((x) => (x.lines ?? []).map((y) => y.name)))],
+    preco: (nome, base) => { for (const x of l) { const p = escolheUnico(x, nome, base, false); if (p) return p; } return null; },
+  };
+}
+/** Runa, essência, gema bruta e o resto que se troca em pilha: procura o nome em inglês nas listas. O nível só separa as gemas brutas. */
+export async function precoTroca(liga: string, ingles: string[], nivel?: number): Promise<{ nome: string; divine: number } | null> {
+  const nomes = new Set(ingles.flatMap((l) => (l.startsWith('Uncut ') && nivel ? [l, `${l} (Level ${nivel})`] : [l])));
+  let falhou: Error | null = null;
+  for (let n = 0; n < TROCAS.length; n += 4) {
+    for (const x of await Promise.allSettled(TROCAS.slice(n, n + 4).map((t) => pega<{ id: string; primaryValue: number }>(liga, t, true)))) {
+      if (x.status === 'rejected') { falhou = x.reason as Error; continue; }
+      const i = x.value.items?.find((k) => nomes.has(k.name)), l = i && x.value.lines?.find((k) => k.id === i.id), d = l ? emDivine(x.value, l.primaryValue) : null;
+      if (i) return { nome: i.name, divine: d ?? 0 };
+    }
+  }
+  // faltou alguma lista: dizer "sem preço" seria um chute
+  if (falhou) throw falhou;
+  return null;
+}
+
+// ---------- preços que estão na tela ----------
+/** Tira os preços do texto da tela do mercado. Precisa da quantidade e do nome inteiro da moeda na mesma linha; o chat, que tem hora, fica de fora. */
+export function precosDaTela(linhas: string[], m: Mercado | null): PrecosTela | null {
+  if (!m) return null;
+  const moedas = Object.entries(m.nomes).filter(([id]) => id === 'divine' || m.porDivine[id]).sort((a, b) => b[1].length - a[1].length), limpa = (s: string) => s.toLowerCase().replace(/[^a-z0-9.,]/g, '');
+  const vistos = linhas.filter((l) => !/\d\d:\d\d/.test(l)).flatMap((l) => {
+    const t = limpa(l), c = moedas.find(([, n]) => t.includes(limpa(n)));
+    const q = c && /(\d+(?:[.,]\d+)?)x?$/.exec(t.slice(0, t.indexOf(limpa(c[1])))), v = q ? Number(q[1].replace(',', '.')) : 0;
+    return c && v > 0 ? [{ valor: v, moeda: c[1], divine: c[0] === 'divine' ? v : v / m.porDivine[c[0]] }] : [];
+  }).sort((a, b) => a.divine - b.divine);
+  if (vistos.length < 2) return null;
+  const n = vistos.length, meio = n >> 1;
+  return { vistos, mediana: n % 2 ? vistos[meio].divine : (vistos[meio - 1].divine + vistos[meio].divine) / 2, media: vistos.reduce((s, x) => s + x.divine, 0) / n };
+}

@@ -1,0 +1,125 @@
+{
+  "name": "forja-poe2",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Forja PoE2: a sua build por cima do jogo, com as contas do Path of Building",
+  "author": "Forja PoE2",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/gbrieldias/forja-poe2" },
+  "main": "dist/main/main.cjs",
+  "scripts": {
+    "licencas": "node ferramentas/gera-licencas.mjs",
+    "build:ajudante": "node ferramentas/monta-ajudante.mjs",
+    "build:main": "node ferramentas/monta-main.mjs",
+    "build:tela": "ng build",
+    "build": "npm run build:main && npm run build:tela",
+    "tipos": "tsc -p tsconfig.main.json --noEmit",
+    "test": "node ferramentas/testa.mjs",
+    "app": "npm run build && electron .",
+    "dist:dir": "npm run build && electron-builder --win --dir",
+    "dist": "npm run build && electron-builder --win && node ferramentas/portatil.mjs"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/compiler-cli": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.9.1",
+    "typescript": "~6.0.2"
+  },
+  "build": {
+    "appId": "br.forja.poe2",
+    "productName": "Forja PoE2",
+    "copyright": "Forja PoE2",
+    "directories": {
+      "output": "entrega"
+    },
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "npmRebuild": false,
+    "compression": "normal",
+    "extraResources": [
+      {
+        "from": "dados",
+        "to": "dados",
+        "filter": [
+          "**/*",
+          "!pob/**/*.{png,jpg,jpeg,dds.zst}"
+        ]
+      },
+      {
+        "from": "ajudante/target/release/forja-ajudante.exe",
+        "to": "forja-ajudante.exe"
+      }
+    ],
+    "extraFiles": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      },
+      "THIRD_PARTY_NOTICES.md",
+      {
+        "from": "docs/IMAGENS.md",
+        "to": "IMAGENS.md"
+      },
+      "PRIVACY.md",
+      "LEIA-ME.txt",
+      {
+        "from": "licencas",
+        "to": "licencas"
+      }
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "ferramentas/forja.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "ForjaPoE2-${version}-instalador.exe",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "language": "1046",
+      "shortcutName": "Forja PoE2"
+    },
+    "publish": null
+  }
+}

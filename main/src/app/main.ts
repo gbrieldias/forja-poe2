@@ -1,0 +1,423 @@
+import { app, BrowserWindow, dialog, screen } from 'electron';
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Acao, Cena, Duvida, OrigemItem, SkillLida } from '../../../shared/tipos';
+import { Forja } from '../builds/forja';
+import { pagina } from '../builds/mobalytics';
+import * as pob from '../builds/pasta-pob';
+import { reserva, rotulo } from '../../../shared/constantes';
+import { acha, nomeValido, RegistroJogo } from '../client-log/registro-jogo';
+import * as copia from '../clipboard/item';
+import { apertada, jogo, mouse } from '../game/janela-jogo';
+import { abreDiario, anota } from '../database/registro';
+import { Imagens } from '../imagens/servico';
+import { liga } from '../ipc/ipc';
+import { ArvoreNoJogo } from '../overlay/arvore';
+import { devolve, pega } from '../overlay/foco';
+import { Painel } from '../overlay/painel';
+import { Ajudante } from '../pob/ajudante';
+import { abreGemas, textoDaGema } from '../pob/gemas';
+import { abreAtributos } from '../trade/atributos';
+import { abreCategorias } from '../trade/categorias';
+import { projeto, Versao } from '../services/versao';
+import { Teclas } from '../shortcuts/teclas';
+import { abreSite, manda, registraEsquema, serveTelas } from '../windows/comum';
+import { avisaBandeja, bandeja } from '../windows/bandeja';
+import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoSouber, traz } from '../windows/mercado';
+import { criaPrincipal } from '../windows/principal';
+
+interface TelaLida {
+  /** todo o texto da tela, na ordem em que foi lido */
+  linhas: string[];
+  idioma: string; painel: string; item: { texto: string; campos: { lido: string; texto: string; certeza: number }[]; base: boolean } | null; skills: SkillLida[]; ficha: Record<string, number>; total_ms: number;
+}
+const raiz = app.isPackaged ? process.resourcesPath : app.getAppPath();
+const exeDir = path.dirname(app.getPath('exe'));
+const portatil = app.isPackaged && existsSync(path.join(exeDir, 'portatil.txt'));
+const usuario = process.env['FORJA_USUARIO'] ?? (portatil ? path.join(exeDir, 'usuario') : path.join(app.getPath('appData'), 'Forja PoE2'));
+try {
+  mkdirSync(usuario, { recursive: true });
+  const prova = path.join(usuario, '.prova');
+  writeFileSync(prova, '');
+  unlinkSync(prova);
+} catch {
+  dialog.showErrorBox('Forja PoE2', `O Windows não deixa a Forja gravar em:\n${usuario}\n\nMova a pasta do programa para um lugar seu, como Documentos ou a Área de Trabalho, e abra de novo.`);
+  app.exit(1);
+}
+abreDiario(path.join(usuario, 'forja.log'));
+app.setPath('userData', path.join(usuario, 'navegador'));
+app.setAppUserModelId('forja.poe2');
+app.commandLine.appendSwitch('process-per-site');
+app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess,CalculateNativeWinOcclusion');
+registraEsquema();
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else void app.whenReady().then(inicia).catch((e: Error) => {
+  // sem isto o programa ficaria rodando sem janela, e abrir de novo não faria nada
+  anota(`não abriu: ${e.message}`);
+  dialog.showErrorBox('Forja PoE2', `A Forja não conseguiu abrir.\n\n${e.message}\n\nSe a cópia do programa estiver incompleta, extraia o arquivo de novo. Suas builds ficam em:\n${usuario}`);
+  app.exit(1);
+});
+
+function inicia(): void {
+  const dados = path.join(raiz, 'dados'), exe = app.isPackaged ? path.join(raiz, 'forja-ajudante.exe') : path.join(raiz, 'ajudante', 'target', 'release', 'forja-ajudante.exe');
+  abreGemas(dados);
+  abreAtributos(dados);
+  abreCategorias(dados);
+  const reg = path.join(usuario, 'ajudante.log'), novo = (m: '--motor' | '--olho', ms: number) => new Ajudante(exe, m, dados, reg, ms);
+  const motor = novo('--motor', 600_000), motorRef = novo('--motor', 90_000), olho = novo('--olho', 120_000);
+  const forja = new Forja({ dados, usuario, documentos: app.getPath('documents'), versao: app.getVersion() }, motor, motorRef);
+  forja.copiado = () => copia.pagina();
+  forja.arquivoLog = async () => (nomeValido(forja.aj.registroArquivo) && existsSync(forja.aj.registroArquivo) ? forja.aj.registroArquivo : acha(jogo.pasta));
+  quandoSouber((dentro) => forja.contaMercado(dentro));
+  // a entrada guardada pode ter vencido desde a última vez
+  if (forja.b.contaMercado) void aindaDentro().then((sim) => forja.contaMercado(sim));
+  const imagens = new Imagens({ dados, usuario, ligada: () => forja.aj.imagens });
+  serveTelas(path.join(app.getAppPath(), 'dist', 'tela', 'browser'), (u) => imagens.responde(u));
+  const ociosa = () => { motor.ociosoMs = forja.aj.ociosoMin * 60_000; };
+  ociosa();
+
+  let janela: BrowserWindow | null = null;
+  const painel = new Painel(() => forja.aj, (lugar) => forja.mudaAjustes({ lugar }, true));
+  const arvore = new ArvoreNoJogo(() => forja.aj);
+  let v: ReturnType<typeof pob.vigia>;
+  const espalha = (evento: string, v: unknown) => [janela, painel.janela, arvore.janela].forEach((w) => manda(w, evento, v));
+  forja.on('muda', (e) => espalha('estado', e));
+  forja.on('melhoria', (e) => espalha('melhoria', e));
+  const versao = new Versao({
+    atual: app.getVersion(), repo: projeto((JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as { repository?: { url?: string } }).repository?.url),
+    tipo: !app.isPackaged ? 'dev' : portatil ? 'portatil' : 'instalada', dir: exeDir, exe: path.basename(app.getPath('exe')), ajudante: exe, usuario, args: process.argv.slice(1),
+    avisa: (e) => manda(janela, 'versao', e), anota, sai: () => sai('atualização'),
+  });
+  const aviso = (titulo: string, texto: string, tom: 'alerta' | 'ganho' | 'perda' | '' = ''): Cena => ({ tipo: 'aviso', titulo, texto, tom });
+  forja.on('recado', (tom, texto) => { if (jogo.naFrente && !painel.aberto) void painel.mostra(aviso('Forja', texto, tom as 'alerta')); });
+
+  // ---------- teclas no jogo ----------
+  /** Shift e Alt mudam a descrição do item no jogo (comparar, detalhes). Espera soltar, para a foto sair normal. */
+  const solta = async (): Promise<void> => {
+    const presa = () => apertada(0x10) || apertada(0x12);
+    if (!presa()) return;
+    for (let i = 0; i < 60 && presa(); i++) await new Promise((r) => setTimeout(r, 20));
+    await new Promise((r) => setTimeout(r, 150));
+  };
+  const foto = async (quer: '' | 'item'): Promise<TelaLida> => {
+    await solta();
+    const q = jogo.quadro(), m = mouse();
+    if (!jogo.naFrente || !q) throw new Error('Coloque o jogo na frente e tente de novo.');
+    const t = await olho.pede<TelaLida>('ler', { janela: jogo.janela, mouse: [m.x - q.x, m.y - q.y], quer, idioma: forja.aj.idioma || null, ultimo: forja.b.ultimoIdioma || null }, 20_000);
+    if (t.idioma) forja.b.ultimoIdioma = t.idioma;
+    return t;
+  };
+  const duvidas = (t: TelaLida): Duvida[] => (t.item?.campos ?? []).filter((c) => c.certeza <= 1).map((c) => ({ lido: c.lido, texto: c.texto }));
+  /** O item: primeiro o que a pessoa copiou, que é exato; sem cópia nova, uma foto. */
+  type Achado = { texto: string; origem: OrigemItem; ms: number };
+  const NADA = 'Não achei um item embaixo do mouse. Deixe a descrição dele aberta, ou aperte Ctrl+C em cima dele antes da tecla.';
+  /** `tela`: devolve a foto quando não há item nela, para quem sabe ler outra coisa. */
+  async function item(): Promise<Achado>;
+  async function item(tela: true): Promise<Achado | { tela: TelaLida }>;
+  async function item(tela?: true): Promise<Achado | { tela: TelaLida }> {
+    const t0 = Date.now(), texto = forja.aj.copia ? await copia.pelaTecla() : await copia.novo();
+    if (texto) return { texto, origem: { de: 'copiado', duvidas: [] }, ms: Date.now() - t0 };
+    const t = await foto('item');
+    if (!t.item?.texto && tela) return { tela: t };
+    if (!t.item?.texto) throw new Error(NADA);
+    if (!t.item.base) throw new Error('Não achei o nome da base na descrição do item. Afaste o mouse um pouco, para as dicas do jogo não taparem o texto, ou aperte Ctrl+C em cima dele antes da tecla.');
+    return { texto: t.item.texto, origem: { de: 'foto', duvidas: duvidas(t) }, ms: t.total_ms };
+  }
+  let vez = 0;
+  const cena = async (espera: string, f: () => Promise<Cena>): Promise<void> => {
+    const n = ++vez, t = setTimeout(() => { if (n === vez) void painel.mostra({ tipo: 'espera', titulo: espera, texto: 'Um instante.' }); }, 180);
+    let c: Cena;
+    try { c = await f(); } catch (e) { c = aviso(espera, (e as Error).message, 'alerta'); }
+    clearTimeout(t);
+    if (n === vez) await painel.mostra(c);
+  };
+  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros' } as const;
+  const aperta = (a: Acao): void => {
+    // o teclado estava num campo do painel: volta para o jogo antes, para a cópia e a foto valerem
+    if (devolve()) return void setTimeout(() => aperta(a), 80);
+    if (a in ABAS) {
+      const aba = ABAS[a as keyof typeof ABAS], c = painel.cena;
+      vez++;
+      if (painel.aberto && c?.tipo === 'build' && (a === 'build' || c.aba === aba)) return painel.esconde();
+      return void painel.mostra({ tipo: 'build', aba });
+    }
+    switch (a) {
+      case 'hideout': return void copia.comando('/hideout').catch((e: Error) => console.error('hideout', e.message));
+      case 'painel': vez++; return painel.aberto ? painel.esconde() : void painel.mostra(painel.cena && painel.cena.tipo !== 'espera' ? painel.cena : { tipo: 'build', aba: 'geral' });
+      case 'arvore':
+        if (!forja.estado().referencia && !forja.estado().minha) return void painel.mostra(aviso('Árvore', 'Carregue a sua build ou uma referência no programa. A árvore mostra os pontos dela por cima da do jogo.', 'alerta'));
+        return void arvore.alterna().then(encaixa);
+      case 'comparar': return void cena('Comparando a peça', async () => { const i = await item(); return { tipo: 'comparar', comp: await forja.compara({ texto: i.texto }), origem: i.origem, ms: i.ms }; });
+      case 'preco': return void cena('Preço do item', async () => {
+        // primeiro o item, enquanto o mouse está nele; a internet só depois
+        const i = await item(true);
+        await forja.mercadoVelho();
+        if (!('tela' in i)) return { tipo: 'preco', preco: await forja.preco(i.texto), origem: i.origem };
+        const precos = forja.precosDaTela(i.tela.linhas);
+        if (!precos) throw new Error(NADA);
+        return { tipo: 'mercado', precos };
+      });
+      case 'vestir': return void cena('Pôr na build', async () => {
+        const i = await item();
+        if (forja.perfil?.jogo) {
+          // foto com dúvida não vira dado do personagem: a cópia do jogo é exata
+          if (i.origem.duvidas.length) throw new Error('A foto deixou dúvida em algum valor. Aperte Ctrl+C em cima da peça e depois a tecla de novo.');
+          const r = await forja.registra(i.texto, undefined, i.origem.de);
+          if (r.tipo === 'escolhe') return { tipo: 'registrou', titulo: r.nome, texto: 'Ela serve em mais de um lugar. Escolha onde está:', raw: r.raw, lugares: r.lugares };
+          if (r.tipo === 'gema') return r.suporte ? aviso(r.nome, 'Isto é um suporte. Escolha-o na habilidade em que ele está, em Habilidades, na Forja.', 'alerta') : { tipo: 'registrou', titulo: r.nome, texto: 'Habilidade registrada. Os suportes você escolhe em Habilidades, na Forja.', raw: '', lugares: [] };
+          return { tipo: 'registrou', titulo: r.nome, texto: `Registrada em ${rotulo(r.slot)}${r.antes && r.antes !== r.nome ? `, no lugar de ${r.antes}` : ''}.`, raw: '', lugares: [] };
+        }
+        const c = await forja.compara({ texto: i.texto });
+        const lugares = c.op.filter((o) => !reserva(o.slot, c.antes.conjunto)).sort((a, b) => a.slot.localeCompare(b.slot)).map((o) => ({ slot: o.slot, atual: o.atual?.nomePt ?? '' })), livres = lugares.filter((l) => !l.atual);
+        const certo = lugares.length === 1 ? lugares[0] : livres.length === 1 ? livres[0] : null;
+        if (!lugares.length) throw new Error('Essa peça não entra em nenhum espaço da sua build.');
+        // leitura com dúvida não vira dado da build sem a pessoa confirmar
+        const direto = certo && !i.origem.duvidas.length ? certo : null;
+        if (direto) forja.veste(direto.slot, c.raw);
+        return { tipo: 'vestir', raw: c.raw, item: c.item, slot: direto?.slot ?? '', antes: direto?.atual ?? '', lugares, origem: i.origem };
+      });
+      case 'melhorar': return void cena('O que melhorar', async () => {
+        const i = await item(), c = await forja.compara({ texto: i.texto }), slot = (c.op.find((o) => !reserva(o.slot, c.antes.conjunto)) ?? c.op[0])?.slot;
+        if (!slot) throw new Error('Essa peça não entra em nenhum espaço da sua build.');
+        return { tipo: 'melhorar', slot, atual: (await forja.atual(slot)).info, rende: await forja.rende(slot, c.nivelPersonagem) };
+      });
+      case 'ler': return void cena('Lendo a tela', async () => {
+        const t = await foto('');
+        if (t.painel === 'item' && t.item) return { tipo: 'comparar', comp: await forja.compara({ texto: t.item.texto }), origem: { de: 'foto', duvidas: duvidas(t) }, ms: t.total_ms };
+        const precos = forja.precosDaTela(t.linhas);
+        if (precos) return { tipo: 'mercado', precos };
+        if (t.skills.length) return { tipo: 'skills', skills: t.skills, rage: await forja.identifica(t.skills).catch((e: Error) => { console.error('rage', e.message); return null; }) };
+        if (Object.keys(t.ficha).length) return { tipo: 'ficha', ficha: t.ficha };
+        throw new Error('Não reconheci item, habilidades nem a ficha do personagem nesta tela. Abra um deles e aperte de novo.');
+      });
+    }
+  };
+  /** Uma foto por toque, da tecla ou do botão, para pôr o desenho no lugar e no zoom da árvore do jogo. A foto não sai da memória. */
+  let encaixando = false;
+  async function encaixa(): Promise<void> {
+    const q = jogo.quadro(), a = jogo.area();
+    if (encaixando || !arvore.aberta || !q || !a) return;
+    encaixando = true;
+    manda(arvore.janela, 'arvore', { encaixe: 'procura' });
+    let r: { achou: { escala: number; x: number; y: number } | null } = { achou: null };
+    try { r = await olho.pede('encaixa', { janela: jogo.janela, area: [a.x - q.x, a.y - q.y, a.l, a.a] }, 20_000); } catch (e) { console.error('encaixe', (e as Error).message); }
+    encaixando = false;
+    const b = arvore.janela?.getBounds(), k = b ? b.height / a.a : 1;
+    manda(arvore.janela, 'arvore', { encaixe: r.achou ? { escala: r.achou.escala, x: r.achou.x * k, y: r.achou.y * k } : 'nada' });
+  }
+  const teclas = new Teclas(aperta, exe);
+
+  // ---------- jogo na frente ----------
+  const registro = new RegistroJogo((l) => forja.subiram(l), (ok) => {
+    if (ok === forja.registro.ok && forja.registro.texto) return;
+    forja.registro = { ...forja.registro, ok, texto: ok ? 'Acompanhando o nível pelo registro do jogo.' : 'Não consegui abrir o registro do jogo.' };
+    espalha('estado', { registro: forja.registro });
+  }, () => void forja.segueRegistro());
+  const registroLiga = async (): Promise<void> => {
+    if (!forja.aj.registro) { registro.desliga(); return; }
+    const a = nomeValido(forja.aj.registroArquivo) ? forja.aj.registroArquivo : await acha(jogo.pasta);
+    if (a && jogo.naFrente && forja.aj.registro) registro.liga(a);
+  };
+  let soltar: NodeJS.Timeout | null = null;
+  const frente = (sim: boolean): void => {
+    forja.jogoEstado = { aberto: jogo.janela !== 0, estorvo: sim ? jogo.estorvo() : '' };
+    if (sim) {
+      if (soltar) clearTimeout(soltar);
+      if (forja.aj.registro) void forja.segueRegistro();
+      forja.teclasRuins = teclas.prende(forja.aj.teclas, forja.aj.segura ? jogo.janela : 0);
+      copia.jaVisto();
+      void painel.prepara();
+      void forja.atualizaSozinho();
+      void registroLiga();
+    } else {
+      teclas.solta();
+      registro.desliga();
+      // sem o jogo aberto, o painel não ocupa memória
+      if (!jogo.janela) soltar = setTimeout(() => { if (jogo.janela) return; arvore.fecha(); if (!painel.teste) painel.destroi(); }, 5000);
+    }
+    painel.frente(sim);
+    arvore.frente(sim);
+    if (!sim && !painel.aberto) jogo.segue(false);
+    espalha('estado', { jogo: forja.jogoEstado, teclasRuins: forja.teclasRuins });
+  };
+  jogo.on('frente', frente);
+  jogo.on('andou', () => { painel.acompanha(); arvore.acompanha(); });
+  const escuta = () => { if (forja.aj.painel) jogo.liga(); else { jogo.desliga(); painel.destroi(); arvore.fecha(); } };
+  forja.on('ajustes', () => {
+    ociosa();
+    escuta();
+    if (jogo.naFrente) { forja.teclasRuins = teclas.prende(forja.aj.teclas, forja.aj.segura ? jogo.janela : 0); espalha('estado', { teclasRuins: forja.teclasRuins }); void registroLiga(); }
+    painel.reve();
+  });
+
+  // ---------- pedidos das telas ----------
+  const mercado = (url: string): Promise<void> => (forja.aj.mercadoEm === 'navegador' ? abreSite(url) : abreMercado(url, jogo.naFrente || (painel.aberto && !painel.teste), (u) => void abreSite(u).catch(() => undefined)));
+  /** O que fazer com os anúncios copiados na janela do mercado: depende de onde a pesquisa saiu. */
+  let destino: { para: 'melhorar' | 'preco'; slot: string } = { para: 'melhorar', slot: '' };
+  quandoCopiar(async () => {
+    // o navegador põe o texto na área de transferência depois da tecla, e uma página grande demora
+    const era = copia.vezAgora();
+    for (let i = 0; i < 40 && copia.vezAgora() === era; i++) await new Promise((r) => setTimeout(r, 50));
+    if (copia.vezAgora() === era) return '';
+    await new Promise((r) => setTimeout(r, 40));
+    const t = await copia.pagina();
+    if (!t) return '';
+    if (destino.para === 'preco') { const r = await forja.precosCopiados(t); espalha('anuncios', r); return `${r.itens.length === 1 ? '1 preço levado' : `${r.itens.length} preços levados`} para a Forja`; }
+    const r = await forja.melhorias.avalia(t, destino.slot);
+    return `${r.novos === 1 ? '1 peça nova' : `${r.novos} peças novas`} na Forja${r.achados > r.novos ? `, ${r.achados - r.novos} já estavam lá` : ''}`;
+  });
+  liga({
+    estado: () => forja.estado(),
+    'build.importa': ({ texto }) => forja.importa(texto, (u) => pagina(u, janela)),
+    'build.fase': ({ i }) => forja.importaFase(i),
+    'build.arquivos': () => { v.tenta(); return pob.builds(forja.pastaPob); },
+    'build.arquivo': ({ caminho }) => forja.usaArquivo(caminho),
+    'build.escolhe': ({ id }) => forja.escolhe(id),
+    'build.apaga': ({ id }) => forja.apaga(id),
+    'build.renomeia': ({ id, nome }) => forja.renomeia(id, nome),
+    'build.atualiza': () => forja.atualiza(),
+    'build.desfaz': () => forja.desfaz(),
+    'build.ajusta': (a) => forja.ajusta(a),
+    'build.conjunto': ({ tipo, i }) => forja.conjunto(tipo, i),
+    'build.veste': ({ slot, raw }) => forja.veste(slot, raw),
+    'build.larga': ({ slot }) => forja.larga(slot),
+    'build.codigo': () => forja.codigo(),
+    'build.liga': ({ caminho }) => forja.ligaPob(caminho),
+    'build.naoLiga': ({ caminho }) => forja.naoLigaPob(caminho),
+    'jogo.esquece': () => forja.esqueceSoltos(),
+    'jogo.acha': () => forja.achaPersonagens(),
+    'jogo.cria': ({ nome }) => forja.criaDoJogo(nome),
+    'jogo.criaMao': (a) => forja.criaMao(a),
+    'jogo.extras': () => forja.extras(),
+    'jogo.muda': (a) => forja.mudaExtras(a),
+    'jogo.registra': ({ texto, slot }) => forja.registra(texto, slot),
+    'jogo.skills': ({ skills }) => forja.poeSkills(skills),
+    'jogo.ponto': ({ no, conjunto }) => forja.ponto(no, conjunto),
+    'jogo.partes': ({ en }) => forja.partes(en),
+    'jogo.suportes': ({ en }) => forja.suportes(en),
+    'gemas.lista': () => forja.gemas(),
+    'copia': async ({ texto }) => { await copia.poe(texto); return null; },
+    'ref.importa': ({ texto }) => forja.importaRef(texto, (u) => pagina(u, janela)),
+    'ref.escolhe': ({ id }) => forja.escolheRef(id),
+    'ref.fase': ({ i }) => forja.fase(i),
+    'ref.apaga': ({ id }) => forja.apagaRef(id),
+    'ref.calcula': () => forja.calculaRef(),
+    'ref.usa': () => forja.usaRef(),
+    'item.compara': (a) => forja.compara(a),
+    'item.atual': ({ slot }) => forja.atual(slot),
+    'item.linhas': ({ slot, raw }) => forja.linhas(slot, raw),
+    'item.copiado': () => copia.pagina(),
+    'item.craft': ({ raw }) => forja.craft(raw),
+    'item.cabe': (a) => forja.cabe(a),
+    'melhora.rende': ({ slot, nivel }) => forja.rende(slot, nivel),
+    'melhora.passos': () => forja.passos(),
+    'melhora.compras': async (a) => { await forja.mercadoVelho(); return forja.compras(a); },
+    'melhora.alvo': (a) => forja.rara(a),
+    'melhora.busca': (a) => forja.busca(a),
+    'melhora.filtros': ({ filtros }) => forja.filtros(filtros),
+    'melhora.avalia': ({ texto, slot }) => forja.melhorias.avalia(texto, slot),
+    'melhora.estado': () => forja.melhorias.estado(),
+    'melhora.refaz': () => forja.melhorias.refaz(),
+    'melhora.para': () => forja.melhorias.para(),
+    'melhora.tira': ({ id }) => forja.melhorias.tira(id),
+    'preco.anuncios': ({ texto }) => forja.precosCopiados(texto),
+    'preco.consulta': async ({ texto }) => { await forja.mercadoVelho(); return forja.preco(texto); },
+    'preco.link': (a) => forja.precoLink(a),
+    'mercado.atualiza': () => forja.mercado(),
+    'historico.lista': () => forja.b.historico,
+    'historico.guarda': ({ raw, slot, preco }) => forja.guarda(raw, slot, preco),
+    'historico.favorita': ({ id }) => forja.favorita(id),
+    'historico.apaga': ({ id }) => forja.apagaHistorico(id),
+    'leitura.skills': ({ skills }) => forja.aplicaSkills(skills),
+    'leitura.nivel': ({ nivel }) => forja.ajusta({ nivel }),
+    'ajustes.muda': (a) => forja.mudaAjustes(a),
+    'ajustes.registro': async () => {
+      const r = await dialog.showOpenDialog(janela!, { title: 'Escolha o Client.txt do jogo', properties: ['openFile'], filters: [{ name: 'Registro do jogo', extensions: ['txt'] }] });
+      const a = r.filePaths[0] ?? '';
+      if (a && !nomeValido(a)) throw new Error('O arquivo precisa ser o Client.txt da pasta logs do jogo.');
+      if (a) forja.mudaAjustes({ registroArquivo: a });
+      return { arquivo: forja.aj.registroArquivo };
+    },
+    'ajustes.pastaPob': async () => {
+      const r = await dialog.showOpenDialog(janela!, { title: 'Escolha a pasta de builds do Path of Building', defaultPath: forja.pastaPob, properties: ['openDirectory'] });
+      if (r.filePaths[0]) { forja.mudaAjustes({ pastaPob: r.filePaths[0] }); v.close(); v = pob.vigia(forja.pastaPob, (a) => void forja.arquivoMudou(a)); void forja.verifica(); }
+      return { pasta: forja.pastaPob };
+    },
+    'motor.para': () => forja.para(),
+    abre: ({ url }) => abreSite(url),
+    'mercado.abre': ({ url, para, slot }) => { destino = { para: para ?? 'preco', slot: slot ?? '' }; return mercado(url); },
+    'mercado.entra': () => { destino = { ...destino, slot: '' }; return mercado(`https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(forja.ligaAtual())}`); },
+    'mercado.barra': () => barraMercado(),
+    'mercado.traz': () => traz(),
+    'mercado.ver': () => { volta(); manda(janela, 'rota', destino.para === 'preco' ? 'precos' : 'melhorar'); },
+    'mercado.anda': ({ o }) => andaMercado(o),
+    'mercado.esquece': () => esqueceMercado(),
+    'gema.texto': ({ nome }) => textoDaGema(dados, nome),
+    'imagens.info': () => imagens.info(),
+    'imagens.atualiza': () => imagens.atualiza(),
+    'imagens.limpa': () => imagens.limpa(),
+    'arvore.dados': async () => { const d = forja.arvore(); await imagens.marca(d.nos).catch((e: Error) => console.error('imagens', e.message)); setTimeout(() => forja.soltaArvore(), 5000); return d; },
+    'arvore.fecha': () => arvore.fecha(),
+    'arvore.encaixa': () => encaixa(),
+    'arvore.areas': ({ areas }) => arvore.marcaAreas(areas),
+    'painel.mostra': ({ acao }) => { if (jogo.naFrente) return aperta(acao); painel.teste = true; void painel.mostra({ tipo: 'build', aba: ABAS[acao as keyof typeof ABAS] ?? 'geral' }); },
+    'painel.teclado': ({ onde, o }) => (o === 'pega' ? pega(onde === 'painel' ? painel.janela : arvore.janela) : devolve()),
+    'painel.fecha': () => { vez++; painel.esconde(); },
+    'painel.altura': ({ a }) => painel.ajustaAltura(a),
+    'painel.cena': () => painel.cena,
+    'versao.estado': () => versao.estado(),
+    'versao.procura': () => versao.procura(),
+    'versao.instala': () => versao.instala(),
+    'janela.faz': ({ o }) => { if (o === 'fecha') { motivo = 'X da janela'; janela?.close(); } else if (o === 'minimiza') janela?.minimize(); else if (janela?.isMaximized()) janela.unmaximize(); else janela?.maximize(); },
+    'janela.abre': ({ rota }) => { volta(); manda(janela, 'rota', rota); },
+  });
+
+  /** O monitor em que ela estava pode ter sido desligado. */
+  const naTela = (w: BrowserWindow): void => {
+    const b = w.getBounds(), ve = screen.getAllDisplays().some(({ workArea: t }) => Math.min(b.x + b.width, t.x + t.width) - Math.max(b.x, t.x) > 120 && b.y >= t.y - 20 && b.y < t.y + t.height - 60);
+    if (!ve) w.center();
+  };
+  const oculta = process.argv.includes('--oculta');
+  /** Por que está fechando; vazio é o Windows quem pediu, como no Alt+F4. */
+  let motivo = '', saindo = false, quedas: number[] = [];
+  const volta = (): void => { if (!janela) return; if (janela.isMinimized()) janela.restore(); naTela(janela); janela.show(); janela.focus(); };
+  const sai = (por: string): void => { motivo = por; saindo = true; app.quit(); };
+  janela = criaPrincipal(oculta);
+  anota(`abriu, versão ${app.getVersion()}`);
+  janela.on('close', (e) => {
+    const por = motivo || 'Alt+F4 ou pedido do Windows';
+    motivo = '';
+    // sem os painéis no jogo não há o que continuar rodando
+    if (saindo || (oculta && !process.env['FORJA_BANDEJA']) || forja.aj.aoFechar === 'sair' || !forja.aj.painel) { saindo = true; anota(`fechou: ${por}`); return; }
+    e.preventDefault();
+    janela?.hide();
+    bandeja(volta, () => sai('Sair, no ícone perto do relógio'));
+    anota(`janela guardada perto do relógio: ${por}`);
+    if (!forja.b.avisouBandeja) { forja.b.avisouBandeja = true; forja.marca(); avisaBandeja(); }
+  });
+  janela.on('focus', () => { v.tenta(); void forja.verifica(); });
+  janela.on('closed', () => { janela = null; fechaMercado(); app.quit(); });
+  janela.on('session-end', () => { saindo = true; anota('o Windows está desligando ou saindo da conta'); forja.fecha(); });
+  janela.webContents.on('render-process-gone', (_, d) => { anota(`a tela caiu: ${d.reason}, código ${d.exitCode}`); if (d.reason === 'clean-exit') return; quedas = quedas.filter((t) => Date.now() - t < 60_000); quedas.push(Date.now()); if (quedas.length <= 3) return janela?.reload(); dialog.showErrorBox('Forja PoE2', 'A janela da Forja caiu várias vezes seguidas. Reinicie o computador ou atualize o driver de vídeo, e abra de novo. Suas builds estão guardadas.'); sai('a tela caiu várias vezes'); });
+  app.on('child-process-gone', (_, d) => anota(`processo ${d.type} caiu: ${d.reason}, código ${d.exitCode}`));
+  app.on('before-quit', () => { saindo = true; });
+  app.on('second-instance', volta);
+  v = pob.vigia(forja.pastaPob, (a) => void forja.arquivoMudou(a));
+  app.on('will-quit', () => { anota('encerrou'); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho].forEach((x) => x.desliga()); });
+  escuta();
+  versao.limpa();
+  const ve = () => { if (forja.aj.versaoNova) void versao.procura(true); };
+  setTimeout(ve, 6000);
+  setInterval(ve, 6 * 3600_000).unref();
+  // uma vez só: quem apagou todas as builds não as quer de volta
+  if (!forja.b.antigosTrazidos) { if (!forja.b.perfis.length) trazAntigos(forja); forja.b.antigosTrazidos = true; forja.marca(); }
+  if (forja.perfil) void forja.calcula().then(() => forja.atualizaSozinho()).then(() => forja.verifica());
+}
+/** Builds salvas pela versão 0.5, quando ela foi instalada. Só leitura: os arquivos dela ficam como estão. */
+function trazAntigos(f: Forja): void {
+  try {
+    const v = JSON.parse(readFileSync(path.join(app.getPath('appData'), 'ForjaPoE2', 'perfis.json'), 'utf8')) as { ativo?: number; perfis?: { nome: string; codigo: string; pecas?: Record<string, string>; origem?: string }[] };
+    f.traz(v.perfis ?? [], v.ativo ?? 0);
+  } catch { /* não havia versão antiga */ }
+}

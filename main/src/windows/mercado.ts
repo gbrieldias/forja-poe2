@@ -1,0 +1,174 @@
+// O mercado oficial numa janela da Forja. É um navegador comum e isolado: quem usa é a pessoa.
+// A Forja só abre o endereço da busca. Não clica na página, não compra, não passa por verificação e não vê a senha.
+// Os anúncios só vêm quando a pessoa manda: o botão "Trazer para a Forja" faz, uma vez por clique, o mesmo que Ctrl+A e Ctrl+C, os comandos comuns do navegador.
+// Nada roda sozinho, nem ao abrir, nem de tempos em tempos.
+import { BrowserWindow, dialog, Menu, screen, session, WebContentsView, type Session, type WebContents } from 'electron';
+import type { BarraMercado } from '../../../shared/tipos';
+import { anota } from '../database/registro';
+import { siteLiberado } from '../../../shared/constantes';
+import { BASE, manda, pref, tranca } from './comum';
+
+/** Páginas que podem ocupar a janela: o site do jogo, a entrada pela Steam e a verificação que o próprio site pede. */
+const PAGINA = /^(?:[a-z]{2,3}\.)?pathofexile2?\.com$|^(?:steamcommunity|(?:login|store)\.steampowered|challenges\.cloudflare)\.com$/;
+/** O que essas páginas carregam. O resto da internet fica de fora. A verificação da Cloudflare usa subdomínios próprios: sem eles ela nunca termina. */
+const PARTE = /(?:^|\.)(?:pathofexile2?|poecdn|steamcommunity|steampowered|steamstatic)\.com$|(?:^|\.)challenges\.cloudflare\.com$|^static\.cloudflareinsights\.com$|^fonts\.(?:googleapis|gstatic)\.com$/;
+const host = (u: string): string => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && !x.port ? x.hostname : ''; } catch { return ''; } };
+export const paginaDoMercado = (u: string): boolean => PAGINA.test(host(u));
+export const parteDoMercado = (u: string): boolean => /^(data|blob):/.test(u) || PARTE.test(host(u)) || (/^wss:/.test(u) && PARTE.test(host(u.replace(/^wss:/, 'https:'))));
+
+const ALTO = 46;
+let janela: BrowserWindow | null = null, vista: WebContentsView | null = null, pronta = false, recado: { texto: string; tom: '' | 'ganho' | 'perda' } = { texto: '', tom: '' }, trazendo = false;
+/** Chamado quando a pessoa copia algo nesta janela, com a lista de anúncios aberta. Devolve o que mostrar no alto; erro vira aviso. `era`: a vez da área de transferência antes da cópia. */
+let aoCopiar: (() => Promise<string>) | null = null;
+export const quandoCopiar = (f: () => Promise<string>): void => { aoCopiar = f; };
+/** Só a lista de anúncios. Na página de entrada nada é avisado. */
+export const naLista = (u: string): boolean => { try { return paginaDoMercado(u) && /^\/trade\b/.test(new URL(u).pathname); } catch { return false; } };
+const pagina = (): WebContents | null => (vista && !vista.webContents.isDestroyed() ? vista.webContents : null);
+export function barraMercado(): BarraMercado {
+  const c = pagina(), u = c?.getURL() ?? '';
+  return { site: host(u), lista: naLista(u), entrar: entrando(u), carregando: c?.isLoadingMainFrame() ?? false, volta: c?.navigationHistory.canGoBack() ?? false, trazendo, ...recado };
+}
+const conta = (): void => manda(janela, 'mercado', barraMercado());
+const diz = (texto: string, tom: '' | 'ganho' | 'perda' = ''): void => { recado = { texto, tom }; conta(); };
+async function copiou(): Promise<void> {
+  const c = pagina();
+  if (!aoCopiar || !c || !naLista(c.getURL())) return;
+  try { const t = await aoCopiar(); if (t) { diz(t, 'ganho'); void entrou(); } } catch (e) { diz((e as Error).message, 'perda'); }
+}
+/** Um clique da pessoa no botão: seleciona e copia a página uma vez, com os comandos do próprio navegador. */
+export async function traz(): Promise<void> {
+  const c = pagina();
+  if (!c || trazendo) return;
+  if (!naLista(c.getURL())) return diz('Abra a lista de anúncios primeiro.', 'perda');
+  trazendo = true; diz('Lendo os anúncios.');
+  try {
+    c.focus();
+    // com o cursor num campo de texto o navegador selecionaria só o campo: ele sai de lá, sem mudar nada
+    await c.executeJavaScriptInIsolatedWorld(990, [{ code: 'document.activeElement?.blur()' }]).catch(() => undefined);
+    c.selectAll();
+    // a seleção é feita na página, que é outro processo
+    await new Promise((r) => setTimeout(r, 120));
+    const fim = copiou();
+    c.copy();
+    await fim;
+    if (!c.isDestroyed()) c.unselect();
+    if (recado.texto === 'Lendo os anúncios.') diz('A página não deixou copiar nada. Espere a lista abrir e tente de novo.', 'perda');
+  } finally { trazendo = false; conta(); }
+}
+export function andaMercado(o: 'volta' | 'recarrega'): void { const c = pagina(); if (!c) return; if (o === 'recarrega') c.reload(); else if (c.navigationHistory.canGoBack()) c.navigationHistory.goBack(); }
+const barrados = new Set<string>();
+/** A página de entrada, pelo endereço dela. O mercado manda para lá quem ainda não entrou. */
+const entrando = (u: string): boolean => { try { return /^\/(?:login|oauth)\b/.test(new URL(u).pathname); } catch { return false; } };
+
+// ---------- entrou ou não na conta ----------
+// Quem diz é o caminho que a página faz por conta própria: sem conta, o mercado manda para a página de entrada; com conta, fica na busca.
+// A Forja não pergunta nada ao site e não lê a página.
+const DIAS = 90;
+/** Do site abrir até ele mandar para a página de entrada passa menos de um segundo; aqui há folga. */
+const FICOU = 4000;
+let aoSaber: ((dentro: boolean) => void) | null = null, ficou: NodeJS.Timeout | undefined;
+export const quandoSouber = (f: (dentro: boolean) => void): void => { aoSaber = f; };
+const DO_JOGO = /(?:^|\.)pathofexile2?\.com$/;
+/** Só se a entrada existe no site do mercado; o valor dela não sai daqui. */
+const temEntrada = async (s: Session): Promise<boolean> => (await s.cookies.get({ url: 'https://pathofexile2.com', name: 'POESESSID' })).length > 0;
+/** O site entrega a entrada sem prazo, e o navegador a esquece ao fechar. Com a pessoa já dentro, ela é regravada no mesmo lugar, com prazo. Não sai deste PC. */
+async function lembra(s: Session): Promise<void> {
+  for (const c of await s.cookies.get({ name: 'POESESSID' })) {
+    const dominio = c.domain ?? '';
+    if (!DO_JOGO.test(dominio)) continue;
+    await s.cookies.set({ url: `https://${dominio.replace(/^\./, '')}${c.path ?? '/'}`, name: c.name, value: c.value, ...(c.hostOnly ? {} : { domain: dominio }), path: c.path, secure: c.secure, httpOnly: c.httpOnly, sameSite: c.sameSite, expirationDate: Date.now() / 1000 + DIAS * 86_400 });
+  }
+  await s.cookies.flushStore();
+}
+async function entrou(): Promise<void> {
+  const s = sessao();
+  if (!(await temEntrada(s))) return;
+  aoSaber?.(true);
+  await lembra(s).catch((e: Error) => anota(`mercado: a entrada não foi guardada: ${e.message}`));
+}
+/** `codigo`: resposta do site; 0 numa troca de página feita por ela mesma. A verificação da Cloudflare responde 403 no mesmo endereço e não conta. */
+function passou(c: WebContents, u: string, codigo: number): void {
+  if (entrando(u) && DO_JOGO.test(host(u))) { clearTimeout(ficou); aoSaber?.(false); return; }
+  if (!naLista(u) || (codigo && codigo !== 200)) return clearTimeout(ficou);
+  if (codigo) espera(c);
+}
+function espera(c: WebContents): void {
+  clearTimeout(ficou);
+  ficou = setTimeout(() => { if (c.isDestroyed() || !naLista(c.getURL())) return; if (c.isLoadingMainFrame()) return espera(c); void entrou(); }, FICOU);
+}
+/** Ao abrir a Forja: a entrada guardada pode ter vencido. */
+export const aindaDentro = (): Promise<boolean> => temEntrada(sessao());
+function sessao(): Session {
+  // "persist:" guarda a entrada da pessoa no site entre um uso e outro, separada do resto da Forja
+  const s = session.fromPartition('persist:mercado');
+  if (!pronta) {
+    pronta = true;
+    s.webRequest.onBeforeRequest((d, cb) => {
+      const sim = parteDoMercado(d.url), h = sim ? '' : host(d.url);
+      // só o nome do servidor, uma vez: é o que falta saber quando algo do site não funciona aqui
+      if (h && !barrados.has(h)) { barrados.add(h); anota(`mercado: não carreguei ${h}`); }
+      cb({ cancel: !sim });
+    });
+    s.setPermissionRequestHandler((_, p, cb) => cb(p === 'clipboard-sanitized-write'));
+    s.setPermissionCheckHandler((_, p) => p === 'clipboard-sanitized-write');
+    s.on('will-download', (e) => e.preventDefault());
+  }
+  return s;
+}
+function menu(w: WebContents): void {
+  w.on('context-menu', (_, p) => {
+    const l = [
+      { label: 'Voltar', enabled: w.navigationHistory.canGoBack(), click: () => w.navigationHistory.goBack() },
+      { label: 'Avançar', enabled: w.navigationHistory.canGoForward(), click: () => w.navigationHistory.goForward() },
+      { label: 'Recarregar', click: () => w.reload() },
+      ...(p.selectionText || p.isEditable ? [{ type: 'separator' as const }, { label: 'Copiar', enabled: !!p.selectionText, click: () => { void copiou(); w.copy(); } }, ...(p.isEditable ? [{ label: 'Colar', role: 'paste' as const }] : [])] : []),
+    ];
+    Menu.buildFromTemplate(l).popup();
+  });
+}
+/** `porCima`: a busca veio do painel, com o jogo aberto atrás. `fora`: abre no navegador comum. */
+export async function abreMercado(url: string, porCima: boolean, fora: (u: string) => void): Promise<void> {
+  if (!siteLiberado(url) || !paginaDoMercado(url)) throw new Error('Esse endereço não é do mercado oficial.');
+  let w = janela;
+  if (!w || w.isDestroyed() || !pagina()) {
+    if (w && !w.isDestroyed()) w.destroy();
+    const t = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea, l = Math.min(1280, Math.round(t.width * 0.8)), a = Math.min(900, Math.round(t.height * 0.86));
+    // a janela é uma tela da Forja, só com a barra; o site fica numa área própria embaixo, isolado dela
+    const j = (w = janela = new BrowserWindow({
+      width: l, height: a, x: t.x + Math.round((t.width - l) / 2), y: t.y + Math.round((t.height - a) / 2), minWidth: 720, minHeight: 420, title: 'Mercado oficial', autoHideMenuBar: true, backgroundColor: '#181613', show: false, webPreferences: pref(),
+    }));
+    tranca(j);
+    j.setMenu(null);
+    const site = (vista = new WebContentsView({ webPreferences: { session: sessao(), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, spellcheck: false } })), c = site.webContents;
+    site.setBackgroundColor('#0c0c0e');
+    j.contentView.addChildView(site);
+    const cabe = () => { const b = j.getContentBounds(); site.setBounds({ x: 0, y: ALTO, width: b.width, height: Math.max(0, b.height - ALTO) }); };
+    cabe();
+    j.on('resize', cabe);
+    // fechar a janela não encerra a área do site: sem isto a página continuaria aberta, sem ninguém ver
+    j.on('closed', () => { clearTimeout(ficou); if (janela === j) { janela = null; vista = null; } if (!c.isDestroyed()) c.close(); });
+    menu(c);
+    c.on('before-input-event', (_, i) => { if (i.type === 'keyDown' && !i.isAutoRepeat && (i.control || i.meta) && !i.alt && !i.shift && i.key.toLowerCase() === 'c') void copiou(); });
+    const outra = (u: string) => { if (siteLiberado(u)) return fora(u); void dialog.showMessageBox(j, { type: 'info', title: 'Mercado oficial', message: 'Esta janela só abre o site do jogo.', detail: `${host(u) || 'O endereço'} não abre aqui. Se precisar dele para entrar na sua conta, escolha abrir o mercado no navegador, em Ajustes.` }); };
+    c.setWindowOpenHandler(({ url: u }) => { if (paginaDoMercado(u)) void c.loadURL(u); else outra(u); return { action: 'deny' }; });
+    const barra = (e: { preventDefault: () => void }, u: string) => { if (!paginaDoMercado(u)) { e.preventDefault(); outra(u); } };
+    c.on('will-navigate', (e) => barra(e, e.url));
+    c.on('will-redirect', (e) => { if (e.isMainFrame) barra(e, e.url); });
+    c.on('will-attach-webview', (e) => e.preventDefault());
+    c.on('did-navigate', (_, u, cod) => passou(c, u, cod));
+    c.on('did-navigate-in-page', (_, u, principal) => { if (principal) passou(c, u, 0); });
+    c.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) diz(''); });
+    for (const e of ['did-navigate', 'did-navigate-in-page', 'did-start-loading', 'did-stop-loading'] as const) c.on(e as 'did-stop-loading', conta);
+    c.on('did-fail-load', (_, cod, __, ___, principal) => { if (principal && cod !== -3 && !c.isDestroyed()) void c.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="background:#181613;color:#e4ded3;font:15px Segoe UI;padding:40px"><p>O site oficial não abriu. Confira a internet, feche esta janela e pesquise de novo.</p>')); });
+    j.once('ready-to-show', () => { if (!j.isDestroyed()) j.show(); });
+    void j.loadURL(BASE + 'index.html#/mercado');
+  }
+  recado = { texto: '', tom: '' };
+  w.setAlwaysOnTop(porCima, 'screen-saver');
+  if (w.isMinimized()) w.restore();
+  if (w.isVisible()) w.focus();
+  await pagina()!.loadURL(url).catch(() => undefined);
+}
+export const fechaMercado = (): void => { if (janela && !janela.isDestroyed()) janela.destroy(); };
+/** Apaga a entrada no site e tudo que ele guardou neste PC. */
+export async function esqueceMercado(): Promise<void> { fechaMercado(); await sessao().clearStorageData(); await sessao().clearCache(); aoSaber?.(false); }

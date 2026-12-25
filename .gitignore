@@ -1,0 +1,36 @@
+# baixado ou gerado
+node_modules/
+/dist/
+/out-tests/
+.angular/
+/ajudante/target/
+/entrega/
+matriz.json
+*.log
+*.tsbuildinfo
+
+# de quem usa: builds, ajustes, entrada do mercado, fotos de tela
+/usuario/
+/imagens/
+
+# segredos: o programa não usa nenhum
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
+
+# arte do jogo que vem no Path of Building: o programa não usa e não redistribui
+dados/pob/**/*.png
+dados/pob/**/*.jpg
+dados/pob/**/*.jpeg
+dados/pob/**/*.dds.zst
+
+# editor e sistema
+.vscode/
+.idea/
+.claude/settings.local.json
+Thumbs.db
+desktop.ini
+.DS_Store

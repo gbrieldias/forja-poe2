@@ -1,0 +1,10 @@
+[package]
+name = "forja-ajudante"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+motor = { path = "../motor" }
+nucleo = { path = "../nucleo" }
+visao = { path = "../visao" }
+serde_json = "1"

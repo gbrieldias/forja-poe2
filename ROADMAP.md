@@ -1,0 +1,35 @@
+# O que falta
+
+O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
+
+## Antes de publicar
+
+- [ ] Escolher o endereço no GitHub e pôr em `repository`: sem ele a atualização não procura nada. Depois, atualizar de verdade uma vez, da portátil e da instalada.
+- [ ] Trazer a lista de anúncios do site de verdade ("Trazer para a Forja") e conferir se todos são lidos. Até aqui o formato só foi testado com exemplos.
+- [ ] Entrar na conta na janela do mercado e pesquisar.
+- [ ] Com o jogo aberto: F5 para o hideout; copiar gemas nos dois modos de cópia; nível e passivas entrando sozinhos depois de jogar; refazer a árvore inteira e ver o que o registro grava.
+- [ ] Entrar no mercado, fechar a Forja e conferir depois de alguns dias se continua logado.
+- [ ] Com o jogo aberto: mexer nos campos e listas do Alt+B, Ctrl+D com o personagem parado, F8 com a Rage pela metade, filtros do painel ao voltar do site, nome inteiro do item mágico, árvore acompanhando o arrasto.
+- [ ] Comparar o DPS com o jogo em mais builds: hoje foi uma.
+- [ ] Rodar os três workflows no GitHub. Só foram conferidos neste PC.
+
+## Depois
+
+- [ ] Registro do jogo com o cliente em outros idiomas.
+- [ ] Runas e unção na comparação: como veio, como as minhas, ou sem.
+- [ ] Comparar joias da árvore e patuás.
+- [ ] Matriz com uma build de armadilha.
+- [ ] Habilidades dadas por item ou ascendência na leitura do F8.
+- [ ] Leitura da tela do mercado do jogo conferida com o jogo aberto.
+- [ ] Memória com o motor carregado abaixo de 350 MB; hoje são 436 MB.
+- [ ] Medir o efeito no FPS, no Windows 10, com vários monitores e em PC fraco.
+- [ ] Conferir a raridade de item copiado com o jogo em chinês tradicional: falta uma cópia real.
+- [ ] Instalar e desinstalar pelo instalador num PC limpo.
+- [ ] Testes do motor com modificadores escritos à mão e com o terceiro anel; tirar funções que ninguém mais chama.
+- [ ] Assinatura digital.
+- [ ] Interface em inglês.
+
+## Depende da Grinding Gear Games
+
+- [ ] Importar o personagem pela conta: o registro de programas novos está suspenso ([docs/API_GGG.md](docs/API_GGG.md)).
+- [ ] Buscar anúncios sem nenhum clique: não há endereço aberto para isso.

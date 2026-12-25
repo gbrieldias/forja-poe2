@@ -1,0 +1,2885 @@
+{
+"_fonte": "runas: RePoE, base_items (https://repoe-fork.github.io/poe2/), nome de cada runa pelo identificador do jogo. mods: Path of Building PoE2, src/Data/Mod*.lua, os textos que faltam em itens-maxroll.json.",
+"runas": {
+"AmanamusGaze": "Amanamu's Gaze",
+"AugmentAnoint": "Raven-Touched Shard",
+"CarvedCunning": "Carved Cunning",
+"CarvedMajesty": "Carved Majesty",
+"CarvedMischief": "Carved Mischief",
+"CarvedTenacity": "Carved Tenacity",
+"EmergentInstinct": "Emergent Instinct",
+"EmergentPossibility": "Emergent Possibility",
+"EmergentProtection": "Emergent Protection",
+"EmergentVigour": "Emergent Vigour",
+"IdolCorrupted1": "Idol of the Sycophant",
+"IdolCorrupted2": "Idol of the Martyr",
+"IdolCorrupted3": "Idol of the Pharisee",
+"IdolHawk": "Hawk Idol",
+"IdolPanther": "Panther Idol",
+"IdolSpecial1": "Idol of Greust",
+"IdolSpecial2": "Idol of Yeena",
+"IdolSpecial3": "Idol of Eramir",
+"IdolSpecial4": "Idol of Oak",
+"IdolSpecial5": "Idol of Alira",
+"IdolSpecial6": "Idol of Kraityn",
+"IdolSpecial7": "Idol of Silk",
+"IdolStoat": "Stoat Idol",
+"KurgalsGaze": "Kurgal's Gaze",
+"RuneAccuracy": "Vision Rune",
+"RuneAccuracyGreater": "Greater Vision Rune",
+"RuneAccuracyLesser": "Lesser Vision Rune",
+"RuneAccuracyPerfect": "Perfect Vision Rune",
+"RuneCold": "Glacial Rune",
+"RuneColdGreater": "Greater Glacial Rune",
+"RuneColdLesser": "Lesser Glacial Rune",
+"RuneColdPerfect": "Perfect Glacial Rune",
+"RuneConvertChaos": "Betrayal of Aldur",
+"RuneConvertCold": "Breath of Aldur",
+"RuneConvertFire": "Passion of Aldur",
+"RuneConvertLightning": "Ire of Aldur",
+"RuneDexterity": "Adept Rune",
+"RuneDexterityGreater": "Greater Adept Rune",
+"RuneDexterityLesser": "Lesser Adept Rune",
+"RuneDexterityPerfect": "Perfect Adept Rune",
+"RuneEnhance": "Iron Rune",
+"RuneEnhanceGreater": "Greater Iron Rune",
+"RuneEnhanceLesser": "Lesser Iron Rune",
+"RuneEnhancePerfect": "Perfect Iron Rune",
+"RuneFire": "Desert Rune",
+"RuneFireGreater": "Greater Desert Rune",
+"RuneFireLesser": "Lesser Desert Rune",
+"RuneFirePerfect": "Perfect Desert Rune",
+"RuneIntelligence": "Resolve Rune",
+"RuneIntelligenceGreater": "Greater Resolve Rune",
+"RuneIntelligenceLesser": "Lesser Resolve Rune",
+"RuneIntelligencePerfect": "Perfect Resolve Rune",
+"RuneLife": "Body Rune",
+"RuneLifeGreater": "Greater Body Rune",
+"RuneLifeLesser": "Lesser Body Rune",
+"RuneLifePerfect": "Perfect Body Rune",
+"RuneLifeRecovery": "Rebirth Rune",
+"RuneLifeRecoveryGreater": "Greater Rebirth Rune",
+"RuneLifeRecoveryLesser": "Lesser Rebirth Rune",
+"RuneLifeRecoveryPerfect": "Perfect Rebirth Rune",
+"RuneLightning": "Storm Rune",
+"RuneLightningGreater": "Greater Storm Rune",
+"RuneLightningLesser": "Lesser Storm Rune",
+"RuneLightningPerfect": "Perfect Storm Rune",
+"RuneMana": "Mind Rune",
+"RuneManaGreater": "Greater Mind Rune",
+"RuneManaLesser": "Lesser Mind Rune",
+"RuneManaPerfect": "Perfect Mind Rune",
+"RuneManaRecovery": "Inspiration Rune",
+"RuneManaRecoveryGreater": "Greater Inspiration Rune",
+"RuneManaRecoveryLesser": "Lesser Inspiration Rune",
+"RuneManaRecoveryPerfect": "Perfect Inspiration Rune",
+"RuneOfTheAncients1": "Ancient Rune of Splinters",
+"RuneOfTheAncients10": "Ancient Rune of the Horde",
+"RuneOfTheAncients11": "Ancient Rune of Animosity",
+"RuneOfTheAncients12": "Ancient Rune of Detonation",
+"RuneOfTheAncients13": "Ancient Rune of Retaliation",
+"RuneOfTheAncients14": "Rune of Vitality",
+"RuneOfTheAncients15": "Rune of the Hunt",
+"RuneOfTheAncients16": "Rune of Liberation",
+"RuneOfTheAncients17": "Rune of Culmination",
+"RuneOfTheAncients18": "Rune of Renown",
+"RuneOfTheAncients19": "Rune of Accumulation",
+"RuneOfTheAncients2": "Ancient Rune of Dueling",
+"RuneOfTheAncients20": "Rune of Foundations",
+"RuneOfTheAncients21": "Rune of the Prism",
+"RuneOfTheAncients22": "Rune of the Blossom",
+"RuneOfTheAncients23": "Rune of Consistency",
+"RuneOfTheAncients24": "Rune of Reach",
+"RuneOfTheAncients25": "Rune of Vital Flame",
+"RuneOfTheAncients26": "Rune of Confrontation",
+"RuneOfTheAncients27": "Ancient Rune of Extraction",
+"RuneOfTheAncients28": "Ancient Rune of Blades",
+"RuneOfTheAncients29": "Ancient Rune of Mechanism",
+"RuneOfTheAncients3": "Ancient Rune of the Titan",
+"RuneOfTheAncients4": "Ancient Rune of Shattering",
+"RuneOfTheAncients5": "Ancient Rune of Prowess",
+"RuneOfTheAncients6": "Ancient Rune of Control",
+"RuneOfTheAncients7": "Ancient Rune of Discovery",
+"RuneOfTheAncients8": "Ancient Rune of Decay",
+"RuneOfTheAncients9": "Ancient Rune of Witchcraft",
+"RuneOlrothsLegacyAdoniasEgo": "Legacy of Adonia's Ego",
+"RuneOlrothsLegacyAegisAurora": "Legacy of Aegis Aurora",
+"RuneOlrothsLegacyAlkemEira": "Legacy of Alkem Eira",
+"RuneOlrothsLegacyAmorMandragora": "Legacy of Amor Mandragora",
+"RuneOlrothsLegacyAshrend": "Legacy of Ashrend",
+"RuneOlrothsLegacyBlackbraid": "Legacy of Blackbraid",
+"RuneOlrothsLegacyBluetongue": "Legacy of Bluetongue",
+"RuneOlrothsLegacyBrainRattler": "Legacy of Brain Rattler",
+"RuneOlrothsLegacyBramblejack": "Legacy of Bramblejack",
+"RuneOlrothsLegacyBriarpatch": "Legacy of Briarpatch",
+"RuneOlrothsLegacyBriskwrap": "Legacy of Briskwrap",
+"RuneOlrothsLegacyBristleboar": "Legacy of Bristleboar",
+"RuneOlrothsLegacyBrynhandsMark": "Legacy of Brynhand's Mark",
+"RuneOlrothsLegacyBushwhack": "Legacy of Bushwhack",
+"RuneOlrothsLegacyCandlemaker": "Legacy of Candlemaker",
+"RuneOlrothsLegacyChernobogsPillar": "Legacy of Chernobog's Pillar",
+"RuneOlrothsLegacyCrownofThorns": "Legacy of Crown of Thorns",
+"RuneOlrothsLegacyCursecarver": "Legacy of Cursecarver",
+"RuneOlrothsLegacyDeathblow": "Legacy of Deathblow",
+"RuneOlrothsLegacyDeidbell": "Legacy of Deidbell",
+"RuneOlrothsLegacyDionadair": "Legacy of Dionadair",
+"RuneOlrothsLegacyDuality": "Legacy of Duality",
+"RuneOlrothsLegacyDunkelhalt": "Legacy of Dunkelhalt",
+"RuneOlrothsLegacyDuskVigil": "Legacy of Dusk Vigil",
+"RuneOlrothsLegacyEdyrnsTusks": "Legacy of Edyrn's Tusks",
+"RuneOlrothsLegacyElevore": "Legacy of Elevore",
+"RuneOlrothsLegacyEriansCobble": "Legacy of Erian's Cobble",
+"RuneOlrothsLegacyErvigsCane": "Legacy of Ervig's Cane",
+"RuneOlrothsLegacyEyesOfTheRunefather": "Legacy of Eyes of the Runefather",
+"RuneOlrothsLegacyEzomytePeak": "Legacy of Ezomyte Peak",
+"RuneOlrothsLegacyFacebreaker": "Legacy of Facebreaker",
+"RuneOlrothsLegacyFoxshade": "Legacy of Foxshade",
+"RuneOlrothsLegacyGatecrasher": "Legacy of Gatecrasher",
+"RuneOlrothsLegacyGreentusk": "Legacy of Greentusk",
+"RuneOlrothsLegacyGreymake": "Legacy of Greymake",
+"RuneOlrothsLegacyHoghunt": "Legacy of Hoghunt",
+"RuneOlrothsLegacyHornsofBynden": "Legacy of Horns of Brynden",
+"RuneOlrothsLegacyHrimnorsHymn": "Legacy of Hrimnor's Hymn",
+"RuneOlrothsLegacyIronbound": "Legacy of Ironbound",
+"RuneOlrothsLegacyKeeperoftheArc": "Legacy of Keeper of the Arc",
+"RuneOlrothsLegacyKingsguard": "Legacy of Kingsguard",
+"RuneOlrothsLegacyLegionstride": "Legacy of Legionstride",
+"RuneOlrothsLegacyLifesprig": "Legacy of Lifesprig",
+"RuneOlrothsLegacyNorthpaw": "Legacy of Northpaw",
+"RuneOlrothsLegacyOaksworn": "Legacy of Oaksworn",
+"RuneOlrothsLegacyObernsBastion": "Legacy of Obern's Bastion",
+"RuneOlrothsLegacyOlrovasara": "Legacy of Olrovasara",
+"RuneOlrothsLegacyQuillRain": "Legacy of Quill Rain",
+"RuneOlrothsLegacyRedbeak": "Legacy of Redbeak",
+"RuneOlrothsLegacyRondeldeEzo": "Legacy of Rondel de Ezo",
+"RuneOlrothsLegacyRuneseekersCall": "Legacy of Runeseeker's Call",
+"RuneOlrothsLegacySerlesGrit": "Legacy of Serle's Grit",
+"RuneOlrothsLegacySeskesSpoon": "Legacy of Seske's Spoon",
+"RuneOlrothsLegacyShiversting": "Legacy of Shiversting",
+"RuneOlrothsLegacySpitefulFloret": "Legacy of Spiteful Floret",
+"RuneOlrothsLegacyStarkonjasHead": "Legacy of Starkonja's Head",
+"RuneOlrothsLegacySvalinn": "Legacy of Svalinn",
+"RuneOlrothsLegacyTheBloodThorn": "Legacy of The Blood Thorn",
+"RuneOlrothsLegacyTheFallenFormation": "Legacy of The Fallen Formation",
+"RuneOlrothsLegacyTheKnight-errant": "Legacy of The Knight-errant",
+"RuneOlrothsLegacyTheSentry": "Legacy of The Sentry",
+"RuneOlrothsLegacyTheSmilingKnight": "Legacy of The Smiling Knight",
+"RuneOlrothsLegacyTheUnleashed": "Legacy of The Unleashed",
+"RuneOlrothsLegacyTheVileKnight": "Legacy of The Vile Knight",
+"RuneOlrothsLegacyTrampletoe": "Legacy of Trampletoe",
+"RuneOlrothsLegacyTrenchtimbre": "Legacy of Trenchtimbre",
+"RuneOlrothsLegacyTwistedEmpyrean": "Legacy of Twisted Empyrean",
+"RuneOlrothsLegacyTyrannysGrip": "Legacy of Tyranny's Grip",
+"RuneOlrothsLegacyWanderlust": "Legacy of Wanderlust",
+"RuneOlrothsLegacyWingsofCaelyn": "Legacy of Wings of Caelyn",
+"RuneOlrothsLegacyWintersBite": "Legacy of Winter's Bite",
+"RuneOlrothsLegacyWulfsbane": "Legacy of Wulfsbane",
+"RunePhysical": "Tempered Rune",
+"RunePhysicalGreater": "Greater Tempered Rune",
+"RunePhysicalLesser": "Lesser Tempered Rune",
+"RuneSpecial1": "Greater Rune of Leadership",
+"RuneSpecial10": "Craiceann's Rune of Warding",
+"RuneSpecial11": "Saqawal's Rune of Memory",
+"RuneSpecial12": "Saqawal's Rune of Erosion",
+"RuneSpecial13": "Farrul's Rune of the Hunt",
+"RuneSpecial14": "Craiceann's Rune of Recovery",
+"RuneSpecial15": "Courtesan Mannan's Rune of Cruelty",
+"RuneSpecial16": "Thane Grannell's Rune of Mastery",
+"RuneSpecial17": "Fenumus' Rune of Spinning",
+"RuneSpecial18": "Countess Seske's Rune of Archery",
+"RuneSpecial19": "Thane Girt's Rune of Wildness",
+"RuneSpecial2": "Greater Rune of Tithing",
+"RuneSpecial20": "Fenumus' Rune of Draining",
+"RuneSpecial21": "Thane Myrk's Rune of Summer",
+"RuneSpecial22": "Lady Hestra's Rune of Winter",
+"RuneSpecial23": "Thane Leld's Rune of Spring",
+"RuneSpecial24": "The Greatwolf's Rune of Claws",
+"RuneSpecial25": "The Greatwolf's Rune of Willpower",
+"RuneSpecial3": "Greater Rune of Alacrity",
+"RuneSpecial4": "Greater Rune of Nobility",
+"RuneSpecial5": "Hedgewitch Assandra's Rune of Wisdom",
+"RuneSpecial6": "Saqawal's Rune of the Sky",
+"RuneSpecial7": "Fenumus' Rune of Agony",
+"RuneSpecial8": "Farrul's Rune of Grace",
+"RuneSpecial9": "Farrul's Rune of the Chase",
+"RuneStrength": "Robust Rune",
+"RuneStrengthGreater": "Greater Robust Rune",
+"RuneStrengthLesser": "Lesser Robust Rune",
+"RuneStrengthPerfect": "Perfect Robust Rune",
+"RuneStun": "Stone Rune",
+"RuneStunGreater": "Greater Stone Rune",
+"RuneStunLesser": "Lesser Stone Rune",
+"RuneStunPerfect": "Perfect Stone Rune",
+"RuneUpgrade": "Masterwork Rune",
+"RuneWard1Greater": "Greater Ward Rune",
+"RuneWard1Lesser": "Lesser Ward Rune",
+"RuneWard1Normal": "Ward Rune",
+"RuneWard1Perfect": "Perfect Ward Rune",
+"RuneWard2Greater": "Greater Charging Rune",
+"RuneWard2Lesser": "Lesser Charging Rune",
+"RuneWard2Normal": "Charging Rune",
+"RuneWard2Perfect": "Perfect Charging Rune",
+"RuneWardSpecial1": "Warding Rune of Reinforcement",
+"RuneWardSpecial10": "Warding Rune of Stability",
+"RuneWardSpecial13": "Warding Rune of Glancing",
+"RuneWardSpecial14": "Warding Rune of Heart",
+"RuneWardSpecial15": "Warding Rune of Nourishment",
+"RuneWardSpecial16": "Warding Rune of Annihilation",
+"RuneWardSpecial18": "Warding Rune of Armature",
+"RuneWardSpecial19": "Warding Rune of Obsession",
+"RuneWardSpecial2": "Warding Rune of Protection",
+"RuneWardSpecial20": "Warding Rune of Equinox",
+"RuneWardSpecial21": "Warding Rune of Salvaging",
+"RuneWardSpecial23": "Warding Rune of Bodyguards",
+"RuneWardSpecial24": "Warding Rune of Hollowing",
+"RuneWardSpecial3": "Warding Rune of Disintegration",
+"RuneWardSpecial4": "Warding Rune of Desperation",
+"RuneWardSpecial8": "Warding Rune of Symbiosis",
+"RuneWardSpecial9": "Warding Rune of Courage",
+"RuneWarpingAdditionalCraftedMod": "Astrid's Creativity",
+"RuneWarpingAdditionalSuffix": "Serle's Triumph",
+"RuneWarpingBerserkerInfluence": "Vorana's Carnage",
+"RuneWarpingCreateJewelSocket": "Cadigan's Epiphany",
+"RuneWarpingDecayInfluence": "Katla's Gloom",
+"RuneWarpingDestructionInfluence": "Thrud's Might",
+"RuneWarpingMarksmanInfluence": "Kolr's Hunt",
+"RuneWarpingOlrothsLegacy": "Aldur's Legacy",
+"RuneWarpingSoulInfluence": "Medved's Tending",
+"RuneWarpingTimeInfluence": "Uhtred's Sidereus",
+"SoulCoreBleed": "Soul Core of Opiloti",
+"SoulCoreChaos": "Soul Core of Tacati",
+"SoulCoreCrit": "Soul Core of Ticaba",
+"SoulCoreDexterity": "Soul Core of Cholotl",
+"SoulCoreElemental": "Soul Core of Topotante",
+"SoulCoreEnlighten": "Soul Core of Citaqualotl",
+"SoulCoreFreeze": "Soul Core of Tzamoto",
+"SoulCoreIgnite": "Soul Core of Puhuarte",
+"SoulCoreIntelligence": "Soul Core of Zantipi",
+"SoulCoreLight": "Soul Core of Azcapa",
+"SoulCoreMaxLife": "Soul Core of Jiquani",
+"SoulCoreMaxMana": "Soul Core of Zalatl",
+"SoulCoreShock": "Soul Core of Xopec",
+"SoulCoreSpecial1": "Hayoxi's Soul Core of Heatproofing",
+"SoulCoreSpecial10": "Xopec's Soul Core of Power",
+"SoulCoreSpecial11": "Estazunti's Soul Core of Convalescence",
+"SoulCoreSpecial12": "Tacati's Soul Core of Affliction",
+"SoulCoreSpecial13": "Cholotl's Soul Core of War",
+"SoulCoreSpecial14": "Citaqualotl's Soul Core of Foulness",
+"SoulCoreSpecial15": "Xipocado's Soul Core of Dominion",
+"SoulCoreSpecial16": "Jiquani's Soul Core of Automation",
+"SoulCoreSpecial17": "Jiquani's Soul Core of Malediction",
+"SoulCoreSpecial18": "Jiquani's Soul Core of Targeting",
+"SoulCoreSpecial19": "Jiquani's Soul Core of Rallying",
+"SoulCoreSpecial2": "Zalatl's Soul Core of Insulation",
+"SoulCoreSpecial20": "Jiquani's Soul Core of Radiance",
+"SoulCoreSpecial21": "Jiquani's Soul Core of Severing",
+"SoulCoreSpecial22": "Jiquani's Soul Core of Rippling",
+"SoulCoreSpecial23": "Jiquani's Soul Core of Quaking",
+"SoulCoreSpecial24": "Jiquani's Soul Core of Munitions",
+"SoulCoreSpecial25": "Jiquani's Soul Core of Snares",
+"SoulCoreSpecial26": "Jiquani's Soul Core of Abundance",
+"SoulCoreSpecial27": "Jiquani's Soul Core of Squalls",
+"SoulCoreSpecial28": "Jiquani's Soul Core of Thundering",
+"SoulCoreSpecial29": "Atziri's Soul Core of Devotion",
+"SoulCoreSpecial3": "Topotante's Soul Core of Dampening",
+"SoulCoreSpecial30": "Atziri's Soul Core of Vitality",
+"SoulCoreSpecial31": "Atziri's Soul Core of Alacrity",
+"SoulCoreSpecial32": "Atziri's Soul Core of Inoculation",
+"SoulCoreSpecial4": "Atmohua's Soul Core of Retreat",
+"SoulCoreSpecial5": "Quipolatl's Soul Core of Flow",
+"SoulCoreSpecial6": "Tzamoto's Soul Core of Ferocity",
+"SoulCoreSpecial7": "Uromoti's Soul Core of Attenuation",
+"SoulCoreSpecial8": "Opiloti's Soul Core of Assault",
+"SoulCoreSpecial9": "Guatelitzi's Soul Core of Endurance",
+"SoulCoreSpeed": "Soul Core of Quipolatl",
+"SoulCoreStrength": "Soul Core of Atmohua",
+"SoulCoreVision": "Soul Core of Vizoma",
+"TalismanBear": "Bear Idol",
+"TalismanBoar": "Boar Idol",
+"TalismanCat": "Cat Idol",
+"TalismanFox": "Fox Idol",
+"TalismanMonkey": "Primate Idol",
+"TalismanOwl": "Owl Idol",
+"TalismanOx": "Ox Idol",
+"TalismanRabbit": "Rabbit Idol",
+"TalismanSnake": "Snake Idol",
+"TalismanSpecial1": "Idol of Sirrius",
+"TalismanSpecial2": "Idol of Thruldana",
+"TalismanSpecial3": "Idol of Grold",
+"TalismanSpecial4": "Idol of Eeshta",
+"TalismanSpecial5": "Idol of Egrin",
+"TalismanSpecial6": "Idol of Maxarius",
+"TalismanSpecial7": "Idol of Ralakesh",
+"TalismanStag": "Stag Idol",
+"TalismanWolf": "Wolf Idol",
+"TecrodsGaze": "Tecrod's Gaze",
+"ThesisOfBlood": "Guatelitzi's Thesis",
+"ThesisOfExperiments": "Quipolatl's Thesis",
+"ThesisOfSacrifice": "Citaqualotl's Thesis",
+"ThesisOfSouls": "Jiquani's Thesis",
+"UlamansGaze": "Ulaman's Gaze"
+},
+"mods": {
+"AssassinCoinPrefixAllDefences1": [
+"(10-16)% increased Global Armour, Evasion and Energy Shield"
+],
+"AssassinCoinPrefixAllDefences2": [
+"(14-25)% increased Global Armour, Evasion and Energy Shield"
+],
+"AssassinCoinPrefixGlobalEvasionRatingPercent1": [
+"(15-20)% increased Evasion Rating"
+],
+"AssassinCoinPrefixGlobalEvasionRatingPercent2": [
+"(18-30)% increased Evasion Rating"
+],
+"AssassinCoinPrefixGlobalEnergyShieldPercent1": [
+"(15-20)% increased maximum Energy Shield"
+],
+"AssassinCoinPrefixGlobalEnergyShieldPercent2": [
+"(18-30)% increased maximum Energy Shield"
+],
+"AssassinCoinPrefixBlindEffect1": [
+"(15-20)% increased Blind Effect"
+],
+"AssassinCoinPrefixBlindEffect2": [
+"(18-30)% increased Blind Effect"
+],
+"AssassinCoinPrefixMaximumLifeIncreasePercent1": [
+"(3-5)% increased maximum Life"
+],
+"AssassinCoinPrefixMaximumLifeIncreasePercent2": [
+"(4-7)% increased maximum Life"
+],
+"AssassinCoinPrefixMaximumManaIncreasePercent1": [
+"(3-5)% increased maximum Mana"
+],
+"AssassinCoinPrefixMaximumManaIncreasePercent2": [
+"(4-7)% increased maximum Mana"
+],
+"AssassinCoinPrefixAttackDamage1": [
+"(15-20)% increased Attack Damage"
+],
+"AssassinCoinPrefixAttackDamage2": [
+"(18-30)% increased Attack Damage"
+],
+"AssassinCoinPrefixElementalDamagePercent1": [
+"(15-20)% increased Elemental Damage"
+],
+"AssassinCoinPrefixElementalDamagePercent2": [
+"(18-30)% increased Elemental Damage"
+],
+"AssassinCoinPrefixPhysicalDamagePercent1": [
+"(15-20)% increased Global Physical Damage"
+],
+"AssassinCoinPrefixPhysicalDamagePercent2": [
+"(18-30)% increased Global Physical Damage"
+],
+"AssassinCoinPrefixChaosDamage1": [
+"(13-21)% increased Chaos Damage"
+],
+"AssassinCoinPrefixChaosDamage2": [
+"(19-31)% increased Chaos Damage"
+],
+"AssassinCoinPrefixAmbushDamage1": [
+"(15-25)% increased Damage with Ambushing Skills"
+],
+"AssassinCoinPrefixAmbushDamage2": [
+"(20-35)% increased Damage with Ambushing Skills"
+],
+"AssassinCoinPrefixImpaleEffect1": [
+"(12-18)% increased Impale Magnitude"
+],
+"AssassinCoinPrefixImpaleEffect2": [
+"(16-25)% increased Impale Magnitude"
+],
+"AssassinCoinPrefixGlobalCooldownRecovery1": [
+"(10-12)% increased Cooldown Recovery Rate"
+],
+"AssassinCoinPrefixGlobalCooldownRecovery2": [
+"(12-15)% increased Cooldown Recovery Rate"
+],
+"AssassinCoinPrefixAdditionalMaximumImpale1": [
+"You can apply +(2-3) Maximum Impales on targets"
+],
+"AssassinCoinPrefixAdditionalMaximumImpale2": [
+"You can apply +(3-4) Maximum Impales on targets"
+],
+"AssassinCoinPrefixImpaleSurpassingChanceExtraction1": [
+"(12-15)% Surpassing chance to extract an additional Impale"
+],
+"AssassinCoinPrefixImpaleSurpassingChanceExtraction2": [
+"(15-25)% Surpassing chance to extract an additional Impale"
+],
+"AssassinCoinPrefixIncreasedAccuracyPercent1": [
+"(15-25)% increased Accuracy Rating"
+],
+"AssassinCoinPrefixIncreasedAccuracyPercent2": [
+"(20-35)% increased Accuracy Rating"
+],
+"AssassinCoinPrefixElementalPenetration1": [
+"Damage Penetrates (6-10)% Elemental Resistances"
+],
+"AssassinCoinPrefixElementalPenetration2": [
+"Damage Penetrates (9-15)% Elemental Resistances"
+],
+"AssassinCoinPrefixCriticalStrikeChance1": [
+"(6-12)% increased Critical Hit Chance"
+],
+"AssassinCoinPrefixCriticalStrikeChance2": [
+"(10-20)% increased Critical Hit Chance"
+],
+"AssassinCoinPrefixCriticalStrikeMultiplier1": [
+"(12-20)% increased Critical Damage Bonus"
+],
+"AssassinCoinPrefixCriticalStrikeMultiplier2": [
+"(18-28)% increased Critical Damage Bonus"
+],
+"AssassinCoinPrefixManaCostEfficiency1": [
+"(10-15)% increased Mana Cost Efficiency"
+],
+"AssassinCoinPrefixManaCostEfficiency2": [
+"(14-20)% increased Mana Cost Efficiency"
+],
+"AssassinCoinPrefixCurseEffect1": [
+"(6-8)% increased Curse Magnitudes"
+],
+"AssassinCoinPrefixCurseEffect2": [
+"(8-10)% increased Curse Magnitudes"
+],
+"AssassinCoinPrefixLifeLeechAmount1": [
+"(10-15)% increased amount of Life Leeched"
+],
+"AssassinCoinPrefixLifeLeechAmount2": [
+"(14-20)% increased amount of Life Leeched"
+],
+"AssassinCoinPrefixBeltFlaskRecovery1": [
+"(15-25)% increased Life and Mana Recovery from Flasks"
+],
+"AssassinCoinPrefixBeltFlaskRecovery2": [
+"(20-35)% increased Life and Mana Recovery from Flasks"
+],
+"AssassinCoinPrefixAilmentEffect1": [
+"(10-15)% increased Magnitude of Ailments you inflict"
+],
+"AssassinCoinPrefixAilmentEffect2": [
+"(14-25)% increased Magnitude of Ailments you inflict"
+],
+"AssassinCoinPrefixDamagingAilmentDuration1": [
+"(10-15)% increased Duration of Damaging Ailments on Enemies"
+],
+"AssassinCoinPrefixDamagingAilmentDuration2": [
+"(14-25)% increased Duration of Damaging Ailments on Enemies"
+],
+"AssassinCoinPrefixFasterAilmentDamageForJewel1": [
+"Damaging Ailments deal damage (5-10)% faster"
+],
+"AssassinCoinPrefixFasterAilmentDamageForJewel2": [
+"Damaging Ailments deal damage (8-15)% faster"
+],
+"AssassinCoinPrefixMarkEffect1": [
+"(15-25)% increased Effect of your Mark Skills"
+],
+"AssassinCoinPrefixMarkEffect2": [
+"(20-35)% increased Effect of your Mark Skills"
+],
+"AssassinCoinPrefixProjectileSpeed1": [
+"(12-18)% increased Projectile Speed"
+],
+"AssassinCoinPrefixProjectileSpeed2": [
+"(15-22)% increased Projectile Speed"
+],
+"AssassinCoinPrefixRemnantEffect1": [
+"Remnants you create have (10-15)% increased effect"
+],
+"AssassinCoinPrefixRemnantEffect2": [
+"Remnants you create have (13-18)% increased effect"
+],
+"AssassinCoinPrefixRemnantPickupRadiusIncrease1": [
+"Remnants can be collected from (15-25)% further away"
+],
+"AssassinCoinPrefixRemnantPickupRadiusIncrease2": [
+"Remnants can be collected from (22-35)% further away"
+],
+"AssassinCoinPrefixAreaOfEffect1": [
+"(6-10)% increased Area of Effect"
+],
+"AssassinCoinPrefixAreaOfEffect2": [
+"(8-12)% increased Area of Effect"
+],
+"AssassinCoinPrefixDamageVsRareOrUnique1": [
+"(15-25)% increased Damage with Hits against Rare and Unique Enemies"
+],
+"AssassinCoinPrefixDamageVsRareOrUnique2": [
+"(20-30)% increased Damage with Hits against Rare and Unique Enemies"
+],
+"AssassinCoinPrefixIncreasedBlockChance1": [
+"(5-10)% increased Block chance"
+],
+"AssassinCoinPrefixIncreasedBlockChance2": [
+"(8-15)% increased Block chance"
+],
+"AssassinCoinPrefixExertedAttackDamage1": [
+"Empowered Attacks deal (15-25)% increased Damage"
+],
+"AssassinCoinPrefixExertedAttackDamage2": [
+"Empowered Attacks deal (20-30)% increased Damage"
+],
+"AssassinCoinPrefixEnergyGeneration1": [
+"Meta Skills gain (8-15)% increased Energy"
+],
+"AssassinCoinPrefixEnergyGeneration2": [
+"Meta Skills gain (12-20)% increased Energy"
+],
+"AssassinCoinPrefixEnergyShieldDelay1": [
+"(6-10)% faster start of Energy Shield Recharge"
+],
+"AssassinCoinPrefixEnergyShieldDelay2": [
+"(9-14)% faster start of Energy Shield Recharge"
+],
+"AssassinCoinPrefixElectrocuteDamageIncrease1": [
+"(15-25)% increased Electrocute Buildup"
+],
+"AssassinCoinPrefixElectrocuteDamageIncrease2": [
+"(20-35)% increased Electrocute Buildup"
+],
+"AssassinCoinPrefixFreezeDamageIncrease1": [
+"(15-25)% increased Freeze Buildup"
+],
+"AssassinCoinPrefixFreezeDamageIncrease2": [
+"(20-35)% increased Freeze Buildup"
+],
+"AssassinCoinPrefixStunDamageIncrease1": [
+"(15-25)% increased Stun Buildup"
+],
+"AssassinCoinPrefixStunDamageIncrease2": [
+"(20-35)% increased Stun Buildup"
+],
+"AssassinCoinPrefixPinBuildup1": [
+"(15-25)% increased Pin Buildup"
+],
+"AssassinCoinPrefixPinBuildup2": [
+"(20-35)% increased Pin Buildup"
+],
+"AssassinCoinPrefixIncreasedAilmentThreshold1": [
+"(15-25)% increased Elemental Ailment Threshold"
+],
+"AssassinCoinPrefixIncreasedAilmentThreshold2": [
+"(20-40)% increased Elemental Ailment Threshold"
+],
+"AssassinCoinPrefixIncreasedStunThreshold1": [
+"(15-25)% increased Stun Threshold"
+],
+"AssassinCoinPrefixIncreasedStunThreshold2": [
+"(20-40)% increased Stun Threshold"
+],
+"AssassinCoinPrefixWarcrySpeed1": [
+"(15-25)% increased Warcry Speed"
+],
+"AssassinCoinPrefixWarcrySpeed2": [
+"(20-40)% increased Warcry Speed"
+],
+"AssassinCoinPrefixWitheredEffect1": [
+"(10-15)% increased Withered Magnitude"
+],
+"AssassinCoinPrefixWitheredEffect2": [
+"(14-25)% increased Withered Magnitude"
+],
+"AssassinCoinPrefixSkillEffectDuration1": [
+"(8-15)% increased Skill Effect Duration"
+],
+"AssassinCoinPrefixSkillEffectDuration2": [
+"(12-20)% increased Skill Effect Duration"
+],
+"AssassinCoinPrefixLifeRecoupForJewel1": [
+"(4-8)% of Damage taken Recouped as Life"
+],
+"AssassinCoinPrefixLifeRecoupForJewel2": [
+"(7-12)% of Damage taken Recouped as Life"
+],
+"AssassinCoinPrefixLifeRegenerationRate1": [
+"(10-15)% increased Life Regeneration rate"
+],
+"AssassinCoinPrefixLifeRegenerationRate2": [
+"(13-19)% increased Life Regeneration rate"
+],
+"AssassinCoinPrefixManaRegeneration1": [
+"(10-15)% increased Mana Regeneration Rate"
+],
+"AssassinCoinPrefixManaRegeneration2": [
+"(13-19)% increased Mana Regeneration Rate"
+],
+"AssassinCoinPrefixMaximumLifeOnKillPercent1": [
+"Recover (1-2)% of maximum Life on Kill"
+],
+"AssassinCoinPrefixMaximumLifeOnKillPercent2": [
+"Recover (2-3)% of maximum Life on Kill"
+],
+"AssassinCoinPrefixMaximumManaOnKillPercent1": [
+"Recover (1-2)% of maximum Mana on Kill"
+],
+"AssassinCoinPrefixMaximumManaOnKillPercent2": [
+"Recover (2-3)% of maximum Mana on Kill"
+],
+"AssassinCoinPrefixMaximumDarkness1": [
+"+(3-5) to Maximum Darkness"
+],
+"AssassinCoinPrefixMaximumDarkness2": [
+"+(4-7) to Maximum Darkness"
+],
+"AssassinCoinPrefixMovementSpeedWhileStealth1": [
+"(4-5)% increased Movement Speed while in Stealth"
+],
+"AssassinCoinPrefixMovementSpeedWhileStealth2": [
+"(5-7)% increased Movement Speed while in Stealth"
+],
+"AssassinCoinPrefixMovementVelocity1": [
+"(2-4)% increased Movement Speed"
+],
+"AssassinCoinPrefixMovementVelocity2": [
+"(4-6)% increased Movement Speed"
+],
+"AssassinCoinPrefixStrength1": [
+"+(10-20) to Strength"
+],
+"AssassinCoinPrefixStrength2": [
+"+(15-25) to Strength"
+],
+"AssassinCoinPrefixDexterity1": [
+"+(10-20) to Dexterity"
+],
+"AssassinCoinPrefixDexterity2": [
+"+(15-25) to Dexterity"
+],
+"AssassinCoinPrefixIntelligence1": [
+"+(10-20) to Intelligence"
+],
+"AssassinCoinPrefixIntelligence2": [
+"+(15-25) to Intelligence"
+],
+"AssassinCoinPrefixDamageWithShades1": [
+"(15-25)% increased damage with Shades"
+],
+"AssassinCoinPrefixDamageWithShades2": [
+"(20-35)% increased damage with Shades"
+],
+"AssassinCoinPrefixShadeLife1": [
+"Shades have (15-25)% increased maximum Life"
+],
+"AssassinCoinPrefixShadeLife2": [
+"Shades have (20-35)% increased maximum Life"
+],
+"AssassinCoinPrefixShadeDuration1": [
+"(15-25)% increased Shade duration"
+],
+"AssassinCoinPrefixShadeDuration2": [
+"(20-35)% increased Shade duration"
+],
+"AssassinCoinPrefixFreezeDuration1": [
+"(5-10)% increased Freeze Duration on Enemies"
+],
+"AssassinCoinPrefixFreezeDuration2": [
+"(8-12)% increased Freeze Duration on Enemies"
+],
+"AssassinCoinPrefixElectrocuteDuration1": [
+"(5-10)% increased Electrocution Duration"
+],
+"AssassinCoinPrefixElectrocuteDuration2": [
+"(8-12)% increased Electrocution Duration"
+],
+"AssassinCoinPrefixPinDuration1": [
+"(5-10)% increased Pin Duration"
+],
+"AssassinCoinPrefixPinDuration2": [
+"(8-12)% increased Pin Duration"
+],
+"AssassinCoinPrefixEvasionAppliesToDeflection1": [
+"Gain Deflection Rating equal to (8-15)% of Evasion Rating"
+],
+"AssassinCoinPrefixEvasionAppliesToDeflection2": [
+"Gain Deflection Rating equal to (12-18)% of Evasion Rating"
+],
+"AssassinCoinPrefixDamageasExtraFire1": [
+"Gain (4-6)% of Damage as Extra Fire Damage"
+],
+"AssassinCoinPrefixDamageasExtraFire2": [
+"Gain (5-8)% of Damage as Extra Fire Damage"
+],
+"AssassinCoinPrefixDamageasExtraCold1": [
+"Gain (4-6)% of Damage as Extra Cold Damage"
+],
+"AssassinCoinPrefixDamageasExtraCold2": [
+"Gain (5-8)% of Damage as Extra Cold Damage"
+],
+"AssassinCoinPrefixDamageasExtraLightning1": [
+"Gain (4-6)% of Damage as Extra Lightning Damage"
+],
+"AssassinCoinPrefixDamageasExtraLightning2": [
+"Gain (5-8)% of Damage as Extra Lightning Damage"
+],
+"AssassinCoinPrefixFireResistance1": [
+"+(6-10)% to Fire Resistance"
+],
+"AssassinCoinPrefixFireResistance2": [
+"+(8-15)% to Fire Resistance"
+],
+"AssassinCoinPrefixColdResistance1": [
+"+(6-10)% to Cold Resistance"
+],
+"AssassinCoinPrefixColdResistance2": [
+"+(8-15)% to Cold Resistance"
+],
+"AssassinCoinPrefixLightningResistance1": [
+"+(6-10)% to Lightning Resistance"
+],
+"AssassinCoinPrefixLightningResistance2": [
+"+(8-15)% to Lightning Resistance"
+],
+"AssassinCoinPrefixChaosResistance1": [
+"+(3-7)% to Chaos Resistance"
+],
+"AssassinCoinPrefixChaosResistance2": [
+"+(7-11)% to Chaos Resistance"
+],
+"AssassinCoinPrefixGloryGeneration1": [
+"(15-25)% increased Glory generation"
+],
+"AssassinCoinPrefixGloryGeneration2": [
+"(20-35)% increased Glory generation"
+],
+"AssassinCoinEnterTheDark1": [
+"Inflict 1 Critical Weakness on Enemies within 3 metres of Shades you create"
+],
+"AssassinCoinStrikeTrue1": [
+"(40-50)% increased Magnitude of Critical Weakness inflicted"
+],
+"AssassinCoinNoMercy1": [
+"(8-10)% increased Magnitude of Poison you inflict per Shade you have"
+],
+"AssassinCoinBackStabs1": [
+"Hits have (35-50)% chance to ignore Enemy Monster Physical Damage Reduction"
+],
+"AssassinCoinSlinkAway1": [
+"Gain Deflection Rating equal to (10-15)% of Evasion Rating",
+"(8-12)% faster start of Energy Shield Recharge"
+],
+"AssassinCoinLurkInTheShadows1": [
+"+(4-5) to Maximum Darkness"
+],
+"AssassinCoinShademaster1": [
+"+1 to Shade Limit"
+],
+"AssassinCoinReaper1": [
+"Consume all Power Charges when you enter Stealth to gain equivalent Reaper's Touch"
+],
+"AssassinCoinPointBlank1": [
+"Projectiles deal 0% more Hit damage to targets in the first 3.5 metres of their movement, scaling up with distance travelled to reach (7-10)% after 7 metres"
+],
+"AssassinCoinWatchHowIDoIt1": [
+"Allies in your Presence gain added Attack Damage equal",
+"to (10-12)% of your main hand Weapon's damage"
+],
+"AssassinCoinASolidPlan1": [
+"(30-40)% increased Reservation Efficiency of Skills"
+],
+"AssassinWhoeverPaysBest1": [
+"Banners gain 4 Glory per second"
+],
+"AssassinSuppressingFire1": [
+"(15-18)% more Immobilisation buildup"
+],
+"AssassinRightWhereWeWantThem1": [
+"Physical Damage is Pinning"
+],
+"AssassinRightWhereWeWantThem2": [
+"Pinned enemies cannot perform actions"
+],
+"AssassinPolishThatGear1": [
+"Gain Deflection Rating equal to (8-10)% of Armour"
+],
+"AssassinPolishThatGear2": [
+"Gain (50-60)% of Evasion Rating as extra Ailment Threshold"
+],
+"AssassinBolsteringImplants1": [
+"+1 to Level of all Skills with a Strength requirement"
+],
+"AssassinNeurologicalImplants1": [
+"+1 to Level of all Skills with a Dexterity requirement"
+],
+"AssassinMotoricImplants1": [
+"+1 to Level of all Skills with an Intelligence requirement"
+],
+"AssassinAdvancedThaumaturgy1": [
+"+(6-10)% to Quality of all Skills"
+],
+"AssassinIntegratedEfficiency1": [
+"Skills deal (10-12)% increased Damage per Connected Red Support Gem"
+],
+"AssassinIntegratedEfficiency2": [
+"Skills have (3-4)% increased Skill Speed per Connected Green Support Gem"
+],
+"AssassinIntegratedEfficiency3": [
+"Skills have (6-8)% increased Critical Hit Chance per Connected Blue Support Gem"
+],
+"AssassinThaumaturgicalInfusion1": [
+"+1% to Maximum Fire Resistance per 3 Red Support Gems Socketed"
+],
+"AssassinThaumaturgicalInfusion2": [
+"+1% to Maximum Lightning Resistance per 3 Green Support Gems Socketed"
+],
+"AssassinThaumaturgicalInfusion3": [
+"+1% to Maximum Cold Resistance per 3 Blue Support Gems Socketed"
+],
+"AssassinAdaptiveCapability1": [
+"Equipment and Skill Gems have (15-20)% reduced Attribute Requirements"
+],
+"AssassinCoinWeaponMasteryRuin1": [
+"Strikes deal Splash Damage"
+],
+"AssassinCoinWeaponMasteryRuin2": [
+"Generate 1 Glory when you kill an enemy"
+],
+"AssassinCoinWeaponMasteryRuin3": [
+"Warcries Empower an additional Attack"
+],
+"AssassinCoinWeaponMasteryDetermination1": [
+"Intimidate enemies in your Presence on kill"
+],
+"AssassinCoinWeaponMasteryDetermination2": [
+"Parried Debuff lasts for an additional +1 second"
+],
+"AssassinCoinWeaponMasteryDetermination3": [
+"Your Strikes are Vampirically Boosted once every 6 seconds"
+],
+"AssassinCoinWeaponMasteryPinpoint1": [
+"(15-20)% more Ignite duration"
+],
+"AssassinCoinWeaponMasteryPinpoint2": [
+"(15-20)% increased Cooldown Recovery Rate"
+],
+"AssassinCoinWeaponMasteryConviction1": [
+"(15-20)% of Blood Loss on enemies Leeched as Life on Killing Blow"
+],
+"AssassinCoinWeaponMasteryConviction2": [
+"Physical Damage with Hits is Lucky"
+],
+"AssassinCoinWeaponMasteryConviction3": [
+"Final Strikes can be performed twice in succession"
+],
+"AssassinCoinWeaponMasteryBombardment1": [
+"Repeatable Attacks have (10-15)% chance to Repeat an additional time"
+],
+"AssassinCoinWeaponMasteryBombardment2": [
+"Projectiles have (30-50)% additional chance to Chain"
+],
+"AssassinCoinWeaponMasteryMalice1": [
+"Hits with Empowered Attacks Impale"
+],
+"AssassinCoinWeaponMasteryMalice2": [
+"Ambushing Hits inflict Corrupted Blood equal to (15-25)% of Damage"
+],
+"AssassinCoinWeaponMasteryConsideration1": [
+"+(8-10)% to Block chance"
+],
+"AssassinCoinWeaponMasteryConsideration2": [
+"8% increased Spirit"
+],
+"AssassinCoinWeaponMasteryConsideration3": [
+"Fissures Branch an additional time"
+],
+"AssassinCoinDefensiveStyles1": [
+"Deflecting grants a Frenzy Charge if you haven't Deflected Recently"
+],
+"AssassinCoinTheStormLord1": [
+"Lightning damage from Hits does not Contribute to Shock Chance",
+"Lightning damage from Hits Contributes to Electrocution Buildup"
+],
+"AssassinCoinFromtheAshes1": [
+"Ignites you inflict spread to other Enemies that",
+"stay within 1.5 metres for 0.5 seconds"
+],
+"AssassinCoinOnewithWinter1": [
+"Enemies take (4-5)% increased Cold Damage for each time you have Consumed Freeze from them in the past 8 seconds"
+],
+"AssassinCoinRighteousBastion1": [
+"Gain Guard for 4 seconds equal to (10-12)% of Damage Blocked"
+],
+"AssassinCoinLeadTheCrusade1": [
+"Skills which require Glory generate 3 Glory every 2 seconds"
+],
+"AssassinCoinFarShot1": [
+"Projectiles deal (7-10)% more Hit damage to targets in the first 3.5 metres of their movement, scaling down with distance travelled to reach 0% after 7 metres"
+],
+"AssassinCoinEndlessMunitions1": [
+"+(40-50)% Surpassing chance to fire an additional Projectile"
+],
+"AssassinCoinGatheringWinds1": [
+"Gain 1 Tailwind when you enter Stealth"
+],
+"AssassinCoinCalledShots1": [
+"(25-30)% increased Effect of your Mark Skills"
+],
+"AssassinCoinBullseye1": [
+"Apply (2-3) Critical Weakness to Enemies when Consuming a Mark on them"
+],
+"AssassinCoinAvidiy1": [
+"(20-30)% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge"
+],
+"AssassinCoinThrillingChase1": [
+"Benefits from consuming Frenzy Charges for your Skills have (15-20)% chance to be doubled"
+],
+"AssassinCoinSustainablePractices1": [
+"(15-20)% of Evasion Rating also grants Elemental Damage reduction"
+],
+"AssassinCoinOverwhelmingToxicity1": [
+"Targets can be affected by +1 of your Poisons at the same time",
+"20% less Poison Duration"
+],
+"AssassinCoinRelentlessPursuit1": [
+"(25-40)% reduced Slowing Potency of Debuffs on You"
+],
+"AssassinCoinRunningAssault1": [
+"(10-15)% reduced Movement Speed Penalty from using Skills while moving"
+],
+"AssassinCoinEnduringElixers1": [
+"(60-80)% increased Flask Effect Duration"
+],
+"AssassinCoinAlteredFleshPhysToFire1": [
+"(6-10)% of Physical Damage from Hits taken as Fire Damage"
+],
+"AssassinCoinAlteredFleshLightningToFire1": [
+"(18-30)% of Lightning Damage from Hits taken as Fire Damage"
+],
+"AssassinCoinAlteredFleshColdToFire1": [
+"(18-30)% of Cold Damage from Hits taken as Fire Damage"
+],
+"AssassinCoinSundertheFlesh1": [
+"Maximum base Critical Hit Chance for Spells is 15%",
+"+(1.5-3)% to Spell Critical Hit Chance"
+],
+"AssassinCoinVitalitySiphon1": [
+"(5-7.5)% of Spell Damage Leeched as Life"
+],
+"AssassinCoinSanguimancy1": [
+"(30-50)% of Skill Mana Costs Converted to Life Costs"
+],
+"AssassinCoinWhispersoftheFlesh1": [
+"Targets Cursed by you have (50-100)% reduced Life Regeneration Rate"
+],
+"AssassinCoinGraspingWounds1": [
+"(6-10)% of Life Loss from Hits is prevented, then that much Life is lost over 4 seconds instead"
+],
+"AssassinCoinCrimsonPower1": [
+"Gain additional maximum Life equal to (15-30)% of the Item Energy Shield on Equipped Body Armour"
+],
+"AssassinCoinSanguineTides1": [
+"50% increased amount of Life Leeched",
+"Leech Life 30% slower"
+],
+"AssassinCoinBlackenedHeart1": [
+"1% increased Magnitude of Unholy Might Buffs you grant per 100 maximum Mana"
+],
+"AssassinCoinRupturetheSoul1": [
+"Cursed Enemies killed by you, or by Allies in your Presence, have a 6% chance to explode, dealing a quarter of their maximum Life as Chaos damage"
+],
+"AssassinCoinIncessantCacophony1": [
+"Curse Skills have 100% increased Skill Effect Duration"
+],
+"AssassinCoinPriceofPower1": [
+"Spells which do not already consume Power Charges consume a Power Charge if able to deal (10-15)% more Damage"
+],
+"AssassinCoinSoullessFormDamageBypassEnergyShield1": [
+"(12-18)% of Damage taken bypasses Energy Shield"
+],
+"AssassinCoinSoullessFormManaRecoveryBasedOnLife1": [
+"Regenerate Mana equal to 0.333333% of maximum Life per second"
+],
+"AssassinCoinTheLesserHarmDamage1": [
+"Enemy Critical Hit Chance against you is Unlucky"
+],
+"AssassinCoinForcedOutcome1": [
+"Gain 10% increased Critical Hit Chance each second, up to 40%. This Critical Hit Chance is lost whenever you Critically Hit"
+],
+"AssassinCoinHarmonyWithin1": [
+"(15-30)% of Damage is taken from Mana before Life"
+],
+"AssassinCoinUnnammedHeartwoodMaximumTotem1": [
+"+1 to maximum number of Summoned Totems"
+],
+"AssassinCoinUnnammedHeartwoodTotemCostEfficiency1": [
+"(50-100)% increased Mana Cost Efficiency of Skills used by Totems"
+],
+"AssassinCoinUnnammedHeartwoodCombined1": [
+"+1 to maximum number of Summoned Totems",
+"(20-50)% increased Cost Efficiency of Skills used by Totems"
+],
+"AssassinCoinSacredFlow1": [
+"+(12-18) to Spirit for each of your empty Charm slots"
+],
+"AssassinCoinFuriousWellspring1": [
+"+(6-10) to Maximum Rage"
+],
+"AssassinCoinReactiveGrowth1": [
+"Adapt to the highest Elemental Damage Type of each Hit you take",
+"(4-5)% less Damage taken of each Elemental Damage Type per matching Adaptation"
+],
+"AssassinCoinTurningoftheSeasonsDamageAsRandomElement1": [
+"Gain (10-15)% of Physical Damage as Extra Damage of a random Element"
+],
+"AssassinCoinTurningoftheSeasonsExposure1": [
+"Gain 10% of Physical Damage as Extra Damage of a random Element",
+"(10-20)% increased Exposure Effect"
+],
+"AssassinCoinForceofWill1": [
+"(8-10)% increased Effect of Arcane Surge on you per ten percent missing Mana"
+],
+"AssassinCoinRefractedInfusion1": [
+"(30-50)% chance when collecting an Elemental Infusion to gain another different Elemental Infusion"
+],
+"AssassinCoinStrikeTwice1": [
+"(30-40)% increased Magnitude of Shock you inflict"
+],
+"AssassinCoinShaperofStorms1": [
+"Physical Damage from Hits also Contributes to Shock Chance"
+],
+"AssassinCoinHeavySnows1": [
+"(30-40)% increased Magnitude of Chill you inflict"
+],
+"AssassinCoinShaperofWinter1": [
+"Physical Damage from Hits also Contributes to Chill Magnitude"
+],
+"AssassinCoinStormsRecollectionRemnantReach1": [
+"Remnants you create have (20-30)% increased effect",
+"Remnants can be collected from 50% further away"
+],
+"AssassinCoinStormsRecollectionRemnantEffect1": [
+"Remnants you create have (40-50)% increased effect"
+],
+"AssassinCoinMuliplyingSquallsFireLimit1": [
+"+1 to Limit for Fire Skills"
+],
+"AssassinCoinMuliplyingSquallsColdLimit1": [
+"+1 to Limit for Cold Skills"
+],
+"AssassinCoinMuliplyingSquallsLightningLimit1": [
+"+1 to Limit for Lightning Skills"
+],
+"AssassinCoinApexoftheMoment1": [
+"Enemies in your Presence are Slowed by 10%"
+],
+"AssassinCoinNowandAgainEcho1": [
+"Cascadable Spells have (12-15)% chance to Echo"
+],
+"AssassinCoinNowandAgainRepeat1": [
+"Cascadable Spells have (8-10)% chance to Echo",
+"Repeatable Spells have (8-10)% chance to Repeat an additional time"
+],
+"AssassinCoinKelarisMalediction1": [
+"(30-50)% increased Blind Effect"
+],
+"AssassinCoinKelarisJudgement1": [
+"Minions cause (50-100)% increased Stun Buildup"
+],
+"AssassinCoinNavirasWell1": [
+"(20-30)% increased Energy Shield Recovery rate"
+],
+"AssassinCoinNavirasOasis1": [
+"Flasks gain 1 charges per Second"
+],
+"AssassinCoinTheFourthTeachingRechargeRate1": [
+"(14-20)% more Energy Shield Recharge Rate while on Low Energy Shield"
+],
+"AssassinCoinTheFourthTeachingBaseRechargeTime1": [
+"-0.3 seconds to base Energy Shield Recharge delay"
+],
+"AssassinCoinSacredRituals1": [
+"(15-20)% of your current Energy Shield is added to your Armour for",
+"determining your Physical Damage Reduction from Armour"
+],
+"AssassinCoinVarashtasIntuition1": [
+"(30-50)% of Elemental Damage is taken from Mana before Life"
+],
+"AssassinCoinAzmeriBrew1": [
+"(80-100)% of Mana Recovery from Flasks also applies to Life"
+],
+"AssassinCoinAzmeriBrew2": [
+"(40-50)% of Life Recovery from Flasks also applies to Mana"
+],
+"AssassinCoinIntricateSigils1": [
+"+1 Charm Slot"
+],
+"AssassinCoinWildwoodPersistence1": [
+"(5-6)% increased Life Recovery rate per 5% missing Unreserved Life"
+],
+"AssassinCoinWildwoodPersistence2": [
+"Corrupted Blood cannot be inflicted on you"
+],
+"AssassinCoinMysticAttunement1": [
+"(10-12)% increased bonuses gained from Equipped Rings and Amulets"
+],
+"AssassinCoinIdolatry1": [
+"(1-2)% increased Reservation Efficiency of Skills per Idol in your Equipment"
+],
+"AssassinCoinIdolatry2": [
+"Companions deal (6-8)% increased damage per Idol in your Equipment"
+],
+"AssassinCoinCathasBalance1": [
+"Companions gain added Attack damage equal to (20-25)% of your main hand Weapon's damage"
+],
+"AssassinCoinPenetrate1": [
+"Attacks using your Weapons have Added Physical Damage equal",
+"to (8-11)% of the Accuracy Rating on the Weapon"
+],
+"AssassinCoinThreadsOfChaos1": [
+"(10-15)% increased Damage for each type of Elemental Ailment on Enemy"
+],
+"AssassinCoinIntoTheBreach1": [
+"(15-25)% chance for Remnants you pick up to count as picking up an additional Remnant"
+],
+"AssassinCoinLucidDreaming1": [
+"Remnants you create have (25-35)% increased effect"
+],
+"AssassinCoinChayulasGift1": [
+"(5-10)% of Physical Damage taken as Chaos Damage"
+],
+"AssassinCoinChayulasGift2": [
+"+(3-5)% to Maximum Chaos Resistance"
+],
+"AssassinCoinSapOfNightmares1": [
+"(30-40)% increased amount of Mana Leeched"
+],
+"AssassinCoinSapOfNightmares2": [
+"(30-40)% increased amount of Life Leeched"
+],
+"AssassinCoinHeraldOfTheDreamer1": [
+"Herald Skills deal (40-60)% increased Damage"
+],
+"AssassinCoinKeeperOfTheFlame1": [
+"Companions deal (40-60)% increased Damage"
+],
+"AssassinCoinDreamersPath1": [
+"Minions Revive (25-35)% faster if all your Minions are Companions"
+],
+"AssassinCoinGraspOfTheVoid1": [
+"(40-60)% increased damage with Shades"
+],
+"AssassinCoinGraspOfTheVoid2": [
+"(20-30)% increased Cooldown Recovery Rate"
+],
+"AssassinCoinWayOfTheStonefist1": [
+"(40-60)% increased Damage with Unarmed Attacks"
+],
+"AssassinCoinMartialMaster1": [
+"Gain Combo from all Attack Hits"
+],
+"AssassinCoinMartialMaster2": [
+"Skills can build and retain Combo regardless of Weapon Set"
+],
+"AssassinCoinMartialAdept1": [
+"(40-50)% chance to build an additional Combo on Hit"
+],
+"AssassinCoinWayOfTheMountain1": [
+"(35-45)% increased Immobilisation Buildup"
+],
+"AssassinCoinRunicMeridians1": [
+"+(1-2)% to all Elemental Resistances per Rune in your Equipment"
+],
+"AssassinCoinHollowFocus1": [
+"(20-30)% increased Skill Effect Duration"
+],
+"AssassinCoinHollowForm1": [
+"(15-25)% chance when you gain a Power Charge to gain an additional Power Charge"
+],
+"AssassinCoinHollowForm2": [
+"(40-50)% increased Damage while Channelling"
+],
+"AssassinCoinIAmTheThunder1": [
+"Gain (5-10)% of Damage as Extra Lightning Damage"
+],
+"AssassinCoinIAmTheThunder2": [
+"(5-7)% chance on Shocking Enemies to created Shocked Ground"
+],
+"AssassinCoinIAmTheBlizzard1": [
+"Gain (5-10)% of Damage as Extra Cold Damage"
+],
+"AssassinCoinIAmTheBlizzard2": [
+"On Freezing Enemies create Chilled Ground"
+],
+"AssassinCoinUnboundAvatar1": [
+"(20-30)% increased Elemental Damage"
+],
+"AssassinCoinUnboundAvatar2": [
+"(40-50)% increased chance to inflict Ailments"
+],
+"AssassinCoinMeditate1": [
+"(20-30)% increased Energy Shield Recharge Rate"
+],
+"AssassinCoinLeadMeThroughGrace1": [
+"(10-15)% increased Spirit"
+],
+"AssassinCoinProtectMeFromHarm1": [
+"Gain (12-18)% of Evasion Rating as extra Armour"
+],
+"AssassinCoinTheSoulSpringsEternal1": [
+"Meta Skills have (20-30)% increased Reservation Efficiency"
+],
+"AssassinCoinTheSoulSpringsEternal2": [
+"Meta Skills gain (40-50)% increased Energy"
+],
+"AssassinCoinSunderMyEnemies1": [
+"Critical Hits ignore non-negative Enemy Monster Elemental Resistances"
+],
+"AssassinCoinElementalExpression1": [
+"(7-10)% increased Strength"
+],
+"AssassinCoinElementalExpression2": [
+"(7-10)% increased Dexterity"
+],
+"AssassinCoinElementalExpression3": [
+"(7-10)% increased Intelligence"
+],
+"AssassinCoinElementalExpression4": [
+"Triggered Spells deal (40-50)% increased Spell Damage"
+],
+"AssassinCoinStoneSkin1": [
+"(16-24)% more Armour from Equipped Body Armour"
+],
+"AssassinCoinMysteriousLineage1": [
+"(4-6)% increased maximum Life"
+],
+"AssassinCoinHulkingForm1": [
+"(10-14)% increased effect of Small Passive Skills"
+],
+"AssassinCoinCrushingImpacts1": [
+"(7-10)% more Damage against Heavy Stunned Enemies"
+],
+"AssassinCoinMountainsplitter1": [
+"Slam Skills you use yourself have (15-25)% increased Aftershock Area of Effect"
+],
+"AssassinCoinEarthbreaker1": [
+"(10-15)% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"
+],
+"AssassinCoinAncestralEmpowerment1": [
+"Ancestrally Boosted Attacks deal (40-60)% increased Damage"
+],
+"AssassinCoinAnvilsWeight1": [
+"Break (30-40)% increased Armour"
+],
+"AssassinCoinImpodingImpacts1": [
+"(30-40)% increased effect of Fully Broken Armour"
+],
+"AssassinCoinWoodenWall1": [
+"(8-12)% of Damage from Hits is taken from your nearest Totem's Life before you"
+],
+"AssassinCoinJadeHeritage1": [
+"(2-4)% additional Physical Damage Reduction"
+],
+"AssassinCoinRenlysTraining1": [
+"(20-30)% increased Block chance"
+],
+"AssassinCoinTurtleCharm1": [
+"+(2-4)% to maximum Block chance"
+],
+"AssassinCoinWarcallersBellow1": [
+"Warcries Explode Corpses dealing (5-8)% of their Life as Physical Damage"
+],
+"AssassinCoinTemperWeapon1": [
+"Empowered Attacks deal (40-60)% increased Damage"
+],
+"AssassinCoinCoalStoker1": [
+"+(10-12)% to all Elemental Resistances"
+],
+"AssassinCoinForgedInFlame1": [
+"+(1-3)% to all maximum Resistances"
+],
+"AssassinCoinManifestWeapon1": [
+"(30-50)% increased Damage while your Companion is in your Presence"
+],
+"AssassinCoinSmithsMasterwork1": [
+"(60-80)% increased Armour from Equipped Body Armour"
+],
+"AssassinCoinSmithsMasterwork2": [
+"(60-80)% increased Evasion Rating from Equipped Body Armour"
+],
+"AssassinCoinSmithsMasterwork3": [
+"(60-80)% increased Energy Shield from Equipped Body Armour"
+],
+"ConquerorsTrapExtractAdditionalImpale1": [
+"(25-40)% Surpassing chance to extract an additional Impale"
+],
+"ConquerorsMarakethRingWindSkillLevel1": [
+"+1 to Level of all Wind Skill Gems"
+],
+"ConquerorsMarakethRingEnemyStormElementalResistance1": [
+"Enemies in your Storms have -(25-15)% to all Elemental Resistances"
+],
+"ConquerorsMarakethRingSkillSpeedInStorm1": [
+"(10-12)% increased Skill Speed while in Storm Skills you use yourself"
+],
+"ConquerorsMarakethRingBreakArmourOnStun1": [
+"Break (10-25)% of Armour on Heavy Stunning an Enemy"
+],
+"ConquerorsMarakethRingReservationEfficiency1": [
+"(5-10)% increased Reservation Efficiency of Skills"
+],
+"ConquerorsAmuletUnleash1": [
+"Grants Skill: Unleash"
+],
+"ConquerorsAmuletImpurty1": [
+"Grants Skill: Impurity"
+],
+"ConquerorsAmuletSpellslinger1": [
+"Grants Skill: Spellslinger"
+],
+"ConquerorsAmuletSigilOfPower1": [
+"Grants Skill: Sigil of Power"
+],
+"ConquerorsAmuletBloodGroundBoost1": [
+"Skills which can be boosted by Elemental Ground Surfaces can",
+"also be Boosted by Blood Ground"
+],
+"ConquerorsAmuletOpeningStrikeLeech1": [
+"Opening Blows Leech 30% of Physical Attack Damage as Life"
+],
+"ConquerorsAmuletBlindOnWarcry1": [
+"Warcries inflict Blind"
+],
+"ConquerorsAmuletGainDarknessChaosSkills1": [
+"Gain 1 Darkness on Hit with Chaos Skills"
+],
+"ConquerorsAmuletWarcrySkillLevels1": [
+"+(2-3) to Level of all Warcry Skill Gems"
+],
+"ConquerorsHelmetVampireShrines1": [
+"Shrine Buffs you gain become Vampiric Shrine Buffs"
+],
+"ConquerorsHelmetReducedCurseDuration1": [
+"Curse Skills have (-50-30)% reduced Skill Effect Duration"
+],
+"ConquerorsHelmetGainGloryOnWarcry1": [
+"Skills generate (3-5) Glory when you Warcry"
+],
+"ConquerorsDaggerEngulfInDarknessChaosSkills1": [
+"Trigger Engulf In Darkness on Hit with Chaos Skills"
+],
+"ConquerorsDaggerAmbushingCorruptedBlood1": [
+"Ambushing Hits inflict Corrupted Blood equal to (30-50)% of Damage"
+],
+"ConquerorsSwordVampiricSandDisks1": [
+"Your Sand Disks are Vampiric",
+"Trigger Blood Pool when your Sand Disks expire"
+],
+"ConquerorsSpearCorruptedBlood1": [
+"Inflicts Corrupted Blood equal to (25-35)% of Physical Hit Damage"
+],
+"ConquerorsCasterPhysicalSpellsInflictBleed1": [
+"Physical Spell Hits inflict Bleeding"
+],
+"ConquerorsTalismanAllFormsLunarBlessing1": [
+"Lunar Blessing remains active in Bear and Wyvern Forms"
+],
+"ConquerorsTalismanAllFormsWalkingCalamity1": [
+"Walking Calamity remains active in Werewolf and Wyvern Forms"
+],
+"ConquerorsMeleeStrikesSplash1": [
+"Strikes deal Splash Damage"
+],
+"ConquerorsMaceSlamsInflictImpales1": [
+"Impales (1-2) time on Hit with Slam Skills"
+],
+"ConquerorsCrossbowMergingProjectiles1": [
+"(15-25)% chance to double Projectiles of Merging Skills"
+],
+"ConquerorsCrossbowLastBoltBleeds1": [
+"The final bolt of Crossbow Attacks inflicts Bleeding on Hit"
+],
+"ConquerorsBowPoisonOnHit1": [
+"Always Poison on Hit with Attacks"
+],
+"ConquerorsBowNaturesArchonOnOvergrow1": [
+"(20-30)% chance to gain Nature's Archon when your Plants Overgrow"
+],
+"ConquerorsBowAttacksRepeat1": [
+"Repeatable Attacks have (15-25)% chance to Repeat an additional time"
+],
+"ConquerorsQuarterstaffFreezeConsumption1": [
+"Freeze you inflict can be Consumed +1 times before being removed"
+],
+"ConquerorsQuarterstaffDazeOnHitChance1": [
+"(10-20)% chance to Daze on Hit"
+],
+"ConquerorsBodyArmourWitheringPresence1": [
+"Grants Skill: Withering Presence"
+],
+"ConquerorsBodyArmourHeartOfIce1": [
+"Grants Skill: Heart of Ice"
+],
+"ConquerorsBodyArmourImmuneToCorruptedBlood1": [
+"Corrupted Blood cannot be inflicted on you"
+],
+"ConquerorsBodyArmourAvoidArmourBreak1": [
+"100% reduced Armour Break taken"
+],
+"ConquerorsBodyArmourDexAppliesToEle1": [
+"(10-15)% of Evasion Rating also grants Elemental Damage reduction"
+],
+"ConquerorsBodyArmourManaRecoupFromEle1": [
+"(15-20)% of Elemental Damage taken Recouped as Life"
+],
+"ConquerorsBodyArmourGainLifeAsEnergyShield1": [
+"Gain (5-10)% of maximum Life as Extra maximum Energy Shield"
+],
+"ConquerorsGlovesPinConsumption1": [
+"Pinned you inflict on Rare or Unique targets can be Consumed +1 time before being removed"
+],
+"ConquerorsGlovesCriticalCullingStrike1": [
+"Critical Strikes have Culling Strike"
+],
+"ConquerorsGlovesApplyHauntedOnBlind1": [
+"Inflict Haunted for 6 seconds on Blinding an enemy"
+],
+"ConquerorsGlovesBlindEffect1": [
+"(40-50)% increased Blind Effect"
+],
+"ConquerorsBootsDecompose1": [
+"Grants Skill: Decompose"
+],
+"ConquerorsBootsImmuneToChill1": [
+"Immune to Chill"
+],
+"ConquerorsBootsImmuneToFreeze1": [
+"Cannot be Frozen"
+],
+"ConquerorsSceptrePuppetMasterEffect1": [
+"(20-30)% increased Effect of Puppet Master"
+],
+"ConquerorsBeltPurityOfFire1": [
+"Grants Skill: Purity of Fire"
+],
+"ConquerorsBeltPurityOfIce1": [
+"Grants Skill: Purity of Ice"
+],
+"ConquerorsBeltPurityOfLightning1": [
+"Grants Skill: Purity of Lightning"
+],
+"ConquerorsBeltLeftRingEffect1": [
+"(15-20)% increased bonuses gained from left Equipped Ring"
+],
+"ConquerorsBeltRightRingEffect1": [
+"(15-20)% increased bonuses gained from right Equipped Ring"
+],
+"ConquerorsBeltMagebloodLegacy1": [
+"Legacy of (1-14)"
+],
+"ConquerorsBeltGrantsTriggerBloodNovaOnUsingLifeFlask1": [
+"Trigger Blood Nova when you use a Life Flask"
+],
+"ConquerorsBeltAdditionalCharmSlot1": [
+"+1 Charm Slot"
+],
+"ConquerorsGrantsTriggerToxicPustuleOnPoison1": [
+"Trigger Toxic Pustule when you Poison an enemy"
+],
+"ConquerorsGrantsTriggerFleshChunksOnKill1": [
+"Trigger Flesh Chunks on kill"
+],
+"ConquerorsGrantsTriggerImpalingBladeOnHeavyStun1": [
+"Trigger Impaling Blade when you Heavy Stun an enemy"
+],
+"ConquerorsGrantsTriggerIceFragmentsOnHitVsFrozenEnemy1": [
+"Trigger Ice Fragments when you Hit a Frozen enemy"
+],
+"ConquerorsGrantsTriggerElementalDischargeOnConsumeIgnite1": [
+"Trigger Elemental Discharge when you Consume Ignite"
+],
+"ConquerorsGrantsTriggerBoneShrapnelOnPin1": [
+"Trigger Bone Shrapnel when Pinning an enemy"
+],
+"ConquerorsGrantsTriggerAcceleratedGrowthOnDrench1": [
+"Trigger Accelerated Growth when you Drench an enemy"
+],
+"ConquerorsGrantsSpendPowerChargeToTriggerMoonbeamOnHit1": [
+"Spend a Power Charge if able when you Hit an enemy to Trigger Moonbeams"
+],
+"ConquerorsGrantsSpendEnduranceChargeToTriggerCraterOnSlamLanding1": [
+"Spend an Endurance Charge if able when you Slam to Trigger Crater"
+],
+"ConquerorsGrantsSpendFrenzyChargeToTriggerBuriedBladeOnHit1": [
+"Spend a Frenzy Charge if able when Hitting an enemy to Trigger Buried Blade"
+],
+"ConquerorsGrantsTriggerSkitteringStoneOnSlam1": [
+"Trigger Skittering Stone on Slam"
+],
+"HistoricAbyssJewelAttributesGrantExtraTribute": [
+"Conquered Attribute Passive Skills also grant +(2-5) to Tribute"
+],
+"HistoricAbyssJewelAttributesGrantExtraStrength": [
+"Conquered Attribute Passive Skills also grant +(4-8) to Strength"
+],
+"HistoricAbyssJewelAttributesGrantExtraDexterity": [
+"Conquered Attribute Passive Skills also grant +(4-8) to Dexterity"
+],
+"HistoricAbyssJewelAttributesGrantExtraIntelligence": [
+"Conquered Attribute Passive Skills also grant +(4-8) to Intelligence"
+],
+"HistoricAbyssJewelAttributesGrantExtraAllAttributes": [
+"Conquered Attribute Passive Skills also grant +(2-3) to all Attributes"
+],
+"HistoricAbyssJewelSmallGrantEvasionRatingIncrease": [
+"Conquered Small Passive Skills also grant (2-4)% increased Evasion Rating"
+],
+"HistoricAbyssJewelSmallGrantArmourIncrease": [
+"Conquered Small Passive Skills also grant (2-4)% increased Armour"
+],
+"HistoricAbyssJewelSmallGrantEnergyShieldIncrease": [
+"Conquered Small Passive Skills also grant (2-4)% increased Energy Shield"
+],
+"HistoricAbyssJewelSmallGrantManaRegenerationRateIncrease": [
+"Conquered Small Passive Skills also grant (2-3)% increased Mana Regeneration rate"
+],
+"HistoricAbyssJewelSmallGrantLifeRegenerationRateIncrease": [
+"Conquered Small Passive Skills also grant (2-3)% increased Life Regeneration rate"
+],
+"HistoricAbyssJewelSmallGrantSpellDamageIncrease": [
+"Conquered Small Passive Skills also grant (3-5)% increased Spell damage"
+],
+"HistoricAbyssJewelSmallGrantAttackDamageIncrease": [
+"Conquered Small Passive Skills also grant (3-5)% increased Attack damage"
+],
+"HistoricAbyssJewelSmallGrantElementalDamageIncrease": [
+"Conquered Small Passive Skills also grant (3-5)% increased Elemental Damage"
+],
+"HistoricAbyssJewelSmallGrantPhysicalDamageIncrease": [
+"Conquered Small Passive Skills also grant (3-5)% increased Physical damage"
+],
+"HistoricAbyssJewelSmallGrantChaosDamageIncrease": [
+"Conquered Small Passive Skills also grant (3-5)% increased Chaos damage"
+],
+"HistoricAbyssJewelSmallGrantMinionDamageIncrease": [
+"Conquered Small Passive Skills also grant Minions deal (3-5)% increased damage"
+],
+"HistoricAbyssJewelSmallGrantStunThresholdIncrease": [
+"Conquered Small Passive Skills also grant (3-6)% increased Stun Threshold"
+],
+"HistoricAbyssJewelSmallGrantElementalAilmentThresholdIncrease": [
+"Conquered Small Passive Skills also grant (3-6)% increased Elemental Ailment Threshold"
+],
+"UniqueHeartPrefixDamageGainedAsFire": [
+"Gain (9-15)% of Damage as Extra Fire Damage"
+],
+"UniqueHeartPrefixDamageGainedAsCold": [
+"Gain (7-13)% of Damage as Extra Chaos Damage"
+],
+"UniqueHeartPrefixDamageGainedAsLightning": [
+"Gain (9-15)% of Damage as Extra Cold Damage"
+],
+"UniqueHeartPrefixDamageGainedAsChaos": [
+"Gain (9-15)% of Damage as Extra Lightning Damage"
+],
+"UniqueHeartPrefixMinionReviveSpeed": [
+"Minions Revive (5-10)% faster"
+],
+"UniqueHeartPrefixIncreasedSkillSpeed": [
+"(4-8)% increased Skill Speed"
+],
+"UniqueHeartPrefixManaCostEfficiency": [
+"(8-16)% increased Mana Cost Efficiency"
+],
+"UniqueHeartPrefixGlobalCooldownRecovery": [
+"(10-18)% increased Cooldown Recovery Rate"
+],
+"UniqueHeartPrefixChanceToPierce": [
+"+(30-50)% Surpassing chance to Pierce a target"
+],
+"UniqueHeartPrefixSkillEffectDuration": [
+"(10-15)% increased Skill Effect Duration"
+],
+"UniqueHeartPrefixMinionLifeGainAsEnergyShield": [
+"Minions gain (10-15)% of their maximum Life as Extra maximum Energy Shield"
+],
+"UniqueHeartPrefixMinionLifeRegeneration": [
+"Minions Regenerate (1-3)% of maximum Life per second"
+],
+"UniqueHeartPrefixDamageWhileInPresenceOfCompanion": [
+"(15-25)% increased Damage while your Companion is in your Presence"
+],
+"UniqueHeartPrefixAggravateBleedOnAttackHitChance": [
+"(5-10)% chance to Aggravate Bleeding on targets you Hit with Attacks"
+],
+"UniqueHeartPrefixLuckyLightningDamageChancePercent": [
+"(15-25)% chance for Lightning Damage with Hits to be Lucky"
+],
+"UniqueHeartPrefixRecoverLifeOnKillingPoisonedEnemy": [
+"Recover (2-4)% of maximum Life on Killing a Poisoned Enemy"
+],
+"UniqueHeartPrefixPercentOfLeechIsInstant": [
+"(8-15)% of Leech is Instant"
+],
+"UniqueHeartPrefixEvasionRatingFromBodyArmour": [
+"(40-60)% increased Evasion Rating from Equipped Body Armour"
+],
+"UniqueHeartPrefixBodyArmourFromBodyArmour": [
+"(40-60)% increased Armour from Equipped Body Armour"
+],
+"UniqueHeartPrefixMaximumEnergyShieldFromBodyArmour": [
+"(40-60)% increased Energy Shield from Equipped Body Armour"
+],
+"UniqueHeartPrefixTriggersRefundEnergySpent": [
+"(6-12)% chance for Trigger skills to refund half of Energy Spent"
+],
+"UniqueHeartPrefixManaRegenerationRateWhileMoving": [
+"(20-30)% increased Mana Regeneration Rate while moving"
+],
+"UniqueHeartPrefixCullingStrikeThreshold": [
+"(15-25)% increased Culling Strike Threshold"
+],
+"UniqueHeartPrefixPhysicalDamagePreventedRecoup": [
+"(5-10)% of Physical Damage prevented Recouped as Life"
+],
+"UniqueHeartPrefixMaximumElementalResistance": [
+"+1% to all Maximum Elemental Resistances"
+],
+"UniqueHeartPrefixIceCrystalMaximumLife": [
+"(40-60)% increased Ice Crystal Life"
+],
+"UniqueHeartPrefixRecoupSpeed": [
+"(8-14)% increased speed of Recoup Effects"
+],
+"UniqueHeartPrefixFlaskLifeRegenForXSeconds": [
+"Regenerate (1-1.5)% of maximum Life per Second if you've used a Life Flask in the past 10 seconds"
+],
+"UniqueHeartPrefixCharmRecoverManaOnUse": [
+"Recover (5-10)% of maximum Mana when a Charm is used"
+],
+"UniqueHeartPrefixCharmChanceToUseOtherCharm": [
+"(10-15)% chance when a Charm is used to use another Charm without consuming Charges"
+],
+"UniqueHeartPrefixCharmEffect": [
+"Charms applied to you have (15-25)% increased Effect"
+],
+"UniqueHeartPrefixThornsCriticalStrikeChance": [
+"+(2-4)% to Thorns Critical Hit Chance"
+],
+"UniqueHeartPrefixThornsFromPercentBodyArmour": [
+"Gain Physical Thorns damage equal to (4-6)% of Item Armour on Equipped Body Armour"
+],
+"UniqueHeartPrefixAttackSpeedPercentIfRareOrUniqueEnemyNearby": [
+"(5-8)% increased Attack Speed while a Rare or Unique Enemy is in your Presence"
+],
+"UniqueHeartPrefixElementalExposureEffect": [
+"(15-25)% increased Exposure Effect"
+],
+"UniqueHeartSuffixMaximumFireResist": [
+"+1% to Maximum Fire Resistance"
+],
+"UniqueHeartSuffixMaximumColdResist": [
+"+1% to Maximum Cold Resistance"
+],
+"UniqueHeartSuffixMaximumLightningResist": [
+"+1% to Maximum Lightning Resistance"
+],
+"UniqueHeartSuffixSkillEffectDuration": [
+"(3-8)% increased Skill Effect Duration"
+],
+"UniqueHeartSuffixLifeRegenerationRate": [
+"(6-12)% increased Life Regeneration rate"
+],
+"UniqueHeartSuffixStunDamageIncrease": [
+"(6-12)% increased Stun Buildup"
+],
+"UniqueHeartSuffixIncreasedStunThreshold": [
+"(5-10)% increased Stun Threshold"
+],
+"UniqueHeartSuffixRageOnHit": [
+"Gain 1 Rage on Melee Hit"
+],
+"UniqueHeartSuffixGainRageWhenHit": [
+"Gain (1-2) Rage when Hit by an Enemy"
+],
+"UniqueHeartSuffixLifeCost": [
+"(2-3)% of Skill Mana Costs Converted to Life Costs"
+],
+"UniqueHeartSuffixAilmentChance": [
+"(4-8)% increased chance to inflict Ailments"
+],
+"UniqueHeartSuffixIncreasedAilmentThreshold": [
+"(6-12)% increased Elemental Ailment Threshold"
+],
+"UniqueHeartSuffixIncreasedAttackSpeed": [
+"(2-3)% increased Attack Speed"
+],
+"UniqueHeartSuffixGlobalCooldownRecovery": [
+"(2-3)% increased Cooldown Recovery Rate"
+],
+"UniqueHeartSuffixDebuffTimePassed": [
+"Debuffs on you expire (4-8)% faster"
+],
+"UniqueHeartSuffixFasterAilmentDamageForJewel": [
+"Damaging Ailments deal damage (2-4)% faster"
+],
+"UniqueHeartSuffixMovementVelocity": [
+"(1-2)% increased Movement Speed"
+],
+"UniqueHeartSuffixSlowPotency": [
+"(5-10)% reduced Slowing Potency of Debuffs on You"
+],
+"UniqueHeartSuffixIncreasedFlaskChargesGained": [
+"(4-8)% increased Flask Charges gained"
+],
+"UniqueHeartSuffixFlaskDuration": [
+"(4-8)% increased Flask Effect Duration"
+],
+"UniqueHeartSuffixBaseChanceToPoison": [
+"(5-10)% chance to Poison on Hit"
+],
+"UniqueHeartSuffixBaseChanceToBleed": [
+"(5-10)% chance to inflict Bleeding"
+],
+"UniqueHeartSuffixIncreasedCastSpeedForJewel": [
+"(2-3)% increased Cast Speed"
+],
+"UniqueHeartSuffixCritChanceForJewel": [
+"(4-8)% increased Critical Hit Chance"
+],
+"UniqueHeartSuffixCritMultiplierForJewel": [
+"(6-12)% increased Critical Damage Bonus"
+],
+"UniqueHeartSuffixSpellCritMultiplierForJewel": [
+"(6-12)% increased Critical Spell Damage Bonus"
+],
+"UniqueHeartSuffixSpellCriticalStrikeChance": [
+"(4-8)% increased Critical Hit Chance for Spells"
+],
+"UniqueHeartSuffixDamageRemovedFromManaBeforeLife": [
+"(2-3)% of Damage is taken from Mana before Life"
+],
+"UniqueHeartSuffixMaximumLifeOnKillPercent": [
+"Recover (1-2)% of maximum Life on Kill"
+],
+"UniqueHeartSuffixManaGainedOnKillPercentage": [
+"Recover (1-2)% of maximum Mana on Kill"
+],
+"UniqueHeartSuffixLifeRecoupForJewel": [
+"(2-3)% of Damage taken Recouped as Life"
+],
+"UniqueHeartSuffixManaRegeneration": [
+"(4-8)% increased Mana Regeneration Rate"
+],
+"UniqueHeartSuffixMinionPhysicalDamageReduction": [
+"Minions have (3-12)% additional Physical Damage Reduction"
+],
+"UniqueHeartSuffixMinionAttackSpeedAndCastSpeed": [
+"Minions have (2-3)% increased Attack and Cast Speed"
+],
+"UniqueHeartSuffixMinionCriticalStrikeChanceIncrease": [
+"Minions have (6-12)% increased Critical Hit Chance"
+],
+"UniqueHeartSuffixMinionElementalResistance": [
+"Minions have +(3-4)% to all Elemental Resistances"
+],
+"UniqueHeartSuffixStunThresholdfromEnergyShield": [
+"Add (4-10)% of maximum Energy Shield to your Stun Threshold"
+],
+"UniqueHeartSuffixAilmentThresholdfromEnergyShield": [
+"Add (4-10)% of maximum Energy Shield to your Ailment Threshold"
+],
+"AbyssModRadiusJewelPrefixDamageTakenRecoupLife": [
+"1% of Damage taken Recouped as Life"
+],
+"AbyssModRadiusJewelPrefixDamageTakenRecoupMana": [
+"1% of Damage taken Recouped as Mana"
+],
+"AbyssModRadiusJewelPrefixPercentMaximumMana": [
+"1% increased maximum Mana"
+],
+"AbyssModRadiusJewelPrefixPercentMaximumLife": [
+"1% increased maximum Life"
+],
+"AbyssModRadiusJewelPrefixGlobalDefences": [
+"(2-3)% increased Global Armour, Evasion and Energy Shield"
+],
+"AbyssModRadiusJewelPrefixDamageTakenFromManaBeforeLife": [
+"1% of Damage is taken from Mana before Life"
+],
+"AbyssModRadiusJewelPrefixRegeneratePercentLifePerSecond": [
+"Regenerate (0.1-0.15)% of maximum Life per second"
+],
+"AbyssModRadiusJewelPrefixManaCostEfficiency": [
+"(2-3)% increased Mana Cost Efficiency"
+],
+"AbyssModRadiusJewelPrefixReducedCriticalHitChanceAgainstYou": [
+"Hits have (3-5)% reduced Critical Hit Chance against you"
+],
+"AbyssModRadiusJewelPrefixManaFlaskChargesPerSecond": [
+"Mana Flasks gain 0.1 charges per Second"
+],
+"AbyssModRadiusJewelPrefixLifeFlaskChargesPerSecond": [
+"Life Flasks gain 0.1 charges per Second"
+],
+"AbyssModRadiusJewelPrefixCharmChargesPerSecond": [
+"Charms gain 0.1 charges per Second"
+],
+"AbyssModJewelPrefixSpellDamageArmour": [
+"(4-8)% increased Spell Damage",
+"(5-10)% increased Armour"
+],
+"AbyssModJewelPrefixSpellDamageEvasion": [
+"(4-8)% increased Spell Damage",
+"(5-10)% increased Evasion Rating"
+],
+"AbyssModJewelPrefixSpellDamageEnergyShield": [
+"(4-8)% increased Spell Damage",
+"(5-10)% increased maximum Energy Shield"
+],
+"AbyssModJewelPrefixAttackDamageArmour": [
+"(5-10)% increased Armour",
+"(4-8)% increased Attack Damage"
+],
+"AbyssModJewelPrefixAttackDamageEvasion": [
+"(5-10)% increased Evasion Rating",
+"(4-8)% increased Attack Damage"
+],
+"AbyssModJewelPrefixAttackDamageEnergyShield": [
+"(5-10)% increased maximum Energy Shield",
+"(4-8)% increased Attack Damage"
+],
+"AbyssModJewelPrefixMinionDamageArmour": [
+"(5-10)% increased Armour",
+"Minions deal (4-8)% increased Damage"
+],
+"AbyssModJewelPrefixMinionDamageEvasion": [
+"(5-10)% increased Evasion Rating",
+"Minions deal (4-8)% increased Damage"
+],
+"AbyssModJewelPrefixMinionDamageEnergyShield": [
+"(5-10)% increased maximum Energy Shield",
+"Minions deal (4-8)% increased Damage"
+],
+"AbyssModJewelPrefixThornsDamageArmour": [
+"(5-10)% increased Armour",
+"(4-8)% increased Thorns damage"
+],
+"AbyssModJewelPrefixThornsDamageEvasion": [
+"(5-10)% increased Evasion Rating",
+"(4-8)% increased Thorns damage"
+],
+"AbyssModJewelPrefixThornsDamageEnergyShield": [
+"(5-10)% increased maximum Energy Shield",
+"(4-8)% increased Thorns damage"
+],
+"AbyssModJewelPrefixTotemDamageArmour": [
+"(5-10)% increased Armour",
+"(4-8)% increased Totem Damage"
+],
+"AbyssModJewelPrefixTotemDamageEvasion": [
+"(5-10)% increased Evasion Rating",
+"(4-8)% increased Totem Damage"
+],
+"AbyssModJewelPrefixTotemDamageEnergyShield": [
+"(5-10)% increased maximum Energy Shield",
+"(4-8)% increased Totem Damage"
+],
+"AbyssModJewelPrefixFireDamageAndPen": [
+"(4-8)% increased Fire Damage",
+"Damage Penetrates (4-7)% Fire Resistance"
+],
+"AbyssModJewelPrefixLightningDamageAndPen": [
+"(4-8)% increased Lightning Damage",
+"Damage Penetrates (4-7)% Lightning Resistance"
+],
+"AbyssModJewelPrefixColdDamageAndPen": [
+"(4-8)% increased Cold Damage",
+"Damage Penetrates (4-7)% Cold Resistance"
+],
+"AbyssModJewelPrefixBleedChanceAndMagnitude": [
+"15% increased chance to inflict Bleeding",
+"(5-10)% increased Magnitude of Bleeding you inflict"
+],
+"AbyssModJewelPrefixPoisonChanceAndMagnitude": [
+"15% increased chance to Poison",
+"(5-10)% increased Magnitude of Poison you inflict"
+],
+"AbyssModJewelPrefixWarcryBuffEffectAndDamage": [
+"(4-8)% increased Warcry Buff Effect",
+"(5-10)% increased Damage with Warcries"
+],
+"AbyssModJewelPrefixCompanionLifeAndDamage": [
+"Companions deal (5-10)% increased Damage",
+"Companions have (5-10)% increased maximum Life"
+],
+"AbyssModJewelPrefixGlobalPhysicalDamageArmourBreak": [
+"(4-8)% increased Global Physical Damage",
+"Break (4-8)% increased Armour"
+],
+"AbyssModJewelPrefixElementalDamageAilmentMagnitude": [
+"(4-8)% increased Elemental Damage",
+"(4-8)% increased Magnitude of Ailments you inflict"
+],
+"AbyssModJewelPrefixChaosDamageWitherEffect": [
+"(4-8)% increased Chaos Damage",
+"(3-6)% increased Withered Magnitude"
+],
+"AbyssModJewelPrefixMinionAreaAndLife": [
+"Minions have (4-8)% increased maximum Life"
+],
+"AbyssModJewelPrefixAuraSkillEffectPresenceAreaOfEffect": [
+"(8-15)% increased Presence Area of Effect",
+"Aura Skills have (2-4)% increased Magnitudes"
+],
+"AbyssModJewelPrefixElementalExposureEffect": [
+"(4-8)% increased Exposure Effect"
+],
+"AbyssModJewelPrefixAbyssalWastingEffect": [
+"(10-20)% increased Magnitude of Abyssal Wasting you inflict"
+],
+"AbyssModJewelSuffixIncreasedStrength": [
+"(1-2)% increased Strength"
+],
+"AbyssModJewelSuffixIncreasedDexterity": [
+"(1-2)% increased Dexterity"
+],
+"AbyssModJewelSuffixIncreasedIntelligence": [
+"(1-2)% increased Intelligence"
+],
+"AbyssModArmourJewelleryUlamanSuffixLightningChaosResistance": [
+"+(13-17)% to Lightning and Chaos Resistances"
+],
+"AbyssModArmourJewelleryUlamanSuffixStrengthAndDexterity": [
+"+(9-15) to Strength and Dexterity"
+],
+"AbyssModArmourJewelleryAmanamuSuffixFireChaosResistance": [
+"+(13-17)% to Fire and Chaos Resistances"
+],
+"AbyssModArmourJewelleryAmanamuSuffixStrengthAndIntelligence": [
+"+(9-15) to Strength and Intelligence"
+],
+"AbyssModArmourJewelleryKurgalSuffixColdChaosResistance": [
+"+(13-17)% to Cold and Chaos Resistances"
+],
+"AbyssModArmourJewelleryKurgalSuffixDexterityAndIntelligence": [
+"+(9-15) to Dexterity and Intelligence"
+],
+"AbyssModFourCatKurgalSuffixManaCostEfficiency": [
+"(6-10)% increased Mana Cost Efficiency"
+],
+"AbyssModHelmUlamanSuffixMarkedEnemyTakeIncreasedDamage": [
+"Enemies you Mark take (4-8)% increased Damage"
+],
+"AbyssModHelmUlamanSuffixCriticalHitDamage": [
+"(13-20)% increased Critical Damage Bonus"
+],
+"AbyssModHelmUlamanSuffixLifeCostEfficiency": [
+"(8-12)% increased Life Cost Efficiency"
+],
+"AbyssModHelmAmanamuSuffixSpiritReservationEfficiency": [
+"(4-8)% increased Spirit Reservation Efficiency"
+],
+"AbyssModHelmAmanamuSuffixGloryGeneration": [
+"(10-20)% increased Glory generation"
+],
+"AbyssModHelmAmanamuSuffixPresenceAreaOfEffect": [
+"(25-35)% increased Presence Area of Effect"
+],
+"AbyssModHelmKurgalSuffixArcaneSurgeEffect": [
+"(20-30)% increased effect of Arcane Surge on you"
+],
+"AbyssModGlovesUlamanSuffixAilmentMagnitude": [
+"(10-20)% increased Magnitude of Ailments you inflict"
+],
+"AbyssModGlovesUlamanSuffixPoisonChance": [
+"(20-30)% increased chance to Poison"
+],
+"AbyssModGlovesUlamanSuffixBleedChance": [
+"(20-30)% chance to Aggravate Bleeding on targets you Hit with Attacks"
+],
+"AbyssModGlovesUlamanSuffixIncisionChance": [
+"(15-25)% chance for Attack Hits to apply Incision"
+],
+"AbyssModGlovesUlamanSuffixFrenzyChargeConsumedSkillSpeed": [
+"(8-12)% increased Skill Speed if you've consumed a Frenzy Charge Recently"
+],
+"AbyssModGlovesAmanamuSuffixCurseAreaOfEffect": [
+"(12-20)% increased Area of Effect of Curses"
+],
+"AbyssModGlovesAmanamuSuffixDazeChance": [
+"(10-20)% chance to Daze on Hit"
+],
+"AbyssModGlovesAmanamuSuffixPercentOfLifeLeechInstant": [
+"(8-15)% of Leech is Instant"
+],
+"AbyssModGlovesAmanamuSuffixImmobilisationBuildUp": [
+"(10-20)% increased Immobilisation Buildup"
+],
+"AbyssModGlovesKurgalSuffixArcaneSurgeOnCriticalHit": [
+"(10-15)% chance to Gain Arcane Surge when you deal a Critical Hit"
+],
+"AbyssModGlovesKurgalSuffixCastSpeedWhileOnFullMana": [
+"(8-15)% increased Cast Speed when on Full Life"
+],
+"AbyssModBootsAndBeltUlamanSuffixReducedPoisonDurationSelf": [
+"(20-30)% reduced Poison Duration on you"
+],
+"AbyssModBootsAndBeltAmanamuSuffixReducedIgniteDuration": [
+"(20-30)% reduced Ignite Duration on you"
+],
+"AbyssModBootsAndBeltKurgalSuffixReducedBleedDurationSelf": [
+"(20-30)% reduced Duration of Bleeding on You"
+],
+"AbyssModBootsUlamanSuffixCorruptedBloodImmunity": [
+"Corrupted Blood cannot be inflicted on you"
+],
+"AbyssModBootsUlamanSuffixReducedMovementPenaltyWhileSkilling": [
+"(6-10)% reduced Movement Speed Penalty from using Skills while moving"
+],
+"AbyssModBootsAmanamuSuffixReducedPotencyOfSlows": [
+"(12-20)% reduced Slowing Potency of Debuffs on You"
+],
+"AbyssModBootsAmanamuSuffixDodgeRollDistance": [
+"+(0.1-0.2) metres to Dodge Roll distance"
+],
+"AbyssModBootsKurgalSuffixManaCostEfficiencyDodgeRolledRecently": [
+"(8-12)% increased Mana Cost Efficiency if you have Dodge Rolled Recently"
+],
+"AbyssModBootsKurgalSuffixManaRegenerationStationary": [
+"(40-50)% increased Mana Regeneration Rate while stationary"
+],
+"AbyssModBeltUlamanPrefixLifeFlasksGainChargesPerSecond": [
+"Life Flasks gain (0.1-0.2) charges per Second"
+],
+"AbyssModBeltUlamanPrefixChanceToNotConsumeFlaskConsumeCharges": [
+"(10-18)% chance for Flasks you use to not consume Charges"
+],
+"AbyssModBeltUlamanPrefixLifeRegenRateDuringLifeFlaskEffect": [
+"(20-30)% increased Life Regeneration rate during Effect of any Life Flask"
+],
+"AbyssModBeltUlamanSuffixReducedSlowPotencySelfIfCharmedRecently": [
+"(17-25)% reduced Slowing Potency of Debuffs on You if you've used a Charm Recently"
+],
+"AbyssModBeltAmanamuPrefixCharmsGainChargesPerSecond": [
+"Charms gain (0.1-0.2) charges per Second"
+],
+"AbyssModBeltAmanamuPrefixGainFireThornsPer100MaximumLife": [
+"2 to 4 Fire Thorns damage per 100 maximum Life"
+],
+"AbyssModBeltAmanamuPrefixChanceToNotConsumeCharmCharges": [
+"(10-18)% chance for Charms you use to not consume Charges"
+],
+"AbyssModBeltAmanamuSuffixThornsBaseCriticalStrikeChance": [
+"+(2-4)% to Thorns Critical Hit Chance"
+],
+"AbyssModBeltKurgalPrefixManaFlasksGainChargesPerSecond": [
+"Mana Flasks gain (0.1-0.2) charges per Second"
+],
+"AbyssModBeltKurgalPrefixGainArmourPercentOfMana": [
+"Gain (6-12)% of Maximum Mana as Armour"
+],
+"AbyssModBeltKurgalPrefixChanceToNotConsumeFlaskConsumeCharges": [
+"(10-15)% chance for Flasks you use to not consume Charges"
+],
+"AbyssModBeltKurgalSuffixManaRegenerationRate": [
+"(30-40)% increased Mana Regeneration Rate"
+],
+"AbyssModBodyShieldUlamanSuffixHitsAgainstYouReducedCriticalDamage": [
+"Hits have (17-25)% reduced Critical Hit Chance against you"
+],
+"AbyssModBodyShieldAmanamuSuffixLifeRecoup": [
+"(10-20)% of Damage taken Recouped as Life"
+],
+"AbyssModBodyShieldAmanamuSuffixReducedCursedEffectSelf": [
+"(25-35)% reduced effect of Curses on you"
+],
+"AbyssModBodyShieldKurgalSuffixManaRecoup": [
+"(10-20)% of Damage taken Recouped as Mana"
+],
+"AbyssModBodyShieldKurgalSuffixElementalEnergyShieldRecoup": [
+"(10-20)% of Elemental Damage taken Recouped as Energy Shield"
+],
+"AbyssModBodyShieldKurgalSuffixArmourAppliesToChaosDamage": [
+"+(23-31)% of Armour also applies to Chaos Damage"
+],
+"AbyssModBodyArmourUlamanSuffixDeflectDamagePrevented": [
+"Prevent +(3-5)% of Damage from Deflected Hits"
+],
+"AbyssModBodyArmourUlamanSuffixCompanionReservationEfficiency": [
+"(12-18)% increased Reservation Efficiency of Companion Skills"
+],
+"AbyssModBodyArmourAmanamuSuffixSpiritReservationEfficiency": [
+"(6-12)% increased Spirit Reservation Efficiency"
+],
+"AbyssModBodyArmourKurgalSuffixDamageTakenFromManaBeforeLife": [
+"(10-20)% of Damage is taken from Mana before Life"
+],
+"AbyssModShieldUlamanSuffixMaximumBlockChance": [
+"+(1-2)% to maximum Block chance"
+],
+"AbyssModShieldUlamanSuffixParryDebuffMagnitude": [
+"(20-30)% increased Parried Debuff Magnitude"
+],
+"AbyssModShieldUlamanSuffixParryDebuffDuration": [
+"(25-35)% increased Parried Debuff Duration"
+],
+"AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking": [
+"(30-40)% of Physical damage taken as Lightning damage while Blocking",
+"You take {0:+%}% of damage from Blocked Hits while Blocking"
+],
+"AbyssModShieldAmanamuSuffixShieldSkillsFullyBreakArmourOnHeavyStun": [
+"Shield Skills fully Break Armour when they Heavy Stun targets"
+],
+"AbyssModShieldAmanamuSuffixHeavyStunDecaySelf": [
+"Your Heavy Stun buildup empties (30-40)% faster"
+],
+"AbyssModShieldAmanamuSuffixAllMaximumResistances": [
+"+1% to all maximum Resistances"
+],
+"AbyssModShieldKurgalSuffixFlatManaGainedOnBlock": [
+"(6-12) Mana gained when you Block"
+],
+"AbyssModShieldKurgalSuffixEnergyShieldRechargeRateBlockedRecently": [
+"(40-50)% increased Energy Shield Recharge Rate if you've Blocked Recently"
+],
+"AbyssModFocusUlamanPrefixMaximumSpellTotems": [
+"+1 to maximum number of Summoned Totems which cast Spells"
+],
+"AbyssModFocusUlamanPrefixSpellDamageWhileWieldingMeleeWeapon": [
+"(61-79)% increased Spell Damage while wielding a Melee Weapon"
+],
+"AbyssModFocusUlamanPrefixMoreSpellDamageWhileWieldingMeleeWeapon": [
+"(20-25)% more Spell Damage while wielding a Melee Weapon"
+],
+"AbyssModFocusUlamanSuffixSpellManaCostConvertedToLifeCost": [
+"(10-20)% of Spell Mana Cost Converted to Life Cost"
+],
+"AbyssModFocusUlamanSuffixChanceForTwoAdditionalSpellProjectiles": [
+"(10-16)% chance for Spell Skills to fire 2 additional Projectiles"
+],
+"AbyssModFocusAmanamuPrefixCurseMagnitude": [
+"(8-16)% increased Curse Magnitudes"
+],
+"AbyssModFocusAmanamuPrefixOfferingBuffEffect": [
+"Offering Skills have (12-20)% increased Buff effect"
+],
+"AbyssModFocusAmanamuSuffixGlobalMinionSkillLevels": [
+"+1 to Level of all Minion Skills"
+],
+"AbyssModFocusAmanamuPrefixGlobalMinionSkillLevels": [
+"+1 to Level of all Minion Skills"
+],
+"AbyssModFocusAmanamuSuffixFasterCurseActivation": [
+"(10-20)% faster Curse Activation"
+],
+"AbyssModFocusKurgalPrefixInvocationSpellDamage": [
+"Invocated Spells deal (61-79)% increased Damage"
+],
+"AbyssModFocusKurgalPrefixInvocationMoreSpellDamage": [
+"Invocated Spells deal (17-25)% more Damage"
+],
+"AbyssModFocusKurgalPrefixSpellAreaOfEffect": [
+"Spell Skills have (10-20)% increased Area of Effect"
+],
+"AbyssModFocusKurgalSuffixChanceForAdditionalInfusion": [
+"(15-25)% chance when collecting an Elemental Infusion to gain an",
+"additional Elemental Infusion of the same type"
+],
+"AbyssModQuiverUlamanPrefixIncreasesToProjectileSpeedApplyToDamage": [
+"Increases and Reductions to Projectile Speed also apply to Damage with Bows"
+],
+"AbyssModQuiverUlamanSuffixChanceForExtraProjectilesWhileMoving": [
+"Projectile Attacks have a (8-12)% chance to fire two additional Projectiles while moving"
+],
+"AbyssModQuiverUlamanSuffixAttackCostConvertedToLifeCost": [
+"(10-14)% of Skill Mana Costs Converted to Life Costs"
+],
+"AbyssModQuiverAmanamuPrefixProjectileDamageCloseRange": [
+"Projectiles deal (20-30)% increased Damage with Hits against Enemies within 2m"
+],
+"AbyssModQuiverAmanamuSuffixProjectileCriticalHitDamageCloseRange": [
+"Projectiles have (18-26)% increased Critical Damage Bonus against Enemies within 2m"
+],
+"AbyssModQuiverKurgalPrefixProjectileDamageFar": [
+"Projectiles deal (20-30)% increased Damage with Hits against Enemies further than 6m"
+],
+"AbyssModQuiverKurgalSuffixProjectileCriticalHitChanceFar": [
+"Projectiles have (18-26)% increased Critical Hit Chance against Enemies further than 6m"
+],
+"AbyssModRingAmuletUlamanPrefixAttackDamageWhileLowLife": [
+"(15-25)% increased Attack Damage while on Low Life"
+],
+"AbyssModRingAmuletUlamanSuffixSkillSpeed": [
+"(3-6)% increased Skill Speed"
+],
+"AbyssModRingAmuletUlamanSuffixRecoverPercentMaxLifeOnKill": [
+"Recover (2-3)% of maximum Life on Kill"
+],
+"AbyssModRingAmuletAmanamuPrefixRemnantEffect": [
+"Remnants you create have (8-15)% increased effect"
+],
+"AbyssModRingAmuletAmanamuSuffixSkillEffectDuration": [
+"(8-12)% increased Skill Effect Duration"
+],
+"AbyssModRingAmuletAmanamuSuffixRemnantCollectionRange": [
+"Remnants can be collected from (20-30)% further away"
+],
+"AbyssModRingAmuletKurgalPrefixSpellDamageWhileEnergyShieldFull": [
+"(15-25)% increased Spell Damage while on Full Energy Shield"
+],
+"AbyssModRingAmuletKurgalSuffixExposureEffect": [
+"(10-15)% increased Exposure Effect"
+],
+"AbyssModRingAmuletKurgalSuffixCooldownRecoveryRate": [
+"(8-12)% increased Cooldown Recovery Rate"
+],
+"AbyssModRingAmuletKurgalSuffixRecoverPercentMaxManaOnKill": [
+"Recover (2-3)% of maximum Mana on Kill"
+],
+"AbyssModRingUlamanPrefixShockMagnitudeIfConsumedFrenzyCharge": [
+"(20-30)% increased Magnitude of Shock if you've consumed a Frenzy Charge Recently"
+],
+"AbyssModRingAmanamuPrefixIgniteMagnitudeIfConsumedEnduranceCharge": [
+"(20-30)% increased Magnitude of Ignite if you've consumed an Endurance Charge Recently"
+],
+"AbyssModRingAmanamuSuffixLifeLeechAmount": [
+"(12-20)% increased amount of Life Leeched"
+],
+"AbyssModRingKurgalPrefixFreezeBuildupIfConsumedPowerCharge": [
+"(20-30)% increased Freeze Buildup if you've consumed an Power Charge Recently"
+],
+"AbyssModRingKurgalSuffixManaLeechAmount": [
+"(12-20)% increased amount of Mana Leeched"
+],
+"AbyssModAmuletUlamanPrefixEvasionRatingFromEquippedBody": [
+"(35-50)% increased Evasion Rating from Equipped Body Armour"
+],
+"AbyssModAmuletUlamanPrefixGlobalDeflectionRating": [
+"(10-20)% increased Deflection Rating"
+],
+"AbyssModAmuletUlamanPrefixChanceToNotConsumeGlory": [
+"(20-30)% chance for Skills to retain 40% of Glory on use"
+],
+"AbyssModAmuletUlamanSuffixHeraldReservationEfficiency": [
+"(10-20)% increased Reservation Efficiency of Herald Skills"
+],
+"AbyssModAmuletUlamanSuffixGlobalLevelOfSkillGems": [
+"+1 to Level of all Skills"
+],
+"AbyssModAmuletAmanamuPrefixArmourFromEquippedBody": [
+"(35-50)% increased Armour from Equipped Body Armour"
+],
+"AbyssModAmuletAmanamuPrefixGlobalDefences": [
+"(15-25)% increased Global Armour, Evasion and Energy Shield"
+],
+"AbyssModAmuletAmanamuSuffixReducedRequirementEquipmentAndSkill": [
+"Equipment and Skill Gems have (10-15)% reduced Attribute Requirements"
+],
+"AbyssModAmuletAmanamuSuffixAuraMagnitude": [
+"Aura Skills have (8-16)% increased Magnitudes"
+],
+"AbyssModAmuletKurgalPrefixEnergyShieldFromEquippedBody": [
+"(35-50)% increased Energy Shield from Equipped Body Armour"
+],
+"AbyssModAmuletKurgalPrefixChanceInvocatedSpellsConsumeHalfEnergy": [
+"Invocated Spells have (10-20)% chance to consume half as much Energy"
+],
+"AbyssModAmuletKurgalSuffixCooldownRecoveryRateCommandSkills": [
+"Minions have (12-20)% increased Cooldown Recovery Rate"
+],
+"AbyssModAmuletKurgalSuffixDamageFromManaBeforeLife": [
+"(8-16)% of Damage is taken from Mana before Life"
+],
+"AbyssModAmuletKurgalSuffixQualityofAllSkills": [
+"+(3-5)% to Quality of all Skills"
+],
+"AbyssModStaffUlamanPrefixSpellDamagePer100MaximumLife": [
+"(4-5)% increased Spell Damage per 100 Maximum Life"
+],
+"AbyssModStaffUlamanPrefixMagnitudeOfDamagingAilments": [
+"(40-64)% increased Magnitude of Damaging Ailments you inflict"
+],
+"AbyssModStaffUlamanSuffixCastSpeedWhileLowLife": [
+"(30-40)% increased Cast Speed when on Low Life"
+],
+"AbyssModStaffUlamanSuffixChanceForSpellsToFireTwoAdditionalProjectiles": [
+"(25-35)% chance for Spell Skills to fire 2 additional Projectiles"
+],
+"AbyssModStaffAmanamuPrefixSpellDamageWithSpellsThatCostLife": [
+"(148-178)% increased Spell Damage with Spells that cost Life"
+],
+"AbyssModStaffAmanamuPrefixMoreSpellDamageWithSpellsThatCostLife": [
+"(71-81)% more Spell Damage with Spells that cost Life"
+],
+"AbyssModStaffAmanamuPrefixFlatSpirit": [
+"+(35-50) to Spirit"
+],
+"AbyssModStaffAmanamuPrefixDamageAsChaos": [
+"Gain (40-50)% of Damage as Extra Chaos Damage"
+],
+"AbyssModStaffAmanamuSuffixSpellManaCostConvertedToLifeCost": [
+"(25-35)% of Spell Mana Cost Converted to Life Cost"
+],
+"AbyssModStaffAmanamuSuffixArchonDuration": [
+"(25-35)% increased Archon Buff duration"
+],
+"AbyssModStaffAmanamuSuffixBlockChance": [
+"+(20-25)% to Block chance"
+],
+"AbyssModStaffKurgalPrefixSpellDamagePer100MaximumMana": [
+"(4-5)% increased Spell Damage per 100 maximum Mana"
+],
+"AbyssModStaffKurgalPrefixMaximumInfusions": [
+"+(1-2) to maximum number of Elemental Infusions"
+],
+"AbyssModStaffKurgalSuffixArchonCooldownRecovery": [
+"Archon recovery period expires (25-35)% faster"
+],
+"AbyssModStaffKurgalSuffixCastSpeedWhileFullMana": [
+"(26-36)% increased Cast Speed while on Full Mana"
+],
+"AbyssModStaffKurgalSuffixPuppetMasterStacks": [
+"+(3-4) maximum stacks of Puppet Master"
+],
+"AbyssModWandUlamanPrefixDamageAsExtraPhysical": [
+"Gain (21-25)% of Damage as Extra Physical Damage"
+],
+"AbyssModWandUlamanPrefixBleedMagnitude": [
+"(74-89)% increased Damage over Time"
+],
+"AbyssModWandUlamanSuffixArmourBreakAmount": [
+"Break (31-39)% increased Armour"
+],
+"AbyssModWandUlamanSuffixBreakArmourSpellCrits": [
+"Break Armour on Critical Hit with Spells equal to (11-18)% of Physical Damage dealt"
+],
+"AbyssModWandUlamanSuffixHinderedEnemiesTakeIncreasedPhysical": [
+"Enemies Hindered by you take (4-7)% increased Physical Damage"
+],
+"AbyssModWandAmanamuPrefixIncreasedElementalDamage": [
+"(74-89)% increased Elemental Damage"
+],
+"AbyssModWandAmanamuPrefixHybridSpellAndMinionDamage": [
+"(55-64)% increased Spell Damage",
+"Minions deal (55-64)% increased Damage"
+],
+"AbyssModWandAmanamuPrefixHybridMoreSpellAndIncreasedMinionDamage": [
+"(33-37)% more Spell Damage",
+"Minions deal (55-64)% increased Damage"
+],
+"AbyssModWandAmanamuPrefixSpellDamageWithSpellsThatCostLife": [
+"(74-89)% increased Spell Damage with Spells that cost Life"
+],
+"AbyssModWandAmanamuPrefixMoreSpellDamageWithSpellsThatCostLife": [
+"(43-49)% more Spell Damage with Spells that cost Life"
+],
+"AbyssModWandAmanamuSuffixSpellAreaOfEffect": [
+"Spell Skills have (8-16)% increased Area of Effect"
+],
+"AbyssModWandAmanamuSuffixSpellManaCostConvertedToLifeSkillEfficiency": [
+"(5-10)% increased Cost Efficiency",
+"(15-25)% of Spell Mana Cost Converted to Life Cost"
+],
+"AbyssModWandAmanamuSuffixHinderedEnemiesTakeIncreasedElemental": [
+"Enemies Hindered by you take (4-7)% increased Elemental Damage"
+],
+"AbyssModWandKurgalPrefixInvocatedSpellDamage": [
+"Invocated Spells deal (75-89)% increased Damage"
+],
+"AbyssModWandKurgalPrefixInvocatedMoreSpellDamage": [
+"Invocated Spells deal (45-55)% more Damage"
+],
+"AbyssModWandKurgalSuffixCastSpeedPerDifferentSpellCastRecently": [
+"(3-5)% increased Cast Speed for each different Non-Instant Spell you've Cast Recently"
+],
+"AbyssModWandKurgalSuffixHinderedEnemiesTakeIncreasedChaos": [
+"Enemies Hindered by you take (4-7)% increased Chaos Damage"
+],
+"AbyssModGenWeaponUlamanPrefixLightningPenetration": [
+"Hits with this Weapon Penetrate (15-25)% Lightning Resistance"
+],
+"AbyssModGenWeaponUlamanSuffixSkillCostConvertedToLife": [
+"(15-20)% of Skill Mana Costs Converted to Life Costs"
+],
+"AbyssModGenWeaponAmanamuPrefixFirePenetration": [
+"Hits with this Weapon Penetrate (15-25)% Fire Resistance"
+],
+"AbyssModGenWeaponAmanamuSuffixSpiritReservationEfficiency": [
+"(5-10)% increased Spirit Reservation Efficiency"
+],
+"AbyssModGenWeaponKurgalPrefixColdPenetration": [
+"Hits with this Weapon Penetrate (15-25)% Cold Resistance"
+],
+"AbyssModGenWeaponKurgalSuffixAttackCostEfficiency": [
+"(8-15)% increased Cost Efficiency of Attacks"
+],
+"AbyssModAllMacesUlamanPrefixMaximumMeleeAttackTotems": [
+"+1 to maximum number of Summoned Totems which use Melee Attacks"
+],
+"AbyssModAllMacesKurgalPrefixIncreasedPhysicalDamageReducedAttackSpeed": [
+"(110-154)% increased Physical Damage",
+"15% reduced Attack Speed"
+],
+"AbyssModAllMacesKurgalSuffixCostEfficiencyOfAttackSkills": [
+"(8-15)% increased Cost Efficiency of Attacks"
+],
+"AbyssMod1HMaceUlamanPrefixDamageWhileActiveTotem": [
+"(41-59)% increased Damage while you have a Totem"
+],
+"AbyssMod1HMaceUlamanSuffixTotemPlacementSpeed": [
+"(17-25)% increased Totem Placement speed"
+],
+"AbyssMod1HMaceAmanamuPrefixDamageAgainstFullyArmourBrokenEnemies": [
+"(41-59)% increased Damage against Enemies with Fully Broken Armour"
+],
+"AbyssMod1HMaceAmanamuSuffixBreakPercentArmourPhysicalDamage": [
+"Break Armour equal to (2-4)% of Physical Damage dealt"
+],
+"AbyssMod1HMaceAmanamuSuffixAdditionalFissureChance": [
+"Skills which create Fissures have a (15-25)% chance to create an additional Fissure"
+],
+"AbyssMod1HMaceAmanamuSuffixChanceSlamSkillsCauseAftershocks": [
+"(14-20)% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock"
+],
+"AbyssMod1HMaceKurgalPrefixEmpoweredAttackDamage": [
+"Empowered Attacks deal (41-59)% increased Damage"
+],
+"AbyssMod1HMaceKurgalSuffixWarcryCooldownRecoveryRate": [
+"(17-25)% increased Warcry Cooldown Recovery Rate"
+],
+"AbyssMod2HMaceUlamanPrefixDamageWhileActiveTotem": [
+"(86-99)% increased Damage while you have a Totem"
+],
+"AbyssMod2HMaceUlamanSuffixTotemPlacementSpeed": [
+"(25-31)% increased Totem Placement speed"
+],
+"AbyssMod2HMaceAmanamuPrefixDamageAgainstFullyArmourBrokenEnemies": [
+"(86-99)% increased Damage against Enemies with Fully Broken Armour"
+],
+"AbyssMod2HMaceAmanamuSuffixBreakPercentArmourPhysicalDamage": [
+"Break Armour equal to (4-7)% of Physical Damage dealt"
+],
+"AbyssMod2HMaceAmanamuSuffixAdditionalFissureChance": [
+"Skills which create Fissures have a (25-31)% chance to create an additional Fissure"
+],
+"AbyssMod2HMaceAmanamuSuffixChanceSlamSkillsCauseAftershocks": [
+"(20-27)% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock"
+],
+"AbyssMod2HMaceKurgalPrefixEmpoweredAttackDamage": [
+"Empowered Attacks deal (86-99)% increased Damage"
+],
+"AbyssMod2HMaceKurgalSuffixWarcryCooldownRecoveryRate": [
+"(25-31)% increased Warcry Cooldown Recovery Rate"
+],
+"AbyssModQuarterstaffUlamanPrefixLightningDamageShockMagnitude": [
+"(86-99)% increased Lightning Damage",
+"(14-23)% increased Magnitude of Shock you inflict"
+],
+"AbyssModQuarterstaffUlamanSuffixRecoverLifeWhenExpendingTenCombo": [
+"Recover (6-12)% of Maximum Life when you expend at least 10 Combo"
+],
+"AbyssModQuarterstaffAmanamuPrefixFireDamageIgniteMagnitude": [
+"(86-99)% increased Fire Damage",
+"(14-23)% increased Ignite Magnitude"
+],
+"AbyssModQuarterstaffAmanamuSuffixChanceToGenerateAdditionalCombo": [
+"(25-40)% chance to build an additional Combo on Hit"
+],
+"AbyssModQuarterstaffKurgalPrefixColdDamageFreezeBuildup": [
+"(86-99)% increased Cold Damage",
+"(14-23)% increased Freeze Buildup"
+],
+"AbyssModQuarterstaffKurgalSuffixRecoverManaWhenExpendingTenCombo": [
+"Recover (4-6)% of Maximum Mana when you expend at least 10 Combo"
+],
+"AbyssModCrossbowUlamanPrefixMaximumRangedAttackTotems": [
+"+1 to Ballista Totem Limit"
+],
+"AbyssModCrossbowUlamanSuffixAttacksChainAdditionalTime": [
+"Attacks Chain an additional time"
+],
+"AbyssModCrossbowUlamanSuffixProjectileCriticalHitDamageCloseRange": [
+"Projectiles have (27-38)% increased Critical Damage Bonus against Enemies within 2m"
+],
+"AbyssModCrossbowAmanamuPrefixGrenadeAdditionalCooldown": [
+"Grenade Skills have +1 Cooldown Use"
+],
+"AbyssModCrossbowAmanamuPrefixGrenadeDamageAndDuration": [
+"(101-121)% increased Grenade Damage",
+"(20-30)% increased Skill Effect Duration for Grenade Skills"
+],
+"AbyssModCrossbowAmanamuSuffixAdditionalGrenadeTriggerChance": [
+"Grenades have (15-25)% chance to activate a second time"
+],
+"AbyssModCrossbowKurgalPrefixProjectileDamageCloseRange": [
+"Projectiles deal (85-109)% increased Damage with Hits against Enemies within 2m"
+],
+"AbyssModCrossbowKurgalSuffixReloadSpeed": [
+"(17-25)% increased Reload speed"
+],
+"AbyssModCrossbowKurgalSuffixChanceForInstantReload": [
+"(15-20)% chance when you Reload a Crossbow to be immediate"
+],
+"AbyssModBowSpearUlamanPrefixProjectileDamageFar": [
+"Projectiles deal (60-79)% increased Damage with Hits against Enemies further than 6m"
+],
+"AbyssModBowSpearUlamanSuffixChanceForExtraProjectilesWhileMoving": [
+"Projectile Attacks have a (10-18)% chance to fire two additional Projectiles while moving"
+],
+"AbyssModBowSpearUlamanSuffixAttackSpeedLocalAndWithCompanion": [
+"(8-13)% increased Attack Speed",
+"(8-13)% increased Attack Speed while your Companion is in your Presence"
+],
+"AbyssModBowSpearAmanamuPrefixCompanionDamageAndDamageWithCompanion": [
+"Companions deal (40-59)% increased Damage",
+"(40-59)% increased Damage while your Companion is in your Presence"
+],
+"AbyssModBowSpearAmanamuPrefixAttackSkillAreaOfEffect": [
+"(12-23)% increased Area of Effect for Attacks"
+],
+"AbyssModBowSpearAmanamuSuffixCompanionAndLocalAttackSpeed": [
+"(12-18)% increased Attack Speed",
+"Companions have (12-18)% increased Attack Speed"
+],
+"AbyssModBowSpearAmanamuSuffixChancePierceAdditionalTime": [
+"+(40-60)% Surpassing chance to Pierce a target"
+],
+"AbyssModBowSpearKurgalPrefixChanceChainFromTerrain": [
+"Projectiles have (25-35)% chance to Chain an additional time from terrain"
+],
+"AbyssModBowSpearKurgalSuffixProjectileCriticalHitChanceFar": [
+"Projectiles have (25-34)% increased Critical Hit Chance against Enemies further than 6m"
+],
+"AbyssModBowSpearKurgalSuffixImmobilisationBuildup": [
+"(25-34)% increased Immobilisation Buildup"
+],
+"AbyssModBowKurgalPrefixIncreasedQuiverStats": [
+"(30-40)% increased bonuses gained from Equipped Quiver"
+],
+"AbyssModSpearKurgalPrefixMeleeDamageIfProjectileAttackHitEightSeconds": [
+"(60-79)% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds"
+],
+"AbyssModTalismanUlamanSuffixGainXRageOnMeleeHit": [
+"Gain (3-6) Rage on Melee Hit"
+],
+"AbyssModTalismanAmanamuPrefixMinionsDealIncreasedDamageIfYouHitRecently": [
+"Minions deal (60-79)% increased Damage if you've Hit Recently"
+],
+"AbyssModTalismanKurgalPrefixWarcriesEmpowerXAdditionalAttacks": [
+"Warcries Empower an additional Attack"
+],
+"AbyssModTalismanKurgalSuffixCriticalHitChanceAgainstMarkedTargets": [
+"(39-51)% increased Critical Hit Chance against Marked Enemies"
+],
+"AbyssModDaggerUlamanPrefixAmbushingSkillDamage": [
+"(60-79)% increased Damage with Ambushing Skills"
+],
+"AbyssModDaggerUlamanPrefixDaggerChanceToDoubleProjectiles": [
+"Dagger Skills have (15-25)% chance to double number of Projectiles fired"
+],
+"AbyssModDaggerUlamanSuffixDaggerMeleeStrikeRange": [
+"+(0.1-0.3) metres to Melee Strike Range with Daggers"
+],
+"AbyssModDaggerUlamanSuffixMaximumDarkness": [
+"+(4-8) to Maximum Darkness"
+],
+"AbyssModDaggerAmanamuPrefixImpaleEffect": [
+"(15-25)% increased Impale Magnitude"
+],
+"AbyssModDaggerAmanamuPrefixRemnantEffect": [
+"Remnants you create have (10-15)% increased effect"
+],
+"AbyssModDaggerAmanamuSuffixMaximumImpales": [
+"You can apply +(20-30) Maximum Impales on targets"
+],
+"AbyssModDaggerAmanamuSuffixAdditionalRemnantChance": [
+"(10-20)% chance to create an additional Remnant"
+],
+"AbyssModDaggerKurgalPrefixDamageWithShades": [
+"(60-79)% increased damage with Shades"
+],
+"AbyssModDaggerKurgalPrefixShadeLife": [
+"Shades have (20-30)% increased maximum Life"
+],
+"AbyssModDaggerKurgalSuffixShadeDuration": [
+"(20-30)% increased Shade duration"
+],
+"AbyssModDaggerKurgalSuffixShadeLimit": [
+"+1 to Shade Limit"
+],
+"AbyssModTrapUlamanPrefixTrapSurpassingRearmChance": [
+"Traps have (15-25)% Surpassing Chance to Rearm"
+],
+"AbyssModTrapUlamanPrefixDamagingAilmentMagnitude": [
+"(40-64)% increased Magnitude of Damaging Ailments you inflict"
+],
+"AbyssModTrapUlamanSuffixTrapLimit": [
+"+1 to Trap Limit"
+],
+"AbyssModTrapUlamanSuffixAmbushingSkillCriticalHitChance": [
+"(30-40)% increased Critical Hit chance with Ambushing Skills"
+],
+"AbyssModTrapAmanamuPrefixImpaleEffect": [
+"(20-30)% increased Impale Magnitude"
+],
+"AbyssModTrapAmanamuPrefixAdditionalImpaleExtractionSurpassingChance": [
+"(30-50)% Surpassing chance to extract an additional Impale"
+],
+"AbyssModTrapAmanamuSuffixMaximumImpales": [
+"You can apply +(3-5) Maximum Impales on targets"
+],
+"AbyssModTrapAmanamuSuffixAmbushingSkillImmobilisationBuildup": [
+"(25-35)% increased Immobilisation Buildup with Ambushing Skills"
+],
+"AbyssModTrapKurgalPrefixAdditionalTrapCooldown": [
+"Skills which Throw Traps have +1 Cooldown Use"
+],
+"AbyssModTrapKurgalPrefixHazardAreaOfEffect": [
+"(10-20)% increased Hazard Area of Effect"
+],
+"AbyssModTrapKurgalSuffixHazardImmobilisationBuildup": [
+"(20-30)% increased Hazard Immobilisation buildup"
+],
+"AbyssModTrapKurgalSuffixTrapCooldownRecoveryRate": [
+"(15-25)% increased Cooldown Recovery Rate for throwing Traps"
+],
+"AbyssMod1HSwordUlamanPrefixSkillFromReadyStanceDamage": [
+"(60-79)% increased Damage if you have used a skill from Ready Stance Recently"
+],
+"AbyssMod1HSwordUlamanPrefixDamagingAilmentMagnitude": [
+"(30-42)% increased Magnitude of Damaging Ailments you inflict"
+],
+"AbyssMod1HSwordUlamanSuffixDamagingAilmentDuration": [
+"(12-22)% increased Duration of Damaging Ailments on Enemies"
+],
+"AbyssMod1HSwordUlamanSuffixReadyStanceMovementPenaltyReduction": [
+"(14-22)% reduced Movement Speed Penalty while Readied"
+],
+"AbyssMod1HSwordAmanamuPrefixAttackDamageWhileSurrounded": [
+"(60-79)% increased Attack Damage while Surrounded"
+],
+"AbyssMod1HSwordAmanamuPrefixSkillFromReadyStanceAreaOfEffect": [
+"Skills used while Readied have (7-15)% increased Area of Effect"
+],
+"AbyssMod1HSwordAmanamuSuffixSkillFromReadyStanceEchoChance": [
+"Sword Skills used from Ready Stance have (12-15)% chance to be Echoed"
+],
+"AbyssMod1HSwordAmanamuSuffixSurroundedAreaOfEffect": [
+"(10-20)% increased Surrounded Area of Effect"
+],
+"AbyssMod1HSwordKurgalPrefixChannelingSkillDamage": [
+"Channelling Skills deal (60-79)% increased Damage"
+],
+"AbyssMod1HSwordKurgalPrefixDamageWhile5BuriedBladesInPresence": [
+"(60-79)% increased Damage while at least 5 Buried Blades are in your Presence"
+],
+"AbyssMod1HSwordKurgalSuffixChannelingSkillManaCostEfficiency": [
+"(7-15)% increased Mana Cost Efficiency of Channelling Skills"
+],
+"AbyssMod1HSwordKurgalSuffixBuriedBladeLimit": [
+"+(1-3) to Buried Blade Limit"
+],
+"AbyssMod2HSwordUlamanPrefixSkillFromReadyStanceDamage": [
+"(86-99)% increased Damage if you have used a skill from Ready Stance Recently"
+],
+"AbyssMod2HSwordUlamanPrefixDamagingAilmentMagnitude": [
+"(40-64)% increased Magnitude of Damaging Ailments you inflict"
+],
+"AbyssMod2HSwordUlamanSuffixDamagingAilmentDuration": [
+"(20-30)% increased Duration of Damaging Ailments on Enemies"
+],
+"AbyssMod2HSwordUlamanSuffixReadyStanceMovementPenaltyReduction": [
+"(20-30)% reduced Movement Speed Penalty while Readied"
+],
+"AbyssMod2HSwordAmanamuPrefixAttackDamageWhileSurrounded": [
+"(86-99)% increased Attack Damage while Surrounded"
+],
+"AbyssMod2HSwordAmanamuPrefixSkillFromReadyStanceAreaOfEffect": [
+"Skills used while Readied have (10-20)% increased Area of Effect"
+],
+"AbyssMod2HSwordAmanamuSuffixSkillFromReadyStanceEchoChance": [
+"Sword Skills used from Ready Stance have (12-20)% chance to be Echoed"
+],
+"AbyssMod2HSwordAmanamuSuffixSurroundedAreaOfEffect": [
+"(15-25)% increased Surrounded Area of Effect"
+],
+"AbyssMod2HSwordKurgalPrefixChannelingSkillDamage": [
+"Channelling Skills deal (86-99)% increased Damage"
+],
+"AbyssMod2HSwordKurgalPrefixDamageWhile5BuriedBladesInPresence": [
+"(86-99)% increased Damage while at least 5 Buried Blades are in your Presence"
+],
+"AbyssMod2HSwordKurgalSuffixChannelingSkillManaCostEfficiency": [
+"(10-20)% increased Mana Cost Efficiency of Channelling Skills"
+],
+"AbyssMod2HSwordKurgalSuffixBuriedBladeLimit": [
+"+(2-4) to Buried Blade Limit"
+],
+"UniqueWatcherVeiledSpiritReservationEfficiency": [
+"(12-16)% increased Spirit Reservation Efficiency"
+],
+"UniqueWatcherVeiledManaCostEfficiency": [
+"(12-16)% increased Mana Cost Efficiency"
+],
+"UniqueWatcherVeiledCurseAreaOfEffect": [
+"(11-21)% increased Area of Effect of Curses"
+],
+"UniqueWatcherVeiledEffectOfCurses": [
+"(11-18)% increased Curse Magnitudes"
+],
+"UniqueWatcherVeiledMinionLife": [
+"Minions have (41-50)% increased maximum Life"
+],
+"UniqueWatcherVeiledPresenceAreaOfEffect": [
+"(46-55)% increased Presence Area of Effect"
+],
+"UniqueWatcherVeiledManaRegeneration": [
+"(68-91)% increased Mana Regeneration Rate"
+],
+"UniqueWatcherVeiledAlliesInPresenceCastSpeed": [
+"Allies in your Presence have (8-15)% increased Cast Speed"
+],
+"UniqueWatcherVeiledAlliesInPresenceAllElementalResistance": [
+"Allies in your Presence have +(11-18)% to all Elemental Resistances"
+],
+"UniqueWatcherVeiledAlliesInPresenceFlatLifeRegen": [
+"Allies in your Presence Regenerate (29.1-33) Life per second"
+],
+"UniqueWatcherVeiledAlliesInPresenceCriticalHitChance": [
+"Allies in your Presence have (26-41)% increased Critical Hit Chance"
+],
+"UniqueKulemakUnholyMightAndMagnitude_1": [
+"(28-56)% increased Magnitude of Unholy Might buffs you grant",
+"You have Unholy Might"
+],
+"UniqueKulemakChaosDamageAndExplosion_1": [
+"(100-160)% increased Chaos Damage",
+"Enemies you kill have a (5-10)% chance to explode, dealing a quarter of their maximum Life as Chaos damage"
+],
+"UniqueKulemakSpellPhysicalDamageBleedChance_1": [
+"(100-160)% increased Spell Physical Damage",
+"(40-50)% increased Pin Buildup"
+],
+"UniqueKulemakChaosDamageCurseLowersChaosRes_1": [
+"(100-160)% increased Chaos Damage",
+"Enemies you Curse have -(8-5)% to Chaos Resistance"
+],
+"UniqueKulemakSpiritAndSpiritReservationEfficiency_1": [
+"+(40-60) to Spirit",
+"(6-10)% increased Spirit Reservation Efficiency"
+],
+"UniqueKulemakElementalDamageEleAilmentDuration_1": [
+"(10-20)% increased Duration of Elemental Ailments on Enemies",
+"(100-160)% increased Elemental Damage"
+],
+"AbyssModBootsUlamanSuffixLifeRegenMoving": [
+"(40-50)% increased Life Regeneration Rate while moving"
+],
+"GenesisTreeAmuletColdDamageAsPortionOfDamage": [
+"Gain (10-20)% of Physical Damage as Extra Cold Damage"
+],
+"GenesisTreeAmuletAnaemiaOnHit": [
+"Inflict Anaemia on Hit, increasing additional Life Loss from Corrupted Blood by (2-3)%"
+],
+"GenesisTreeFireSpellBaseCriticalChance": [
+"+(4-5)% to Fire Spell Critical Hit Chance"
+],
+"GenesisTreeAdditionalMaximumSeals": [
+"Sealed Skills have +1 to maximum Seals"
+],
+"GenesisTreeBeltMinionAdditionalProjectileChance": [
+"Minions have +(50-100)% Surpassing chance to fire an additional Projectile"
+],
+"GenesisTreeRingMaximumElementalInfusion": [
+"+1 to maximum number of Elemental Infusions"
+],
+"GenesisTreeBeltSealGainFrequency": [
+"Sealed Skills have (21-35)% increased Seal gain frequency"
+],
+"GenesisTreeRingOfferingEffect": [
+"Offering Skills have (23-30)% increased Buff effect"
+],
+"GenesisTreeRingTemporaryMinionLimit": [
+"Temporary Minion Skills have +1 to Limit of Minions summoned"
+],
+"GenesisTreeRingMinionArmourBreak": [
+"Minions Break Armour equal to (2-4)% of Physical damage dealt"
+],
+"GenesisTreeRingMinionAilmentMagnitude": [
+"Minions have (35-45)% increased Magnitude of Damaging Ailments"
+],
+"GenesisTreeRingCommandSkillSpeed": [
+"Minions have (20-30)% increased Skill Speed with Command Skills"
+],
+"GenesisTreeRingMinionCooldownRecovery": [
+"Minions have (21-29)% increased Cooldown Recovery Rate"
+],
+"GenesisTreeRingMinionPuppetMaster": [
+"(40-50)% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill"
+],
+"GenesisTreeRingSpellDamageAsExtraLightning": [
+"Gain (8-12)% of Damage as Extra Lightning Damage with Spells"
+],
+"GenesisTreeRingSpellDamageAsExtraFire": [
+"Gain (8-12)% of Damage as Extra Fire Damage with Spells"
+],
+"GenesisTreeRingSpellDamageAsExtraCold": [
+"Gain (8-12)% of Damage as Extra Cold Damage with Spells"
+],
+"GenesisTreeRingSpellDamageAsExtraChaos": [
+"Spells Gain (8-12)% of Damage as extra Chaos Damage"
+],
+"GenesisTreeRingDamageTakenFromManaBeforeLife": [
+"(8-12)% of Damage is taken from Mana before Life"
+],
+"GenesisTreeRingExposureEffect": [
+"(25-35)% increased Exposure Effect"
+],
+"GenesisTreeRingMaximumInvocationEnergy": [
+"Invocated skills have (25-35)% increased Maximum Energy"
+],
+"GenesisTreeRingSpellImpaleEffect": [
+"(20-30)% increased Magnitude of Impales inflicted with Spells"
+],
+"GenesisTreeBeltFireDamageIfFireInfusionCollectedLast8Seconds": [
+"(41-59)% increased Fire Damage if you've collected a Fire Infusion in the past 8 seconds"
+],
+"GenesisTreeBeltLightningDamageIfLightningInfusionCollectedLast8Seconds": [
+"(41-59)% increased Lightning Damage if you've collected a Lightning Infusion in the past 8 seconds"
+],
+"GenesisTreeBeltColdDamageIfColdInfusionCollectedLast8Seconds": [
+"(41-59)% increased Cold Damage if you've collected a Cold Infusion in the past 8 seconds"
+],
+"GenesisTreeBeltArchonEffect": [
+"(20-39)% increased effect of Archon Buffs on you"
+],
+"GenesisTreeBeltChanceToNotConsumeInfusionIfLostArchonPast6Seconds": [
+"Skills have (40-50)% chance to not remove Elemental Infusions but still count as consuming them if you've lost an Archon Buff in the past 6 seconds"
+],
+"GenesisTreeBeltSpellElementalAilmentMagnitude": [
+"(30-40)% increased Magnitude of Elemental Ailments you inflict with Spells"
+],
+"GenesisTreeBeltArchonDuration": [
+"(40-50)% increased Archon Buff duration"
+],
+"GenesisTreeBeltArchonUndeathOnOfferingUse": [
+"(35-50)% chance to gain Archon of Undeath when you create an Offering"
+],
+"GenesisTreeBeltMinionDamagePerDifferentCommandSkillUsedLast15Seconds": [
+"(7-12)% increased Minion Damage per different Command Skill used in the past 15 seconds"
+],
+"GenesisTreeBeltMinionsGiganticRevivedRecently": [
+"Your Minions are Gigantic if they have Revived Recently"
+],
+"GenesisTreeBeltDamageRemovedFromSpectres": [
+"5% of Damage from Hits is taken from your Spectres' Life before you"
+],
+"GenesisTreeBeltMinionReservationEfficiency": [
+"(7-10)% increased Reservation Efficiency of Minion Skills"
+],
+"GenesisTreeBeltMinionMeleeSplash": [
+"Minions' Strikes have Melee Splash"
+],
+"GenesisTreeBeltMinionDuration": [
+"(35-49)% increased Minion Duration"
+],
+"ConvertedAbyssModQuarterstaffChaosAndAilment1": [
+"(86-99)% increased Chaos Damage",
+"(14-23)% increased Magnitude of Ailments you inflict"
+]
+}
+}

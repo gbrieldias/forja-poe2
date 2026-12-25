@@ -1,0 +1,140 @@
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { rotulo } from '../../../../shared/constantes';
+import type { AbaPainel, Cena, Rende, SkillLida } from '../../../../shared/tipos';
+import { NumPipe, PctPipe, tom } from '../core/formato';
+import { Loja } from '../core/loja';
+import { Prioridades, VistaDiferencas } from '../features/diferencas';
+import { VistaPecas } from '../features/equipamento';
+import { VistaGemas } from '../features/gemas';
+import { VistaNumeros } from '../features/numeros';
+import { VistaMercado, VistaPreco } from '../features/precos-item';
+import { VistaFases } from '../features/progressao';
+import { VistaGeral } from '../features/resumo';
+import { VistaArvore } from '../features/arvore';
+import { pontos } from '../../../../shared/objetivos';
+import { Avaliacao } from '../shared/avaliacao';
+import { Arte } from '../shared/arte';
+import { DicaTela } from '../shared/dica';
+import { Icone } from '../shared/icone';
+import { EscolheObjetivo } from '../shared/objetivo';
+import { Item, Lado, SeletorFase } from '../shared/pecas';
+import { campos } from './campo';
+
+const ABAS: [AbaPainel, string][] = [['geral', 'Visão geral'], ['gemas', 'Habilidades'], ['pecas', 'Peças'], ['passivas', 'Passivas'], ['numeros', 'Números'], ['fases', 'Fases'], ['notas', 'Notas'], ['diferencas', 'Diferenças']];
+const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de energia', Mana: 'Mana', Spirit: 'Espírito', Armour: 'Armadura', Evasion: 'Evasão', Str: 'Força', Dex: 'Destreza', Int: 'Inteligência', FireResist: 'Fogo', ColdResist: 'Frio', LightningResist: 'Raio', ChaosResist: 'Caos', Nivel: 'Nível' };
+/** O painel que aparece por cima do jogo. */
+@Component({
+  selector: 'f-painel', changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Arte, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
+  host: { '[class.compacto]': '!cheio()' },
+  template: `
+    @if (loja.pronto()) {
+      @let e = loja.e();
+      <header #topo>
+        <div class="alca" [class.preso]="loja.aj().preso"><img src="/arte/marca/forja-32.png" width="18" height="18" alt=""><strong class="corta">{{ titulo() }}</strong>
+          @if (cena()?.tipo === 'build' && e.resumo; as r) { <span class="aux corta">{{ $any(r).asc || $any(r).classe }}, nível {{ loja.nivel() }}</span> }</div>
+        @if (cena()?.tipo === 'build') {
+          @if (e.perfis.length > 1 && cheio()) { <select aria-label="Build" (change)="loja.tenta('build.escolhe', { id: $any($event.target).value })">@for (p of e.perfis; track p.id) { <option [value]="p.id" [selected]="p.id === e.perfil?.id">{{ p.nome }}</option> }</select> }
+          <button [title]="cheio() ? 'Encolher' : 'Painel completo'" [attr.aria-label]="cheio() ? 'Encolher' : 'Painel completo'" (click)="loja.tenta('ajustes.muda', { modoPainel: cheio() ? 'compacto' : 'completo' })"><f-icone [n]="cheio() ? 'minimiza' : 'maximiza'" [t]="13" /></button>
+        }
+        <button [title]="loja.aj().preso ? 'Soltar para arrastar' : 'Prender neste lugar'" [attr.aria-label]="loja.aj().preso ? 'Soltar para arrastar' : 'Prender neste lugar'" [attr.aria-pressed]="loja.aj().preso" (click)="loja.tenta('ajustes.muda', { preso: !loja.aj().preso })"><f-icone [n]="loja.aj().preso ? 'prego' : 'solto'" [t]="14" /></button>
+        <button title="Ajustes" aria-label="Ajustes" (click)="loja.tenta('janela.abre', { rota: 'overlay' })"><f-icone n="ajustes" [t]="14" /></button>
+        <button title="Fechar" aria-label="Fechar" (click)="loja.tenta('painel.fecha', null)"><f-icone n="fecha" [t]="13" /></button>
+      </header>
+      <main #corpo>
+        @if (cena(); as c) {
+          @switch (c.tipo) {
+            @case ('build') {
+              @if (!e.perfil && !e.referencia) { <div class="p"><h2>Nenhuma build ainda</h2><p class="fraco">Abra a Forja e traga a sua build, ou um guia para seguir.</p><button class="bt brasa" (click)="loja.tenta('janela.abre', { rota: 'builds' })">Abrir a Forja</button></div> }
+              @else if (cheio()) {
+                <nav class="abas" role="tablist">@for (a of abas; track a[0]) { <button role="tab" [attr.aria-selected]="aba() === a[0]" (click)="aba.set(a[0])">{{ a[1] }}</button> }</nav>
+                @if (['gemas', 'pecas', 'fases', 'diferencas', 'passivas', 'notas'].includes(aba())) { <div class="fila troca">@if (aba() === 'gemas' || aba() === 'pecas') { <f-lado [ref]="ref()" (muda)="ref.set($event)" /> }<f-fase /></div> }
+                @switch (aba()) {
+                  @case ('geral') { @if (e.perfil) { <f-vista-geral /> } @else { <p class="fraco">Sem a sua build, só a referência aparece. Use as outras abas.</p> } }
+                  @case ('gemas') { <f-vista-gemas [ref]="ref() || !e.minha" /> }
+                  @case ('pecas') { <f-vista-pecas [ref]="ref() || !e.minha" [mini]="true" /> }
+                  @case ('passivas') { <f-vista-arvore class="arv" [mini]="true" /> }
+                  @case ('numeros') { <f-vista-numeros /> }
+                  @case ('fases') { @if (e.referencia) { <f-vista-fases /> } @else { <p class="fraco">{{ sem }}</p> } }
+                  @case ('notas') { <p class="copia notas">{{ notas() || 'A referência não traz notas.' }}</p> }
+                  @case ('diferencas') { @if (loja.dif()) { <f-vista-dif /> } @else { <p class="fraco">{{ sem }}</p> } }
+                }
+              } @else {
+                <div class="p">
+                  @if (loja.conta(); as k) { <p class="linha dps">@if (loja.skill(); as s) { <f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="32" /> }<span class="fraco">{{ loja.skill()?.pt ?? 'Dano por segundo' }}</span><strong class="num ouro">{{ loja.dps() | num }}</strong></p><p class="linha num"><span class="fraco">Vida {{ k.ficha['Life'] | num }}</span><span class="fraco">Escudo {{ k.ficha['EnergyShield'] | num }}</span></p> }
+                  @if (loja.fase()) { <f-fase /><f-prioridades [max]="4" /> } @else { <p class="aux">{{ sem }}</p> }</div>
+              }
+            }
+            @case ('espera') { <p class="p fraco">{{ c.texto }}</p> }
+            @case ('aviso') { <p class="p" [class]="c.tom">{{ c.texto }}</p> }
+            @case ('comparar') { <f-avaliacao [texto]="c.comp.raw" [comp]="c.comp" [origem]="c.origem" [noJogo]="true" /><p class="aux num p">{{ c.origem.de === 'foto' ? 'Lido da tela' : 'Item copiado' }} em {{ c.ms }} ms.</p> }
+            @case ('preco') { @if (c.preco.item) { <f-avaliacao [texto]="c.preco.raw" [preco]="c.preco" [origem]="c.origem" [noJogo]="true" inicio="valor" /> } @else { <f-vista-preco [preco]="c.preco" [origem]="c.origem" [noJogo]="true" /> } }
+            @case ('mercado') { <f-vista-mercado [precos]="c.precos" /> }
+            @case ('vestir') { <div class="p">
+              
+              @if (vestida() || c.slot; as s) { <p class="ganho">Entrou em {{ rotulo(s) }}{{ (vestida() ? atual(c, s) : c.antes) ? ', no lugar de ' + (vestida() ? atual(c, s) : c.antes) : '' }}.</p><p class="fraco">O dano e a comparação já usam esta peça.</p><button class="bt" (click)="desfaz()">Desfazer</button> }
+              @else {
+                @if (c.origem.duvidas.length) { <p class="alerta">Lido da tela com dúvida em: @for (d of c.origem.duvidas; track $index) { <span>{{ d.texto }}. </span> } Confira, ou aperte Ctrl+C em cima da peça e tente de novo.</p> }
+                <p>Em que lugar ela está?</p>@for (l of c.lugares; track l.slot) { <button class="bt" (click)="veste(c.raw, l.slot)">{{ rotulo(l.slot) }}{{ l.atual ? ', no lugar de ' + l.atual : ', que está vazio' }}</button> }
+              }
+              <f-item [peca]="c.item" /></div> }
+            @case ('registrou') { <div class="p">@if (onde(); as s) { <p class="ganho">Registrada em {{ rotulo(s) }}.</p><button class="bt" (click)="desfaz()">Desfazer</button> }
+              @else if (c.lugares.length) { <p>{{ c.texto }}</p>@for (l of c.lugares; track l.slot) { <button class="bt" (click)="registra(c.raw, l.slot)">{{ rotulo(l.slot) }}{{ l.atual ? ', no lugar de ' + l.atual : ', que está vazio' }}</button> } }
+              @else { <p class="ganho">{{ c.texto }}</p><p class="fraco">O próximo item é só repetir: mouse em cima e a mesma tecla.</p><button class="bt" (click)="desfaz()">Desfazer</button> }</div> }
+            @case ('melhorar') { <div class="p"><h2>{{ rotulo(c.slot) }}</h2>@if (c.atual) { <f-item [peca]="c.atual" /> }<f-objetivo /><h3>O que mais rende aqui</h3><ul class="linhas">@for (r of rende(c.rende); track $index) { <li><span class="cresce">{{ r.pt || r.t }}</span><span class="num" [class]="tom(ganho(r))">{{ ganho(r) | pct }}</span></li> } @empty { <li class="fraco">Nenhum atributo deste espaço melhora o objetivo escolhido.</li> }</ul><div class="fila">@if (c.atual?.categoria && c.rende.length) { <button class="bt brasa" [disabled]="!!loja.ocupado()" (click)="procura(c.slot, c.atual!.categoria!)"><f-icone n="lupa" [t]="14" />Pesquisar no site</button> }<button class="bt" (click)="loja.tenta('janela.abre', { rota: 'melhorar' })">Abrir na Forja</button></div></div> }
+            @case ('skills') { <div class="p">@if (c.rage; as g) { @if (g.rage != null) { <p><b class="ouro num">Rage {{ g.rage }} de {{ g.max }}</b>, já valendo na conta. O jogo mostra {{ g.lido | num }} de DPS, e a conta com ela dá {{ g.conta ?? 0 | num }}.</p>@if (g.rage < g.max) { <p class="alerta">Você está sem a Rage cheia agora. Lutando com ela no máximo, seriam {{ g.cheia | num }}.</p><button class="bt" (click)="rageCheia()">Contar com a Rage cheia</button> } } @else { <p class="alerta">O jogo mostra {{ g.lido | num }} de DPS. A conta vai de {{ g.sem | num }} sem Rage a {{ g.cheia | num }} com ela cheia, então a diferença é outra: uma peça, um suporte, cargas ou um efeito ativo.</p> } }<ul class="linhas">@for (s of c.skills; track $index) { <li><f-arte [gema]="{ nome: s.en, suporte: s.suporte }" [t]="32" /><span class="cresce">{{ s.nome }}@if (s.certeza < 2) { <span class="alerta aux"> não tenho certeza</span> }</span><span class="num fraco">{{ s.valores['nivel'] ? 'nível ' + s.valores['nivel'] : '' }}@if (s.valores['dps']; as d) {, {{ d | num }} DPS}</span></li> }</ul><button class="bt brasa" (click)="skills(c.skills)">Usar estas habilidades na build</button></div> }
+            @case ('ficha') { <div class="p"><table class="num"><thead><tr><th></th><th class="n">No jogo</th><th class="n">Na build</th></tr></thead><tbody>@for (l of ficha(c.ficha); track l[0]) { <tr><td class="fraco">{{ l[0] }}</td><td class="n">{{ l[1] | num }}</td><td class="n">{{ l[2] | num }}</td></tr> }</tbody></table>@if (c.ficha['Nivel']; as n) { <button class="bt" (click)="nivel(n)">Usar o nível {{ n }}</button> }</div> }
+          }
+        }
+        @if (loja.recado(); as r) { <p class="faixa" [class]="r.tom" role="status">{{ r.texto }}</p> }
+      </main>
+      <f-dica />
+    }`,
+  styles: `
+    :host { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; background: var(--fundo); border: 1px solid var(--linha-2); }
+    header { display: flex; align-items: center; min-height: 32px; min-width: 0; background: var(--fundo-2); border-bottom: 1px solid var(--linha); > button { width: 30px; height: 31px; flex: none; border: 0; background: none; color: var(--fraco); display: grid; place-items: center; &:hover { color: var(--titulo); background: var(--elevado); } &[aria-pressed='true'] { color: var(--cobre-claro); } } select { min-height: 25px; padding-block: 1px; max-width: 170px; font-size: 13px; margin-right: 4px; } }
+    .alca { flex: 1; display: flex; gap: 8px; align-items: center; min-width: 0; padding: 5px 10px; -webkit-app-region: drag; strong { font-size: 14px; color: var(--titulo); } &.preso { -webkit-app-region: no-drag; } }
+    main { overflow: auto; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px; container-type: inline-size; } .p { display: grid; gap: 10px; justify-items: start; ul, table, f-prioridades, f-fase { width: 100%; } } .linha { display: flex; justify-content: space-between; width: 100%; strong { font-size: 20px; line-height: 1.2; } } .dps { align-items: center; gap: 10px; strong { margin-left: auto; } } .troca { gap: 10px; } .notas { white-space: pre-line; } .arv { min-height: 420px; }
+    :host(.compacto) { height: auto; main { overflow: visible; } }`,
+})
+export class PainelJogo {
+  protected readonly loja = inject(Loja);
+  protected readonly cena = signal<Cena | null>(null);
+  protected readonly aba = signal<AbaPainel>('geral');
+  protected readonly ref = signal(false);
+  protected readonly abas = ABAS;
+  protected readonly rotulo = rotulo;
+  protected readonly tom = tom;
+  protected readonly sem = 'Escolha uma build de referência na Forja para ver o que falta.';
+  private readonly topo = viewChild<ElementRef<HTMLElement>>('topo');
+  private readonly corpo = viewChild<ElementRef<HTMLElement>>('corpo');
+  protected readonly cheio = computed(() => this.cena()?.tipo === 'build' && this.loja.aj().modoPainel === 'completo');
+  protected readonly titulo = computed(() => { const c = this.cena(), e = this.loja.e(); switch (c?.tipo) { case 'build': return e.perfil?.nome ?? e.referencia?.nome ?? 'Forja'; case 'espera': case 'aviso': return c.titulo; case 'comparar': case 'preco': return 'Avaliar item'; case 'mercado': return 'Preço'; case 'vestir': return 'Pôr na build'; case 'melhorar': return 'O que melhorar'; case 'skills': return 'Habilidades lidas da tela'; case 'ficha': return 'Personagem lido da tela'; default: return 'Forja'; } });
+  protected readonly notas = computed(() => { const n = [this.loja.fase()?.notas, this.loja.e().referencia?.notas].filter(Boolean); return n.join('\n\n'); });
+  private readonly ro = new ResizeObserver(() => { const t = this.topo()?.nativeElement, c = this.corpo()?.nativeElement; if (t && c && !this.cheio()) void this.loja.pede('painel.altura', { a: Math.min(5000, Math.max(40, (t.offsetHeight + c.scrollHeight + 2) * (this.loja.aj().zoom || 1))) }); });
+  constructor() {
+    campos(this.loja, 'painel');
+    const poe = (c: Cena | null) => { this.cena.set(c); this.vestida.set(''); this.onde.set(''); if (c?.tipo === 'build') this.aba.set(c.aba); };
+    window.forja.ouve('cena', poe);
+    void this.loja.pede('painel.cena', null).then((c) => { if (!this.cena()) poe(c); });
+    effect(() => { const c = this.corpo()?.nativeElement; this.cena(); if (c) { this.ro.disconnect(); this.ro.observe(c); for (const f of Array.from(c.children)) this.ro.observe(f); } });
+    effect(() => { if (this.loja.pronto()) document.documentElement.style.zoom = String(this.loja.aj().zoom || 1); });
+  }
+  protected ficha(f: Record<string, number>): [string, number, number | undefined][] { const b = this.loja.conta()?.ficha; return Object.keys(FICHA).filter((k) => k in f).map((k) => [FICHA[k], f[k], k === 'Nivel' ? this.loja.e().resumo?.nivel : b?.[k]]); }
+  protected rageCheia(): void { void this.loja.tenta('build.ajusta', { combate: { ...this.loja.e().perfil?.combate, rage: 999 } }, '', () => 'A conta agora usa a Rage cheia.'); }
+  protected skills(skills: SkillLida[]): void { void this.loja.tenta('leitura.skills', { skills }, '', (r) => r.texto); }
+  protected rende(l: Rende[]): Rende[] { return l.filter((r) => this.ganho(r) >= 0.05).sort((a, b) => this.ganho(b) - this.ganho(a)).slice(0, 8); }
+  protected ganho(r: Rende): number { return pontos(r.v, this.loja.objetivo()); }
+  /** Busca pronta, só com o que mais rende; para escolher preço e atributos, a tela da Forja. */
+  protected async procura(slot: string, categoria: string): Promise<void> {
+    const r = await this.loja.tenta('melhora.busca', { slot, categoria, teto: 0, moeda: 'divine', nivel: this.loja.nivel(), objetivo: this.loja.objetivo(), liga: this.loja.e().mercado?.liga ?? (this.loja.aj().liga || 'Standard'), ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 }, 'Montando a busca');
+    if (r) await this.loja.tenta('mercado.abre', { url: r.link, para: 'melhorar', slot });
+  }
+  protected readonly vestida = signal('');
+  protected atual(c: Extract<Cena, { tipo: 'vestir' }>, s: string): string { return c.lugares.find((l) => l.slot === s)?.atual ?? ''; }
+  protected readonly onde = signal('');
+  protected registra(texto: string, slot: string): void { void this.loja.tenta('jogo.registra', { texto, slot }, '', (r) => { if (r.tipo === 'peca') this.onde.set(r.slot); return ''; }); }
+  protected veste(raw: string, slot: string): void { void this.loja.tenta('build.veste', { slot, raw }, '', () => { this.vestida.set(slot); return `A peça entrou em ${rotulo(slot)}.`; }); }
+  protected desfaz(): void { void this.loja.tenta('build.desfaz', null, '', (r) => r.texto).then((r) => { if (r) void this.loja.pede('painel.fecha', null); }); }
+  protected nivel(nivel: number): void { void this.loja.tenta('leitura.nivel', { nivel }, '', () => `Nível ${nivel} na build.`); }
+}

@@ -1,0 +1,16 @@
+// Fotografa as telas. Uso: node ferramentas/fotos.mjs <pasta> <build.xml> [largura altura] [referência] [rotas,separadas]
+import { readFileSync, rmSync } from 'node:fs';
+import { abre, espera } from './dirige.mjs';
+const [pasta, xml, l = '1440', a = '940', ref = '', rotas = 'resumo,equipamento,gemas,numeros,builds,referencia,progressao,diferencas,arvore,comparar,melhorar,precos,historico,overlay,ajustes,sobre'] = process.argv.slice(2);
+const app = await abre({ usuario: pasta + '/usuario' });
+try {
+  const j = await app.liga('index.html');
+  await j.tamanho(+l, +a);
+  await j.ate('!!document.querySelector("main *")');
+  const e = await j.pede('estado');
+  if (!e.perfis.length) { await j.foto(`${pasta}/vazio-${l}.png`); console.log(await j.pede('build.importa', { texto: readFileSync(xml, 'utf8') })); }
+  if (ref && !e.referencias.length) console.log(await j.pede('ref.importa', { texto: ref === 'xml' ? readFileSync(xml, 'utf8') : ref }));
+  await j.ate('forja.pede("estado", null).then((e) => !e.calculando && (!!e.resumo || !!e.erro))');
+  for (const r of rotas.split(',')) { await j.rota(r); if (r === 'arvore') await espera(700); await j.foto(`${pasta}/${r}-${l}.png`); }
+  console.log('erros', j.erros);
+} finally { await app.fecha(); if (app.log()) console.log(app.log().slice(0, 1500)); }

@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.json", "compilerOptions": { "noEmit": true, "types": ["node"], "noPropertyAccessFromIndexSignature": false }, "include": ["main/src/**/*.ts", "preload/src/**/*.ts", "shared/**/*.ts", "tests/**/*.ts"] }

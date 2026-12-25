@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Atributo, Gema, GemaLista, TextoGema } from '../../../shared/tipos';
+
+interface G { id: string; sup: boolean; cor: Atributo; familia: string; grau: number; pt: string }
+let tab: Record<string, G> = {};
+let porId = new Map<string, string>(), ingles = false;
+export const gemasEmIngles = (sim: boolean): void => { ingles = sim; };
+export function abreGemas(dados: string): void {
+  tab = JSON.parse(readFileSync(path.join(dados, 'gemas.json'), 'utf8')) as Record<string, G>;
+  // o jogo mistura "Gem/" e "Gems/" nos endereços: vale o final
+  porId = new Map(Object.entries(tab).map(([n, g]) => [g.id.split('/').pop()!, n]));
+}
+export function gemaDe(nome: string, suporte = false): Gema {
+  const g = Object.hasOwn(tab, nome) ? tab[nome] : undefined;
+  return { nome, pt: ingles ? nome : (g?.pt ?? nome), suporte: g?.sup ?? suporte, nivel: null, qualidade: 0, cor: g?.cor ?? '', familia: g?.familia ?? '', grau: g?.grau ?? 0, ligada: true, ...(g ? {} : { dada: true }) };
+}
+let textos: Record<string, TextoGema> | null = null;
+/** Descrição da gema, como no jogo. Só é lida quando alguém abre a dica. */
+export function textoDaGema(dados: string, nome: string): TextoGema | null {
+  textos ??= JSON.parse(readFileSync(path.join(dados, 'gemas-texto.json'), 'utf8')) as Record<string, TextoGema>;
+  return Object.hasOwn(textos, nome) ? textos[nome] : null;
+}
+/** O catálogo para escolher pelo nome. Habilidade sem grau vem de peça ou passiva, e não de gema. */
+export function listaGemas(dados: string): GemaLista[] {
+  return Object.entries(tab).filter(([n, g]) => (g.sup || g.grau > 0) && !n.includes('{')).map(([en, g]) => ({ en, pt: ingles ? en : g.pt, sup: g.sup, cor: g.cor, marcas: textoDaGema(dados, en)?.marcas ?? '' })).sort((a, b) => a.pt.localeCompare(b.pt));
+}
+export const nomePorId = (id: string): string | null => porId.get(id.split('/').pop() ?? '') ?? null;

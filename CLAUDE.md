@@ -1,0 +1,54 @@
+# Forja PoE2 1.x
+
+Decisão definitiva (12/2026): **Electron + Angular + TypeScript + Node.js + Lua (Path of Building)**. A versão em Rust e Slint (`../poe2-forja`, 0.5) ficou como histórico: não alterar e não voltar para ela. O Rust que resta é o ajudante (`ajudante/`), processo auxiliar que hospeda o motor Lua e o leitor de tela.
+
+## Para quem é (1.2.0, regra permanente)
+
+O programa é para o público geral de Path of Exile 2. Isto vale sobre qualquer orientação anterior que tenha levado a uma build específica.
+
+- Nenhuma build pessoal é privilegiada, nenhuma classe tem prioridade, nenhuma habilidade é padrão universal, nenhum equipamento tem prioridade fixa. Exemplo dado por alguém (Eviscerate, Greatsword, valores, orçamento) é caso de teste, nunca regra.
+- O que importa num item é descoberto na hora, pelo Path of Building, na build aberta. Sem peso fixo no código.
+- Quem escolhe o que é melhor é a pessoa: objetivo com pesos e mínimos, gravado em cada build (`shared/objetivos.ts`). Perder dano não é piora se o objetivo é outro. O julgamento fica todo em `shared/veredito.ts`; o motor devolve só números.
+- Valor de mercado, compatibilidade com a build e potencial de crafting são três respostas separadas (`shared/avaliacao.ts` na tela). O preço nunca olha para a build.
+- O que muda por categoria de item é dado, em `dados/categorias.json`. Exceção no código só isolada e com o motivo escrito. Categoria que ainda não existe tem que funcionar, com os filtros à mão.
+- Dois modos: simples (o essencial, já escolhido) e avançado (tudo). Coisa nova entra nos dois ou só no avançado, nunca só num canto.
+- Tem que servir para corpo a corpo, distância, magia, lacaios, totens, armadilhas, transformação, suporte sem dano, defesa e busca de itens. Não declarar compatibilidade sem rodar `node ferramentas/matriz.mjs` (40 builds de todas as classes).
+- Textos da tela em **português do Brasil neutro**, tratando por "você" ("Abra", "Escolha"), simples e sem jargão. "Habilidade", não "skill". Moedas sempre com o nome em inglês. O idioma do jogo é descoberto à parte do idioma da tela, e o dos nomes de item é escolhido em Ajustes.
+- O Guia do Exilado continua a principal referência técnica e de uso.
+
+## Personagem (0.2.0, regra permanente; detalhes em docs/PERSONAGEM.md)
+
+- A Forja busca não depender de programa externo. O Path of Building instalado pela pessoa nunca é obrigatório; o motor dele vem dentro.
+- **Minha build** é o personagem de verdade. **Build de referência** é um guia opcional, ao lado. Ninguém precisa seguir build externa.
+- O Client.txt é a fonte do personagem: classe, ascendência, nível, passivas. Só as linhas do jogo; bate-papo e nome de outras pessoas nunca são guardados, mostrados nem usados em teste. Ler só depois que a pessoa pede.
+- Peças por Ctrl+C e Ctrl+V. Habilidades pela cópia ou pelo nome, com dados estruturados. Suportes escolhidos numa lista com imagem.
+- O começo do programa mostra sempre **dois caminhos**, lado a lado (pedido do usuário, 25/12/2026, 0.3.0; substitui a regra de esconder a importação): os próprios itens, um a um, ou importar uma build pronta (poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in e outros). De guia vêm as peças do autor, e a tela diz isso.
+- Atualização aos poucos, com histórico e desfazer. Dado que falta é dito, com o efeito, sem porcentagem inventada.
+- Conexão com a conta da GGG só quando o registro de programas reabrir. Nada de botão que finge.
+- Nada de recurso só para uma classe. Primeiro uso simples, que pode ficar pela metade.
+- Mexeu nisso: `ferramentas/personagem.mjs` (40 iguais), `ferramentas/assistente.mjs` e, para a importação, `ferramentas/importar.mjs` com um guia de verdade.
+
+## Regras
+
+- `../Guia-PoE2`, `../poe2-forja` e `../referencia` não são alterados.
+- Toda conta vem do Path of Building. Não criar fórmula. Mudança em `motor.lua` ou `motor/src/lib.rs` pede `cargo test --release`, a regressão e a matriz (docs/TESTING.md). `dados/pob` é cópia do projeto oficial: não editar.
+- Regras da GGG: não chamar `/api/trade2` nem endereço interno; no máximo uma foto ou cópia por tecla apertada, só da janela do jogo; nada de temporizador lendo a tela; no máximo um Ctrl+C por tecla, desligado de fábrica; no máximo um comando de bate-papo por tecla (`/hideout`, F5). Nada de memória, injeção ou automação. Existir no Guia do Exilado não prova que é permitido.
+- **Resistências (0.1.0, regra permanente):** nenhuma recomendação derruba uma resistência marcada abaixo do mínimo dela. Fogo, frio e raio vêm marcados em 75; caos é opcional, com mínimo próprio. Vale no veredito e na busca do site, sempre por `minimosResist`.
+- Atualização: só do GitHub em `repository`, com SHA-256 conferido e clique da pessoa. Publicar é decisão do usuário.
+- Leitura duvidosa nunca vira dado confirmado. Item analisado nunca entra na build sozinho.
+- Segurança das telas: sem Node, com sandbox, CSP e IPC conferido em `shared/validadores.ts`. Pedido novo precisa de regra lá. Internet só por `services/rede.ts` (lista de sites), pelo serviço de imagens (`FONTES`), pela janela do Mobalytics e pela janela do mercado oficial, que é usada pela pessoa: nunca clicar, preencher nem passar verificação por ela. A Forja só recebe o texto da página de anúncios quando a pessoa clica em "Trazer para a Forja" ou aperta Ctrl+C: selecionar tudo e copiar, uma vez por clique. Nunca ao carregar, ao rolar ou por tempo.
+- **Texturas decorativas, fundos artificiais e ornamento medieval exagerado foram abandonados por escolha do usuário (1.1.0, 24/12/2026).** Vale sobre qualquer instrução visual anterior. Não trazer de volta nem trocar por parecido. O visual segue o Guia do Exilado: escuro, liso, compacto.
+- **Imagens do jogo (1.3.0, regra permanente; detalhes em docs/IMAGENS.md):**
+  - Item, habilidade, moeda, passiva e classe aparecem com a imagem oficial, sempre por `f-arte` e pelo serviço `main/src/imagens`. Nada de ícone genérico, emoji ou desenho no lugar, e nada feito por inteligência artificial.
+  - Sem imagem é melhor que imagem errada. Único nunca usa a arte da base.
+  - A identidade é o nome em inglês (`shared/identidade.ts`), nunca o traduzido.
+  - A arte é da GGG: nenhuma imagem vai dentro do programa (nem as que vêm no Path of Building: o pacote as deixa de fora), nada sai dos arquivos do jogo instalado, nada de raspar site. Licença de código não vale para a arte.
+  - Imagem inteira, na proporção dela, sem textura, moldura ou brilho em volta.
+  - Só baixar o que aparece na tela. Catálogo que funciona não é trocado por um incompleto.
+  - Mexeu no catálogo: `npm test` (cobertura e pasta certa) e olhar as telas.
+- Cores, letras e peças só de `renderer/src/estilos.scss` (docs/DESIGN_SYSTEM.md). Mudou a tela: `ferramentas/tamanhos.mjs` e olhar as fotos em 1100x640 e 2560x1440. Mudou o que ela faz: `ferramentas/percorre.mjs`.
+- No Bash: `unset NoDefaultCurrentDirectoryInExePath` antes do `cargo`. Depois de `cargo test`, `npm run build:ajudante` de novo antes de empacotar: o teste recompila o ajudante com os caminhos da máquina dentro.
+- `ferramentas/testa-painel.mjs` usa a tela e o teclado: só com o PC parado. As imagens de `ajudante/testes/telas` são simuladas; não apresentar como do jogo.
+- Código adaptado de terceiros entra em THIRD_PARTY_NOTICES.md. Dependência nova: `npm run licencas`.
+- Build, item, foto ou nome de quem usa não entra no repositório: exemplos vêm de `dados/builds.json`. `imagens/`, `entrega/` e `matriz.json` ficam só no PC.
+- Documentos: guia de uso em README.md, detalhes em `docs/`, o que falta só em ROADMAP.md.

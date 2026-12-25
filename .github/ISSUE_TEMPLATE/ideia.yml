@@ -1,0 +1,19 @@
+name: Ideia
+description: Sugestão de função ou melhoria
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes: { label: Qual dificuldade isso resolve }
+    validations: { required: true }
+  - type: textarea
+    id: ideia
+    attributes: { label: Como você imagina }
+    validations: { required: true }
+  - type: checkboxes
+    id: regras
+    attributes:
+      label: Regras
+      options:
+        - label: A ideia não pede ler a memória do jogo, jogar ou comprar pela pessoa, nem usar endereço que a GGG não abriu.
+          required: true

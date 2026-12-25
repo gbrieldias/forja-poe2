@@ -1,0 +1,31 @@
+name: Problema
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Antes de enviar, apague da imagem e do texto nome de conta, de personagem e conversa do jogo. Nunca envie senha, cookie nem a pasta `usuario`.
+  - type: input
+    id: versao
+    attributes: { label: Versão da Forja, description: Aparece no pé do menu, placeholder: 0.3.0 }
+    validations: { required: true }
+  - type: textarea
+    id: passos
+    attributes: { label: O que você fez, description: Passo a passo até o problema aparecer }
+    validations: { required: true }
+  - type: textarea
+    id: esperado
+    attributes: { label: O que aconteceu e o que era esperado }
+    validations: { required: true }
+  - type: dropdown
+    id: onde
+    attributes:
+      label: Onde
+      options: [Importar build, Painel no jogo, Árvore no jogo, Leitura de item, Comparar, Melhorar uma peça, Preços, Janela do mercado, Instalação, Outro]
+    validations: { required: true }
+  - type: textarea
+    id: item
+    attributes: { label: Texto do item ou link da build, description: "Se for sobre uma peça, cole o texto copiado com Ctrl+C", render: text }
+  - type: input
+    id: sistema
+    attributes: { label: Windows, tela e idioma do jogo, placeholder: "Windows 11, 2560x1440 a 100%, jogo em inglês" }

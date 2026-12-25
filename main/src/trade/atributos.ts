@@ -1,0 +1,41 @@
+// Que atributos do item o site oficial sabe procurar, e em que tipos (dados/comercio.json, ver ferramentas/gera-comercio.mjs).
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { LinhaBusca, LinhaPeca, Origem } from '../../../shared/tipos';
+
+const TIPO: Record<string, string> = { e: 'explicit', i: 'implicit', f: 'fractured', n: 'enchant', r: 'rune', d: 'desecrated', c: 'crafted', s: 'sanctum' };
+const DA: Record<Exclude<Origem, ''>, string> = { rune: 'r', implicit: 'i', enchant: 'n', fractured: 'f', desecrated: 'd', crafted: 'c' };
+let tab: { tipos: Record<string, string>; textos: Record<string, string[]> } = { tipos: {}, textos: {} };
+export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSync(path.join(dados, 'comercio.json'), 'utf8')) as typeof tab; }
+
+const NUM = /-?\d+(?:\.\d+)?/g;
+const molde = (t: string): string => t.replace(NUM, '#').replace(/\+(?=#)/g, '').toLowerCase();
+/** O site só conhece "increased" e "more": o contrário é o mesmo atributo com valor negativo. */
+const oposto = (t: string): string => t.replace(/\breduced\b/i, 'increased').replace(/\bless\b/i, 'more');
+const valorDe = (t: string): number | null => { const n = (t.match(NUM) ?? []).map(Number); return n.length ? Math.round((n.reduce((a, b) => a + b, 0) / n.length) * 100) / 100 : null; };
+/** O texto copiado do jogo em inglês diz de onde a linha veio: "(crafted)", "(desecrated)". Foto não diz. */
+function marcas(texto: string): Map<string, Origem> {
+  const m = new Map<string, Origem>();
+  for (const l of texto.split(/\r?\n/)) { const x = /^(.*?)\s*\((rune|implicit|enchant|fractured|desecrated|crafted)\)\s*$/.exec(l.trim()); if (x) m.set(x[1].replace(/\(-?[\d.]+(?:-+[\d.]+)?\)/g, ''), x[2] as Origem); }
+  return m;
+}
+/** `certos` são os que o Path of Building ligou ao atributo da base: resolvem texto igual em atributos diferentes. */
+export function linhasDeBusca(linhas: LinhaPeca[], certos: { id: string; t: string }[], texto: string): LinhaBusca[] {
+  const r: LinhaBusca[] = [], de = marcas(texto);
+  for (const l of linhas) {
+    const origem: Origem = de.get(l.t) ?? (l.k === 'runa' ? 'rune' : l.k === 'implicito' ? 'implicit' : l.k === 'encanto' ? 'enchant' : '');
+    const direto = tab.textos[molde(l.t)], outro = direto ? undefined : tab.textos[molde(oposto(l.t))];
+    const cabem = direto ?? outro ?? [], certo = certos.find((c) => c.t === l.t)?.id ?? certos.find((c) => molde(c.t) === molde(l.t))?.id;
+    const h = certo ?? (cabem.length === 1 ? cabem[0] : undefined);
+    if (!h) continue;
+    const tem = tab.tipos[h] ?? (certo ? 'e' : ''), so = origem ? DA[origem] : 'e';
+    const todos = [...'efdcs'].filter((x) => tem.includes(x));
+    // runa, implícito e encanto só fazem sentido no próprio tipo; o resto a pessoa pode ter como comum, fraturado, profanado ou criado
+    const ids = 'rin'.includes(so) ? (tem.includes(so) ? [so] : []) : [...new Set([...(tem.includes(so) ? [so] : []), ...todos])];
+    if (!ids.length) continue;
+    // na foto, a runa e o atributo do item têm o mesmo texto: o do item vem por último
+    if (!origem) for (let i = r.length - 1; i >= 0; i--) if (!r[i].origem && r[i].id === h) r.splice(i, 1);
+    r.push({ id: h, t: l.t, pt: l.pt, valor: outro ? -(valorDe(l.t) ?? 0) : valorDe(l.t), origem, ...(outro ? { inverte: true } : {}), ids: ids.map((x) => `${TIPO[x]}.stat_${h}`), marca: false, ...(l.faixa ? { faixa: l.faixa } : {}), ...(l.varia ? { varia: l.varia } : {}) });
+  }
+  return r;
+}

@@ -1,0 +1,368 @@
+//! Testes com o Path of Building de verdade e builds reais. Cada grupo roda num processo, em paralelo.
+use motor::servico::Servico;
+use serde_json::{json, Value};
+use std::{path::PathBuf, process::Command};
+
+fn dados() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../dados")
+}
+struct T {
+    s: Servico,
+    cod: Value,
+}
+impl T {
+    fn c(&mut self, op: &str, a: Value) -> Value {
+        self.s.chama(op, &a).unwrap_or_else(|e| panic!("{op}: {e}"))
+    }
+    fn abre(&mut self, b: &str) -> Value {
+        let c = self.cod[b].clone();
+        self.c("abrir", json!({ "codigo": c }))
+    }
+    fn atual(&mut self, slot: &str) -> String {
+        self.c("atual", json!({ "slot": slot }))["raw"].as_str().unwrap().to_string()
+    }
+    fn compara(&mut self, sk: &str, slot: &str, raw: &str) -> Value {
+        self.c("comparar", json!({ "skill": sk, "raw": raw, "slots": [slot] }))
+    }
+}
+fn dps(r: &Value) -> (f64, f64) {
+    (r["antes"]["dps"].as_f64().unwrap(), r["op"][0]["novo"]["dps"].as_f64().unwrap())
+}
+/// A habilidade parou: desligada pelo Path of Building ou sem dano.
+fn parou(r: &Value) -> bool {
+    r["op"][0]["novo"]["desligada"].is_string() || dps(r).1 <= 0.0
+}
+fn ficha(r: &Value, k: &str) -> f64 {
+    r["op"][0]["novo"]["ficha"][k].as_f64().unwrap()
+}
+
+const ARMA: &str = "Rarity: RARE\nTeste\nGreatsword\nItem Level: 80\nImplicits: 0\n";
+
+/// 1, 2, 3, 7, 11, 15, 20: arma com mais pDPS pode perder, níveis de habilidade contam, peça igual dá zero
+fn espada(t: &mut T) {
+    let r = t.abre("b13");
+    let sk = r["usar"].as_str().unwrap().to_string();
+    assert_eq!(sk, "Eviscerate#1");
+    assert!(r["skills"].as_array().unwrap().iter().filter(|s| s["dps"].as_f64().unwrap() > 0.0).count() > 1);
+    let w = t.atual("Weapon 1");
+    let r = t.compara(&sk, "Weapon 1", &w);
+    let (a, n) = dps(&r);
+    assert!((a - n).abs() < a * 1e-9, "peça igual mudou o DPS: {a} {n}");
+    let base = r["item"]["base"].as_str().unwrap().to_string();
+    let espada = |fis: u32, nv: u32| {
+        format!("{}{fis}% increased Physical Damage\nAdds 30 to 50 Physical Damage\n+{nv} to Level of all Melee Skills", ARMA.replace("Greatsword", &base))
+    };
+    let (forte, nivel) = (t.compara(&sk, "Weapon 1", &espada(165, 0)), t.compara(&sk, "Weapon 1", &espada(150, 5)));
+    let p = |r: &Value| r["item"]["arma"]["pdps"].as_f64().unwrap();
+    println!("    pDPS {:.0} sem níveis -> {:.0} DPS | pDPS {:.0} com +5 -> {:.0} DPS", p(&forte), dps(&forte).1, p(&nivel), dps(&nivel).1);
+    assert!(p(&forte) > p(&nivel) && dps(&forte).1 < dps(&nivel).1, "a de menor pDPS e mais níveis devia ganhar");
+    let (cinco, tres) = (t.compara(&sk, "Weapon 1", &espada(150, 5)), t.compara(&sk, "Weapon 1", &espada(150, 3)));
+    let nv = |r: &Value| r["op"][0]["novo"]["nivel"].as_f64().unwrap();
+    assert_eq!(nv(&cinco) - nv(&tres), 2.0);
+    assert!(dps(&cinco).1 > dps(&tres).1);
+    // a simulação não muda a build
+    assert_eq!(t.atual("Weapon 1"), w);
+}
+
+/// 4, 5, 6: atributos, resistência e habilidade que vem da peça
+fn quebra(t: &mut T) {
+    let r = t.abre("b13");
+    let sk = r["usar"].as_str().unwrap().to_string();
+    let vazio = |b: &str| format!("Rarity: RARE\nVazio\n{b}\nImplicits: 0\n");
+    let (mut res, mut atr) = (false, false);
+    for (slot, p) in r["pecas"].as_object().unwrap() {
+        if slot.starts_with("Weapon") {
+            continue;
+        }
+        let c = t.compara(&sk, slot, &vazio(p["base"].as_str().unwrap()));
+        if ["Fire", "Cold", "Lightning"]
+            .iter()
+            .any(|e| ficha(&c, &format!("{e}Resist")) < 75.0 && ficha(&c, &format!("{e}Resist")) < c["antes"]["ficha"][format!("{e}Resist")].as_f64().unwrap())
+        {
+            res = true
+        }
+        if ["Str", "Dex", "Int"].iter().any(|e| ficha(&c, &format!("Req{e}")) > ficha(&c, e)) {
+            atr = true
+        }
+    }
+    assert!(res && atr, "nenhuma peça derrubou resistência ({res}) ou atributo ({atr})");
+    // arma errada: arco no lugar da espada desliga a habilidade
+    let c = t.compara(&sk, "Weapon 1", "Rarity: RARE\nX\nWarmonger Bow\nImplicits: 0\n");
+    assert!(parou(&c), "{}", c["op"][0]["novo"]);
+    // a espada desta build concede Impaling Blade; outra espada igual sem ela precisa avisar
+    let base = r["pecas"]["Weapon 1"]["base"].as_str().unwrap().to_string();
+    let c = t.compara(&sk, "Weapon 1", &vazio(&base));
+    assert!(c["op"][0]["perde"].as_array().unwrap().iter().any(|x| x == "Impaling Blade"), "{}", c["op"][0]["perde"]);
+    let c = t.compara("Impaling Blade#1", "Weapon 1", &vazio(&base));
+    assert!(parou(&c), "a própria skill vem da peça que sai");
+}
+
+/// 8, 14, 17, 18: cenários, escolha manual, troca de personagem e cache
+fn cenarios(t: &mut T) {
+    let r = t.abre("b32");
+    let d0 = r["conta"]["dps"].as_f64().unwrap();
+    let r = t.c("cenario", json!({ "nome": "mapa" }));
+    let mapa = r["conta"]["dps"].as_f64().unwrap();
+    let r = t.c("cenario", json!({ "nome": "pinaculo" }));
+    let pin = r["conta"]["dps"].as_f64().unwrap();
+    println!("    Comet: build {d0:.0} mapa {mapa:.0} pináculo {pin:.0}");
+    assert!(mapa > pin);
+    let r = t.c(
+        "cenario",
+        json!({ "nome": "proprio", "proprio": { "enemyFireResist": 75, "enemyColdResist": 75, "enemyLightningResist": 75, "enemyArmour": 50000 } }),
+    );
+    assert!(r["conta"]["dps"].as_f64().unwrap() < mapa);
+    let r = t.c("cenario", json!({ "nome": "build", "manual": "Spark#1" }));
+    assert_eq!(r["usar"], "Spark#1");
+    let r = t.c("cenario", json!({ "nome": "build" }));
+    assert!((r["conta"]["dps"].as_f64().unwrap() - d0).abs() < 1e-6 * d0, "voltar ao cenário original devia dar o mesmo número");
+    let r = t.abre("b27");
+    assert_eq!(r["usar"], "Exsanguinate#1");
+    let c = t.cod["b27"].clone();
+    let r = t.c("abrir", json!({ "codigo": c, "manual": "Sunder#1" }));
+    assert_eq!(r["usar"], "Exsanguinate#1");
+    assert!(r["avisoSkill"].as_str().unwrap().contains("Sunder"));
+}
+
+/// 9, 10, 12, 13: dois conjuntos de armas, conversão, elemental e dano ao longo do tempo; vestir = simular
+fn vestir(t: &mut T) {
+    for b in ["b00", "b29", "b32", "b03"] {
+        let r = t.abre(b);
+        let sk = r["usar"].as_str().unwrap().to_string();
+        let soma: f64 = r["conta"]["tipos"].as_object().unwrap().values().map(|v| v.as_f64().unwrap()).sum();
+        assert!(soma > 0.0 || r["conta"]["of"]["TotalDotDPS"].as_f64().unwrap() > 0.0, "{b}");
+        let novo = t.atual("Gloves") + "\n+100 to maximum Life\nAdds 10 to 20 Physical Damage to Attacks";
+        let c = t.compara(&sk, "Gloves", &novo);
+        let r = t.c("vestir", json!({ "slot": "Gloves", "raw": novo, "manual": sk }));
+        let (a, n) = (r["conta"]["dps"].as_f64().unwrap(), dps(&c).1);
+        println!("    {b} {sk}: simulado {n:.1}, vestido {a:.1}");
+        assert!((a - n).abs() <= n * 1e-9, "{b}: simular e vestir deram diferente");
+        assert!((r["conta"]["ficha"]["Life"].as_f64().unwrap() - ficha(&c, "Life")).abs() < 1e-6);
+    }
+}
+
+/// 16 e análise de atributos: build incompleta, rendimento, passos e pesquisa
+fn atributos(t: &mut T) {
+    let r = t.abre("b13");
+    let sk = r["usar"].as_str().unwrap().to_string();
+    let q = t.c("rende", json!({ "skill": sk, "slot": "Gloves", "nivel": 75 }));
+    let l = q["l"].as_array().unwrap();
+    let base = q["antes"]["dps"].as_f64().unwrap();
+    let sobe = l.iter().filter(|x| x["muda"]["dps"].as_f64().is_some_and(|d| d > base * 1.005)).count();
+    println!("    luvas: {} atributos, {sobe} sobem o dano", l.len());
+    assert!(l.len() > 8 && sobe > 0);
+    // quem não mexe em dano mexe em defesa, e isso também aparece
+    assert!(l.iter().any(|x| x["muda"]["dps"].is_null() && x["muda"]["ficha"]["TotalEHP"].is_number()));
+    // o mesmo em cima de outra peça, só com sufixos
+    let nova = "Rarity: RARE\nX\nStocky Mitts\nItem Level: 80\nImplicits: 0\n+50 to maximum Life";
+    let q = t.c("rende", json!({ "skill": sk, "slot": "Gloves", "nivel": 80, "raw": nova, "tipo": "Suffix" }));
+    assert!(q["l"].as_array().unwrap().iter().all(|x| x["tipo"] == "Suffix"));
+    // o atributo fixo da base, lido na foto como os outros, não ocupa lugar de sufixo; e a mágica diz quanto cabe virando rara
+    let foto = "Item Class: ?\nRarity: Magic\nGreatsword of Ire\n--------\nPhysical Damage: 81-190\n--------\nItem Level: 0\n--------\n25% increased Melee Strike Range with this weapon\n+11% to Critical Damage Bonus";
+    let m = t.c("ler", json!({ "texto": foto }));
+    let m = t.c("craft", json!({ "raw": m["raw"] }));
+    assert!(m["incertas"] == 0 && m["usados"]["Suffix"] == 1 && m["usados"]["Prefix"] == 0 && m["rara"] == 3 && m["limite"]["Suffix"] == 1, "{m}");
+    let c = t.c("craft", json!({ "raw": nova }));
+    assert_eq!((&c["limite"]["Prefix"], &c["usados"]["Prefix"], &c["usados"]["Suffix"]), (&json!(3), &json!(1), &json!(0)), "{c}");
+    let a = r["conta"]["dps"].as_f64().unwrap();
+    let p = t.c("passos", json!({ "skill": sk, "passos": ["+1 to Level of all Skills", "10% increased Physical Damage", "+50 to maximum Life"] }));
+    let acha = |s: &str| p["l"].as_array().unwrap().iter().find(|x| x["t"].as_str().unwrap().contains(s)).unwrap()["muda"].clone();
+    assert!(acha("Level of all Skills")["dps"].as_f64().unwrap() > a && acha("increased Physical")["dps"].as_f64().unwrap() > a);
+    assert!(acha("maximum Life")["ficha"]["Life"].is_number());
+    // a medição devolve a build ao que era
+    let r = t.c("cenario", json!({ "nome": "build" }));
+    assert!((r["conta"]["dps"].as_f64().unwrap() - a).abs() < 1e-6 * a);
+    let w = t.atual("Gloves");
+    assert!(!t.c("linhas", json!({ "skill": sk, "slot": "Gloves", "item": w }))["l"].as_array().unwrap().is_empty());
+    // sem habilidades nem peças: não quebra e não inventa skill
+    let xml = "<PathOfBuilding2><Build level=\"1\" className=\"Ranger\" targetVersion=\"0_1\" mainSocketGroup=\"1\"/><Skills/><Items/></PathOfBuilding2>";
+    let r = t.c("abrir", json!({ "codigo": codifica(xml) }));
+    assert!(r["usar"].is_null(), "{}", r["usar"]);
+    assert!(t.s.chama("comparar", &json!({ "texto": "senha: 123", "skill": "x" })).is_err());
+}
+fn codifica(x: &str) -> String {
+    use {base64::Engine, std::io::Write};
+    let mut e = flate2::write::ZlibEncoder::new(vec![], flate2::Compression::fast());
+    e.write_all(x.as_bytes()).unwrap();
+    base64::engine::general_purpose::URL_SAFE.encode(e.finish().unwrap())
+}
+
+/// 6: luvas que permitem escudo com arma de duas mãos; sem elas o escudo cai e a habilidade para
+fn permissao(t: &mut T) {
+    let r = t.abre("b12");
+    let sk = r["usar"].as_str().unwrap().to_string();
+    let luva = "Rarity: RARE\nX\nStocky Mitts\nImplicits: 0\n+2 to Level of all Melee Skills";
+    let c = t.compara(&sk, "Gloves", luva);
+    let o = &c["op"][0];
+    assert!(parou(&c), "{}", o["novo"]);
+    assert_eq!(o["novo"]["cai"], "Demon Bulwark");
+    // mantendo a permissão, o escudo fica
+    let c = t.compara(&sk, "Gloves", &format!("{luva}\nGiant's Blood"));
+    assert!(c["op"][0]["novo"]["cai"].is_null());
+}
+
+/// Skills sem DPS próprio: dano contínuo é DPS, dano por uso não é chamado de DPS
+fn modos(t: &mut T) {
+    let r = t.abre("b07");
+    let (c, sk) = (&r["conta"], r["usar"].as_str().unwrap().to_string());
+    assert_eq!((sk.as_str(), c["modo"].as_str().unwrap()), ("Radiance#1", "dot"));
+    assert_eq!(c["dps"], c["of"]["TotalDotDPS"]);
+    println!("    Radiance: {:.0} de DPS contínuo; o original mostrava {:.0}", c["dps"].as_f64().unwrap(), c["bruto"].as_f64().unwrap());
+    let r = t.abre("b10");
+    assert_eq!((r["usar"].as_str().unwrap(), r["conta"]["modo"].as_str().unwrap()), ("Sunder#1", "uso"));
+    // Espírito que já faltava não condena a peça
+    let c = t.compara("Sunder#1", "Gloves", "Rarity: RARE\nX\nStocky Mitts\nImplicits: 0\n+10 to maximum Life");
+    let e = |v: &Value| v["ficha"]["SpiritUnreserved"].as_f64().unwrap();
+    assert!(!(e(&c["antes"]) >= 0.0 && e(&c["op"][0]["novo"]) < 0.0), "{}", e(&c["antes"]));
+}
+
+/// Skills lidas da tela: o nível mostrado vira o efetivo, o resto da build não muda, e desfazer volta ao original
+fn leitura(t: &mut T) {
+    let cod = t.cod["b13"].clone();
+    let r = t.abre("b13");
+    let acha = |r: &Value, k: &str| r["skills"].as_array().unwrap().iter().find(|s| s["gema"] == k).cloned();
+    let s0 = acha(&r, "Eviscerate").unwrap();
+    let (nv, d0) = (s0["nivel"].as_f64().unwrap(), s0["dps"].as_f64().unwrap());
+    let igual = t.c("abrir", json!({ "codigo": cod, "skills": [{ "en": "Eviscerate", "nivel": nv }] }));
+    assert!((acha(&igual, "Eviscerate").unwrap()["dps"].as_f64().unwrap() - d0).abs() < d0 * 1e-9, "ler o mesmo nível mudou o dano");
+    assert!(igual["notas"].as_array().is_none_or(|x| x.is_empty()), "{}", igual["notas"]);
+    let menos = t.c("abrir", json!({ "codigo": cod, "skills": [{ "en": "Eviscerate", "nivel": nv - 3.0 }] }));
+    let m = acha(&menos, "Eviscerate").unwrap();
+    println!("    Eviscerate {nv} -> {} de DPS {d0:.0} -> {:.0}", m["nivel"], m["dps"].as_f64().unwrap());
+    assert_eq!(m["nivel"].as_f64().unwrap(), nv - 3.0);
+    let base = menos["bases"]["Eviscerate"].as_f64().unwrap();
+    let salvo = t.c("abrir", json!({ "codigo": cod, "skills": [{ "en": "Eviscerate", "nivel": nv - 3.0, "base": base }] }));
+    assert_eq!(acha(&salvo, "Eviscerate").unwrap()["dps"], m["dps"]);
+    assert!(m["dps"].as_f64().unwrap() < d0);
+    // valor impossível é avisado, skill desconhecida também
+    let ruim = t.c("abrir", json!({ "codigo": cod, "skills": [{ "en": "Eviscerate", "nivel": 90 }, { "en": "Isso Não Existe" }] }));
+    assert_eq!(ruim["notas"].as_array().unwrap().len(), 2, "{}", ruim["notas"]);
+    let nova = t.c("abrir", json!({ "codigo": cod, "skills": [{ "en": "Whirling Slash", "nivel": 10, "suportes": ["Momentum"] }], "nivel": 80 }));
+    assert!(acha(&nova, "Whirling Slash").is_some());
+    assert_eq!(nova["nivel"], 80);
+    let volta = t.abre("b13");
+    assert!((acha(&volta, "Eviscerate").unwrap()["dps"].as_f64().unwrap() - d0).abs() < d0 * 1e-9);
+}
+
+/// Build do zero: só a classe, depois peças e habilidades lidas
+fn do_zero(t: &mut T) {
+    let c = t.c("classes", json!({}));
+    let l = c.as_array().unwrap();
+    println!("    {} ascensões: {}", l.len(), l.iter().map(|x| x["asc"].as_str().unwrap()).collect::<Vec<_>>().join(", "));
+    assert!(l.len() > 10 && l.iter().any(|x| x["asc"] == "Deadeye" && x["classe"] == "Ranger"));
+    let m = t.c("montar", json!({ "classe": "Ranger", "ascendencia": "Deadeye", "fase": {} }));
+    let r = t.c(
+        "abrir",
+        json!({ "codigo": m["codigo"], "nivel": 60, "skills": [{ "en": "Ice Shot", "nivel": 12 }], "pecas": { "Weapon 1": "Rarity: RARE\nX\nWarmonger Bow\nImplicits: 0\nAdds 20 to 40 Physical Damage" } }),
+    );
+    assert_eq!((r["asc"].as_str(), r["nivel"].as_f64()), (Some("Deadeye"), Some(60.0)));
+    println!("    do zero: {} com {:.0} de DPS, notas {}", r["usar"], r["conta"]["dps"].as_f64().unwrap_or(0.0), r["notas"]);
+    assert!(r["conta"]["dps"].as_f64().unwrap() > 0.0);
+}
+
+/// A habilidade que a peça concede sai com ela e entra com a nova, no nível da nova: simular dá o mesmo que vestir
+fn concede(t: &mut T) {
+    for (b, slot, dada) in [("b32", "Weapon 1 Swap", "Sigil of Power"), ("b12", "Belt", "Purity of Fire"), ("b03", "Body Armour", "Purity of Fire")] {
+        for nivel in [0, 11] {
+            let r = t.abre(b);
+            let sk = r["usar"].as_str().unwrap().to_string();
+            let linha = if nivel > 0 { format!("1\nGrants Skill: Level {nivel} {dada}") } else { "0".into() };
+            let c = t.compara(&sk, slot, &format!("Rarity: RARE\nTeste\n{}\nImplicits: {linha}\n+30 to maximum Life", r["pecas"][slot]["base"].as_str().unwrap()));
+            assert!((dps(&c).0 - r["conta"]["dps"].as_f64().unwrap()).abs() < 1e-6, "{b}: a simulação mexeu na build");
+            let v = t.c("vestir", json!({ "slot": slot, "raw": c["raw"], "manual": sk }));
+            let (a, s) = (v["conta"]["dps"].as_f64().unwrap(), dps(&c).1);
+            assert!((a - s).abs() <= s * 1e-6, "{b} {slot} nível {nivel}: simulado {s} vestido {a}");
+            for k in ["TotalEHP", "SpiritUnreserved", "FireResist"] {
+                let (a, s) = (v["conta"]["ficha"][k].as_f64().unwrap(), ficha(&c, k));
+                assert!((a - s).abs() <= s.abs().max(1.0) * 1e-6, "{b} {slot} nível {nivel} {k}: simulado {s} vestido {a}");
+            }
+        }
+    }
+}
+
+/// Carga e Rage: pedir "o máximo" e voltar atrás devolve o número de antes
+fn combate(t: &mut T) {
+    let r = t.abre("b13");
+    let (sk, d0) = (r["usar"].clone(), r["conta"]["dps"].as_f64().unwrap());
+    let mut vale = |c: Value| t.c("cenario", json!({ "nome": "build", "proprio": {}, "combate": c, "manual": sk }))["conta"]["dps"].as_f64().unwrap();
+    let cheia = vale(json!({ "rage": 999 }));
+    assert!(cheia >= d0);
+    assert!((vale(json!({})) - d0).abs() < 1e-6);
+    vale(json!({ "power": 99, "frenzy": 99, "endurance": 99 }));
+    assert!((vale(json!({})) - d0).abs() < 1e-6);
+}
+
+/// Em cada espaço de cada build: simular uma peça vazia dá o mesmo que vestir de verdade
+fn todos(t: &mut T, bs: &[&str]) {
+    let mut n = 0;
+    for b in bs {
+        let r = t.abre(b);
+        let sk = r["usar"].as_str().unwrap().to_string();
+        let v0 = r["conta"]["dps"].as_f64().unwrap();
+        for (slot, p) in r["pecas"].as_object().unwrap() {
+            let c = t.compara(&sk, slot, &format!("Rarity: RARE\nVazio\n{}\nImplicits: 0\n+30 to maximum Life", p["base"].as_str().unwrap()));
+            let antes = c["antes"]["dps"].as_f64().unwrap();
+            assert!((antes - v0).abs() <= v0 * 1e-9, "{b} {slot}: a build não voltou ao original: {antes} {v0}");
+            let raw = c["raw"].as_str().unwrap().to_string();
+            let r = t.c("vestir", json!({ "slot": slot, "raw": raw, "manual": sk }));
+            let (a, s) = (r["conta"]["dps"].as_f64().unwrap_or(0.0), dps(&c).1);
+            // skill concedida pela peça que saiu some do personagem; na simulação ela vira incompatível
+            if r["usar"] == sk.as_str() {
+                assert!((a - s).abs() <= s.max(1.0) * 1e-6, "{b} {slot}: simulado {s} vestido {a}");
+                n += 1
+            } else {
+                assert!(parou(&c) || c["op"][0]["perde"].as_array().is_some_and(|p| !p.is_empty()), "{b} {slot}")
+            }
+            t.abre(b);
+        }
+    }
+    println!("    {n} trocas iguais em {bs:?}");
+}
+
+type Grupo = (&'static str, fn(&mut T));
+const G: &[Grupo] = &[
+    ("espada", espada),
+    ("quebra", quebra),
+    ("cenarios", cenarios),
+    ("vestir", vestir),
+    ("concede", concede),
+    ("combate", combate),
+    ("atributos", atributos),
+    ("permissao", permissao),
+    ("modos", modos),
+    ("leitura", leitura),
+    ("do_zero", do_zero),
+    ("todos1", |t| todos(t, &["b12", "b00"])),
+    ("todos2", |t| todos(t, &["b09", "b25"])),
+    ("todos3", |t| todos(t, &["b32", "b42"])),
+];
+fn main() {
+    if let Ok(g) = std::env::var("FORJA_GRUPO") {
+        let cod = serde_json::from_slice(&std::fs::read(dados().join("builds.json")).unwrap()).unwrap();
+        let mut t = T { s: Servico::abre(&dados()).unwrap(), cod };
+        return G.iter().find(|x| x.0 == g).unwrap().1(&mut t);
+    }
+    let eu = std::env::current_exe().unwrap();
+    let f: Vec<_> = G
+        .iter()
+        .map(|(g, _)| (g, Command::new(&eu).env("FORJA_GRUPO", g).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap()))
+        .collect();
+    let mut ruim = 0;
+    for (g, p) in f {
+        let o = p.wait_with_output().unwrap();
+        println!(
+            "{} {g}\n{}",
+            if o.status.success() {
+                "ok    "
+            } else {
+                ruim += 1;
+                "FALHOU"
+            },
+            String::from_utf8_lossy(&o.stdout).trim_end()
+        );
+        if !o.status.success() {
+            println!("{}", String::from_utf8_lossy(&o.stderr));
+        }
+    }
+    std::process::exit((ruim > 0) as i32);
+}

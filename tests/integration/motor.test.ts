@@ -1,0 +1,165 @@
+// Usa o motor de verdade. FORJA_BUILD aponta para um .xml do Path of Building 2; sem ele, vale um personagem público de dados/builds.json.
+import assert from 'node:assert/strict';
+import { gunzipSync } from 'node:zlib';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { Forja } from '../../main/src/builds/forja';
+import { Ajudante } from '../../main/src/pob/ajudante';
+import { decodifica, leBuild } from '../../main/src/pob/build-xml';
+import { abreGemas } from '../../main/src/pob/gemas';
+import { reserva } from '../../shared/constantes';
+import { diferencas } from '../../shared/diferencas';
+import { OBJETIVO, pontos } from '../../shared/objetivos';
+import { abreAtributos } from '../../main/src/trade/atributos';
+import { abreCategorias } from '../../main/src/trade/categorias';
+
+const exe = 'ajudante/target/release/forja-ajudante.exe', dados = path.resolve('dados');
+const xml = process.env['FORJA_BUILD'] ? readFileSync(process.env['FORJA_BUILD'], 'utf8') : decodifica((JSON.parse(readFileSync('dados/builds.json', 'utf8')) as Record<string, string>)['b13']);
+const oficial = Number(/<PlayerStat[^>]*stat="FullDPS"[^>]*value="([\d.]+)"/.exec(xml)?.[1] ?? /<PlayerStat[^>]*value="([\d.]+)"[^>]*stat="FullDPS"/.exec(xml)?.[1] ?? 0);
+let f: Forja, a: Ajudante, b: Ajudante, pasta: string;
+const pronta = () => new Promise<void>((ok) => { const v = () => { const e = f.estado(); if (!e.calculando && (e.resumo || e.erro)) { f.off('muda', v); ok(); } }; f.on('muda', v); });
+before(() => {
+  abreGemas(dados); abreAtributos(dados); abreCategorias(dados);
+  pasta = mkdtempSync(path.join(tmpdir(), 'forja-'));
+  a = new Ajudante(exe, '--motor', dados, path.join(pasta, 'log'), 60_000);
+  b = new Ajudante(exe, '--motor', dados, path.join(pasta, 'log'), 60_000);
+  f = new Forja({ dados, usuario: pasta, documentos: pasta, versao: 'teste' }, a, b);
+});
+after(() => { a.desliga(); b.desliga(); f.fecha(); rmSync(pasta, { recursive: true, force: true }); });
+
+test('a build abre com o dano do Path of Building', async () => {
+  const p = pronta();
+  await f.importa(xml);
+  await p;
+  const e = f.estado();
+  assert.equal(e.erro, '');
+  assert.ok(e.resumo!.conta!.dps > 0);
+  console.log('dps', e.resumo!.conta!.dps, 'no arquivo', oficial, e.motorVersao);
+});
+test('minha build tem gemas, peças e passivas com nomes', () => {
+  const m = f.estado().minha!;
+  assert.ok(m.grupos.length && m.passivas!.nos.length && m.pecas.length);
+  console.log(m.grupos.map((g) => g.gemas.map((x) => x.pt).join(' + ')).join(' | '));
+});
+test('comparar a própria arma dá diferença zero', async () => {
+  const t = await f.atual('Weapon 1');
+  assert.ok(t.raw);
+  const c = await f.compara({ raw: t.raw!, slots: ['Weapon 1'] });
+  assert.ok(Math.abs(c.op[0].veredito.pct) < 0.01, String(c.op[0].veredito.pct));
+});
+test('nome com acento continua inteiro depois de guardar e comparar de novo', async () => {
+  const t = (await f.atual('Weapon 1')).raw!.split(/\r?\n/);
+  t[1] = 'Canção Sombria';
+  const c = await f.compara({ raw: t.join('\n'), slots: ['Weapon 1'] });
+  assert.equal(c.item.nomePt, 'Canção Sombria');
+  assert.equal((await f.compara({ raw: c.raw, slots: ['Weapon 1'] })).item.nomePt, 'Canção Sombria');
+});
+test('referência com as fases do próprio arquivo', async () => {
+  await f.importaRef(xml, () => Promise.reject(new Error('sem página')));
+  const e = f.estado();
+  assert.ok(e.referencia!.fases.length >= 1);
+  await f.calculaRef();
+  assert.ok(f.estado().resumoFase!.conta!.dps > 0);
+  const l = leBuild(decodifica(xml));
+  const d = diferencas(l.ativa, l.ativa, null, 87);
+  assert.equal(d.gemasFaltando, 0);
+  assert.equal(d.passivas!.falta.length, 0);
+  assert.ok(d.pecas.every((p) => p.igual));
+});
+test('o motor volta depois de cair', async () => {
+  process.kill(a.pid!);
+  await new Promise((r) => setTimeout(r, 300));
+  const r = await f.rende('Weapon 1', 80);
+  assert.ok(r.length > 3 && r.some((x) => pontos(x.v, OBJETIVO) > 0));
+});
+test('preço lista os atributos que dão para procurar', async () => {
+  const t = await f.atual('Weapon 1');
+  assert.ok(t.raw && existsSync(exe));
+  const p = await f.preco(t.raw!);
+  assert.ok(p.linhas.length > 0);
+  assert.ok(p.props.some((x) => x.id === 'pdps' && x.valor > 0));
+  assert.match((await f.precoLink({ filtro: { props: [], linhas: [{ ids: p.linhas[0].ids, min: 1, max: null }], categoria: null, base: '', raridade: 'any', nome: '', numeros: [], identificado: '', corrupted: '', mirrored: '', sanctified: '', venda: 'securable', moeda: '', desde: '' } })).link, /^https:\/\/pathofexile2\.com\/trade\/search\/poe2\//);
+});
+test('melhorar monta uma busca que o site lê, só com o que rende', async () => {
+  const { link } = await f.busca({ slot: 'Weapon 1', categoria: 'weapon.twosword', teto: 5, moeda: 'divine', nivel: 88, objetivo: { id: 'dano', pesos: { dps: 1 }, minimos: {} }, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 });
+  const q = JSON.parse(gunzipSync(Buffer.from(link.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: { value: { weight: number } }[] }[]; sort?: unknown };
+  assert.equal(q.stats[0].type, 'weight');
+  assert.ok(q.stats[0].filters.length > 3 && q.stats[0].filters.every((x) => x.value.weight > 0) && !('sort' in q));
+});
+test('a rara sugerida é calculada inteira, e a busca parte do que ela ganhou', async () => {
+  const a = (await f.rara({ slot: 'Weapon 1', nivel: 88, ganho: 3, exige: [], fora: [] }))!;
+  assert.ok(a.linhas.length >= 1 && a.linhas.length <= 6 && a.linhas.filter((x) => x.tipo === 'Prefix').length <= 3);
+  const de_novo = await f.compara({ raw: a.c.raw, slots: ['Weapon 1'] });
+  assert.ok(Math.abs(de_novo.op[0].veredito.pontos - a.ganho) < 1e-6 && a.c.op[0].novo.jogo!.dps > 0);
+});
+test('a pesquisa exige a resistência que a peça em uso segura, inclusive a do caos quando marcada', async () => {
+  const p = f.estado().perfil!, ficha = f.estado().resumo!.conta!.ficha, base = { teto: 0, moeda: 'divine' as const, ganho: 3, lugares: {} };
+  const pede = async (slot: string, categoria: string) => {
+    const { link } = await f.busca({ slot, categoria, teto: 0, moeda: 'divine', nivel: 88, objetivo: p.objetivo, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 });
+    const q = JSON.parse(gunzipSync(Buffer.from(link.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: { id: string; value: { min?: number } }[] }[] };
+    return Object.fromEntries(q.stats.flatMap((s) => s.filters).filter((x) => /_resistance$/.test(x.id)).map((x) => [/total_(\w+)_res/.exec(x.id)![1], x.value.min!]));
+  };
+  let caos = 0, elemento = 0;
+  for (const [slot, x] of Object.entries(f.estado().resumo!.pecas).filter(([s, y]) => !s.startsWith('Weapon') && y.categoria).slice(0, 7)) {
+    f.filtros({ ...base, resist: { fire: 75, cold: 75, lightning: 75, chaos: Math.round(ficha['ChaosResist'] ?? 0) } });
+    const com = await pede(slot, x.categoria!);
+    caos += com['chaos'] ?? 0; elemento += (com['fire'] ?? 0) + (com['cold'] ?? 0) + (com['lightning'] ?? 0);
+    f.filtros({ ...base, resist: { fire: null, cold: null, lightning: null, chaos: null } });
+    assert.deepEqual(await pede(slot, x.categoria!), {}, slot);
+  }
+  f.filtros(null);
+  assert.ok(caos > 0 && elemento > 0, `caos ${caos}, elementos ${elemento}`);
+});
+test('nomes dos itens mudam de idioma e voltam', async () => {
+  const pt = async (em: 'en' | 'pt') => { f.mudaAjustes({ itensEm: em }); return (await f.atual('Weapon 1')).info!.linhas; };
+  const a = await pt('en'), b = await pt('pt');
+  assert.ok(a.every((l) => l.pt === l.t) && b.some((l) => l.pt !== l.t));
+  assert.deepEqual(await pt('en'), a);
+});
+test('a arma vai primeiro para o conjunto que a habilidade usa', { skip: !!process.env['FORJA_BUILD'] }, async () => {
+  const p = pronta();
+  await f.importa((JSON.parse(readFileSync('dados/builds.json', 'utf8')) as Record<string, string>)['b04']);
+  await p;
+  assert.equal(f.estado().resumo!.conta!.conjunto, 2);
+  const c = await f.compara({ raw: (await f.atual('Weapon 1 Swap')).raw! });
+  const l = c.op.filter((o) => o.slot.startsWith('Weapon') && !reserva(o.slot, c.antes.conjunto));
+  assert.ok(l.length && l.every((o) => o.slot.endsWith('Swap')), c.op.map((o) => o.slot).join());
+});
+/** Um guia inventado, no formato que o Maxroll entrega: duas fases, uma delas com uma passiva que não se liga a nada. */
+const guiaInventado = () => {
+  const caminho = [3936, 13397, 1207, 38323, 22928, 27373, 53405, 16090, 50302, 63470, 9908, 15484], gema = 'Metadata/Items/Gems/';
+  const peca = (base: string, rarity: string, explicit: object, mais: object = {}) => ({ base: `Metadata/Items/${base}`, rarity, quality: 0, flags: 0, sockets: [], mods: { implicit: {}, enchant: {}, explicit }, ...mais });
+  const fase = (name: string, history: unknown[]) => ({ name, ascendancy: 'Warrior1', level: 40, equipment: { variants: [{ name, items: { Weapon: 1, Ring: 2 } }] },
+    skills: { steps: [{ name, skills: [{ gems: [{ id: `${gema}SkillGemBoneshatter`, level: 7, quality: 5 }, { id: `${gema}SupportGemMartialTempo`, level: 1 }, { id: `${gema}SkillGemNaoExiste`, level: 1 }] }] }] },
+    passives: { variants: [{ name, history, attributes: { 13397: 0, 1207: 0, 38323: 1, 22928: 2 }, jewels: { 15484: 3 } }] } });
+  return { name: 'Guia inventado', data: JSON.stringify({ profiles: [fase('Act 1', caminho.slice(0, 3)), fase('Endgame', [{ add: caminho }, { add: [61419] }])], items: {
+    1: peca('Weapons/TwoHandWeapons/TwoHandMaces/FourTwoHandMace4', 'rare', { LocalAddedPhysicalDamageTwoHand5: { a: 15, b: 30 } }, { name: 'Martelo Inventado', quality: 12, flags: 1, sockets: ['Metadata/Items/SoulCores/RuneEnhance'] }),
+    2: peca('Rings/FourRing1', 'rare', { FireResist5: { a: 28 }, IncreasedLife5: { a: 90 }, NaoExiste9: { a: 1 } }),
+    3: peca('Jewels/JewelDex', 'magic', {}),
+  } }) };
+};
+test('um guia do Maxroll vira a build: peças, runa, gemas, árvore e o que ficou de fora', { skip: !!process.env['FORJA_BUILD'] }, async () => {
+  const antes = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify(guiaInventado()))) as typeof fetch;
+  try {
+    const r = await f.importa('https://maxroll.gg/poe2/planner/ab12');
+    assert.deepEqual(r.fases?.map((x) => x.titulo.includes('Act 1') || x.titulo.includes('Endgame')), [true, true]);
+    const p = pronta();
+    await f.importaFase(1);
+    await p;
+  } finally { globalThis.fetch = antes; }
+  const e = f.estado(), arma = (await f.atual('Weapon 1')).info!, anel = (await f.atual('Ring 1')).info!;
+  assert.equal((await f.atual('Helmet')).info, null);
+  assert.equal(e.perfil!.origem.tipo, 'guia');
+  assert.equal(e.resumo!.classe, 'Warrior');
+  assert.equal(arma.nome, 'Martelo Inventado'); assert.equal(arma.q, 12); assert.ok(arma.corrompido);
+  assert.ok(arma.linhas.some((l) => l.t === 'Adds 15 to 30 Physical Damage') && arma.linhas.some((l) => l.k === 'runa'), JSON.stringify(arma.linhas));
+  assert.ok(anel.linhas.some((l) => l.t === '+90 to maximum Life'), 'vale o número do guia, mesmo fora da faixa da tabela');
+  const g = e.minha!.grupos.find((x) => x.gemas[0]?.nome === 'Boneshatter')!;
+  assert.equal(g.gemas[0].nivel, 7); assert.ok(g.gemas.some((x) => x.suporte));
+  assert.ok(e.minha!.passivas!.nos.includes(15484) && !e.minha!.passivas!.nos.includes(61419));
+  for (const x of [/1 atributo não foi reconhecido/, /Gema não reconhecida: SkillGemNaoExiste/, /1 passiva do guia não se liga/]) assert.ok(e.perfil!.avisos!.some((a) => x.test(a)), `${x}: ${e.perfil!.avisos!.join(' | ')}`);
+  await assert.rejects(f.importaFase(0), /de novo/);
+});

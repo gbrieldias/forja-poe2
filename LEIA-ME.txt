@@ -1,0 +1,44 @@
+FORJA PoE2 0.3.0 (Windows 10/11, 64 bits)
+
+COMEÇAR
+1. Portátil: extraia o zip inteiro numa pasta e abra "Forja PoE2.exe". Instalador: dois cliques; não pede administrador.
+   O Windows pode avisar que o programa é desconhecido: ele não tem assinatura digital paga.
+2. Escolha um dos dois caminhos.
+   "Usar os meus itens, um a um": a Forja lê o registro que o jogo grava neste PC e mostra os seus personagens: classe, nível e passivas vêm dele. Para as peças e as habilidades, passe o mouse nelas no jogo, aperte Ctrl+C, volte e aperte Ctrl+V. Os suportes você escolhe na lista. Não precisa de outro programa e dá para parar e continuar depois.
+   "Importar uma build pronta": cole um link ou código do poe.ninja, Path of Building, Maxroll, Mobalytics ou pobb.in, e vem tudo de uma vez. De um guia vêm as peças do autor, não as suas.
+3. Em "Referência", cole o guia que você segue: Mobalytics, Maxroll, poe.ninja, pobb.in ou código. A sua build não muda.
+4. Em "Melhorar uma peça", escolha o que importa: dano, sobrevivência, resistências, velocidade, raridade de itens e outros. No modo Avançado dá para juntar vários e exigir mínimos.
+
+NO JOGO (janela ou tela cheia sem borda)
+Alt+B  sua build           Alt+T  árvore por cima da do jogo
+Ctrl+Shift+C  avaliar a peça embaixo do mouse na sua build
+Ctrl+Shift+E  pôr na build a peça embaixo do mouse
+Ctrl+D  preço de qualquer item   Alt+U  o que melhorar
+Alt+G  gemas   Alt+E  peças   Alt+S  números
+F5  ir para o hideout
+F8  ler as habilidades ou a ficha abertas na tela
+F11  mostrar ou esconder o painel
+As teclas mudam em "Painéis no jogo" e só valem com o jogo na frente.
+
+O jogo não recebe essas combinações: com Ctrl+D o personagem não anda. Dá para desligar.
+
+Cada tecla tira no máximo uma foto, só da janela do jogo, lida neste PC e descartada. Nada é enviado ao jogo, a não ser o comando /hideout, quando você aperta F5, e um Ctrl+C por tecla, se você ligar isso em "Painéis no jogo".
+Leitura com aviso é dúvida: confira. O item copiado com Ctrl+C é sempre exato.
+
+MERCADO
+"Pesquisar no site" abre o site oficial numa janela da Forja, com a busca pronta. Se o site pedir para entrar na conta ou confirmar que você é uma pessoa, faça você mesmo: a Forja não vê a senha nem compra nada. Depois, Ajustes mostra "Logado". Para usar o navegador de sempre, mude em Ajustes.
+
+MELHORAR UMA PEÇA RARA
+Em "Melhorar uma peça", escolha a peça e clique em "Buscar melhorias". Quando a lista do site abrir, clique em "Trazer para a Forja". A Forja calcula todos os anúncios na sua build e mostra os melhores primeiro. No navegador de sempre, aperte Ctrl+A e depois Ctrl+C.
+Em "Não diminuir as resistências abaixo de", marque as resistências que a troca não pode derrubar, cada uma com o seu mínimo.
+
+VERSÃO E ATUALIZAÇÃO
+A versão aparece no pé do menu e em Ajustes. Quando sai uma versão nova, ela aparece ali e um clique atualiza.
+
+IMAGENS
+São da Grinding Gear Games e não vêm no programa. Cada uma é baixada quando aparece pela primeira vez e fica guardada neste PC. Em Ajustes dá para desligar, apagar e atualizar a lista.
+
+ONDE FICAM OS SEUS DADOS
+Portátil: pasta "usuario", ao lado do programa. Instalado: %APPDATA%\Forja PoE2.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

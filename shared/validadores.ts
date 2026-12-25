@@ -1,0 +1,178 @@
+// Confere o que as telas mandam antes de o programa agir. O que não passa aqui nem chega ao resto.
+import { ACOES, ESPACOS, IDIOMAS, PAGINA_MAX } from './constantes';
+import { MEDIDAS, OBJETIVOS, PROPRIO } from './objetivos';
+import { arrumaTecla } from './teclas';
+import type { Nome } from './tipos';
+
+type V<T> = (x: unknown) => T;
+const erro = (m: string): never => { throw new Error('Pedido inválido: ' + m); };
+const texto = (max: number, min = 0): V<string> => (x) => (typeof x === 'string' && x.length >= min && x.length <= max ? x : erro('texto'));
+const num = (a: number, b: number): V<number> => (x) => (typeof x === 'number' && x >= a && x <= b ? x : erro('número'));
+const sim: V<boolean> = (x) => (typeof x === 'boolean' ? x : erro('sim ou não'));
+const um = <T extends string | number>(l: readonly T[]): V<T> => (x) => (l.includes(x as T) ? (x as T) : erro('opção'));
+const lista = <T>(v: V<T>, max: number): V<T[]> => (x) => (Array.isArray(x) && x.length <= max ? x.map(v) : erro('lista'));
+const ou = <T>(v: V<T>): V<T | null> => (x) => (x === null ? null : v(x));
+const mapa = <T>(v: V<T>, max: number, k = /^[\w .]{1,60}$/): V<Record<string, T>> => (x) => {
+  const e = x && typeof x === 'object' && !Array.isArray(x) ? Object.entries(x) : erro('mapa');
+  if (e.length > max || e.some(([c]) => !k.test(c))) erro('mapa');
+  return Object.fromEntries(e.map(([c, y]) => [c, v(y)]));
+};
+/** Só os campos previstos passam; `falta` são os opcionais. */
+const obj = (campos: Record<string, V<unknown>>, falta: string[] = []): V<Record<string, unknown>> => (x) => {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return erro('objeto');
+  const o = x as Record<string, unknown>, r: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(campos)) {
+    if (o[k] === undefined) { if (!falta.includes(k)) erro(k); } else r[k] = v(o[k]);
+  }
+  return r;
+};
+const nada: V<null> = () => null;
+const inteiro = (a: number, b: number): V<number> => (x) => (Number.isInteger(x) ? num(a, b)(x) : erro('número'));
+/** Uma medida e um número: pesos e mínimos do objetivo. */
+const medidas = (a: number, b: number): V<Record<string, number>> => (x) => { const m = mapa(num(a, b), MEDIDAS.length)(x); if (Object.keys(m).some((k) => !MEDIDAS.some((d) => d.id === k))) erro('medida'); return m; };
+export const objetivo = obj({ id: um([...OBJETIVOS.map((o) => o.id), PROPRIO]), pesos: medidas(0, 10), minimos: medidas(-1e9, 1e9) });
+const id = texto(80, 1);
+const res = ou(num(-60, 90));
+export const filtros = obj({ resist: obj({ fire: res, cold: res, lightning: res, chaos: res }), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), ganho: num(0, 1000), lugares: mapa(obj({ ilvl: num(0, 100), semCorrompido: sim, exige: lista((x) => stat(x), 12), fora: lista((x) => stat(x), 80) }), 20) }, ['resist']);
+const ESP = ESPACOS;
+const slot = um(ESP);
+/** no personagem montado aqui entram também frascos, patuás e joias */
+const lugar: V<string> = (x) => (/^(Flask [12]|Charm [1-6]|Arm [12]|Leg [12]|Prospero's Coin [12]|Jewel \d{1,6}|(Helmet|Body Armour|Gloves|Boots|Belt|Amulet|Ring \d|Weapon \d( Swap)?) Jewel Socket \d)$/.test(String(x)) ? String(x) : slot(x));
+const no = inteiro(1, 1e6), escolhidas = lista(obj({ no, op: no }, ['op']), 80), conj = um([0, 1, 2, 3] as const);
+const item = texto(20_000, 1);
+/** uma página inteira de anúncios copiada */
+const pagina = texto(PAGINA_MAX, 1);
+const PROPS = ['dps', 'pdps', 'edps', 'aps', 'crit', 'ar', 'ev', 'es', 'ward', 'block', 'spirit', 'pseudo_total_life', 'pseudo_total_elemental_resistance', 'pseudo_total_chaos_resistance', 'map_iir', 'map_packsize', 'map_rare_monsters', 'map_magic_monsters', 'map_bonus', 'map_revives'] as const;
+const preco: V<[number, string, string] | null> = (x) => {
+  if (x == null) return null;
+  if (!Array.isArray(x) || x.length !== 3 || typeof x[0] !== 'number' || !Number.isFinite(x[0]) || x[0] < 0 || x[0] > 1e9 || typeof x[1] !== 'string' || typeof x[2] !== 'string' || x[1].length > 60 || x[2].length > 60) throw new Error('Preço inválido.');
+  return [x[0], x[1], x[2]];
+};
+const acao = um(ACOES.map((a) => a.id));
+const tecla: V<string> = (x) => (x === '' ? '' : (arrumaTecla(texto(30)(x)) ?? erro('tecla')));
+const stat = (x: unknown) => (/^\d{1,12}$/.test(texto(12, 1)(x)) ? (x as string) : erro('atributo'));
+const statTipo = (x: unknown) => (/^(explicit|implicit|fractured|enchant|rune|desecrated|crafted|sanctum)\.stat_\d{1,12}$/.test(texto(40, 1)(x)) ? (x as string) : erro('atributo'));
+const rota = (x: unknown) => (/^[a-z/-]{1,40}$/.test(texto(40, 1)(x)) ? (x as string) : erro('tela'));
+
+const valor = ou(num(-1e6, 1e6)), simNao = um(['', 'sim', 'nao'] as const);
+const AJ: Record<string, V<unknown>> = {
+  painel: sim, copia: sim, registro: sim, idioma: um(IDIOMAS.map((i) => i.id)), itensEm: um(['en', 'pt'] as const), liga: texto(60), ociosoMin: num(1, 120), opacidade: num(60, 100), preso: sim,
+  teclas: (x) => { const t = mapa(tecla, 20)(x); return Object.fromEntries(ACOES.filter((a) => a.id in t).map((a) => [a.id, t[a.id]])); },
+  modoPainel: um(['completo', 'compacto'] as const), animar: sim, menuCurto: sim, atualiza: sim, versaoNova: sim, modo: um(['simples', 'avancado'] as const), imagens: sim, mercadoEm: um(['janela', 'navegador'] as const), aoFechar: um(['bandeja', 'sair'] as const), zoom: um([0, 0.9, 1, 1.1, 1.25, 1.5] as const),
+  arvore: obj({ x: num(-30000, 30000), y: num(-30000, 30000), escala: num(0.3, 6), opacidade: num(0.2, 1), acompanha: sim, oculta: lista(um(['falta', 'igual', 'sobra', 'futura', 'outra', 'especial'] as const), 6) }, ['oculta']),
+  segura: sim, lugar: obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(320, 1600), a: num(200, 2000) }),
+  regua: obj({ excelente: num(0, 1000), significativo: num(0, 1000), upgrade: num(0, 1000), marginal: num(0, 1000), res_min: num(-60, 90) }),
+};
+
+const REGRAS: Record<Nome, V<unknown>> = {
+  estado: nada,
+  'build.importa': obj({ texto: texto(12_000_000, 1) }),
+  'build.fase': obj({ i: num(0, 200) }),
+  'build.arquivos': nada,
+  'build.arquivo': obj({ caminho: texto(1000, 1) }),
+  'build.escolhe': obj({ id }),
+  'build.apaga': obj({ id }),
+  'build.renomeia': obj({ id, nome: texto(60, 1) }),
+  'build.atualiza': nada,
+  'build.desfaz': nada,
+  'build.ajusta': obj({ skill: ou(texto(120)), cenario: um(['build', 'mapa', 'raro', 'boss', 'pinaculo', 'proprio'] as const), proprio: mapa((x) => (typeof x === 'boolean' ? x : num(-1e6, 1e6)(x)), 40), combate: obj({ rage: num(0, 1000), power: num(0, 100), frenzy: num(0, 100), endurance: num(0, 100) }, ['rage', 'power', 'frenzy', 'endurance']), nivel: ou(num(1, 100)), objetivo }, ['skill', 'cenario', 'proprio', 'combate', 'nivel', 'objetivo']),
+  'build.conjunto': obj({ tipo: um(['gemas', 'pecas', 'arvore'] as const), i: inteiro(0, 200) }),
+  'build.veste': obj({ slot: lugar, raw: item }),
+  'build.larga': obj({ slot: lugar }),
+  'build.codigo': nada,
+  'build.liga': obj({ caminho: texto(1000, 1) }),
+  'build.naoLiga': obj({ caminho: texto(1000, 1) }),
+  'jogo.acha': nada,
+  'jogo.esquece': nada,
+  'jogo.cria': obj({ nome: texto(60, 1) }),
+  'jogo.criaMao': obj({ nome: texto(60), classe: texto(40, 1), asc: texto(40), nivel: inteiro(1, 100) }),
+  'jogo.extras': nada,
+  'jogo.muda': obj({ nivel: inteiro(1, 100), asc: texto(40), bonus: escolhidas, escolhas: escolhidas, atributos: obj({ str: inteiro(0, 200), dex: inteiro(0, 200), int: inteiro(0, 200) }), arma: um([1, 2, 3] as const), vazios: lista(lugar, 40), bonusOk: sim }, ['vazios', 'arma', 'nivel', 'asc', 'bonus', 'escolhas', 'atributos', 'bonusOk']),
+  'jogo.registra': obj({ texto: item, slot: lugar }, ['slot']),
+  'jogo.skills': obj({ skills: lista(obj({ en: texto(100, 1), nivel: inteiro(1, 40), qualidade: inteiro(0, 100), suportes: lista(texto(100, 1), 8), conjunto: conj, de: um(['registro', 'copiado', 'foto', 'mao'] as const), dada: sim, corr: sim, parteDe: um(['mao'] as const),
+    dentro: lista(obj({ en: texto(100, 1), nivel: inteiro(1, 40), qualidade: inteiro(0, 100) }), 6), parte: obj({ i: inteiro(1, 40), id: texto(100, 1), s: inteiro(1, 40), nome: texto(120) }) }, ['dada', 'corr', 'dentro', 'parte', 'parteDe']), 40) }),
+  'jogo.ponto': obj({ no, conjunto: conj }),
+  'jogo.suportes': obj({ en: texto(100, 1) }),
+  'jogo.partes': obj({ en: texto(100, 1) }),
+  'gemas.lista': nada,
+  'copia': obj({ texto: texto(6_000_000, 1) }),
+  'ref.importa': obj({ texto: texto(12_000_000, 1) }),
+  'ref.escolhe': obj({ id }),
+  'ref.fase': obj({ i: num(0, 200) }),
+  'ref.apaga': obj({ id }),
+  'ref.calcula': nada,
+  'ref.usa': nada,
+  'item.compara': obj({ texto: item, raw: item, slots: lista(slot, 6) }, ['texto', 'raw', 'slots']),
+  'item.atual': obj({ slot }),
+  'item.linhas': obj({ slot, raw: item }),
+  'item.copiado': nada,
+  'item.craft': obj({ raw: item }),
+  'item.cabe': obj({ slot, raw: item, tipo: um(['Prefix', 'Suffix'] as const), nivel: num(1, 100) }),
+  'melhora.rende': obj({ slot, nivel: num(1, 100) }),
+  'melhora.passos': nada,
+  'melhora.compras': obj({ slot, teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100) }),
+  'melhora.alvo': obj({ slot, nivel: num(1, 100), ganho: num(0, 1000), exige: lista(stat, 12), fora: lista(stat, 80) }),
+  'melhora.busca': obj({ slot, categoria: texto(40, 1), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100), objetivo, liga: texto(60, 1), ilvl_min: num(0, 100), sem_corrompido: sim, exige: lista(stat, 12), fora: lista(stat, 80), ganho: num(0, 1000) }),
+  'melhora.filtros': obj({ filtros: ou(filtros) }),
+  'melhora.avalia': obj({ texto: pagina, slot: um(['', ...ESP] as const) }),
+  'melhora.estado': nada,
+  'melhora.refaz': nada,
+  'melhora.para': nada,
+  'melhora.tira': obj({ id: ou(id) }),
+  'preco.anuncios': obj({ texto: pagina }),
+  'preco.consulta': obj({ texto: item }),
+  'preco.link': obj({ filtro: obj({
+    props: lista(obj({ id: um(PROPS), min: valor, max: valor }), 20), linhas: lista(obj({ ids: lista(statTipo, 8), min: valor, max: valor }), 20), categoria: ou(texto(40)), base: texto(80),
+    raridade: um(['any', 'unique', 'nonunique', 'rare', 'magic', 'normal'] as const), nome: texto(80), numeros: lista(obj({ id: um(['ilvl', 'quality', 'rune_sockets', 'gem_level', 'gem_sockets', 'map_tier', 'area_level'] as const), min: ou(num(0, 1000)), max: ou(num(0, 1000)) }), 8), identificado: simNao, corrupted: simNao, mirrored: simNao, sanctified: simNao,
+    venda: um(['securable', 'available', 'online', 'any'] as const), moeda: um(['', 'exalted', 'divine', 'chaos', 'exalted_divine'] as const), desde: um(['', '1hour', '3hours', '12hours', '1day', '3days', '1week', '2weeks', '1month', '2months'] as const),
+  }) }),
+  'mercado.atualiza': nada,
+  'historico.lista': nada,
+  'historico.guarda': obj({ raw: item, slot, preco }, ['preco']),
+  'historico.favorita': obj({ id }),
+  'historico.apaga': obj({ id: ou(id) }),
+  'leitura.skills': obj({ skills: lista(obj({ nome: texto(100), en: texto(100, 1), suporte: sim, certeza: num(0, 3), valores: mapa(num(-1e12, 1e12), 20), suportes: lista(texto(100), 12) }), 40) }),
+  'leitura.nivel': obj({ nivel: num(1, 100) }),
+  'ajustes.muda': obj(AJ, Object.keys(AJ)),
+  'ajustes.registro': nada,
+  'ajustes.pastaPob': nada,
+  'motor.para': nada,
+  abre: obj({ url: texto(12_000, 8) }),
+  'mercado.abre': obj({ url: texto(12_000, 8), para: um(['melhorar', 'preco'] as const), slot: um(['', ...ESP] as const) }, ['para', 'slot']),
+  'mercado.entra': nada,
+  'mercado.barra': nada,
+  'mercado.traz': nada,
+  'mercado.ver': nada,
+  'mercado.anda': obj({ o: um(['volta', 'recarrega'] as const) }),
+  'mercado.esquece': nada,
+  'gema.texto': obj({ nome: texto(100, 1) }),
+  'imagens.info': nada,
+  'imagens.atualiza': nada,
+  'imagens.limpa': nada,
+  'arvore.dados': nada,
+  'arvore.fecha': nada,
+  'arvore.encaixa': nada,
+  'arvore.areas': obj({ areas: lista(obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(0, 1e5), a: num(0, 1e5) }), 8) }),
+  'painel.mostra': obj({ acao }),
+  'painel.fecha': nada,
+  'painel.teclado': obj({ onde: um(['painel', 'arvore'] as const), o: um(['pega', 'devolve'] as const) }),
+  'painel.altura': obj({ a: num(40, 5000) }),
+  'painel.cena': nada,
+  'versao.estado': nada,
+  'versao.procura': nada,
+  'versao.instala': nada,
+  'janela.faz': obj({ o: um(['minimiza', 'maximiza', 'fecha'] as const) }),
+  'janela.abre': obj({ rota }),
+};
+export const ehPedido = (n: unknown): n is Nome => typeof n === 'string' && Object.hasOwn(REGRAS, n);
+export const valida = (n: Nome, a: unknown): unknown => REGRAS[n](a);
+/** Ajustes lidos do disco: campo estragado volta ao padrão, o resto fica. */
+export function limpaAjustes(bruto: unknown): Record<string, unknown> {
+  const o = bruto && typeof bruto === 'object' ? (bruto as Record<string, unknown>) : {}, r: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(AJ)) { try { if (o[k] !== undefined) r[k] = v(o[k]); } catch { /* fica o padrão */ } }
+  const l = o['lugar'] as Record<string, number> | undefined;
+  if (l && ['x', 'y', 'l', 'a'].every((k) => Number.isFinite(l[k]))) r['lugar'] = { x: l['x'], y: l['y'], l: Math.min(1600, Math.max(320, l['l'])), a: Math.min(2000, Math.max(200, l['a'])) };
+  if (typeof o['registroArquivo'] === 'string') r['registroArquivo'] = o['registroArquivo'];
+  if (typeof o['pastaPob'] === 'string') r['pastaPob'] = o['pastaPob'];
+  return r;
+}
