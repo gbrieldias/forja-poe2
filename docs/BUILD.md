@@ -66,7 +66,7 @@ O programa instalado procura a versão mais nova em `releases/latest` do reposit
 - Instalado: roda o instalador novo em silêncio.
 - Teste sem o GitHub: `node ferramentas/testa-atualiza.mjs <pasta vazia> <pasta usuario>`.
 
-As ações usadas estão presas a um commit exato, e o Dependabot propõe as atualizações. Os três workflows ainda não rodaram no GitHub.
+As ações usadas estão presas a um commit exato, e o Dependabot propõe as atualizações. O CI roda a cada envio; os outros dois só quando alguém pede, e ainda não rodaram.
 
 ## Dados do jogo
 

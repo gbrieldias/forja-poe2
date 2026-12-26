@@ -2,16 +2,16 @@
 
 O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 
-## Antes de publicar
+## Antes do primeiro lançamento
 
-- [ ] Escolher o endereço no GitHub e pôr em `repository`: sem ele a atualização não procura nada. Depois, atualizar de verdade uma vez, da portátil e da instalada.
+- [ ] Atualizar de verdade uma vez pelo GitHub, da portátil e da instalada. Precisa de dois lançamentos.
 - [ ] Trazer a lista de anúncios do site de verdade ("Trazer para a Forja") e conferir se todos são lidos. Até aqui o formato só foi testado com exemplos.
 - [ ] Entrar na conta na janela do mercado e pesquisar.
 - [ ] Com o jogo aberto: F5 para o hideout; copiar gemas nos dois modos de cópia; nível e passivas entrando sozinhos depois de jogar; refazer a árvore inteira e ver o que o registro grava.
 - [ ] Entrar no mercado, fechar a Forja e conferir depois de alguns dias se continua logado.
 - [ ] Com o jogo aberto: mexer nos campos e listas do Alt+B, Ctrl+D com o personagem parado, F8 com a Rage pela metade, filtros do painel ao voltar do site, nome inteiro do item mágico, árvore acompanhando o arrasto.
 - [ ] Comparar o DPS com o jogo em mais builds: hoje foi uma.
-- [ ] Rodar os três workflows no GitHub. Só foram conferidos neste PC.
+- [ ] Rodar no GitHub os workflows "Montar pacote" e "Preparar lançamento". O CI já roda a cada envio.
 
 ## Depois
 

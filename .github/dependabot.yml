@@ -7,6 +7,8 @@ updates:
     groups:
       angular: { patterns: ['@angular/*', 'rxjs', 'tslib', 'typescript'] }
       electron: { patterns: ['electron', 'electron-builder'] }
+    # o Angular diz qual TypeScript aceita: sobe junto com ele, à mão
+    ignore: [{ dependency-name: typescript, update-types: ['version-update:semver-major', 'version-update:semver-minor'] }]
   - package-ecosystem: cargo
     directory: /ajudante
     schedule: { interval: monthly }
