@@ -20,6 +20,17 @@ local OFENSA = { "TotalDPS", "AverageDamage", "AverageBurstDamage", "Speed", "Cr
   "BleedDPS", "PoisonDPS", "IgniteDPS", "Cooldown", "Duration", "ManaCost", "ManaPerSecondCost", "LifePerSecondCost" }
 local TIPOS = { "Physical", "Fire", "Cold", "Lightning", "Chaos" }
 
+-- O que é nosso, por cima do Path of Building: Ambush, Darkness e maldição que não alcança o inimigo.
+local nosso = { ambush = false, darkness = nil, curtas = {} }
+local falhas = {}                    -- contas que o Path of Building não conseguiu fazer desde que a build mudou
+local MOTIVO = { ["This skill requires a Shield"] = "pede escudo", ["Main Hand weapon is not usable with this skill"] = "não funciona com a arma primária",
+  ["Off Hand weapon is not usable with this skill"] = "não funciona com a arma da mão secundária", ["No usable weapon equipped"] = "não funciona com nenhuma das suas armas",
+  ["Weapon Types Need to be Different"] = "pede dois tipos de arma diferentes", ["Skills of this type are disabled"] = "está desligada por uma passiva ou peça" }
+local function limpaErro(e) return (tostring(e):gsub("%^%d", ""):gsub("%^x%x%x%x%x%x%x", ""):gsub("^%s*Error:?%s*", ""):gsub("\n.*", ""):sub(1, 200)) end
+local function falhou(onde, e) if not falhas[onde] then falhas[onde] = limpaErro(e); falhas[#falhas + 1] = onde end end
+
+-- desde o 0.28 as marcas da habilidade ficam no conjunto de números dela
+local function marcas(s) return s.skillFlags or s.activeEffect and s.activeEffect.statSet and s.activeEffect.statSet.skillFlags or {} end
 local function nomeSkill(s) return s and s.activeEffect and s.activeEffect.grantedEffect and s.activeEffect.grantedEffect.name or "?" end
 
 -- A segunda mão pode depender de outra peça (ex.: a que deixa usar arma de duas mãos com escudo).
@@ -152,20 +163,21 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
   local mh = d.MainHand or {}
   for _, k in ipairs(OFENSA) do r.of[k] = n(d[k] or mh[k]) end
   -- fora de habilidade de rajada, este campo só repete o dano médio
+  r.maos = { n(mh.AverageDamage), n((d.OffHand or {}).AverageDamage) }
   if not (d.ShowBurst or mh.ShowBurst) then r.of.AverageBurstDamage = 0 end
   for _, t in ipairs(TIPOS) do r.tipos[t] = n(d[t .. "HitAverage"] or mh[t .. "HitAverage"]) end
   if m then
     r.skill = nomeSkill(m)
     r.nivel = n(m.activeEffect.level)
     r.suportes = m.supportList and #m.supportList or 0
-    r.desligada = (m.skillFlags and m.skillFlags.disable) and tostring(m.disableReason or "a habilidade fica desligada") or nil
+    r.desligada = marcas(m).disable and r.skill .. " " .. (MOTIVO[m.disableReason] or m.disableReason and "foi desligada pelo Path of Building: " .. tostring(m.disableReason) or "fica desligada") or nil
     r.aviso = m.infoMessage and tostring(m.infoMessage) or nil
   end
   r.rage = { max = n(o.MaximumRage), atual = n(o.Rage) }
   r.cargas = { power = { max = n(o.PowerChargesMax) }, frenzy = { max = n(o.FrenzyChargesMax) }, endurance = { max = n(o.EnduranceChargesMax) } }
   r.ligadas = {}
   for _, s in ipairs(env.player.activeSkillList or {}) do
-    if not (s.skillFlags and s.skillFlags.disable) then r.ligadas[nomeSkill(s)] = true end
+    if not marcas(s).disable then r.ligadas[nomeSkill(s)] = true end
   end
   return r
 end
@@ -205,6 +217,123 @@ local function noJogo(gi, modo, slot, novo, vazio)
   for i = #volta, 1, -1 do local x = volta[i]; x[1][x[2]] = x[3] end
   return ok and r or nil
 end
+
+-- Ambush completo: o golpe que sai do Stealth, o Corrupted Blood que ele deixa e a explosão do Engulf in Darkness. O Path of Building
+-- não lê o segundo e trata a terceira como outra habilidade.
+local function golpeAmbush(ge) for i, s in ipairs(ge and ge.statSets or {}) do if s.label == "Ambushing" then return i end end end
+local function linhaNossa(l) return nosso.ambush and (l:match("^Ambushing Hits.* inflict Corrupted Blood") or l:match("^Hit equal to .* of Damage dealt") or l:match("^Trigger Engulf [Ii]n Darkness on Hit")) and true or false end
+local function textoDe(it) return it and (it.raw or it:BuildRaw()):gsub("\r", ""):gsub("{[^}\n]*}", ""):gsub("%(%-?[%d%.]+%-%-?[%d%.]+%)", ""):gsub("%s+", " ") or "" end
+local function ambushDe(gi, slot, novo)
+  local st, tab = build.skillsTab, build.itemsTab
+  local g = st.socketGroupList[gi]
+  local x = g and g.gemList[1]
+  local ge = x and x.gemData and x.gemData.grantedEffect
+  if not nosso.ambush or not ge or not ge.skillTypes or not ge.skillTypes[SkillType.Attack] then return nil end
+  -- o golpe em Ambush: algumas habilidades têm um próprio, e outras pulam direto para o Final Strike
+  local golpe = golpeAmbush(ge)
+  for i, q in ipairs(ge.statSets or {}) do for _, k in ipairs(not golpe and q.stats or {}) do if k == "is_final_strike" then golpe = i end end end
+  local era = x.statSet
+  if golpe then x.statSet = {}; for k, v in pairs(era or {}) do x.statSet[k] = v end; x.statSet[ge.id] = golpe end
+  local function ov(i, set) return { mainSocketGroup = i, repSlotName = slot, repItem = novo, weaponSet = set } end
+  local ok, p = pcall(passa, ov(gi), true)
+  x.statSet = era
+  if not ok then falhou("Ambush completo", p) return nil end
+  local dano = p.of.AverageDamage
+  if dano <= 0 then return nil end
+  local fim = p.conjunto == 2 and " Swap" or p.conjunto == 3 and " Set 3" or ""
+  local soma, r = p.maos[1] + p.maos[2], { golpe = dano, sangue = 0, engulf = 0 }
+  local tem = false
+  for i, s in ipairs({ "Weapon 1" .. fim, "Weapon 2" .. fim }) do
+    local it = tab.slots[s] and tab.items[tab.slots[s].selItemId]
+    if s == slot then it = novo elseif s == p.vazio then it = nil end
+    local t = textoDe(it)
+    local desta, todas = tonumber(t:match("Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to ([%d%.]+)%%")) or 0, tonumber(t:match("Ambushing Hits inflict Corrupted Blood equal to ([%d%.]+)%%")) or 0
+    r.sangue = r.sangue + (soma > 0 and dano / soma * p.maos[i] * desta / 100 or 0) + dano * todas / 100
+    if t:match("Trigger Engulf [Ii]n Darkness") then tem = true end
+  end
+  if tem then
+    local function explosao()
+      for i, q in ipairs(st.socketGroupList) do
+        local y = q.gemList[1]
+        if q.enabled and q.source and y and y.nameSpec == "Engulf in Darkness" then return passaTroca(ov(i, p.conjunto), true).of.AverageDamage end
+      end
+    end
+    local ok2, e = pcall(function() if slot and novo then return comConcedidas(slot, novo, gi, explosao) end return explosao() end)
+    if not ok2 then falhou("Engulf in Darkness", e) end
+    r.engulf = ok2 and n(e) or 0
+    r.semEngulf = r.engulf == 0 or nil
+  end
+  r.total = r.golpe + r.sangue + r.engulf
+  return r
+end
+
+-- Cada maldição só pega em inimigos até certo nível, conforme o nível da gema. O Path of Building mostra isso no texto, mas conta sempre.
+local function maldicoesCurtas()
+  local env, r = build.calcsTab.mainEnv, {}
+  local alvo = env and env.enemyLevel or math.min(build.characterLevel, 84)
+  for _, g in ipairs(build.skillsTab.socketGroupList) do
+    local x = g.gemList[1]
+    local ge = x and x.gemData and x.gemData.grantedEffect
+    local s, tem = ge and ge.statSets and ge.statSets[1], false
+    for _, k in ipairs(s and s.stats or {}) do if k == "skill_curses_cannot_apply_to_targets_above_level" then tem = true end end
+    if tem and g.enabled then
+      local at = g.displaySkillList and g.displaySkillList[1]
+      local v = calcLib.buildSkillInstanceStats({ level = at and at.activeEffect.level or x.level or 1, quality = 0 }, ge, s).skill_curses_cannot_apply_to_targets_above_level
+      if v and v > 0 and v < alvo then r[#r + 1] = { nome = ge.name, ate = v, alvo = alvo } end -- 0 é sem limite
+    end
+  end
+  return r
+end
+-- Escreve a situação nos modificadores próprios da build. Devolve se mudou alguma coisa.
+local TITULO = { ["Forja: Ambush"] = true, ["Forja: maldição"] = true }
+local function poeNosso()
+  local ct, sim = build.configTab, nosso.ambush
+  local set = ct.configSets and ct.configSets[ct.activeConfigSetId]
+  if not set then return false end
+  set.customModsList = set.customModsList or {}
+  local l, velho, novos = set.customModsList, {}, {}
+  for i = #l, 1, -1 do if TITULO[l[i].title] then table.insert(velho, 1, l[i].text); table.remove(l, i) end end
+  for _, c in ipairs(nosso.curtas) do novos[#novos + 1] = { "Forja: maldição", c.nome .. " does not reach this enemy" } end
+  if sim then novos[#novos + 1] = { "Forja: Ambush", "You are Ambushing\n+30 to Maximum Darkness\nAmbushing Attacks deal 2% more Damage per Darkness, up to " .. math.floor(nosso.darkness or 999) } end
+  local mudou = #velho ~= #novos
+  for i, x in ipairs(novos) do if velho[i] ~= x[2] then mudou = true end; l[#l + 1] = { title = x[1], enabled = true, text = x[2] } end
+  -- habilidades com um golpe próprio de Ambush
+  for _, g in ipairs(build.skillsTab.socketGroupList) do for _, x in ipairs(g.gemList) do
+    local ge = x.gemData and x.gemData.grantedEffect
+    local i = golpeAmbush(ge)
+    if i and sim and (x.statSet or {})[ge.id] ~= i then
+      x.statSet = x.statSet or {}
+      x.semAmbush = x.statSet[ge.id] or 1
+      x.statSet[ge.id] = i; mudou = true
+    elseif i and not sim and x.semAmbush then
+      if x.statSet[ge.id] == i then x.statSet[ge.id] = x.semAmbush end
+      x.semAmbush = nil; mudou = true
+    end
+  end end
+  return mudou
+end
+-- Skill dada por passiva ou peça: o Path of Building cria um grupo só dela, sem suportes, e desliga o que a pessoa montou com o mesmo
+-- nome. Leva os suportes dela para o grupo que vale. Devolve se mudou alguma coisa, e os grupos da pessoa que já foram atendidos.
+local function ligaSuportes()
+  local meus, mudou, feitos = {}, false, {}
+  local function nome(g) local x = g.gemList[1]; return x and (x.nameSpec or x.gemData and x.gemData.name) end
+  for _, g in ipairs(build.skillsTab.socketGroupList) do if not g.source and g.enabled and #g.gemList > 1 and g.gemList[1].errMsg then meus[nome(g) or ""] = g end end
+  for _, g in ipairs(build.skillsTab.socketGroupList) do
+    local m = g.source and meus[nome(g) or ""]
+    if m then
+      feitos[m] = true
+      local igual = #g.gemList == #m.gemList
+      for i = 2, #m.gemList do local x = g.gemList[i]; if not x or x.nameSpec ~= m.gemList[i].nameSpec or x.enabled ~= m.gemList[i].enabled then igual = false end end
+      if not igual then
+        for i = #g.gemList, 2, -1 do g.gemList[i] = nil end
+        for i = 2, #m.gemList do g.gemList[i] = copyTable(m.gemList[i], true) end
+        build.skillsTab:ProcessSocketGroup(g); mudou = true
+      end
+    end
+  end
+  return mudou, feitos
+end
+local function darkness() local e = build.calcsTab.mainEnv; return e and n(e.modDB:Sum("BASE", nil, "Multiplier:MaximumDarkness")) or 0 end
 
 -- id vazio: a build não tem skill que causa dano; vale o grupo principal dela, e as defesas saem certas
 local function grupoDe(id)
@@ -251,12 +380,18 @@ end
 
 local function mao() local t = {} for _, s in ipairs({ "Weapon 2", "Weapon 2 Swap", "Weapon 2 Set 3" }) do t[#t + 1] = build.itemsTab.slots[s] and build.itemsTab.slots[s].selItemId or 0 end return table.concat(t, ",") end
 local function atualiza()
-  for _ = 1, 3 do
+  falhas = {}
+  if launch then launch.promptMsg = nil end
+  poeNosso()
+  for _ = 1, 4 do
     build.configTab:BuildModList(); build.buildFlag = true; runCallback("OnFrame")
     local m = mao()
     build.itemsTab:PopulateSlots()  -- só agora as permissões refletem a peça nova
-    if mao() == m then break end
+    nosso.curtas = maldicoesCurtas()
+    local a, b = poeNosso(), ligaSuportes()
+    if not a and not b and mao() == m then break end
   end
+  if launch and launch.promptMsg then falhou("Personagem", launch.promptMsg); launch.promptMsg = nil end
   limpa()
 end
 
@@ -356,6 +491,7 @@ function F.carregar(a)
     if ok and s then build.itemsTab:AddItem(i, true); s:SetSelItemId(i.id) else ruins[#ruins + 1] = slot end
   end
   if a.nivel and a.nivel >= 1 and a.nivel <= 100 then build.characterLevelAutoMode = false; build.characterLevel = a.nivel end
+  nosso.curtas = {}
   base_cfg = {}
   for k, v in pairs(build.configTab.input) do base_cfg[k] = v end
   -- o padrão do Path of Building é o golpe máximo com grito de guerra; aqui interessa o ritmo contínuo (modo médio dele)
@@ -372,7 +508,11 @@ function F.cenario(a)
   for k in pairs(inp) do inp[k] = nil end
   for k, v in pairs(base_cfg) do inp[k] = v end
   -- false num "override": a pessoa quer o máximo da build, então o número que veio nela sai
-  for k, v in pairs(a.valores or {}) do if v == false and k:match("^override") then inp[k] = nil else inp[k] = v end end
+  local v = a.valores or {}
+  nosso.ambush, nosso.darkness = v.forjaAmbush == true, type(v.forjaDarkness) == "number" and v.forjaDarkness or nil
+  v.forjaAmbush, v.forjaDarkness = nil, nil
+  if nosso.ambush then inp.conditionInStealth = true end
+  for k, v in pairs(v) do if v == false and k:match("^override") then inp[k] = nil else inp[k] = v end end
   atualiza()
   return { versao = versao }
 end
@@ -386,6 +526,55 @@ local function estados(r)
     local q = r.cargas[c[1]]
     if q.max > 0 then l[#l + 1] = { id = c[1], nome = c[2] .. " Charges", max = q.max, atual = inp["use" .. c[2] .. "Charges"] and math.min(q.max, inp["override" .. c[2] .. "Charges"] or q.max) or 0 } end
   end
+  local tem, chamas = nosso.ambush, false
+  for _, g in ipairs(build.skillsTab.socketGroupList) do for _, x in ipairs(g.gemList) do
+    if golpeAmbush(x.gemData and x.gemData.grantedEffect) then tem = true end
+    if x.nameSpec == "Into the Breach" then chamas = true end
+  end end
+  if chamas then l[#l + 1] = { id = "chamas", nome = "Chamas roxas", max = 10, atual = math.min(10, n(inp.purpleFlameStacks)) } end
+  if tem then l[#l + 1] = { id = "ambush", nome = "Ataques em Ambush, saindo do Stealth", max = 1, atual = nosso.ambush and 1 or 0 } end
+  if nosso.ambush then local d = darkness(); l[#l + 1] = { id = "darkness", nome = "Darkness gasta no Ambush", max = d, atual = math.min(d, nosso.darkness or d) } end
+  return l
+end
+-- O que não entrou na conta: linhas de peças e passivas que o Path of Building não lê, suportes sem efeito e contas que falharam.
+local FALA_DE_DANO = { "Damage", "Critical", "Hit", "Attack", "Impale", "Chaos Skills", "Penetrat", "Wither", "Rage", "Accuracy" }
+local USO = { "^Lasts", "[Cc]harge", "^Currently", "^Used when", "^Recovers?", "^This Flask" } -- duração, cargas e gatilho não são atributos do personagem
+local function fora()
+  local l = {}
+  local function por(tipo, onde, slot, t, dano)
+    t = t:gsub("{.-}", ""):gsub("%s+", " ")
+    for _, k in ipairs(FALA_DE_DANO) do if t:find(k, 1, true) then dano = true end end
+    l[#l + 1] = { tipo = tipo, onde = onde, slot = slot, t = t, dano = dano or false }
+  end
+  for _, f in ipairs(falhas) do por("falha", f, nil, falhas[f], true) end
+  for _, c in ipairs(nosso.curtas) do por("maldicao", c.nome, nil, ("só pega em inimigos até o nível %d, e a conta é contra o nível %d"):format(c.ate, c.alvo), true) end
+  for slot, sl in pairs(build.itemsTab.slots) do
+    local it = build.itemsTab.items[sl.selItemId]
+    if it and not (sl.nodeId and not build.spec.allocNodes[sl.nodeId]) then
+      local uso = slot:match("^Flask") or slot:match("^Charm")
+      for _, k in ipairs({ "implicitModLines", "explicitModLines", "runeModLines" }) do for _, m in ipairs(it[k] or {}) do
+        local pula = not m.extra or linhaNossa(m.line) or (m.variantList and not m.variantList[it.variant or 0])
+        for _, u in ipairs(uso and USO or {}) do if m.line:match(u) then pula = true end end
+        if not pula then por("peca", it.title or it.name, slot, m.line) end
+      end end
+    end
+  end
+  for _, no in pairs(build.spec.allocNodes) do for i, m in ipairs(no.mods or {}) do
+    if (m.extra or not m.list) and no.sd and no.sd[i] and not linhaNossa(no.sd[i]) then por("passiva", no.dn, nil, no.sd[i]) end
+  end end
+  local _, feitos = ligaSuportes()
+  for _, g in ipairs(build.skillsTab.socketGroupList) do
+    for i, x in ipairs(g.enabled and not feitos[g] and g.gemList or {}) do
+      local e = x.displayEffect
+      if i > 1 and x.enabled ~= false and x.gemData and x.gemData.grantedEffect.support and not (e and e.isSupporting and next(e.isSupporting)) then por("suporte", g.gemList[1].nameSpec or "?", nil, x.gemData.name, true) end
+    end
+  end
+  table.sort(l, function(a, b)
+    if a.dano ~= b.dano then return a.dano end
+    if a.tipo ~= b.tipo then return a.tipo < b.tipo end
+    if a.onde ~= b.onde then return tostring(a.onde) < tostring(b.onde) end
+    return a.t < b.t
+  end)
   return l
 end
 
@@ -462,7 +651,7 @@ local function pecaInfo(it)
       if vale then
         local l = itemLib.applyRange(m.line, m.range or 0.5, m.valueScalar)
         r.linhas[#r.linhas + 1] = { t = l, k = g[2] }
-        if m.extra then r.naoLidas[#r.naoLidas + 1] = l end
+        if m.extra and not linhaNossa(m.line) then r.naoLidas[#r.naoLidas + 1] = l end
       end
     end
   end
@@ -495,7 +684,7 @@ function F.resumo()
       if s and g.source ~= "Default Attack" then
         -- uma habilidade que o Path of Building não calcula não pode impedir a build de abrir
         local ok, p = pcall(guarda, "S" .. i, function() return passa({ mainSocketGroup = i }, true) end)
-        if not ok then p = { dps = 0, bruto = 0, modo = "dps", of = {}, tipos = {}, aviso = "O Path of Building não conseguiu calcular esta habilidade." } end
+        if not ok then falhou(k, p); p = { dps = 0, bruto = 0, modo = "dps", of = {}, tipos = {}, aviso = "O Path of Building não conseguiu calcular esta habilidade." } end
         local tp = {}
         for _, t in ipairs(PAPEL) do if SkillType[t] and s.skillTypes and s.skillTypes[SkillType[t]] then tp[t] = true end end
         local sup = {}
@@ -522,6 +711,7 @@ function F.resumo()
   r.config = {}
   for k, v in pairs(base_cfg) do r.config[#r.config + 1] = k .. " = " .. tostring(v) end
   table.sort(r.config)
+  r.fora = fora()
   r.estados = estados(guarda("E", function() return passa({ mainSocketGroup = grupoDe("") }, true) end))
   return r
 end
@@ -548,7 +738,7 @@ local function perdas(x, y)
   table.sort(l)
   return l
 end
-local function limpo(r) local c = {}; for k, v in pairs(r) do if k ~= "ligadas" and k ~= "rage" and k ~= "cargas" and k ~= "vazio" then c[k] = v end end return c end
+local function limpo(r) local c = {}; for k, v in pairs(r) do if k ~= "ligadas" and k ~= "rage" and k ~= "cargas" and k ~= "vazio" and k ~= "maos" then c[k] = v end end return c end
 
 -- DPS das outras habilidades de dano com a mesma troca. ov vazio = a build como está.
 local function outrasCom(ids, f)
@@ -585,12 +775,16 @@ function F.comparar(a)
         if c == A.skill then r.desligada = "ela vem da peça que está saindo" end
       end
     end
+    if not r.desligada and A.dps > 0 and N.dps <= 0 then r.desligada = (A.skill or "A habilidade") .. (slot:match("^Weapon") and " fica sem dano com esta arma" or " fica sem dano com esta peça") end
     r.outras = outrasCom(a.outras, function(g) return com(g, slot, a.item) end)
     r.jogo = noJogo(gi, A.modo, slot, novo, N.vazio)
+    r.ambush = ambushDe(gi, slot, novo)
     op[#op + 1] = { slot = slot, novo = r, perde = pd, atual = at }
   end
   local la = limpo(A); la.outras = antesOutras
   la.jogo = noJogo(gi, A.modo)
+  la.ambush = guarda("B" .. gi, function() return ambushDe(gi) or {} end)
+  if not la.ambush.total then la.ambush = nil end
   return { antes = la, op = op, item = pecaInfo(novo), nivelPersonagem = n(build.characterLevel) }
 end
 
@@ -640,6 +834,7 @@ function F.conta(a)
   if not gi then error("SKILL", 0) end
   local r = limpo(antes(gi))
   r.jogo = noJogo(gi, r.modo)
+  r.ambush = ambushDe(gi)
   -- quanto a Rage pesa: sem ela e com ela cheia
   if r.jogo and r.dps > 0 and maxRage(gi) > 0 then
     r.jogo.semRage = (comRage(0, function() return noJogo(gi, r.modo) end) or {}).dps
@@ -1303,6 +1498,40 @@ function F.montar(a)
   return { xml = xml, faltas = falta, nivel = nivel, nos = #nos }
 end
 
+
+-- Craft: do atributo desejado aos caminhos até ele. As regras, as chances e os truques vêm de dados/craft; aqui só se mede o que cada atributo muda na build.
+local Oficina
+function F.oficina(a)
+  local gi = a.skill and grupoDe(a.skill)
+  if a.skill and not gi then error("SKILL", 0) end
+  if not Oficina then Oficina = dofile("../../craft/oficina.lua") end
+  local guia = {}
+  Oficina.usa({
+    lerItem = function(raw) local ok, i = pcall(item, raw) return ok and i or nil end,
+    slots = function() return build.itemsTab.slots end, itens = function() return build.itemsTab.items end,
+    texto = function(s) local sl = build.itemsTab.slots[s]; local it = sl and build.itemsTab.items[sl.selItemId]; return it and it.raw end,
+    comPeca = function(slot, it)
+      local A = antes(gi)
+      local s = passa({ mainSocketGroup = gi, repSlotName = slot, repItem = it }, false, A.modo)
+      local function p(x, y) return x > 0 and (y / x - 1) * 100 or 0 end
+      return s, 0, p(A.dps, s.dps), p(A.ficha.TotalEHP, s.ficha.TotalEHP)
+    end,
+    pct = function(v) return (("%+.1f%%"):format(v):gsub("%.", ",")) end,
+    preco = function(nome) return a.precos and a.precos[nome] end,
+    dinheiro = function(d) local e = a.exalted or 0; if d >= 1 or e <= 0 then return (("%.1f div"):format(d):gsub("%.", ",")) end; local x = d * e; return ((x >= 10 and "%.0f ex" or "%.1f ex"):format(x):gsub("%.", ",")) end,
+    guia = function() return guia end,
+  })
+  local c = dofile("../../craft/linhas.lua")
+  for _, l in ipairs(a.guia or {}) do guia[c.chave(l)] = true end
+  local it = Oficina.abrir(a)
+  if not it then error("SEMPECA", 0) end
+  if a.medir and gi and not a.raw then
+    local v = guarda("O" .. gi .. "|" .. a.slot .. "|" .. (it.raw or ""), function() return Oficina.medido() or {} end)
+    Oficina.abrir(a, v)
+  end
+  local l = Oficina.linhas()
+  return { l = l, nivel = Oficina.nivel() }
+end
 
 function CHAMA(op, args)
   local f = F[op]

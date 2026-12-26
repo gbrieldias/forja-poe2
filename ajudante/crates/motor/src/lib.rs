@@ -8,7 +8,9 @@ local u={} for k,v in pairs(string) do u[k]=v end
 u.next=function(s,i,n) i=i+(n or 1) if i<1 or i>#s+1 then return nil end return i end
 package.preload["lua-utf8"]=function() return u end
 local function rd(f) local h=io.open(f,"rb") if not h then return nil end local s=h:read("*a") h:close() if s:sub(1,1)=="#" then s="--"..s end return s end
-function loadfile(f) local s=rd(f) if not s then return nil,"cannot open "..f end return loadstring(s,"@"..f) end
+function loadfile(f) local s=rd(f) if not s then return nil,"cannot open "..f end
+ local b,e=loadstring(s,"@"..f) if not b or not f:match("ModParser%.lua$") then return b,e end
+ return function(...) local ler,guarda=b(...) return function(l,j) local x=type(l)=="string" and SUPLEMENTO(l) if x then return x end return ler(l,j) end,guarda end end
 function dofile(f) return assert(loadfile(f))() end
 print=function() end
 -- o Path of Building manda o lixo crescer 4x; aqui isso prenderia o triplo da memória que ele usa
@@ -26,6 +28,8 @@ impl Motor {
         std::env::set_current_dir(pob.join("src")).map_err(|e| format!("Não achei os dados do Path of Building: {e}"))?;
         // SAFETY: o Path of Building precisa de ffi/jit; só roda o código que acompanha o programa.
         let lua = unsafe { Lua::unsafe_new() };
+        let extra: LuaFunction = lua.load(include_str!("suplemento.lua")).set_name("suplemento.lua").eval().map_err(|e| e.to_string())?;
+        lua.globals().set("SUPLEMENTO", extra).map_err(|e| e.to_string())?;
         lua.load(BASE).exec().map_err(|e| e.to_string())?;
         lua.load(include_str!("motor.lua")).set_name("motor.lua").exec().map_err(|e| e.to_string())?;
         // o Path of Building deixa o lixo crescer 4x; aqui a memória importa mais. O passo 400 poupa 100 MB em contas seguidas (BENCHMARKS.md)

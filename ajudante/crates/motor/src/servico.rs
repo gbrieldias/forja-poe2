@@ -27,6 +27,19 @@ pub fn cenario(nome: &str, proprio: &Value, combate: &Value) -> Value {
                 o["multiplierRage"] = json!(q);
                 continue;
             }
+            "chamas" => {
+                o["purpleFlameStacks"] = json!(q.min(10.0));
+                continue;
+            }
+            // não são opções do Path of Building: a camada em Lua tira daqui e aplica
+            "ambush" => {
+                o["forjaAmbush"] = json!(q > 0.0);
+                continue;
+            }
+            "darkness" => {
+                o["forjaDarkness"] = json!(q);
+                continue;
+            }
             "power" => "Power",
             "frenzy" => "Frenzy",
             "endurance" => "Endurance",
@@ -120,7 +133,7 @@ impl Servico {
             "anuncios" => Ok(json!({ "l": self.anuncios(txt(a, "texto")?) })),
             "comparar" => self.comparar(a),
             "unicos" => self.unicos(a),
-            "lisa" | "rage" | "suportes" | "partes" => self.lua(op, a),
+            "lisa" | "rage" | "suportes" | "partes" | "oficina" => self.lua(op, a),
             "linhas" | "passos" | "rende" => {
                 let mut r = self.lua(op, a)?;
                 self.traduz(&mut r["l"]);
@@ -180,6 +193,7 @@ impl Servico {
         for (_, p) in r["pecas"].as_object_mut().into_iter().flatten() {
             self.traduz_peca(p);
         }
+        self.traduz(&mut r["fora"]);
         r["deteccao"] = json!(d);
         r["usar"] = json!(usar);
         r["avisoSkill"] = json!(aviso);

@@ -44,19 +44,23 @@ export interface Conta {
   ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
   /** DPS das outras habilidades de dano da build na mesma situação */
   outras?: Record<string, number>;
+  /** Ambush completo, em dano de uma vez: o golpe, o Corrupted Blood que ele deixa e a explosão do Engulf. O Path of Building não junta isso. */
+  ambush?: { total: number; golpe: number; sangue: number; engulf: number; semEngulf?: boolean };
 }
+/** O que não entrou na conta. `dano`: a linha fala de dano, então pode mudar o DPS de verdade. */
+export interface ForaDaConta { tipo: 'peca' | 'passiva' | 'suporte' | 'maldicao' | 'falha'; onde: string; slot?: string; t: string; pt?: string; dano: boolean }
 export interface SkillCalc {
   id: string; nome: string; pt: string; gema: string; papel: string; dps: number; jogo?: number; nivel: number; nivelGema: number; qualidade: number; fonte: string; modo: string;
   suportes: string[]; suportesPt: string[]; aplicados: number; tipos: Record<string, boolean>; dano: Record<string, number>; ritmo: number; grupo: number;
 }
 /** Rage e cargas: quanto a build pode ter e quanto está valendo na conta */
-export interface EstadoCombate { id: 'rage' | 'power' | 'frenzy' | 'endurance'; nome: string; max: number; atual: number }
+export interface EstadoCombate { id: 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness'; nome: string; max: number; atual: number }
 export type Combate = Partial<Record<EstadoCombate['id'], number>>;
 /** O DPS lido na tela do jogo e a Rage que o explica. Sem `rage`, nenhuma quantidade dá esse número. */
 export interface LeituraRage { en: string; lido: number; sem: number; cheia: number; max: number; rage?: number; conta?: number }
 export interface Resumo {
   classe: string; asc: string; nivel: number; nos: number; usar: string | null; avisoSkill: string | null; conta: Conta | null;
-  estados?: EstadoCombate[]; skills: SkillCalc[]; pecas: Record<string, Peca>; notas: string[]; ruins: string[]; notaveis: { nome: string; tipo: string; asc?: string }[];
+  estados?: EstadoCombate[]; fora?: ForaDaConta[]; skills: SkillCalc[]; pecas: Record<string, Peca>; notas: string[]; ruins: string[]; notaveis: { nome: string; tipo: string; asc?: string }[];
   deteccao: { principal: string | null; confianca: string; candidatas: { id: string; nome: string; motivos: string[]; pontos: number; papel: string }[] };
 }
 export type Selo = 'Excelente' | 'Significativo' | 'Upgrade' | 'Marginal' | 'Equivalente' | 'Downgrade' | 'DowngradeSignificativo' | 'Minimo' | 'Incompativel' | 'SemDados';
@@ -163,7 +167,7 @@ export interface FiltrosLugar { ilvl: number; semCorrompido: boolean; exige: str
 export interface Conjuntos { gemas: { nome: string; ativo: boolean }[]; pecas: { nome: string; ativo: boolean }[]; arvore: { nome: string; ativo: boolean }[] }
 export type Cenario = 'build' | 'mapa' | 'raro' | 'boss' | 'pinaculo' | 'proprio';
 export interface Regua { excelente: number; significativo: number; upgrade: number; marginal: number; res_min: number }
-export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout';
+export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout' | 'mapa';
 export interface AjustesArvore { x: number; y: number; escala: number; opacidade: number; acompanha: boolean; oculta?: FiltroArvore[] }
 /** O que a pessoa pode ligar e desligar na árvore por cima do jogo */
 export type FiltroArvore = 'falta' | 'igual' | 'sobra' | 'futura' | 'outra' | 'especial'
@@ -216,7 +220,7 @@ export interface Estado {
   /** só no personagem montado na Forja: o que está completo e o que falta */
   falta: Falta[] | null;
 }
-export type AbaPainel = 'geral' | 'gemas' | 'pecas' | 'passivas' | 'numeros' | 'fases' | 'notas' | 'diferencas';
+export type AbaPainel = 'geral' | 'gemas' | 'pecas' | 'passivas' | 'numeros' | 'fases' | 'notas' | 'diferencas' | 'mapa';
 export type Cena =
   | { tipo: 'build'; aba: AbaPainel }
   | { tipo: 'espera'; titulo: string; texto: string }
@@ -297,6 +301,33 @@ export interface PrecosCopiados { itens: { nome: string; base: string; rar: stri
 
 /** `publicada`: o projeto já tem um endereço no GitHub de onde se atualizar. */
 export interface EstadoVersao { tipo: 'portatil' | 'instalada' | 'dev'; atual: string; publicada: boolean; etapa: '' | 'procurando' | 'emdia' | 'tem' | 'baixando' | 'instalando' | 'erro'; nova: string; notas: string; link: string; progresso: number; texto: string; quando: number }
+
+// ---------- craft ----------
+export interface PedidoCraft { slot: string; raw?: string; alvo?: string; nivel?: number; passo?: number; sai: string[]; nova: boolean }
+/** `estado`: 0 fica, 1 pode sair, 2 travado */
+export interface ModCraft { id: string; lado: string; texto: string; tier: string; marca: string; estado: 0 | 1 | 2 }
+export interface AlvoCraft { id: string; nome: string; ate: string; lado: string; so: string; rende: string; tem: boolean }
+export interface CaminhoCraft { nome: string; variante: string; nova: boolean; chance: string; garantido: boolean; fonte: string; custo: string; confianca: string; falta: string; passos: { texto: string; custo: string }[]; riscos: string[]; notas: string[]; outras: string[] }
+export interface OficinaCraft {
+  nome: string; rar: string; base: string; ilvl: string; nova: boolean; prefixos: string; sufixos: string; aviso: string; nivel: number | null; mods: ModCraft[];
+  grupos: { nome: string; l: AlvoCraft[] }[]; alvo: { id: string; nome: string; tier: number; texto: string; de: number; recado: string } | null; caminhos: CaminhoCraft[];
+  truques: { nome: string; texto: string; confianca: string; serve: boolean }[]; mortos: { nome: string; texto: string }[];
+}
+// ---------- mapas ----------
+/** Um mapa aberto pela pessoa. `t` e `desde`: segundos; `desde` nulo: o tempo não corre (fora dele, ou AFK). `vale`: entra nas médias. */
+export interface MapaFeito { id: string; nome: string; tier: number; t: number; tempo: number; vezes: number; mortes: number; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
+/** `t`: 0 comum, 1 notável, 2 chave; `g`: posição na folha de ícones */
+export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: number; grupo: string; inicio: boolean; nome: string; e: string[]; op: string[] }
+/** `fios`: [de, para] em linha reta, ou [de, para, cx, cy] em arco */
+export interface ArvoreAtlas { nos: NoAtlas[]; fios: number[][] }
+export interface RumoAtlas { lado: 1 | 2; no: number; nome: string; opcao: string; porque: string; requisito: string; nos: number[] }
+export interface ParadaRota { id: string; nome: string; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
+export interface EstadoMapas {
+  ligado: boolean; texto: string; abriu: number; lista: MapaFeito[];
+  atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
+    principal: { tem: number; de: number }; liga: { nome: string; tem: number; de: number }; mestre: { nome: string; texto: string } | null };
+  rota: { patch: string; total: number; gastos: number; proxima: string; paradas: ParadaRota[]; prioridades: string[]; avisos: string[]; ligas: { nome: string; tem: number; de: number; texto: string }[] };
+}
 
 /** Pedidos que as telas fazem ao programa. Cada um é validado em shared/validadores.ts. */
 export interface Api {
@@ -406,9 +437,17 @@ export interface Api {
   'versao.instala': { a: null; r: void };
   'janela.faz': { a: { o: 'minimiza' | 'maximiza' | 'fecha' }; r: null };
   'janela.abre': { a: { rota: string }; r: null };
+  /** `slot`: a peça em uso; `raw`: uma peça colada. O resto é o que a pessoa escolheu na tela */
+  'craft.caminhos': { a: PedidoCraft; r: OficinaCraft };
+  /** tempo por mapa, Atlas e Rota, pelo registro do jogo */
+  'mapas.estado': { a: null; r: EstadoMapas };
+  'mapas.arvore': { a: null; r: ArvoreAtlas };
+  /** marca ou desmarca uma parada da Rota */
+  'mapas.marca': { a: { id: string }; r: null };
 }
 export type Nome = keyof Api;
 export interface Eventos {
+  mapas: EstadoMapas;
   estado: Partial<Estado>;
   melhoria: Partial<EstadoBusca>;
   anuncios: PrecosCopiados;

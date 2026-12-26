@@ -6,9 +6,12 @@ A Forja PoE2 é um projeto independente. O código próprio usa a licença MIT (
 
 - **Guia do Exilado**, https://github.com/zahduk/guia-do-exilado, versão 0.12.2, commit `68c165c`. MIT, Copyright (c) 2026 Guia do Exilado contributors. Texto em `licencas/guia-do-exilado-MIT.txt`.
   Partes adaptadas: os cuidados do atualizador (tamanho, SHA-256 e download parado), leitura das fases de um código do Path of Building, acompanhar o arquivo da build, faixas de valores das peças, importação do Maxroll, catálogo de itens do Maxroll (`dados/itens-maxroll.json`), escala e arrasto da árvore por cima do jogo, frases do registro do jogo, a sequência de teclas que escreve um comando no bate-papo, a disposição da lista de melhorias em três partes, quais filtros a busca marca em cada categoria (`dados/categorias.json`), cores da interface (versão `70a2c38`). Nome, marca, imagens de classe e ícones deles não foram usados.
-- **Path of Building Community (PoE 2)** 0.27.0: MIT, texto em `dados/pob/LICENSE.md`. Faz todas as contas. Código e dados sem modificação; as imagens dele não vão no programa nem no repositório.
+- **Path of Building Community (PoE 2)** 0.28.1: MIT, texto em `dados/pob/LICENSE.md`. Faz todas as contas. Código e dados sem modificação; as imagens dele não vão no programa nem no repositório.
 
 - `dados/maxroll-extra.json`: nomes das runas, do RePoE (https://repoe-fork.github.io/poe2/), e textos de atributos, do Path of Building acima.
+
+- **Árvore do Atlas** (`dados/mapas/atlas_arvore.txt`): dados de https://github.com/natedunn/exile.sh. MIT, texto em `licencas/exile-sh-MIT.txt`. Os textos do jogo são da Grinding Gear Games; os ícones não vão no repositório.
+- Ícones do menu de Craft, Tempo por mapa, Atlas e Rota: Lucide, ISC.
 
 ## Bibliotecas
 

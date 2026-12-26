@@ -61,5 +61,5 @@ export class Resultado {
   /** No painel os atributos são marcados contra a peça do primeiro lugar mostrado. */
   protected readonly contra = computed(() => { const a = this.vistos()[0]?.atual; return a ? { outra: a, lado: 'nova' as const } : null; });
   /** No jogo só aparece onde a peça muda alguma coisa; se em nenhum muda, o melhor lugar. */
-  protected readonly vistos = computed(() => { const l = this.comp().op, m = l.filter((o) => Object.keys(o.veredito.medidas).length || o.veredito.quebra.length || !reserva(o.slot, this.comp().antes.conjunto)); return (m.length ? m : l).slice(0, 3); });
+  protected readonly vistos = computed(() => { const l = this.comp().op, m = l.filter((o) => Object.keys(o.veredito.medidas).length || o.veredito.quebra.length || !reserva(o.slot, this.comp().antes.conjunto)); return (m.length ? m : l).slice(0, 4); });
 }

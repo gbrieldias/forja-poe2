@@ -1,0 +1,114 @@
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild, type OnDestroy } from '@angular/core';
+import type { ArvoreAtlas, NoAtlas, RumoAtlas } from '../../../../shared/tipos';
+import { Loja } from '../core/loja';
+import { LojaMapas } from '../core/mapas';
+import { Icone } from '../shared/icone';
+import { SemRegistro } from './tempos';
+
+interface Vista { u: number; x: number; y: number }
+const RAIO = [46, 70, 100], PEGO = '#e0a871', LIVRE = '#4a4036', RUMO = ['#7fd18b', '#7cc7ff'];
+const NOMES: Record<string, string> = { Main: 'Árvore principal', Incursion: 'Temple' };
+const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** A árvore do Atlas desenhada como a do jogo, com o que já está pego e o caminho recomendado numerado. */
+@Component({
+  selector: 'f-atlas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone, SemRegistro],
+  template: `<div class="pag"><div class="topo"><div><h1>Atlas</h1><p>{{ frase() }}</p></div></div>
+    <f-sem-registro />
+    <div class="ferro"><input placeholder="Procurar no Atlas" aria-label="Procurar no Atlas" [value]="busca()" (input)="busca.set($any($event.target).value)">@if (busca().length > 1) { <span class="aux num">{{ acha().size }} encontradas</span> }
+      <div class="grupo" role="group" aria-label="Parte do Atlas">@for (g of partes(); track g[0]) { <button [attr.aria-pressed]="parte() === g[0]" (click)="vai(g[0])">{{ g[1] }}</button> }</div>
+      <button class="bt so" title="Afastar" aria-label="Afastar" (click)="zoom(1 / 1.3)"><f-icone n="minimiza" [t]="14" /></button><button class="bt so" title="Aproximar" aria-label="Aproximar" (click)="zoom(1.3)"><f-icone n="mais" [t]="14" /></button>
+      <ul class="legenda"><li><i [style.background]="cores[0]"></i>já pegou</li><li><i [style.background]="cores[1]"></i>pegar a seguir</li><li><i [style.background]="cores[2]"></i>a seguir na liga</li></ul></div>
+    <div class="corpo">
+      <div class="tela" #caixa><canvas #cv (pointerdown)="pega($event)" (pointermove)="move($event)" (pointerup)="arrasto = null" (pointercancel)="arrasto = null" (pointerleave)="sobre.set(null)" (wheel)="roda($event)"></canvas>
+        @if (!arv()) { <p class="fraco meio">Abrindo o Atlas…</p> }
+        @if (sobre(); as n) { <div class="dica" [style.left.px]="dica().x" [style.top.px]="dica().y"><strong [class]="n.t === 2 ? 'especial' : 'ouro'">{{ n.nome }}</strong>@for (l of n.e; track $index) { <p>{{ l }}</p> }@if (n.op.length) { <p class="fraco">Escolha uma:</p>@for (l of n.op; track $index) { <p>• {{ l }}</p> } }@if (e()?.dicas?.[n.i]; as d) { <p class="ganho">{{ d }}</p> }<p class="aux">{{ diz(n) }}</p></div> }
+      </div>
+      @if (e(); as a) { <aside>
+        <section class="quadro"><header><h2>Próximos pontos</h2><span class="aux num">{{ a.principal.tem }} de {{ a.principal.de }}</span></header><ol class="linhas">@for (r of lado(1); track r.no) { <li><button (click)="foca(r.no)"><b class="num" [style.background]="cores[1]">{{ $index + 1 }}</b><span><strong>{{ r.nome }}</strong>@if (r.opcao) { <small>Escolha: {{ r.opcao }}</small> }<small class="fraco">{{ r.nos.length > 1 ? r.nos.length + ' pontos até ela. ' : '' }}{{ r.porque }}</small>@if (r.requisito) { <small class="alerta">Abre com: {{ r.requisito }}</small> }</span></button></li> } @empty { <li class="ganho">Tudo o que foi recomendado já está pego.</li> }</ol></section>
+        @if (a.liga.nome) { <section class="quadro"><header><h2>{{ a.liga.nome }}</h2><span class="aux num">{{ a.liga.tem }} de {{ a.liga.de }}</span></header><ol class="linhas">@for (r of lado(2); track r.no) { <li><button (click)="foca(r.no)"><b class="num" [style.background]="cores[2]">{{ $index + 1 }}</b><span><strong>{{ r.nome }}</strong><small class="fraco">{{ r.nos.length > 1 ? r.nos.length + ' pontos até ela. ' : '' }}{{ r.porque }}</small></span></button></li> } @empty { <li class="ganho">Os primeiros desta árvore já estão pegos.</li> }</ol></section> }
+        @if (a.mestre; as s) { <section class="quadro"><header><h2>Mestre: {{ s.nome }}</h2></header><p>{{ s.texto }}.</p></section> }
+        @if (a.soltos.length) { <p class="aux">{{ a.soltos.length }} pontos não aparecem no registro, mas precisam estar pegos para os outros ligarem.</p> }
+        <p class="aux">Pesquisado em {{ a.data }}, patch {{ a.patch }}.</p></aside> }
+    </div></div>`,
+  styles: `:host { display: block; height: 100%; } .pag { height: 100%; padding-bottom: 14px; } .ferro { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; font-size: 13px; color: var(--fraco); li { display: flex; gap: 6px; align-items: center; } i { width: 10px; height: 10px; border-radius: 50%; } }
+    .corpo { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; } aside { overflow: auto; display: grid; gap: 12px; align-content: start; button { display: flex; gap: 10px; width: 100%; padding: 4px; border: 0; border-radius: 4px; background: none; text-align: left; &:hover { background: var(--passa); } > b { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #14110e; display: grid; place-items: center; font-size: 12px; } } small { display: block; } }
+    .tela { position: relative; min-height: 260px; border: 1px solid var(--linha); border-radius: var(--raio); background: #110f0d; overflow: hidden; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; &:active { cursor: grabbing; } } .meio { position: absolute; inset: 45% 0 auto; text-align: center; }
+    .dica { position: absolute; width: 320px; pointer-events: none; padding: 8px 12px; background: var(--elevado); border: 1px solid var(--linha-2); border-radius: var(--raio); display: grid; gap: 3px; }`,
+})
+export class Atlas implements OnDestroy {
+  private readonly loja = inject(Loja);
+  private readonly m = inject(LojaMapas);
+  protected readonly cores = [PEGO, ...RUMO];
+  protected readonly e = computed(() => this.m.e()?.atlas ?? null);
+  protected readonly arv = signal<ArvoreAtlas | null>(null);
+  protected readonly busca = signal('');
+  protected readonly parte = signal('Main');
+  protected readonly sobre = signal<NoAtlas | null>(null);
+  protected readonly dica = signal({ x: 0, y: 0 });
+  private readonly vista = signal<Vista | null>(null);
+  private readonly tam = signal({ l: 0, a: 0 });
+  private readonly cv = viewChild.required<ElementRef<HTMLCanvasElement>>('cv');
+  private readonly caixa = viewChild.required<ElementRef<HTMLElement>>('caixa');
+  protected arrasto: { x: number; y: number } | null = null;
+  private quadro = 0;
+  private readonly ro = new ResizeObserver(() => { const r = this.caixa().nativeElement; this.tam.set({ l: r.clientWidth, a: r.clientHeight }); });
+  protected readonly frase = computed(() => { const a = this.e(); return a ? `${a.principal.tem} de ${a.principal.de} pontos na árvore principal. Arraste para mover e use a roda do mouse para aproximar.` : 'A árvore do jogo, com o caminho recomendado.'; });
+  protected readonly partes = computed((): [string, string][] => [...new Set((this.arv()?.nos ?? []).map((n) => n.grupo))].sort((a, b) => Number(b === 'Main') - Number(a === 'Main') || a.localeCompare(b)).map((g): [string, string] => [g, NOMES[g] ?? g]).concat([['', 'Tudo']]));
+  protected readonly acha = computed(() => { const q = dobra(this.busca().trim()); return new Set(q.length < 2 ? [] : (this.arv()?.nos ?? []).filter((n) => !n.inicio && dobra([n.nome, ...n.e, ...n.op].join(' ')).includes(q)).map((n) => n.i)); });
+  private readonly pegos = computed(() => new Set(this.e()?.pegos ?? []));
+  /** o que vem a seguir: de cada nó, o lado, e nos recomendados o número da lista */
+  private readonly rumo = computed(() => { const r = new Map<number, { lado: 1 | 2; n: number }>(); for (const l of [1, 2] as const) this.lado(l).forEach((x, i) => x.nos.forEach((k) => r.set(k, { lado: l, n: k === x.no ? i + 1 : 0 }))); return r; });
+  constructor() {
+    void this.loja.pede('mapas.arvore', null).then((a) => this.arv.set(a), (x: Error) => this.loja.diz(x.message, 'perda'));
+    effect(() => { this.ro.observe(this.caixa().nativeElement); });
+    effect(() => { if (this.arv() && this.tam().l && !untracked(this.vista)) untracked(() => this.vai('Main')); });
+    effect(() => { const a = this.arv(), v = this.vista(), t = this.tam(), p = this.pegos(), r = this.rumo(), acha = this.acha(), s = this.sobre()?.i; if (!a || !v || !t.l) return; cancelAnimationFrame(this.quadro); this.quadro = requestAnimationFrame(() => this.pinta(a, v, t, p, r, acha, s)); });
+  }
+  ngOnDestroy(): void { this.ro.disconnect(); cancelAnimationFrame(this.quadro); }
+  protected lado(l: 1 | 2): RumoAtlas[] { return (this.e()?.rumo ?? []).filter((r) => r.lado === l).slice(0, l === 1 ? 6 : 4); }
+  private pinta(a: ArvoreAtlas, v: Vista, t: { l: number; a: number }, pegos: Set<number>, rumo: Map<number, { lado: 1 | 2; n: number }>, acha: Set<number>, sobre?: number): void {
+    const k = this.cv().nativeElement, d = devicePixelRatio, l = Math.round(t.l * d), h = Math.round(t.a * d), x = k.getContext('2d')!;
+    if (k.width !== l || k.height !== h) { k.width = l; k.height = h; }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, l, h); x.setTransform(v.u * d, 0, 0, v.u * d, v.x * d, v.y * d);
+    const cor = (i: number): string => (pegos.has(i) ? PEGO : rumo.has(i) ? RUMO[rumo.get(i)!.lado - 1] : LIVRE);
+    for (const f of a.fios) {
+      const p = a.nos[f[0]], q = a.nos[f[1]], tp = pegos.has(p.i), tq = pegos.has(q.i), r = (rumo.has(p.i) || tp) && (rumo.has(q.i) || tq);
+      x.beginPath();
+      if (f.length > 2) { const i = Math.atan2(p.y - f[3], p.x - f[2]), j = Math.atan2(q.y - f[3], q.x - f[2]), g = (((j - i) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); x.arc(f[2], f[3], Math.hypot(p.x - f[2], p.y - f[3]), i, j, g > Math.PI); } else { x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); }
+      x.strokeStyle = tp && tq ? PEGO : r ? (rumo.get(p.i) ?? rumo.get(q.i))!.lado === 1 ? RUMO[0] : RUMO[1] : LIVRE; x.lineWidth = tp && tq ? 16 : r ? 14 : 9; x.stroke();
+    }
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    for (const n of a.nos) {
+      const r = RAIO[n.t], c = cor(n.i), livre = c === LIVRE && !acha.has(n.i);
+      if ((n.x + r) * v.u + v.x < 0 || (n.x - r) * v.u + v.x > t.l || (n.y + r) * v.u + v.y < 0 || (n.y - r) * v.u + v.y > t.a) continue;
+      if (n.inicio) { x.beginPath(); x.arc(n.x, n.y, 110, 0, 7); x.fillStyle = '#221e1a'; x.fill(); x.lineWidth = 12; x.strokeStyle = PEGO; x.stroke(); x.fillStyle = '#e4ded3'; x.font = '600 60px Forja, sans-serif'; x.fillText(n.nome, n.x, n.y + 160); continue; }
+      x.save(); x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.fillStyle = livre ? '#14110e' : '#2a231c'; x.fill(); x.restore();
+      x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.strokeStyle = acha.has(n.i) ? '#f1c453' : n.i === sobre ? '#f1ebe0' : c; x.lineWidth = acha.has(n.i) ? 26 : livre ? 9 : 15; x.stroke();
+      const o = rumo.get(n.i)?.n;
+      if (o) { x.beginPath(); x.arc(n.x + r * 0.8, n.y - r * 0.8, 44, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#14110e'; x.font = '700 58px Forja, sans-serif'; x.fillText(String(o), n.x + r * 0.8, n.y - r * 0.8 + 4); }
+    }
+  }
+  protected vai(g: string): void {
+    this.parte.set(g);
+    const l = (this.arv()?.nos ?? []).filter((n) => !g || n.grupo === g), t = this.tam();
+    if (!l.length || !t.l) return;
+    const xs = l.map((n) => n.x), ys = l.map((n) => n.y), x0 = Math.min(...xs) - 200, x1 = Math.max(...xs) + 200, y0 = Math.min(...ys) - 200, y1 = Math.max(...ys) + 240, u = Math.min(t.l / (x1 - x0), t.a / (y1 - y0));
+    this.vista.set({ u, x: t.l / 2 - ((x0 + x1) / 2) * u, y: t.a / 2 - ((y0 + y1) / 2) * u });
+  }
+  protected foca(i: number): void { const n = this.arv()?.nos[i], t = this.tam(), u = Math.max(0.3, this.vista()?.u ?? 0); if (n) { this.vista.set({ u, x: t.l / 2 - n.x * u, y: t.a / 2 - n.y * u }); this.mostra(n, t.l / 2, t.a / 2); } }
+  protected zoom(f: number, x = this.tam().l / 2, y = this.tam().a / 2): void { const v = this.vista(); if (!v) return; const u = Math.min(1.2, Math.max(0.02, v.u * f)), k = u / v.u; this.vista.set({ u, x: x - (x - v.x) * k, y: y - (y - v.y) * k }); }
+  protected roda(e: WheelEvent): void { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }
+  protected pega(e: PointerEvent): void { this.arrasto = { x: e.clientX, y: e.clientY }; (e.target as HTMLElement).setPointerCapture(e.pointerId); }
+  protected move(e: PointerEvent): void {
+    const v = this.vista(), a = this.arv();
+    if (!v || !a) return;
+    if (this.arrasto) { this.vista.set({ ...v, x: v.x + e.clientX - this.arrasto.x, y: v.y + e.clientY - this.arrasto.y }); this.arrasto = { x: e.clientX, y: e.clientY }; return; }
+    const x = (e.offsetX - v.x) / v.u, y = (e.offsetY - v.y) / v.u, n = a.nos.find((q) => !q.inicio && Math.hypot(q.x - x, q.y - y) < RAIO[q.t] + 4 / v.u) ?? null;
+    if (n) this.mostra(n, e.offsetX, e.offsetY); else this.sobre.set(null);
+  }
+  private mostra(n: NoAtlas, x: number, y: number): void {
+    const a = 80 + [...n.e, ...n.op, this.e()?.dicas[n.i] ?? ''].reduce((s, t) => s + Math.ceil(t.length / 42) * 23, 0), t = this.tam();
+    this.sobre.set(n); this.dica.set({ x: Math.max(6, Math.min(x + 16, t.l - 330)), y: Math.max(6, Math.min(y + 16, t.a - a)) });
+  }
+  protected diz(n: NoAtlas): string { const r = this.rumo().get(n.i); return this.e()?.soltos.includes(n.i) ? 'Pegou, pelo caminho até os outros' : this.pegos().has(n.i) ? 'Já pegou' : r ? (r.n ? `Número ${r.n} da lista` : 'No caminho do próximo ponto') : 'Ainda não pegou'; }
+}

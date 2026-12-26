@@ -14,7 +14,7 @@ const LUGAR: Record<string, string> = { 'Weapon 1': 'a1', Helmet: 'el', 'Weapon 
 const SEGUNDO: Record<string, string> = { ...LUGAR, 'Weapon 1 Swap': 'a1', 'Weapon 2 Swap': 'a2' };
 const RAROS = ['Ring 3', 'Weapon 1 Set 3', 'Weapon 2 Set 3'];
 /** Onde está a peça que a referência usa em outro espaço. */
-export const noConjunto = (s: string): string => `${/Swap$/.test(s) ? 'no conjunto 2' : /Set 3$/.test(s) ? 'no conjunto 3' : /^Weapon/.test(s) ? 'no conjunto 1' : 'em ' + rotulo(s).toLowerCase()}`;
+export const noConjunto = (s: string): string => `${/Swap$/.test(s) ? 'no set 2' : /Set 3$/.test(s) ? 'no set 3' : /^Weapon/.test(s) ? 'no set 1' : 'em ' + rotulo(s).toLowerCase()}`;
 @Component({
   selector: 'f-vista-pecas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Item, Arte, ComDica, PctPipe], host: { '[class.mini]': 'mini()' },
   template: `
@@ -27,10 +27,10 @@ export const noConjunto = (s: string): string => `${/Swap$/.test(s) ? 'no conjun
           @if (e.marca) { <b class="marca" [class]="e.tom" [title]="e.marca">{{ e.marca }}</b> }
         </button>
       }</div>
-      @if (joias().length) { <div class="joias" aria-label="Joias">@for (j of joias(); track j.no) { <button class="nicho joia" [class]="j.peca.rar" [attr.aria-label]="j.nome" [fDica]="{ peca: j.peca, slot: 'Joia' }" [attr.aria-pressed]="aberto() === 'joia ' + j.no" (click)="aberto.set('joia ' + j.no)"><f-arte [peca]="j.peca" [t]="mini() ? 26 : 34" [diz]="mini() ? '' : 'Joia'" /></button> }</div> }
+      @if (joias().length) { <div class="joias" aria-label="Jewels">@for (j of joias(); track j.no) { <button class="nicho joia" [class]="j.peca.rar" [attr.aria-label]="j.nome" [fDica]="{ peca: j.peca, slot: 'Jewel' }" [attr.aria-pressed]="aberto() === 'joia ' + j.no" (click)="aberto.set('joia ' + j.no)"><f-arte [peca]="j.peca" [t]="mini() ? 26 : 34" [diz]="mini() ? '' : 'Jewel'" /></button> }</div> }
     </section>
     <section class="quadro">
-      <header><h2>{{ aberto().startsWith('joia') ? 'Joia' : rotulo(aberto()) }}</h2>@if (!mini() && !ref() && peca() && trocavel()) { <button class="bt" (click)="vai('/comparar')">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="preco()">Ver preço</button><button class="bt" (click)="vai('/melhorar')">Melhorar</button> }</header>
+      <header><h2>{{ aberto().startsWith('joia') ? 'Jewel' : rotulo(aberto()) }}</h2>@if (!mini() && !ref() && peca() && trocavel()) { <button class="bt" (click)="vai('/comparar')">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="preco()">Ver preço</button><button class="bt" (click)="vai('/melhorar')">Melhorar</button> }</header>
       @if (inteira(); as p) {
         <f-item [peca]="p" />
         @if (!mini()) {
@@ -91,7 +91,7 @@ export class VistaPecas {
   protected readonly peca = computed((): PecaRef | null => this.joias().find((j) => 'joia ' + j.no === this.aberto())?.peca ?? this.fase()?.pecas.find((x) => x.slot === this.aberto()) ?? null);
   protected readonly inteira = computed(() => (this.ref() ? null : this.loja.resumo()?.pecas[this.aberto()] ?? null));
   protected readonly outra = computed(() => (this.ref() ? this.loja.e().minha : this.loja.fase())?.pecas.find((x) => x.slot === this.aberto() && x.linhas.join() !== this.peca()?.linhas.join()) ?? null);
-  protected readonly joias = computed(() => (this.fase()?.passivas?.joias ?? []).map((j) => ({ ...j, peca: { slot: 'Joia', nome: j.nome, base: j.base, basePt: j.base, rar: j.rar ?? '', linhas: j.linhas, pt: j.pt, runas: 0 } satisfies PecaRef })));
+  protected readonly joias = computed(() => (this.fase()?.passivas?.joias ?? []).map((j) => ({ ...j, peca: { slot: 'Jewel', nome: j.nome, base: j.base, basePt: j.base, rar: j.rar ?? '', linhas: j.linhas, pt: j.pt, runas: 0 } satisfies PecaRef })));
   protected readonly efeitos = computed(() => (this.peso()?.de === this.deQuem() ? this.peso()!.l : null));
   /** Comparar e melhorar só existem para os espaços que a conta troca. */
   protected readonly trocavel = computed(() => (ESPACOS as readonly string[]).includes(this.aberto()));

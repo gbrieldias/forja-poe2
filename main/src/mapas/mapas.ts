@@ -1,0 +1,152 @@
+// Tempo por mapa, Atlas e Rota do Atlas, a partir do registro do jogo. A Rota e o caminho do Atlas vêm de dados/mapas, ou da pasta do usuário quando lá houver um mais novo.
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import type { ArvoreAtlas, EstadoMapas, MapaFeito, NoAtlas, RumoAtlas } from '../../../shared/tipos';
+import type { PontoAtlas, RegistroMapas, Visita } from './registro';
+
+/** começo da liga; o que veio antes é de outra */
+export const INICIO = new Date(2026, 11, 11).getTime() / 1000;
+interface Parada { id: string; ordem: number; nome: string; areas: string[]; tier_minimo?: number; depende_de?: string[]; texto: string }
+interface Rota { revisao?: number; patch?: string; pontos_total?: number; progresso?: { feito?: string[] }; paradas: Parada[]; prioridades?: string[]; avisos?: string[] }
+interface NoRec { nome: string; porque?: string; opcao?: string; ordem?: number }
+interface Rec { revisao?: number; patch?: string; pesquisado_em?: string; regras?: { pontos_nucleo?: number }; fases: { requisito?: string; nos: NoRec[] }[]; liga_arvore?: { nome: string; primeiros?: NoRec[] };
+  mestre?: { nome: string; opcao: string; porque: string; enquanto_nao_abre?: { nome: string; opcao: string } } }
+interface No extends NoAtlas { id: string; liga: No[] }
+const GRUPO: Record<string, string> = { Main: 'Árvore principal', Incursion: 'Temple' };
+const LIGAS: [string, string][] = [
+  ['Breach', 'Monastery of the Keepers, ao sul. Termine os mapas de Breach que sobraram em volta e repita Xesht: 300 Breach Splinters fazem outra Breachstone. Mapa dá 1 ponto, Xesht 3.'],
+  ['Abyss', 'Well of Souls, ao leste. Siga uma Ravine até o fim, vença nas Abyssal Depths e use o Kulemak\'s Invitation. Vessel of Kulemak dá 3 pontos.'],
+  ['Ritual', 'Caer Tarth, a oeste. Faça os mapas em volta e a cadeia de cinco mapas até o Bodach. Mapa dá 1 ponto, Bodach 3.'],
+  ['Expedition', 'Ruins of Kingsmarch, a sudeste. Siga os chefes da missão até The Aberration, que dá 6 pontos.'],
+  ['Delirium', 'The Withered Willow, a sudoeste. Termine os mapas em volta com o Mirror ativo e depois vença o Simulacrum e Tangmazu. Mapa dá 1 ponto, Tangmazu 3.'],
+  ['Incursion', 'Lira Vaal, a nordeste. Faça os mapas da região e vença Atziri no templo.'],
+];
+const json = <T>(p: string): T | null => { try { return JSON.parse(readFileSync(p, 'utf8')) as T; } catch { return null; } };
+const novo = <T extends { revisao?: number }>(a: T | null, b: T | null): T | null => (b && (!a || (b.revisao ?? 0) >= (a.revisao ?? 0)) ? b : a);
+/** Arquivo de fora sem a lista principal não troca o que veio no programa. */
+const valeAtlas = (r: Rec | null): Rec | null => (Array.isArray(r?.fases) ? r : null), valeRota = (r: Rota | null): Rota | null => (Array.isArray(r?.paradas) && r.paradas.length ? r : null);
+/** O caminho mais curto, saindo do que já está pego, do começo ao alvo. */
+function caminho(tem: Set<No>, alvo: No): No[] | null {
+  const de = new Map<No, No>([[alvo, alvo]]), fila = [alvo];
+  for (let i = 0; i < fila.length; i++) {
+    let n = fila[i];
+    if (tem.has(n)) { const c: No[] = []; do { n = de.get(n)!; c.push(n); } while (n !== alvo); return c; }
+    for (const v of n.liga) if (!de.has(v)) { de.set(v, n); fila.push(v); }
+  }
+  return null;
+}
+
+export class Mapas {
+  private readonly nomes: Record<string, string>;
+  private readonly nos: No[] = [];
+  private readonly fios: number[][] = [];
+  private readonly porId = new Map<string, No>();
+  private rota: Rota = { paradas: [] };
+  private rec: Rec | null = null;
+  private lidos = '';
+  private manual: Record<string, { feita: boolean; quando: number }> = {};
+  constructor(private readonly dados: string, private readonly usuario: string) {
+    this.nomes = json(path.join(dados, 'mapas', 'nomes.json')) ?? {};
+    for (const l of readFileSync(path.join(dados, 'mapas', 'atlas_arvore.txt'), 'utf8').split(/\r?\n/)) {
+      const c = l.split('\t');
+      if (c[0] === 'N') {
+        const inicio = c[7] === '1', n: No = { i: this.nos.length, id: c[1], x: +c[2], y: +c[3], t: +c[4] as 0 | 1 | 2, g: +c[5], grupo: c[6], inicio, nome: inicio ? (GRUPO[c[6]] ?? c[6]) : c[8], e: inicio ? [] : c[9].split('|').filter(Boolean), op: (c[10] ?? '').split('|').filter(Boolean), liga: [] };
+        this.nos.push(n); this.porId.set(n.id, n);
+      } else if (c[0] === 'A') { const f = c.slice(1).map(Number), a = this.nos[f[0]], b = this.nos[f[1]]; a.liga.push(b); b.liga.push(a); this.fios.push(f); }
+    }
+    this.manual = json(this.meu('rota-marcada.json')) ?? {};
+    this.carrega();
+  }
+  private meu(n: string): string { return path.join(this.usuario, 'mapas', n); }
+  /** Pode haver um arquivo mais novo na pasta do usuário: ele vale sem abrir a Forja de novo. */
+  carrega(): boolean {
+    const de = (n: string): string[] => [this.meu(n)];
+    const m = [...de('atlas.json'), ...de('rota.json')].map((a) => { try { return statSync(a).mtimeMs; } catch { return 0; } }).join();
+    if (this.lidos === m) return false;
+    this.lidos = m;
+    this.rec = de('atlas.json').reduce((a, x) => novo(a, valeAtlas(json<Rec>(x))), json<Rec>(path.join(this.dados, 'mapas', 'atlas.json')));
+    this.rota = de('rota.json').reduce((a, x) => novo(a, valeRota(json<Rota>(x))), json<Rota>(path.join(this.dados, 'mapas', 'rota.json'))) ?? this.rota;
+    this.rota.paradas.sort((a, b) => a.ordem - b.ordem);
+    return true;
+  }
+  arvore(): ArvoreAtlas { return { nos: this.nos.map(({ id: _, liga: __, ...n }) => n), fios: this.fios }; }
+  marca(id: string): void {
+    if (!this.rota.paradas.some((p) => p.id === id)) return;
+    this.manual[id] = { feita: !this.feitas.has(id), quando: Date.now() / 1000 };
+    mkdirSync(path.dirname(this.meu('x')), { recursive: true });
+    writeFileSync(this.meu('rota-marcada.json'), JSON.stringify(this.manual));
+  }
+  private feitas = new Map<string, string>();
+
+  estado(r: RegistroMapas | null, texto: string): EstadoMapas {
+    const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), a = this.atlas(r?.atlas ?? new Map<string, PontoAtlas>());
+    return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65).map((m) => this.feito(m, r!)), atlas: a, rota: this.anda(v, r, a) };
+  }
+  private feito(m: Visita, r: RegistroMapas): MapaFeito {
+    let mortes = 0, morreu = false;
+    for (const [n, q] of m.total) if (r.meu(n)) { mortes += q; morreu ||= (m.agora.get(n) ?? 0) > 0; }
+    const dentro = m === r.aqui;
+    return { id: m.id, nome: this.nomes[m.id] ?? m.id, tier: m.nivel - 64, t: m.t, tempo: m.tempo, vezes: m.vezes, mortes, dentro, desde: dentro ? r.desde : null, morreu: morreu && !dentro, vale: !dentro && !morreu };
+  }
+
+  // ---------- rota ----------
+  /** O registro não diz se um mapa foi completado: conta como feito quando a pessoa sai dele sem morrer e abre outro. */
+  private anda(v: Visita[], r: RegistroMapas | null, a: EstadoMapas['atlas']): EstadoMapas['rota'] {
+    const ps = this.rota.paradas, por = new Map(ps.map((p) => [p.id, p])), deArea = new Map(ps.flatMap((p) => p.areas.map((x) => [x, p] as const))), feitas = (this.feitas = new Map<string, string>()), quando = new Map<string, number>();
+    for (const id of this.rota.progresso?.feito ?? []) feitas.set(id, 'O registro do jogo mostra que você já fez');
+    v.forEach((m, i) => {
+      const p = deArea.get(m.id);
+      if (!p) return;
+      quando.set(p.id, m.t);
+      const morreu = [...m.agora].some(([n, q]) => q > 0 && r!.meu(n));
+      if (m.falou || (i < v.length - 1 && !morreu)) feitas.set(p.id, 'Marcada pelo registro: você saiu sem morrer e foi para outro mapa');
+    });
+    const antes = (p: Parada): void => { for (const d of p.depende_de ?? []) { const q = por.get(d); if (q && !feitas.has(d)) feitas.set(d, 'Marcada pelo registro: você já chegou à parada seguinte'); if (q) antes(q); } };
+    for (const p of ps) if (quando.has(p.id) || feitas.has(p.id)) antes(p);
+    // o clique da pessoa vale, até ela voltar à parada
+    for (const [id, x] of Object.entries(this.manual)) if (x.feita) feitas.set(id, 'Marcada por você'); else if (!((quando.get(id) ?? 0) > x.quando)) feitas.delete(id);
+    const prox = ps.find((p) => !feitas.has(p.id) && (p.depende_de ?? []).every((d) => feitas.has(d)));
+    return {
+      patch: this.rota.patch ?? '', total: this.rota.pontos_total ?? 75, gastos: a.principal.tem, proxima: prox?.id ?? '',
+      paradas: ps.map((p) => ({ id: p.id, nome: p.nome, tier: p.tier_minimo ?? 0, texto: p.texto, feita: feitas.has(p.id), como: feitas.get(p.id) ?? '', antes: p.depende_de ?? [] })),
+      prioridades: this.rota.prioridades ?? [], avisos: this.rota.avisos ?? [],
+      ligas: LIGAS.map(([g, t]) => ({ nome: GRUPO[g] ?? g, tem: a.grupos[g]?.tem ?? 0, de: a.grupos[g]?.de ?? 0, texto: t })).filter((x) => x.de),
+    };
+  }
+
+  // ---------- atlas ----------
+  private atlas(pontos: Map<string, PontoAtlas>): EstadoMapas['atlas'] {
+    const tem = new Set<No>(this.nos.filter((n) => n.inicio)), vistos: No[] = [], soltos: number[] = [];
+    for (const p of pontos.values()) { const n = p.pego && p.t >= INICIO ? this.porId.get(p.id) : undefined; if (n) vistos.push(n); }
+    vistos.sort((a, b) => a.i - b.i).forEach((n) => tem.add(n));
+    // um ponto só existe ligado ao começo: o que falta no meio foi pego fora deste registro
+    const ok = new Set<No>();
+    const espalha = (fila: No[]): void => { for (let i = 0; i < fila.length; i++) for (const x of fila[i].liga) if (tem.has(x) && !ok.has(x)) { ok.add(x); fila.push(x); } };
+    const raizes = this.nos.filter((n) => n.inicio);
+    raizes.forEach((n) => ok.add(n)); espalha([...raizes]);
+    for (const n of vistos) if (!ok.has(n)) { for (const p of caminho(ok, n) ?? []) if (!tem.has(p)) { tem.add(p); soltos.push(p.i); } espalha([...ok]); }
+    const grupos: Record<string, { tem: number; de: number }> = {};
+    for (const n of this.nos) if (!n.inicio) { const g = (grupos[n.grupo] ??= { tem: 0, de: 0 }); g.de++; if (tem.has(n)) g.tem++; }
+    const pegos = [...tem].map((n) => n.i), rumo: RumoAtlas[] = [], dicas: Record<number, string> = {}, rec = this.rec;
+    const segue = (lado: 1 | 2, l: NoRec[] | undefined, g: string, requisito: string): void => {
+      for (const x of l ?? []) for (const n of this.nos) {
+        if (n.inicio || n.grupo !== g || n.nome !== x.nome) continue;
+        const falta = !tem.has(n);
+        dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque, falta && requisito && `Abre com: ${requisito}`].filter(Boolean).join('. ');
+        const c = falta && caminho(tem, n);
+        if (!c) continue;
+        c.forEach((p) => tem.add(p));
+        rumo.push({ lado, no: n.i, nome: n.nome, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i) });
+      }
+    };
+    for (const f of rec?.fases ?? []) segue(1, f.nos, 'Main', f.requisito && f.requisito !== 'Nenhum requisito' ? f.requisito : '');
+    const lg = rec?.liga_arvore?.nome ?? '', g = lg === 'Temple' ? 'Incursion' : lg;
+    if (g) segue(2, rec!.liga_arvore!.primeiros, g, '');
+    const m = rec?.mestre;
+    return {
+      data: (rec?.pesquisado_em ?? '').replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), patch: rec?.patch ?? '', pegos, soltos, rumo, dicas, grupos,
+      principal: { tem: grupos['Main']?.tem ?? 0, de: rec?.regras?.pontos_nucleo ?? grupos['Main']?.de ?? 0 }, liga: { nome: lg, tem: grupos[g]?.tem ?? 0, de: grupos[g]?.de ?? 0 },
+      mestre: m ? { nome: m.nome, texto: `${m.opcao}. ${m.porque}${m.enquanto_nao_abre ? `. Até abrir: ${m.enquanto_nao_abre.nome}, ${m.enquanto_nao_abre.opcao}` : ''}` } : null,
+    };
+  }
+}

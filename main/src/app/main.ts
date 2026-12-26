@@ -15,6 +15,8 @@ import { liga } from '../ipc/ipc';
 import { ArvoreNoJogo } from '../overlay/arvore';
 import { devolve, pega } from '../overlay/foco';
 import { Painel } from '../overlay/painel';
+import { Mapas } from '../mapas/mapas';
+import { RegistroMapas } from '../mapas/registro';
 import { Ajudante } from '../pob/ajudante';
 import { abreGemas, textoDaGema } from '../pob/gemas';
 import { abreAtributos } from '../trade/atributos';
@@ -132,7 +134,7 @@ function inicia(): void {
     clearTimeout(t);
     if (n === vez) await painel.mostra(c);
   };
-  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros' } as const;
+  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros', mapa: 'mapa' } as const;
   const aperta = (a: Acao): void => {
     // o teclado estava num campo do painel: volta para o jogo antes, para a cópia e a foto valerem
     if (devolve()) return void setTimeout(() => aperta(a), 80);
@@ -219,6 +221,23 @@ function inicia(): void {
     const a = nomeValido(forja.aj.registroArquivo) ? forja.aj.registroArquivo : await acha(jogo.pasta);
     if (a && jogo.naFrente && forja.aj.registro) registro.liga(a);
   };
+  // ---------- mapas ----------
+  const mapas = new Mapas(dados, usuario), regMapas = new RegistroMapas();
+  let lendoMapas: Promise<void> | null = null, textoMapas = '';
+  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas);
+  /** Só com a leitura do registro ligada em Ajustes. */
+  const olhaMapas = (): Promise<void> => (lendoMapas ??= (async () => {
+    const antes = textoMapas;
+    let mudou = mapas.carrega();
+    if (!forja.aj.registro) textoMapas = 'desligado';
+    else try {
+      const a = await forja.arquivoLog();
+      if (a) { mudou = (await regMapas.segue(a)) || mudou; textoMapas = ''; } else textoMapas = 'Não achei o registro do jogo. Escolha o Client.txt em Ajustes.';
+    } catch (e) { textoMapas = `Não consegui ler o registro do jogo: ${(e as Error).message}`; }
+    if (mudou || antes !== textoMapas) espalha('mapas', estadoMapas());
+  })().finally(() => { lendoMapas = null; }));
+  const relogioMapas = setInterval(() => void olhaMapas(), 2000);
+  void olhaMapas();
   let soltar: NodeJS.Timeout | null = null;
   const frente = (sim: boolean): void => {
     forja.jogoEstado = { aberto: jogo.janela !== 0, estorvo: sim ? jogo.estorvo() : '' };
@@ -371,6 +390,10 @@ function inicia(): void {
     'versao.instala': () => versao.instala(),
     'janela.faz': ({ o }) => { if (o === 'fecha') { motivo = 'X da janela'; janela?.close(); } else if (o === 'minimiza') janela?.minimize(); else if (janela?.isMaximized()) janela.unmaximize(); else janela?.maximize(); },
     'janela.abre': ({ rota }) => { volta(); manda(janela, 'rota', rota); },
+    'craft.caminhos': async (a) => { await forja.mercadoVelho(); return forja.caminhos(a); },
+    'mapas.estado': async () => { await olhaMapas(); return estadoMapas(); },
+    'mapas.arvore': () => mapas.arvore(),
+    'mapas.marca': ({ id }) => { mapas.marca(id); espalha('mapas', estadoMapas()); },
   });
 
   /** O monitor em que ela estava pode ter sido desligado. */
@@ -404,7 +427,7 @@ function inicia(): void {
   app.on('before-quit', () => { saindo = true; });
   app.on('second-instance', volta);
   v = pob.vigia(forja.pastaPob, (a) => void forja.arquivoMudou(a));
-  app.on('will-quit', () => { anota('encerrou'); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho].forEach((x) => x.desliga()); });
+  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho].forEach((x) => x.desliga()); });
   escuta();
   versao.limpa();
   const ve = () => { if (forja.aj.versaoNova) void versao.procura(true); };

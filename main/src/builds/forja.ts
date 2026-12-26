@@ -8,7 +8,7 @@ import { AJUSTES, reserva } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
 import type {
-  AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Resumo, SkillLida,
+  AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Resumo, SkillLida,
 } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
@@ -19,7 +19,8 @@ import { completude } from '../../../shared/completude';
 import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas } from '../pob/gemas';
 import { Motor, type ResumoBruto, type Sessao, type SkillSalva } from '../pob/motor';
-import { mercado, precosDaTela, precoTroca, precoUnico, unicosDaLiga } from '../prices/mercado';
+import { mercado, precosDaTela, precoTroca, precoUnico, todasAsTrocas, unicosDaLiga } from '../prices/mercado';
+import { leOficina } from './oficina';
 import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
 import { baixa } from '../services/rede';
@@ -821,6 +822,15 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   }
   /** Só fatos da peça: não depende da build aberta. */
   async craft(raw: string): Promise<Craft> { const r = await this.motor.solto<Craft>('craft', { raw }); return { ...r, mods: lista(r.mods) }; }
+  /** Do atributo desejado aos caminhos até ele, com o preço de agora. Sem internet os caminhos aparecem do mesmo jeito, sem custo. */
+  async caminhos(a: Api['craft.caminhos']['a']): Promise<OficinaCraft> {
+    const v = this.agora(), m = this.b.mercado, x = a.raw ? null : await this.alvo(undefined, v), cot = Object.entries(m?.porDivine ?? {}).flatMap(([id, q]) => (m!.nomes[id] && q > 0 ? [[m!.nomes[id], 1 / q] as const] : []));
+    const precos = { ...(await todasAsTrocas(this.ligaAtual())), ...Object.fromEntries(cot) }, f = this.estado().referencia?.fases[this.estado().fase], guia = f?.pecas.find((p) => p.slot === a.slot)?.linhas ?? [];
+    let raw = a.raw;
+    if (raw && !/^Rarity: .+\n.*\n?.*\n(Implicits|Item Level|Unique ID)/m.test(raw)) raw = (await this.motor.solto<{ raw: string }>('procuraveis', { texto: raw })).raw ?? raw;
+    const r = await this.pergunta<{ l: string; nivel?: number }>('oficina', { ...a, raw, skill: x?.skill, precos, exalted: m?.porDivine['exalted'] ?? 0, guia, medir: !raw }, v);
+    return leOficina(r.l, r.nivel ?? null);
+  }
   /** O que melhoraria mais a build num espaço livre da peça. Um atributo do mesmo grupo não entra duas vezes. */
   async cabe(a: Api['item.cabe']['a']): Promise<Rende[]> {
     const tem = new Set((await this.craft(a.raw)).mods.map((m) => m.familia));

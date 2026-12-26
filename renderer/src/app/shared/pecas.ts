@@ -21,7 +21,7 @@ export class NomePeca { readonly p = input.required<Identidade>(); readonly nome
 /** Único aparece pelo nome; o resto, pela base, que é o que diz o que a peça é. */
 export const nomePeca = (p: PecaRef): string => (p.rar === 'UNIQUE' ? p.nome : p.basePt || p.nome);
 
-const TIPO: Record<string, string> = { Helmet: 'Capacete', 'Body Armour': 'Peitoral', Gloves: 'Luvas', Boots: 'Botas', Belt: 'Cinto', Amulet: 'Amuleto', Ring: 'Anel', Quiver: 'Aljava', Shield: 'Escudo', Focus: 'Foco', Jewel: 'Joia', Flask: 'Frasco', Charm: 'Patuá', Trap: 'Armadilha', Bow: 'Arco', Crossbow: 'Besta', Wand: 'Varinha', Sceptre: 'Cetro', Staff: 'Cajado', Spear: 'Lança', Flail: 'Mangual', Claw: 'Garra', Dagger: 'Adaga', Talisman: 'Talismã', 'One Hand Sword': 'Espada de uma mão', 'Two Hand Sword': 'Espada de duas mãos', 'One Hand Axe': 'Machado de uma mão', 'Two Hand Axe': 'Machado de duas mãos', 'One Hand Mace': 'Maça de uma mão', 'Two Hand Mace': 'Maça de duas mãos' };
+const TIPO: Record<string, string> = { Helmet: 'Capacete', 'Body Armour': 'Peitoral', Gloves: 'Luvas', Boots: 'Botas', Belt: 'Cinto', Amulet: 'Amuleto', Ring: 'Anel', Quiver: 'Aljava', Shield: 'Escudo', Focus: 'Foco', Jewel: 'Jewel', Flask: 'Frasco', Charm: 'Charm', Trap: 'Armadilha', Bow: 'Arco', Crossbow: 'Besta', Wand: 'Varinha', Sceptre: 'Cetro', Staff: 'Cajado', Spear: 'Lança', Flail: 'Mangual', Claw: 'Garra', Dagger: 'Adaga', Talisman: 'Talismã', 'One Hand Sword': 'Espada de uma mão', 'Two Hand Sword': 'Espada de duas mãos', 'One Hand Axe': 'Machado de uma mão', 'Two Hand Axe': 'Machado de duas mãos', 'One Hand Mace': 'Maça de uma mão', 'Two Hand Mace': 'Maça de duas mãos' };
 /** Categoria da peça em português; a que ainda não tem nome aqui aparece como o Path of Building chama. */
 export const tipoPeca = (p: Pick<Peca, 'tipo'>): string => TIPO[p.tipo] ?? p.tipo;
 
@@ -75,7 +75,11 @@ export class Mudancas {
   protected readonly linhas = computed(() => {
     const a = this.antes(), d = this.depois(), o = this.loja.objetivo(), so = this.loja.simples();
     const jogo = a.jogo && d.jogo && num(a.jogo.dps) !== num(d.jogo.dps) ? [{ id: 'jogo', nome: 'DPS no jogo', nota: 'O número que a tela do jogo mostra, sem inimigo', foco: !!o.pesos.dps, a: num(a.jogo.dps), d: num(d.jogo.dps), v: d.jogo.dps - a.jogo.dps, cor: tom(d.jogo.dps - a.jogo.dps), dif: a.jogo.dps ? pct((d.jogo.dps / a.jogo.dps - 1) * 100) : 'novo' }] : [];
-    return [...jogo, ...MEDIDAS.filter((m) => m.id !== 'outras' && (!so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).map((m) => {
+    const amb = a.ambush ? ([['ambush', 'Ambush completo', 'total'], ['ambGolpe', 'Golpe em Ambush', 'golpe'], ['ambSangue', 'Corrupted Blood do Ambush', 'sangue'], ['ambEngulf', 'Explosão do Engulf', 'engulf']] as const).map(([id, nome, k]) => {
+      const x = a.ambush![k], y = d.ambush?.[k] ?? 0;
+      return { id, nome, nota: 'Dano de uma vez, contra o inimigo escolhido', foco: k === 'total' && !!o.pesos.dps, a: num(x), d: num(y), v: y - x, cor: tom(y - x), dif: x ? pct((y / x - 1) * 100) : 'novo' };
+    }).filter((l) => l.a !== l.d) : [];
+    return [...jogo, ...amb, ...MEDIDAS.filter((m) => m.id !== 'outras' && (!so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).map((m) => {
       const x = m.le(a), y = m.le(d), v = variacao(m, a, d), foco = !!o.pesos[m.id] || o.minimos[m.id] != null;
       return { id: m.id, nome: m.id === 'dps' ? `DPS contra ${this.loja.cenario()}` : m.nome, nota: m.nota ?? '', foco, a: casas(m, x), d: casas(m, y), v, cor: tom(v), dif: m.escala === 'pontos' ? sinal(v, m.casas ? 1 : 0) : x === 0 ? 'novo' : pct(v) };
     }).filter((l) => l.a !== l.d)].slice(0, this.max());

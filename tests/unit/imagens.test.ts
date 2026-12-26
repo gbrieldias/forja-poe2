@@ -22,7 +22,7 @@ test('toda base do Path of Building tem imagem, e da pasta certa', () => {
   assert.ok(bases.length > 900, String(bases.length));
   const sem = bases.filter((b) => !resolve(cat, { tipo: 'item', nome: 'Nome Sorteado', base: b.nome, rar: 'RARE' }));
   const fora = bases.filter((b) => { const a = resolve(cat, { tipo: 'item', nome: '', base: b.nome, rar: 'NORMAL' }); return a && PASTA[b.arq] && !PASTA[b.arq].test(a); }).map((b) => `${b.nome} (${b.arq}): ${resolve(cat, { tipo: 'item', nome: '', base: b.nome })}`);
-  assert.deepEqual({ sem: sem.map((b) => b.arq + ': ' + b.nome), fora }, { sem: ['body: Runemastered Torment Jacket', 'sword: Energy Blade One Handed', 'sword: Energy Blade Two Handed', 'sword: Keyblade'], fora: [] });
+  assert.deepEqual({ sem: sem.map((b) => b.arq + ': ' + b.nome), fora }, { sem: ['sword: Energy Blade One Handed', 'sword: Energy Blade Two Handed', 'sword: Keyblade'], fora: [] });
 });
 test('todo único do Path of Building tem imagem própria, da pasta certa', () => {
   const sem: string[] = [], fora: string[] = [];

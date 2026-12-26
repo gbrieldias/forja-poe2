@@ -6,11 +6,11 @@ export const AVISO_GGG = "This product isn't affiliated with or endorsed by Grin
 /** Espaços do equipamento com o nome que o Path of Building usa. */
 export const ESPACOS = ['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2', 'Ring 3', 'Weapon 1 Set 3', 'Weapon 2 Set 3'] as const;
 export const ROTULO: Record<string, string> = {
-  'Weapon 1': 'Arma', 'Weapon 2': 'Segunda mão', 'Weapon 1 Swap': 'Arma, conjunto 2', 'Weapon 2 Swap': 'Segunda mão, conjunto 2', 'Weapon 1 Set 3': 'Arma, conjunto 3', 'Weapon 2 Set 3': 'Segunda mão, conjunto 3',
+  'Weapon 1': 'Arma primária', 'Weapon 2': 'Mão secundária', 'Weapon 1 Swap': 'Arma primária, set 2', 'Weapon 2 Swap': 'Mão secundária, set 2', 'Weapon 1 Set 3': 'Arma primária, set 3', 'Weapon 2 Set 3': 'Mão secundária, set 3',
   Helmet: 'Capacete', 'Body Armour': 'Peitoral', Gloves: 'Luvas', Boots: 'Botas', Belt: 'Cinto', Amulet: 'Amuleto', 'Ring 1': 'Anel 1', 'Ring 2': 'Anel 2', 'Ring 3': 'Anel 3',
-  'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': 'Patuá 1', 'Charm 2': 'Patuá 2', 'Charm 3': 'Patuá 3', 'Charm 4': 'Patuá 4', 'Charm 5': 'Patuá 5', 'Charm 6': 'Patuá 6', 'Arm 1': 'Enxerto de braço 1', 'Arm 2': 'Enxerto de braço 2', 'Leg 1': 'Enxerto de perna 1', 'Leg 2': 'Enxerto de perna 2',
+  'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': 'Charm 1', 'Charm 2': 'Charm 2', 'Charm 3': 'Charm 3', 'Charm 4': 'Charm 4', 'Charm 5': 'Charm 5', 'Charm 6': 'Charm 6', 'Arm 1': 'Enxerto de braço 1', 'Arm 2': 'Enxerto de braço 2', 'Leg 1': 'Enxerto de perna 1', 'Leg 2': 'Enxerto de perna 2',
 };
-export const rotulo = (s: string): string => ROTULO[s] ?? (/^Jewel \d+$/.test(s) ? 'Joia' : s.replace(/^(.+) Jewel Socket (\d)$/, (_, p: string, n: string) => `Joia ${n} em ${(ROTULO[p] ?? p).toLowerCase()}`));
+export const rotulo = (s: string): string => ROTULO[s] ?? (/^Jewel \d+$/.test(s) ? 'Jewel' : s.replace(/^(.+) Jewel Socket (\d)$/, (_, p: string, n: string) => `Jewel ${n} em ${(ROTULO[p] ?? p).toLowerCase()}`));
 /** Arma de um conjunto que a habilidade não usa: `conjunto` é o que ela usa, em `Conta.conjunto`. */
 export const reserva = (s: string, conjunto = 1): boolean => /^Weapon/.test(s) && (/Swap/.test(s) ? 2 : /Set 3/.test(s) ? 3 : 1) !== conjunto;
 
@@ -23,12 +23,12 @@ export const ACOES: { id: Acao; nome: string }[] = [
   { id: 'build', nome: 'Abrir a build' }, { id: 'arvore', nome: 'Árvore passiva por cima do jogo' }, { id: 'preco', nome: 'Preço do item' },
   { id: 'comparar', nome: 'Comparar com a peça que uso' }, { id: 'vestir', nome: 'Colocar na build a peça que estou usando' }, { id: 'melhorar', nome: 'O que melhorar nesse espaço' }, { id: 'gemas', nome: 'Gemas da build' },
   { id: 'equipamento', nome: 'Equipamento da build' }, { id: 'estatisticas', nome: 'Números da build' }, { id: 'ler', nome: 'Ler o que está na tela (foto)' },
-  { id: 'painel', nome: 'Abrir ou fechar o painel' }, { id: 'hideout', nome: 'Ir para o hideout' },
+  { id: 'painel', nome: 'Abrir ou fechar o painel' }, { id: 'hideout', nome: 'Ir para o hideout' }, { id: 'mapa', nome: 'Tempo do mapa e Rota do Atlas' },
 ];
 
 export const AJUSTES: Ajustes = {
   painel: true,
-  teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5' },
+  teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M' },
   copia: false, registro: false, registroArquivo: '', pastaPob: '', idioma: '', itensEm: 'en', liga: '', ociosoMin: 10,
   opacidade: 100, preso: false, lugar: { x: 0.62, y: 0.08, l: 760, a: 860 }, modoPainel: 'completo',
   segura: true,

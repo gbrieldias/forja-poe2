@@ -205,7 +205,7 @@ fn permissao(t: &mut T) {
 fn modos(t: &mut T) {
     let r = t.abre("b07");
     let (c, sk) = (&r["conta"], r["usar"].as_str().unwrap().to_string());
-    assert_eq!((sk.as_str(), c["modo"].as_str().unwrap()), ("Radiance#1", "dot"));
+    assert_eq!((sk.as_str(), c["modo"].as_str().unwrap()), ("Radiance#1", "dps"));
     assert_eq!(c["dps"], c["of"]["TotalDotDPS"]);
     println!("    Radiance: {:.0} de DPS contínuo; o original mostrava {:.0}", c["dps"].as_f64().unwrap(), c["bruto"].as_f64().unwrap());
     let r = t.abre("b10");
@@ -293,6 +293,36 @@ fn combate(t: &mut T) {
 }
 
 /// Em cada espaço de cada build: simular uma peça vazia dá o mesmo que vestir de verdade
+/// Ambush ligado na conta: o golpe, o Corrupted Blood da arma e as linhas que o Path of Building não lê. Desligar volta tudo.
+fn ambush(t: &mut T) {
+    let r = t.abre("b13");
+    let sk = r["usar"].as_str().unwrap().to_string();
+    let antes = r["conta"]["dps"].as_f64().unwrap();
+    assert!(r["conta"]["ambush"].is_null());
+    let w = t.atual("Weapon 1");
+    let base = t.compara(&sk, "Weapon 1", &w)["item"]["base"].as_str().unwrap().to_string();
+    let arma = |m: &str| format!("{}150% increased Physical Damage\nAdds 30 to 50 Physical Damage{m}", ARMA.replace("Greatsword", &base));
+    t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1 } }));
+    let conta = |r: &Value, k: &str| r["op"][0]["novo"]["ambush"][k].as_f64().unwrap();
+    let (sem, com) = (t.compara(&sk, "Weapon 1", &arma("")), t.compara(&sk, "Weapon 1", &arma("\nAmbushing Hits with this Weapon inflict Corrupted Blood on Hit equal to 30% of Damage dealt")));
+    assert!(conta(&sem, "golpe") > 0.0 && conta(&sem, "sangue") == 0.0);
+    // esta build usa duas armas: a linha "with this Weapon" vale só para a parte do golpe que sai dela
+    let parte = conta(&com, "sangue") / conta(&com, "golpe");
+    assert!(parte > 0.05 && parte < 0.3, "{parte}");
+    let todas = t.compara(&sk, "Weapon 1", &arma("\nAmbushing Hits inflict Corrupted Blood equal to 30% of Damage dealt"));
+    assert!((conta(&todas, "sangue") / conta(&todas, "golpe") - 0.3).abs() < 1e-6);
+    // 30 de Darkness: 2% mais dano por ponto; dano aumentado com Ambush também conta
+    let mais = t.compara(&sk, "Weapon 1", &arma("\n60% increased Damage with Ambushing Skills\n+10 to Maximum Darkness"));
+    assert!(conta(&mais, "golpe") > conta(&sem, "golpe") * 1.12, "Darkness e dano com Ambush não entraram");
+    let r = t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1, "darkness": 0 } }));
+    let zero = r["conta"]["ambush"]["golpe"].as_f64().unwrap();
+    let r = t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1 } }));
+    // o Path of Building arredonda os multiplicadores, então não dá 1,6 exato
+    let cheia = r["conta"]["ambush"]["golpe"].as_f64().unwrap();
+    assert!((cheia / zero - 1.6).abs() < 0.01, "{cheia} {zero} {}", r["estados"]);
+    let r = t.c("cenario", json!({ "nome": "build", "combate": {} }));
+    assert!((r["conta"]["dps"].as_f64().unwrap() - antes).abs() < antes * 1e-9 && r["conta"]["ambush"].is_null());
+}
 fn todos(t: &mut T, bs: &[&str]) {
     let mut n = 0;
     for b in bs {
@@ -327,6 +357,7 @@ const G: &[Grupo] = &[
     ("vestir", vestir),
     ("concede", concede),
     ("combate", combate),
+    ("ambush", ambush),
     ("atributos", atributos),
     ("permissao", permissao),
     ("modos", modos),
