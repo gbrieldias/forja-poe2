@@ -8,7 +8,7 @@ Your Path of Exile 2 build on top of the game, calculated by Path of Building. I
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Status:** in development, version 0.3.0. The source is here; no downloadable release yet. The interface is in Brazilian Portuguese only.
+> **Status:** in development, version 0.3.0. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
 
 ![Build summary](docs/imagens/resumo.png)
 
@@ -33,7 +33,9 @@ Windows 10 or 11, 64-bit (tested on Windows 11). About 500 MB of disk and 440 MB
 
 ## Install
 
-There is no public download yet. Build it from source: see [docs/BUILD.md](docs/BUILD.md) (Portuguese). In short, with Node.js 24, Rust and the Visual Studio C++ build tools:
+Get the installer or the portable zip from [Releases](https://github.com/gbrieldias/forja-poe2/releases/latest). The program is not code-signed, so Windows warns about it; check the SHA-256 file.
+
+To build it from source, see [docs/BUILD.md](docs/BUILD.md) (Portuguese). In short, with Node.js 24, Rust and the Visual Studio C++ build tools:
 
 ```powershell
 npm ci

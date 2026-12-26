@@ -8,7 +8,7 @@ A sua build de Path of Exile 2 por cima do jogo, com as contas do Path of Buildi
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Estado:** em desenvolvimento, versão 0.3.0. O código está aqui; ainda não há lançamento para baixar.
+> **Estado:** em desenvolvimento, versão 0.3.0. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
 
 ![Resumo da build](docs/imagens/resumo.png)
 
@@ -44,12 +44,14 @@ As imagens são do programa com um personagem público do poe.ninja. O personage
 
 ## Instalar
 
-Ainda não há arquivo pronto para baixar. Para montar o programa a partir do código, veja [docs/BUILD.md](docs/BUILD.md). O resultado são dois pacotes:
+Baixe em [Releases](https://github.com/gbrieldias/forja-poe2/releases/latest) um dos dois pacotes:
 
 - **Instalador:** não pede administrador. Os dados ficam em `%APPDATA%\Forja PoE2`.
 - **Portátil:** extraia o zip inteiro e abra `Forja PoE2.exe`. Os dados ficam na pasta `usuario`, ao lado.
 
-O programa não tem assinatura digital, então o Windows avisa que ele é desconhecido. Confira o arquivo pelo SHA-256 que acompanha cada versão.
+O programa não tem assinatura digital, então o Windows avisa que ele é desconhecido. Confira o arquivo pelo SHA-256 que acompanha cada versão. Quando sai uma versão nova, a Forja avisa e atualiza com um clique.
+
+Para montar o programa a partir do código, veja [docs/BUILD.md](docs/BUILD.md).
 
 ## Usar
 
