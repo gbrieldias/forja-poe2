@@ -2,7 +2,7 @@
 
 O motor vem dentro da Forja. Ninguém precisa instalar o Path of Building: o personagem pode vir do registro do jogo (PERSONAGEM.md). Quem usa o programa pode trazer a build dele pelo arquivo ou pelo código.
 
-Versão 0.27.0, árvore 1_0, sem modificação, em `dados/pob`. A versão aparece na tela junto do dano.
+Versão 0.28.1, árvore 1_0, sem modificação, em `dados/pob`. A versão aparece na tela junto do dano.
 
 - Roda em processo separado, que carrega uma vez e mantém a build aberta. Comparar uma peça não reabre nada.
 - `Motor` guarda o que está aberto (build, peças, skills, combate) e manda só o que mudou. Respostas repetidas saem de um cache de 80.
