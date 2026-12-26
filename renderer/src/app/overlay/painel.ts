@@ -11,6 +11,7 @@ import { VistaMercado, VistaPreco } from '../features/precos-item';
 import { VistaFases } from '../features/progressao';
 import { VistaGeral } from '../features/resumo';
 import { VistaArvore } from '../features/arvore';
+import { VistaMapa } from './mapa';
 import { pontos } from '../../../../shared/objetivos';
 import { Avaliacao } from '../shared/avaliacao';
 import { Arte } from '../shared/arte';
@@ -20,12 +21,12 @@ import { EscolheObjetivo } from '../shared/objetivo';
 import { Item, Lado, SeletorFase } from '../shared/pecas';
 import { campos } from './campo';
 
-const ABAS: [AbaPainel, string][] = [['geral', 'Visão geral'], ['gemas', 'Habilidades'], ['pecas', 'Peças'], ['passivas', 'Passivas'], ['numeros', 'Números'], ['fases', 'Fases'], ['notas', 'Notas'], ['diferencas', 'Diferenças']];
+const ABAS: [AbaPainel, string][] = [['geral', 'Visão geral'], ['gemas', 'Habilidades'], ['pecas', 'Peças'], ['passivas', 'Passivas'], ['numeros', 'Números'], ['fases', 'Fases'], ['notas', 'Notas'], ['diferencas', 'Diferenças'], ['mapa', 'Mapa']];
 const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de energia', Mana: 'Mana', Spirit: 'Espírito', Armour: 'Armadura', Evasion: 'Evasão', Str: 'Força', Dex: 'Destreza', Int: 'Inteligência', FireResist: 'Fogo', ColdResist: 'Frio', LightningResist: 'Raio', ChaosResist: 'Caos', Nivel: 'Nível' };
 /** O painel que aparece por cima do jogo. */
 @Component({
   selector: 'f-painel', changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Arte, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
+  imports: [Arte, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
   host: { '[class.compacto]': '!cheio()' },
   template: `
     @if (loja.pronto()) {
@@ -45,7 +46,8 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
         @if (cena(); as c) {
           @switch (c.tipo) {
             @case ('build') {
-              @if (!e.perfil && !e.referencia) { <div class="p"><h2>Nenhuma build ainda</h2><p class="fraco">Abra a Forja e traga a sua build, ou um guia para seguir.</p><button class="bt brasa" (click)="loja.tenta('janela.abre', { rota: 'builds' })">Abrir a Forja</button></div> }
+              @if (aba() === 'mapa' && !(cheio() && (e.perfil || e.referencia))) { <f-vista-mapa /> }
+              @else if (!e.perfil && !e.referencia) { <div class="p"><h2>Nenhuma build ainda</h2><p class="fraco">Abra a Forja e traga a sua build, ou um guia para seguir.</p><button class="bt brasa" (click)="loja.tenta('janela.abre', { rota: 'builds' })">Abrir a Forja</button></div> }
               @else if (cheio()) {
                 <nav class="abas" role="tablist">@for (a of abas; track a[0]) { <button role="tab" [attr.aria-selected]="aba() === a[0]" (click)="aba.set(a[0])">{{ a[1] }}</button> }</nav>
                 @if (['gemas', 'pecas', 'fases', 'diferencas', 'passivas', 'notas'].includes(aba())) { <div class="fila troca">@if (aba() === 'gemas' || aba() === 'pecas') { <f-lado [ref]="ref()" (muda)="ref.set($event)" /> }<f-fase /></div> }
@@ -54,6 +56,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
                   @case ('gemas') { <f-vista-gemas [ref]="ref() || !e.minha" /> }
                   @case ('pecas') { <f-vista-pecas [ref]="ref() || !e.minha" [mini]="true" /> }
                   @case ('passivas') { <f-vista-arvore class="arv" [mini]="true" /> }
+                  @case ('mapa') { <f-vista-mapa /> }
                   @case ('numeros') { <f-vista-numeros /> }
                   @case ('fases') { @if (e.referencia) { <f-vista-fases /> } @else { <p class="fraco">{{ sem }}</p> } }
                   @case ('notas') { <p class="copia notas">{{ notas() || 'A referência não traz notas.' }}</p> }
@@ -61,7 +64,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
                 }
               } @else {
                 <div class="p">
-                  @if (loja.conta(); as k) { <p class="linha dps">@if (loja.skill(); as s) { <f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="32" /> }<span class="fraco">{{ loja.skill()?.pt ?? 'Dano por segundo' }}</span><strong class="num ouro">{{ loja.dps() | num }}</strong></p><p class="linha num"><span class="fraco">Vida {{ k.ficha['Life'] | num }}</span><span class="fraco">Escudo {{ k.ficha['EnergyShield'] | num }}</span></p> }
+                  @if (loja.conta(); as k) { <p class="linha dps">@if (loja.skill(); as s) { <f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="32" /> }<span class="fraco">{{ loja.skill()?.pt ?? 'Dano por segundo' }}</span><strong class="num ouro">{{ loja.dps() | num }}</strong></p><p class="linha num"><span class="fraco">Vida {{ k.ficha['Life'] | num }}</span><span class="fraco">Escudo {{ k.ficha['EnergyShield'] | num }}</span></p>@if (k.ambush; as a) { <p class="linha num"><span class="fraco">Ambush completo</span><b>{{ a.total | num }}</b></p> } }
                   @if (loja.fase()) { <f-fase /><f-prioridades [max]="4" /> } @else { <p class="aux">{{ sem }}</p> }</div>
               }
             }

@@ -95,6 +95,17 @@ export async function precoTroca(liga: string, ingles: string[], nivel?: number)
   return null;
 }
 
+/** Tudo o que se troca em pilha, com o preço em Divine Orb. Lista que não veio fica de fora: quem usa diz que falta o preço. */
+export async function todasAsTrocas(liga: string): Promise<Record<string, number>> {
+  const r: Record<string, number> = {};
+  for (let n = 0; n < TROCAS.length; n += 4) for (const x of await Promise.allSettled(TROCAS.slice(n, n + 4).map((t) => pega<{ id: string; primaryValue: number }>(liga, t, true)))) {
+    if (x.status === 'rejected') continue;
+    const nomes = new Map((x.value.items ?? []).map((i) => [i.id, i.name]));
+    for (const l of x.value.lines ?? []) { const nome = nomes.get(l.id), d = emDivine(x.value, l.primaryValue); if (nome && d) r[nome] = d; }
+  }
+  return r;
+}
+
 // ---------- preços que estão na tela ----------
 /** Tira os preços do texto da tela do mercado. Precisa da quantidade e do nome inteiro da moeda na mesma linha; o chat, que tem hora, fica de fora. */
 export function precosDaTela(linhas: string[], m: Mercado | null): PrecosTela | null {

@@ -1,0 +1,88 @@
+// O que o Client.txt conta sobre os mapas: qual foi aberto, quando, quanto tempo a pessoa ficou dentro, quem morreu, e os pontos do Atlas.
+// Só linhas escritas pelo próprio jogo são olhadas. O bate-papo passa pelo arquivo e é ignorado.
+import { createReadStream, promises as fs } from 'node:fs';
+import { StringDecoder } from 'node:string_decoder';
+
+export interface Visita {
+  id: string; nivel: number; seed: string; t: number;
+  /** mortes desde a última entrada, e no mapa inteiro, por nome */
+  agora: Map<string, number>; total: Map<string, number>;
+  /** segundos dentro do mapa, sem contar a entrada de agora */
+  tempo: number; vezes: number;
+  /** a fala do jogo ao ativar o fim de um Gateway */
+  falou: boolean;
+}
+export interface PontoAtlas { id: string; t: number; pego: boolean }
+const PASSIVA = /^Successfully (un)?allocated passive skill id: (\S+), name:/, NIVEL = /^: (\S+) \(.*?\) is now level (\d+)$/, MORTE = /^: (\S+) has been slain\.$/;
+const AREA = /^Generating level (\d+) area "(.*?)" with seed (\d+)/, AFK = /^: AFK mode is now (ON|OFF)\./, LOGIN = /^Connected to \S*login\S* in/, ABRIU = /^\S+ \S+ \*+ LOG FILE OPENING/;
+const INTERESSA = ['allocated passive skill', 'is now level', 'has been slain', 'Generating level', 'Doryani: Until next time.', 'Connected to', 'AFK mode is now', 'Closing game gracefully', 'LOG FILE OPENING'];
+const seg = (l: string): number => { const m = /^(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+) /.exec(l); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() / 1000 : 0; };
+
+/** Lê só o que chegou desde a última vez. */
+export class RegistroMapas {
+  visitas: Visita[] = [];
+  atlas = new Map<string, PontoAtlas>();
+  aqui: Visita | null = null;
+  /** desde quando o tempo corre; nulo fora de um mapa ou em AFK */
+  desde: number | null = null;
+  /** quando o jogo abriu pela última vez */
+  abriu = 0;
+  private arquivo = '';
+  private pos = 0;
+  private ultima = '';
+  private sessao = new Map<string, number>();
+  private donos = new Set<string>();
+  private anterior = '';
+
+  /** Um nome é da pessoa quando é o que mais sobe de nível ou morre entre duas entradas no servidor. */
+  private dono(): string { let d = this.anterior, n = this.sessao.get(d) ?? 0; for (const [k, v] of this.sessao) if (v > n) { d = k; n = v; } return d; }
+  meu(nome: string): boolean { return this.donos.has(nome) || this.dono() === nome; }
+  private viu(nome: string): void { this.sessao.set(nome, (this.sessao.get(nome) ?? 0) + 1); }
+  private para(t: number): void { if (this.aqui && this.desde != null) this.aqui.tempo += Math.max(0, t - this.desde); this.desde = null; }
+  linha(l: string): boolean {
+    const antes = this.ultima;
+    this.ultima = l;
+    if (!INTERESSA.some((x) => l.includes(x))) return false;
+    if (ABRIU.test(l)) { this.para(seg(antes) || (this.desde ?? 0)); this.aqui = null; this.abriu = seg(l); return true; } // se o jogo caiu, vale a última linha escrita
+    const k = l.indexOf('] '), c = k < 0 ? '' : l.slice(k + 2);
+    if (!c) return false;
+    const t = seg(l);
+    let m: RegExpExecArray | null;
+    if ((m = PASSIVA.exec(c))) { this.atlas.set(m[2], { id: m[2], t, pego: !m[1] }); return m[2].startsWith('Atlas'); }
+    if ((m = NIVEL.exec(c))) { this.viu(m[1]); return false; }
+    if ((m = MORTE.exec(c))) { this.viu(m[1]); const a = this.aqui; if (!a) return false; a.agora.set(m[1], (a.agora.get(m[1]) ?? 0) + 1); a.total.set(m[1], (a.total.get(m[1]) ?? 0) + 1); return true; }
+    if (c === 'Doryani: Until next time.') { if (this.aqui) this.aqui.falou = true; return !!this.aqui; }
+    if ((m = AREA.exec(c))) {
+      const saiu = !!this.aqui;
+      this.para(t);
+      this.aqui = null;
+      if (!m[2].startsWith('Map')) return saiu;
+      // voltar ao mesmo mapa repete o seed
+      const v = this.visitas.slice(-6).find((x) => x.seed === m![3] && x.id === m![2]);
+      if (v) { v.agora.clear(); v.vezes++; this.aqui = v; } else this.visitas.push(this.aqui = { id: m[2], nivel: +m[1], seed: m[3], t, agora: new Map(), total: new Map(), tempo: 0, vezes: 1, falou: false });
+      this.desde = t;
+      return true;
+    }
+    if ((m = AFK.exec(c))) { if (!this.aqui) return false; if (m[1] === 'ON') this.para(t); else this.desde ??= t; return true; }
+    if (c === 'Closing game gracefully') { this.para(t); this.aqui = null; return true; }
+    if (LOGIN.test(c)) { this.para(t); this.aqui = null; const d = this.dono(); if (d) { this.donos.add(d); this.anterior = d; } this.sessao.clear(); return true; }
+    return false;
+  }
+  /** Devolve se algo mudou. */
+  async segue(arquivo: string): Promise<boolean> {
+    const { size } = await fs.stat(arquivo);
+    let mudou = false;
+    if (arquivo !== this.arquivo || size < this.pos) { Object.assign(this, new RegistroMapas()); this.arquivo = arquivo; mudou = true; }
+    if (size === this.pos) return mudou;
+    const dec = new StringDecoder('utf8');
+    let resto = '', lido = this.pos;
+    for await (const b of createReadStream(arquivo, { start: this.pos, end: size - 1, highWaterMark: 1 << 20 }) as AsyncIterable<Buffer>) {
+      lido += b.length;
+      const l = (resto + dec.write(b)).split('\n');
+      resto = l.pop()!;
+      for (const x of l) if (this.linha(x.endsWith('\r') ? x.slice(0, -1) : x)) mudou = true;
+    }
+    this.pos = lido - Buffer.byteLength(resto + dec.end());
+    return mudou;
+  }
+}

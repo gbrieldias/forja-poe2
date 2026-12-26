@@ -8,7 +8,7 @@ Veja [docs/BUILD.md](docs/BUILD.md). Rode `npm run tipos` e `npm test` antes de 
 
 ## Regras que não mudam
 
-- **Toda conta vem do Path of Building.** Não criar fórmula nem peso fixo por build, classe ou habilidade.
+- **Toda conta vem do Path of Building.** Não criar fórmula nem peso fixo por build, classe ou habilidade. Exceção: efeito do jogo que ele ainda não calcula, como o Ambush completo. Essa conta usa os números dele, fica descrita em [docs/CALCULATIONS.md](docs/CALCULATIONS.md), tem teste, e a tela diz que é da Forja. Quando ele passar a calcular, a nossa sai.
 - **Regras da Grinding Gear Games.** Nada de ler a memória, injetar código, interceptar pacotes, jogar ou comprar pela pessoa. Nada de `/api/trade2` nem outro endereço que a GGG não abriu. Leitura da tela ou da área de transferência só quando a pessoa aperta uma tecla.
 - **Nada incerto vira certo.** O que não foi lido ou calculado aparece como não lido.
 - **Nada pessoal no repositório:** build, item, conta, personagem, caminho do PC. Os exemplos vêm de `dados/builds.json`.

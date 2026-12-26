@@ -140,6 +140,18 @@ const guiaInventado = () => {
     3: peca('Jewels/JewelDex', 'magic', {}),
   } }) };
 };
+test('craft: mostra o que a peça tem, o que ela aceita, e um caminho até o atributo pedido', { skip: !!process.env['FORJA_BUILD'] }, async () => {
+  const antes = globalThis.fetch;
+  globalThis.fetch = (async () => { throw new Error('sem internet'); }) as typeof fetch;
+  try {
+    const slot = f.estado().minha!.pecas.find((p) => p.slot === 'Ring 1' && p.rar === 'RARE') ? 'Ring 1' : f.estado().minha!.pecas.find((p) => p.rar === 'RARE' && /^(Helmet|Gloves|Boots|Body|Belt|Ring|Amulet)/.test(p.slot))!.slot;
+    const o = await f.caminhos({ slot, sai: [], nova: false }), l = o.grupos.flatMap((g) => g.l);
+    assert.ok(o.mods.length && l.length > 20, `${o.mods.length} ${l.length}`); assert.ok(l.some((x) => /[+-]\d/.test(x.rende)), 'mede na build');
+    const quer = l.find((x) => !x.tem && !x.so)!, c = await f.caminhos({ slot, sai: [], nova: true, alvo: quer.id });
+    assert.equal(c.alvo?.id, quer.id); assert.ok(c.caminhos.length && c.caminhos[0].passos.length); assert.ok(c.truques.length > 5);
+    const fraco = await f.caminhos({ slot, sai: [], nova: true, alvo: quer.id, passo: 1 }); assert.ok(fraco.alvo!.tier >= c.alvo!.tier);
+  } finally { globalThis.fetch = antes; }
+});
 test('um guia do Maxroll vira a build: peças, runa, gemas, árvore e o que ficou de fora', { skip: !!process.env['FORJA_BUILD'] }, async () => {
   const antes = globalThis.fetch;
   globalThis.fetch = (async () => new Response(JSON.stringify(guiaInventado()))) as typeof fetch;

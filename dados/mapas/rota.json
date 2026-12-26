@@ -1,0 +1,152 @@
+{
+ "formato": 1,
+ "revisao": 1,
+ "patch": "1.0.1",
+ "missao": "Legacy of the Precursors",
+ "pontos_total": 75,
+ "paradas": [
+  {
+   "id": "torre",
+   "ordem": 1,
+   "nome": "Precursor Tower",
+   "areas": [
+    "MapUniqueInitialTower"
+   ],
+   "tier_minimo": 1,
+   "depende_de": [],
+   "texto": "Mate o chefe e ative o Precursor Beacon. Isso faz a Fortress aparecer."
+  },
+  {
+   "id": "entrada",
+   "ordem": 2,
+   "nome": "Ancient Gateway",
+   "areas": [
+    "MapUniqueReactor_02"
+   ],
+   "tier_minimo": 1,
+   "depende_de": [
+    "torre"
+   ],
+   "texto": "É a entrada da Fortress. Depois dela aparecem os mapas com ícone."
+  },
+  {
+   "id": "gw",
+   "ordem": 3,
+   "nome": "Western Gateway",
+   "areas": [
+    "MapUniqueReactor_01"
+   ],
+   "tier_minimo": 6,
+   "depende_de": [
+    "entrada"
+   ],
+   "texto": "Chefe: Precursor Separator. É o lado que falta e abre o caminho para o Count Geonor. Um Waystone T6 basta, não precisa gastar T15."
+  },
+  {
+   "id": "ge",
+   "ordem": 4,
+   "nome": "Eastern Gateway",
+   "areas": [
+    "MapUniqueReactor_03"
+   ],
+   "tier_minimo": 6,
+   "depende_de": [
+    "entrada"
+   ],
+   "texto": "Chefe: Precursor Refiner. Libera cerca de 15 nós e o caminho para o chefe Doryani."
+  },
+  {
+   "id": "cw",
+   "ordem": 5,
+   "nome": "Western Enigma",
+   "areas": [
+    "MapUberBoss_IronCitadel_Quest"
+   ],
+   "tier_minimo": 11,
+   "depende_de": [
+    "gw"
+   ],
+   "texto": "Chefe: Count Geonor. Guarde o Crisis Fragment. Faça este lado antes do leste, que é mais difícil."
+  },
+  {
+   "id": "ce",
+   "ordem": 6,
+   "nome": "Eastern Enigma",
+   "areas": [
+    "MapUberBoss_StoneCitadel_Quest"
+   ],
+   "tier_minimo": 11,
+   "depende_de": [
+    "ge"
+   ],
+   "texto": "Chefe: Doryani. Guarde o segundo Crisis Fragment."
+  },
+  {
+   "id": "ash",
+   "ordem": 7,
+   "nome": "Burning Monolith",
+   "areas": [
+    "MapUberBoss_Monolith"
+   ],
+   "tier_minimo": 0,
+   "depende_de": [
+    "cw",
+    "ce"
+   ],
+   "texto": "Use os dois fragmentos e mate o Arbiter of Ash: 3 pontos, e libera cerca de 27 nós. Pode tentar de novo."
+  },
+  {
+   "id": "ph",
+   "ordem": 8,
+   "nome": "Patriarch Halls",
+   "areas": [
+    "MapMothersoul_Male_Quest",
+    "MapMothersoul_Male"
+   ],
+   "tier_minimo": 15,
+   "depende_de": [
+    "ash"
+   ],
+   "texto": "Chefe: Phyx. Pegue o Origin Spark. Uma morte perde o mapa."
+  },
+  {
+   "id": "mh",
+   "ordem": 9,
+   "nome": "Matriarch Halls",
+   "areas": [
+    "MapMothersoul_Female_Quest",
+    "MapMothersoul_Female"
+   ],
+   "tier_minimo": 15,
+   "depende_de": [
+    "ash"
+   ],
+   "texto": "Chefe: Phya. Pegue o Origin Cradle. Uma morte perde o mapa."
+  },
+  {
+   "id": "div",
+   "ordem": 10,
+   "nome": "Origin Tower",
+   "areas": [
+    "MapUberBoss_Divinity"
+   ],
+   "tier_minimo": 0,
+   "depende_de": [
+    "ph",
+    "mh"
+   ],
+   "texto": "Junte Spark e Cradle no Origin Core e mate o Arbiter of Divinity: 3 pontos. Também libera Divine Power, o último nó."
+  }
+ ],
+ "prioridades": [
+  "A próxima parada da missão",
+  "Precursor Tower com ícone nas muralhas da Fortress",
+  "Mapa com ícone no caminho",
+  "Mapa com Powerful Map Boss, se faltar Waystone"
+ ],
+ "avisos": [
+  "Clique com o botão direito nos Crystalline Cores of Knowledge: 5 pontos cada",
+  "Não gaste T15 em mapa de ícone",
+  "Uma morte nos Halls perde o mapa"
+ ]
+}

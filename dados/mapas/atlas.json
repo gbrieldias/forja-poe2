@@ -1,0 +1,301 @@
+{
+ "formato": 1,
+ "revisao": 1,
+ "pesquisado_em": "2026-12-25",
+ "patch": "1.0.1",
+ "liga": "Conquerors of Wraeclast",
+ "regras": {
+  "pontos_nucleo": 75,
+  "preenche_tudo": true,
+  "devolve_ponto": false,
+  "troca_opcao_gratis": true
+ },
+ "fases": [
+  {
+   "id": "inicio",
+   "titulo": "Desde o começo",
+   "requisito": "Nenhum requisito",
+   "nos": [
+    {
+     "nome": "Fellow Outcasts",
+     "numero": 1963,
+     "porque": "Rogue Exiles com 10% de chance de Waystone extra",
+     "ordem": 1
+    },
+    {
+     "nome": "Dressed in Fineries",
+     "numero": 8064,
+     "ordem": 2
+    },
+    {
+     "nome": "Well-equipped Opponents",
+     "numero": 1242,
+     "ordem": 3
+    },
+    {
+     "nome": "Eons of Domination",
+     "numero": 1621,
+     "porque": "10% mais Waystones, 20% mais raridade nos chefes de mapa e Overseer Tablets",
+     "ordem": 4
+    },
+    {
+     "nome": "Scattered Relics",
+     "numero": 43159,
+     "porque": "300% mais chance de Shrines, que dão buff para você",
+     "ordem": 5
+    },
+    {
+     "nome": "Seasonal Blessing",
+     "numero": 56321,
+     "porque": "Buffs de Shrine 50% mais fortes e mais longos",
+     "ordem": 6
+    },
+    {
+     "nome": "Eons of Contamination",
+     "numero": 23851,
+     "porque": "110% mais Magic Monsters, 10% mais Waystones dos chefes e Irradiated Tablets",
+     "ordem": 7
+    },
+    {
+     "nome": "Edict's Aftermath",
+     "numero": 10745,
+     "porque": "300% mais Essences",
+     "ordem": 8
+    },
+    {
+     "nome": "Multi-Dimensional Lattice",
+     "numero": 53033,
+     "porque": "Caminho até Eons of Escalation; packs de Essence ficam mais difíceis",
+     "ordem": 9
+    },
+    {
+     "nome": "Eons of Escalation",
+     "numero": 46509,
+     "porque": "75% mais Rare Monsters e 10% mais Waystones",
+     "ordem": 10
+    },
+    {
+     "nome": "Water Adept",
+     "numero": 16895,
+     "porque": "Liga Eons of Contamination a Adaptive Biology; em Water, o dobro da chance de Shrines, com mais monstros em volta",
+     "ordem": 11
+    },
+    {
+     "nome": "Serle's Legacy",
+     "numero": 26077,
+     "porque": "300% mais Summoning Circles; ao completar um, 10% de chance de tornar Powerful o chefe de um mapa próximo",
+     "ordem": 12
+    },
+    {
+     "nome": "Energised Runes",
+     "numero": 47355,
+     "porque": "Mais recompensa nos Summoning Circles; os chefes dos círculos ficam mais fortes",
+     "ordem": 13
+    }
+   ]
+  },
+  {
+   "id": "gateway",
+   "titulo": "Depois do primeiro Gateway",
+   "requisito": "Completar o Eastern ou o Western Gateway; funciona em área 70+ (T6)",
+   "nos": [
+    {
+     "nome": "Adaptive Biology",
+     "numero": 59620,
+     "porque": "10% mais Tablets e Waystones e passagem para o resto da etapa; os Rares ganham +1 modificador e ficam mais perigosos",
+     "ordem": 14
+    },
+    {
+     "nome": "Evolving Throngs",
+     "numero": 52474,
+     "porque": "Packs de Magic maiores",
+     "opcao": "30% increased Magic Pack Size",
+     "ordem": 15
+    },
+    {
+     "nome": "Curious Spirits",
+     "numero": 41094,
+     "porque": "Mais um pack nos Shrines e chance de efeito extra",
+     "ordem": 16
+    },
+    {
+     "nome": "Fabled Showdown",
+     "numero": 14472,
+     "porque": "25% de chance de o buff do Shrine voltar para você na arena do chefe",
+     "opcao": "Shrine Buffs reapplied when entering the Boss arena",
+     "ordem": 17
+    },
+    {
+     "nome": "Nemesis Rising",
+     "numero": 64838,
+     "porque": "Mais raridade sem fortalecer os Rares; liga direto em Mutating Monsters",
+     "opcao": "15% increased Rarity of Items dropped by Rare Monsters",
+     "ordem": 18
+    },
+    {
+     "nome": "Mutating Monsters",
+     "numero": 21512,
+     "porque": "Mesmo efeito de Adaptive Biology; soma o ganho e o perigo",
+     "ordem": 19
+    },
+    {
+     "nome": "The Journey Ahead",
+     "numero": 16758,
+     "porque": "Mais monstros por pack, sem deixá-los mais fortes; só abre por Mutating Monsters",
+     "opcao": "10% increased Pack Size",
+     "ordem": 20
+    }
+   ]
+  },
+  {
+   "id": "enigma",
+   "titulo": "Depois das Enigma Chambers",
+   "requisito": "Eastern Enigma Chamber para Overlord's Influence; Western para Overlord's Domain; qualquer uma para The Chosen Path",
+   "nos": [
+    {
+     "nome": "Overlord's Influence",
+     "numero": 36527,
+     "porque": "Um Shrine a mais nos mapas com Powerful Map Boss",
+     "opcao": "1 additional Shrine",
+     "ordem": 21
+    },
+    {
+     "nome": "The Chosen Path",
+     "numero": null,
+     "porque": "Combina com as passivas de Shrine desta lista",
+     "opcao": "Shrines",
+     "ordem": 22
+    },
+    {
+     "nome": "Overlord's Domain",
+     "numero": 32649,
+     "porque": "Uma Essence a mais nos mapas com Powerful Map Boss",
+     "opcao": "1 additional Essence",
+     "ordem": 23
+    }
+   ]
+  },
+  {
+   "id": "monolith",
+   "titulo": "Depois do Burning Monolith",
+   "requisito": "Burning Monolith (Arbiter of Ash); funciona em área 75+ (T11)",
+   "nos": [
+    {
+     "nome": "Healing the Land",
+     "numero": 52081,
+     "porque": "Áreas Cleansed podem dar Fracturing Orbs",
+     "ordem": 24
+    },
+    {
+     "nome": "Environment of the Exceptional",
+     "numero": null,
+     "porque": "15% mais Waystones dos chefes e itens Exceptional; liga direto em Healing the Land",
+     "ordem": 25
+    },
+    {
+     "nome": "Water Mastery",
+     "numero": 2427,
+     "porque": "Mais currency nos baús",
+     "opcao": "Chests contain 20% increased Currency",
+     "ordem": 26
+    },
+    {
+     "nome": "Civil Turmoil",
+     "numero": 39067,
+     "porque": "Passagem obrigatória para Spires, Matriarch's Power e o resto do topo; cidades ficam com packs de Rares maiores",
+     "ordem": 27
+    },
+    {
+     "nome": "Spires of the Precursors",
+     "numero": 33910,
+     "porque": "Torres revelam 33% mais e põem Ancient Modifiers em 3 mapas próximos",
+     "ordem": 28
+    },
+    {
+     "nome": "History of the Precursors",
+     "numero": 45829,
+     "porque": "Passagem até Precursor Influence",
+     "opcao": "An additional Tablet may be used, 25% reduced effect of Explicit Modifiers on Tablets",
+     "ordem": 29
+    },
+    {
+     "nome": "Civil Contentment",
+     "numero": 28472,
+     "porque": "Passagem até Precursor Influence; cidades podem ser invadidas por outra facção",
+     "ordem": 30
+    },
+    {
+     "nome": "Precursor Influence",
+     "numero": 33009,
+     "porque": "50% de chance de espalhar Ancient Modifiers",
+     "ordem": 31
+    },
+    {
+     "nome": "Adversary's Hoard",
+     "numero": 50672,
+     "porque": "Strongboxes melhores",
+     "ordem": 32
+    }
+   ]
+  },
+  {
+   "id": "halls",
+   "titulo": "Depois dos Halls",
+   "requisito": "Patriarch Halls, Matriarch Halls e, para Divine Power, o Arbiter of Divinity",
+   "nos": [
+    {
+     "nome": "Matriarch's Power",
+     "numero": 56668,
+     "porque": "Tablets mais fortes, mais loot dos chefes e caminho até Divine Power",
+     "ordem": 33
+    },
+    {
+     "nome": "Divine Power",
+     "numero": 23554,
+     "porque": "8% de chance de não gastar uso do Tablet; caminho até Patriarch's Power",
+     "ordem": 34
+    },
+    {
+     "nome": "Patriarch's Power",
+     "numero": 29194,
+     "porque": "Waystones com modificadores mais fortes e mais raridade",
+     "ordem": 35
+    }
+   ]
+  }
+ ],
+ "resto": "Os pontos restantes completam a árvore. Nos nós de escolha, primeiro a opção que não fortalece os monstros.",
+ "adiar": [
+  {
+   "nome": "Cataclysm's Wake",
+   "numero": null,
+   "porque": "Chance de corrupção nos mapas com Powerful Map Boss"
+  },
+  {
+   "nome": "Desert Adept",
+   "numero": 53605,
+   "porque": "Rares do Desert com Effectiveness dobrada; use Water Adept como caminho"
+  }
+ ],
+ "evitar_opcoes": [
+  "Effectiveness em The Journey Ahead, Nemesis Rising, Grass Mastery e Desert Mastery"
+ ],
+ "mestre": {
+  "nome": "Doryani",
+  "opcao": "Stitch the Flesh",
+  "porque": "Um revive a mais por mapa",
+  "enquanto_nao_abre": {
+   "nome": "Hilda",
+   "opcao": "Mighty Prey"
+  }
+ },
+ "fontes": [
+  "https://conquestcapped.com/guides/path-of-exile-2/atlas-tree/",
+  "https://conquestcapped.com/guides/path-of-exile-2/atlas-masters/",
+  "https://onlyfarms.gg/guides/path-of-exile-2-atlas-tree-guide/",
+  "https://gamerblurb.com/articles/poe-2-10-best-atlas-tree-guide",
+  "https://atlaspoe2.wiki/passive-tree/",
+  "https://overgear.com/guides/poe-2/atlas-tree-guide/",
+  "https://titanquisitor.com/2026/12/23/path-of-exile-2-update-1-0-1-patch-notes/"
+ ]
+}

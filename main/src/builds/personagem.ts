@@ -34,7 +34,25 @@ export function segue(j: Personagem, l: PersonagemLog, d: DadosArvore, p: Pontos
   if (l.nivel > j.nivel) { j.nivel = l.nivel; diz.push(`nível ${l.nivel}`); }
   const c = classeDe(d, j.nos, l.classe);
   if (c && c.classe === j.classe && c.asc && c.asc !== j.asc) { j.asc = c.asc; diz.push(c.asc); }
+  const voltou = religa(j, l, d, p);
+  if (voltou) diz.push(voltou === 1 ? '1 passiva que ainda segura outras voltou' : `${voltou} passivas que ainda seguram outras voltaram`);
   return diz.join(', ');
+}
+/**
+ * O registro anota a passiva tirada, mas não que a pessoa cancelou a retirada. A que ainda segura outra marcada continua com ela:
+ * sem isso, tudo que vem depois ficaria solto. Devolve quantas voltaram.
+ */
+function religa(j: Personagem, l: PersonagemLog, d: DadosArvore, p: Pontos): number {
+  const fim = new Map(l.passos.map((x) => [p.ids[x.id], x.mais])), tirada = new Set([...fim].filter(([n, mais]) => n != null && !mais).map(([n]) => n)), asc = new Map(d.nos.map((n) => [n.i, n.a]));
+  let voltou = 0;
+  for (;;) {
+    const r = ligados(d, j.nos, j.classe, j.asc, regrasDe(d, j)), tem = new Set(r.nos);
+    if (!r.soltos) return voltou;
+    const solta = new Set(j.nos.filter((n) => !tem.has(n))), vizinhos = (n: number) => d.ligacoes.flatMap(([a, b]) => (a === n ? [b] : b === n ? [a] : []));
+    const v = [...tirada].find((n) => !j.nos.includes(n) && vizinhos(n).some((x) => tem.has(x) && asc.get(x) === asc.get(n)) && vizinhos(n).some((x) => solta.has(x) && asc.get(x) === asc.get(n)));
+    if (v == null) return voltou;
+    j.nos.push(v); voltou++;
+  }
 }
 export function doRegistro(l: PersonagemLog, d: DadosArvore, p: Pontos): Personagem {
   const c = classeDe(d, numeros(anda(new Set(), l.passos), p), l.classe);

@@ -65,6 +65,18 @@ O nível mostrado no jogo já tem os bônus das peças. O programa testa os nív
 
 As 28 medidas de `shared/objetivos.ts` são números do Path of Building, sem conta nova. O ganho no objetivo é só a média das variações com os pesos da pessoa. "Dano das outras habilidades" soma o dano de cada habilidade da build e só é calculado quando o objetivo pede.
 
+## O que a Forja acrescenta
+
+O Path of Building não lê parte dos efeitos da 1.0. Estas contas são da Forja, por cima dele (`suplemento.lua` e `ambushDe`, em `motor.lua`):
+
+- **Ambush:** ataque que sai do Stealth. Com a opção ligada em Resumo, valem os aumentos "with Ambushing Skills" e 2% mais dano por ponto de Darkness (30 de base, mais "Maximum Darkness").
+- **Ambush completo:** o golpe (o próprio de Ambush ou o Final Strike), mais o Corrupted Blood que ele deixa, mais a explosão do Engulf in Darkness. "With this Weapon" vale só para a parte do golpe que sai daquela arma. É dano de uma vez, não DPS.
+- **Suportes de habilidade dada por passiva ou peça:** o Path of Building cria o grupo dela sem suportes; os que a pessoa montou vão para lá.
+- **Maldição que não alcança o inimigo:** pelo nível da gema, ela sai da conta.
+- **Ficou fora da conta:** linhas que ninguém calcula, suportes sem efeito e contas que falharam aparecem no Resumo. As que falam de dano vêm antes.
+
+O Engulf pede que o alvo morra, fique imobilizado ou que o efeito seja consumido: o total supõe que ele explode.
+
 ## Exemplo conferido
 
 Build de teste com Eviscerar (duas espadas grandes), trocando só a arma da mão principal:

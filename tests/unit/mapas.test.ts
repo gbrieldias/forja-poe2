@@ -1,0 +1,72 @@
+// Tempo por mapa, Atlas e Rota, com um registro escrito aqui. Com LOGREAL, mostra só os totais de um registro de verdade.
+import assert from 'node:assert/strict';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+import { Mapas } from '../../main/src/mapas/mapas';
+import { RegistroMapas } from '../../main/src/mapas/registro';
+
+const DADOS = path.resolve('dados'), z = (n: number) => String(n).padStart(2, '0');
+function jogo() {
+  const pasta = mkdtempSync(path.join(tmpdir(), 'forja-m-')), arq = path.join(pasta, 'Client.txt');
+  let h = new Date(2026, 11, 20, 12).getTime();
+  writeFileSync(arq, '');
+  const log = (dt: number, s: string) => { h += dt * 1000; const d = new Date(h); appendFileSync(arq, `${d.getFullYear()}/${z(d.getMonth() + 1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())} ${s.startsWith('*') ? '' : '1 a [INFO Client 1] '}${s}\r\n`); };
+  const mapa = (dt: number, n: number, id: string, seed: number) => log(dt, `Generating level ${n} area "${id}" with seed ${seed}`);
+  const r = new RegistroMapas(), m = new Mapas(DADOS, pasta);
+  return { pasta, log, mapa, r, m, agora: () => h / 1000, ve: async () => { await r.segue(arq); return m.estado(r, ''); }, fim: () => rmSync(pasta, { recursive: true, force: true }) };
+}
+test('voltas somam; hideout, AFK e jogo fechado não contam; quem morreu e não voltou fica fora da média', async () => {
+  const j = jogo();
+  j.log(0, '***** LOG FILE OPENING *****'); j.log(1, 'Connected to a.login.b.com in 1ms.'); j.log(5, ': Eu (Monk) is now level 85');
+  j.mapa(5, 79, 'MapA', 1); j.mapa(100, 65, 'HideoutX', 1); j.mapa(300, 79, 'MapA', 1); j.mapa(20, 65, 'HideoutX', 1);
+  j.mapa(10, 79, 'MapB', 2); j.log(60, ': AFK mode is now ON. Autoreply "This player is AFK."'); j.log(600, ': AFK mode is now OFF.'); j.mapa(140, 65, 'HideoutX', 1);
+  j.mapa(10, 80, 'MapC', 3); j.log(50, ': Eu has been slain.'); j.mapa(5, 65, 'HideoutX', 1);
+  j.mapa(10, 79, 'MapD', 4); j.log(30, 'x: fala qualquer');
+  let e = await j.ve();
+  assert.deepEqual(e.lista.map((x) => [x.id, x.tier, x.tempo, x.mortes, x.vezes, x.morreu, x.vale, x.dentro]), [['MapA', 15, 120, 0, 2, false, true, false], ['MapB', 15, 200, 0, 1, false, true, false], ['MapC', 16, 55, 1, 1, true, false, false], ['MapD', 15, 0, 0, 1, false, false, true]]);
+  assert.equal(e.lista[3].desde, j.agora() - 30);
+  j.log(9000, '***** LOG FILE OPENING *****'); e = await j.ve();
+  assert.equal(e.lista[3].tempo, 30, 'o jogo caiu: vale a última linha escrita'); assert.equal(e.abriu, j.agora());
+  j.fim();
+});
+test('a Rota anda sozinha, e o clique da pessoa vale mais', async () => {
+  const j = jogo();
+  j.log(0, 'Connected to a.login.b.com in 1ms.'); j.log(5, ': Eu (Monk) is now level 85');
+  let e = await j.ve();
+  assert.equal(e.rota.proxima, 'torre');
+  for (const p of ['torre', 'entrada']) j.m.marca(p);
+  e = j.m.estado(j.r, ''); assert.equal(e.rota.proxima, 'gw');
+  j.mapa(5, 70, 'MapUniqueReactor_01', 9); j.log(60, ': Eu has been slain.'); j.mapa(5, 65, 'HideoutX', 1); j.mapa(9, 79, 'MapA', 1); e = await j.ve();
+  assert.equal(e.rota.proxima, 'gw', 'morreu: não conta');
+  j.mapa(5, 70, 'MapUniqueReactor_01', 10); j.mapa(300, 65, 'HideoutX', 1); j.mapa(9, 79, 'MapA', 2); e = await j.ve();
+  assert.equal(e.rota.proxima, 'ge');
+  j.m.marca('gw'); e = j.m.estado(j.r, ''); assert.equal(e.rota.proxima, 'gw');
+  assert.equal(new Mapas(DADOS, j.pasta).estado(j.r, '').rota.proxima, 'gw', 'fica guardado');
+  j.fim();
+});
+test('o Atlas conta os pontos da liga, liga os soltos e sugere o caminho', async () => {
+  const j = jogo(), a = j.m.arvore(), main = a.nos.filter((n) => n.grupo === 'Main' && !n.inicio);
+  assert.ok(a.nos.length > 250 && a.fios.every((f) => f[0] < a.nos.length && f[1] < a.nos.length));
+  let e = await j.ve();
+  assert.equal(e.atlas.principal.tem, 0); assert.ok(e.atlas.rumo.length && e.atlas.rumo[0].nos.length && e.atlas.principal.de === 75);
+  const longe = main.find((n) => n.nome === 'Eons of Domination')!, id = (j.m as unknown as { nos: { id: string }[] }).nos[longe.i].id;
+  j.log(1, `Successfully allocated passive skill id: ${id}, name: Eons of Domination`); e = await j.ve();
+  assert.ok(e.atlas.pegos.includes(longe.i)); assert.equal(e.atlas.principal.tem, 1 + e.atlas.soltos.length);
+  j.log(1, `Successfully unallocated passive skill id: ${id}, name: Eons of Domination`); assert.equal((await j.ve()).atlas.principal.tem, 0);
+  mkdirSync(path.join(j.pasta, 'mapas')); writeFileSync(path.join(j.pasta, 'mapas', 'atlas.json'), JSON.stringify({ revisao: 999, patch: 'novo', fases: [] })); assert.ok(j.m.carrega()); assert.equal(j.m.estado(j.r, '').atlas.patch, 'novo');
+  j.fim();
+});
+test('registro de verdade', { skip: !process.env['LOGREAL'] }, async () => {
+  const r = new RegistroMapas(), t = Date.now(); await r.segue(process.env['LOGREAL']!);
+  const e = new Mapas(DADOS, tmpdir()).estado(r, ''), v = e.lista.filter((x) => x.vale), t15 = v.filter((x) => x.tier === 15), md = (l: typeof v) => Math.floor(l.reduce((s, x) => s + x.tempo, 0) / l.length);
+  console.log({ ms: Date.now() - t, mapas: v.length, media: md(v), t15: t15.length, mediaT15: md(t15), mortes: e.lista.reduce((s, x) => s + x.mortes, 0), rota: e.rota.proxima, principal: e.atlas.principal, liga: e.atlas.liga });
+});
+test('Atlas: vale a revisão mais nova entre a do programa e a da pasta do usuário, e arquivo pela metade é ignorado', () => {
+  const u = mkdtempSync(path.join(tmpdir(), 'forja-atlas-')), p = path.join(u, 'mapas'); mkdirSync(p);
+  const m = new Mapas(path.resolve('dados'), u), data = () => m.estado(null, '').atlas.data, era = data(), base = JSON.parse(readFileSync('dados/mapas/atlas.json', 'utf8')) as Record<string, unknown>;
+  writeFileSync(path.join(p, 'atlas.json'), '{"revisao": 99'); m.carrega(); assert.equal(data(), era);
+  writeFileSync(path.join(p, 'atlas.json'), JSON.stringify({ ...base, revisao: 99, pesquisado_em: '2027-01-02' })); utimesSync(path.join(p, 'atlas.json'), 1, 1); assert.ok(m.carrega()); assert.equal(data(), '02/01/2027');
+  rmSync(u, { recursive: true, force: true });
+});
