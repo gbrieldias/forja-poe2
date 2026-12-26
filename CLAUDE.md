@@ -31,7 +31,7 @@ O programa é para o público geral de Path of Exile 2. Isto vale sobre qualquer
 ## Regras
 
 - `../Guia-PoE2`, `../poe2-forja` e `../referencia` não são alterados.
-- Toda conta vem do Path of Building. Não criar fórmula. Mudança em `motor.lua` ou `motor/src/lib.rs` pede `cargo test --release`, a regressão e a matriz (docs/TESTING.md). `dados/pob` é cópia do projeto oficial: não editar.
+- Toda conta vem do Path of Building. Exceção: efeito do jogo que ele ainda não calcula, como o Ambush completo. Essa conta usa os números dele, fica descrita em docs/CALCULATIONS.md, tem teste, e a tela diz que é da Forja. Quando ele passar a calcular, a nossa sai. Fora disso, não criar fórmula. Mudança em `motor.lua` ou `motor/src/lib.rs` pede `cargo test --release`, a regressão e a matriz (docs/TESTING.md). `dados/pob` é cópia do projeto oficial: não editar.
 - Regras da GGG: não chamar `/api/trade2` nem endereço interno; no máximo uma foto ou cópia por tecla apertada, só da janela do jogo; nada de temporizador lendo a tela; no máximo um Ctrl+C por tecla, desligado de fábrica; no máximo um comando de bate-papo por tecla (`/hideout`, F5). Nada de memória, injeção ou automação. Existir no Guia do Exilado não prova que é permitido.
 - **Resistências (0.1.0, regra permanente):** nenhuma recomendação derruba uma resistência marcada abaixo do mínimo dela. Fogo, frio e raio vêm marcados em 75; caos é opcional, com mínimo próprio. Vale no veredito e na busca do site, sempre por `minimosResist`.
 - Atualização: só do GitHub em `repository`, com SHA-256 conferido e clique da pessoa. Publicar é decisão do usuário.
