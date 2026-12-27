@@ -8,7 +8,7 @@ A sua build de Path of Exile 2 por cima do jogo, com as contas do Path of Buildi
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Estado:** em desenvolvimento, versão 0.5.0. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
+> **Estado:** em desenvolvimento, versão 0.6.0. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
 
 ![Resumo da build](docs/imagens/resumo.png)
 
