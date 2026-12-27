@@ -721,6 +721,13 @@ mod t {
         assert_eq!(v[0].0.mods.iter().map(|m| m.en.as_str()).collect::<Vec<_>>(), ["+92 to maximum Life", "+31% to Fire Resistance"]);
         assert!(v[1].0.corrompido && !v[0].0.corrompido);
         assert!(v.iter().all(|(i, nao)| nao.is_empty() && i.falta.is_empty() && i.base.as_deref() == Some("Stocky Mitts")), "{v:#?}");
+        // o preço em outras escritas: junto do rótulo, com o código da moeda, em português
+        for (preco, v, m) in [("Asking Price: 5× Divine Orb", 5.0, "divine"), ("Exact Price:\n5×Divine Orb", 5.0, "divine"), ("Asking Price\n1,200×\nexalted", 1200.0, "exalted"), ("3 × divine", 3.0, "divine"), ("Asking Price:\u{a0}2\u{a0}×\u{a0}Orb of Annulment", 2.0, "annul"), ("Preço pedido:\n5×Orbe Divino", 5.0, "divine"), ("Buyout\n0.5 divine", 0.5, "divine")] {
+            let t = format!("Corpse Hand\nStocky Mitts\nArmour: 60\nItem Level: 81\n+40 to maximum Life\n{preco}\nFee: 12,000 Gold\nListed 2 hours ago\nOutra#99\nOnline\n");
+            let l = crate::tela::anuncios(&t, &D);
+            let (t, nao) = crate::tela::solto(&l[0], &D).unwrap();
+            assert_eq!((D.ler(&t).preco, nao.len()), (Some((v, m.to_string())), 0), "{preco}");
+        }
         assert!(crate::tela::anuncios("Doom Fist\nsem item nenhum aqui\n5x Divine Orb", &D).is_empty());
         assert!(crate::tela::anuncios("", &D).is_empty());
     }

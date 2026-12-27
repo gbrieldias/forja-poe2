@@ -270,6 +270,11 @@ local function ambushDe(gi, slot, novo)
   return r
 end
 
+-- Para medir um atributo por vez, quando o objetivo é o Ambush. Sem golpe é zero, e não "não mudou". Só a pedido: são mais duas contas por atributo.
+local function ambushSe(a, gi, slot, novo)
+  if a.ambush and nosso.ambush then return ambushDe(gi, slot, novo) or { total = 0, golpe = 0, sangue = 0, engulf = 0 } end
+end
+
 -- Cada maldição só pega em inimigos até certo nível, conforme o nível da gema. O Path of Building mostra isso no texto, mas conta sempre.
 local function maldicoesCurtas()
   local env, r = build.calcsTab.mainEnv, {}
@@ -824,11 +829,14 @@ function F.linhas(a)
         local txt, rg = ls[i]:gsub("{[^}]*}", ""), tonumber(ls[i]:match("{range:([%d%.]+)}"))
         -- "(14-16)%" com a posição da rolagem vira o número que a peça tem
         if txt:find("%(%-?[%d%.]+%-") then local bom, v = pcall(itemLib.applyRange, txt, rg or 0.5, 1); if bom and rg then txt = v end end
-        out[#out + 1] = { t = txt, muda = mudou(cheio, s) }
+        local m = mudou(cheio, s)
+        m.ambush = ambushSe(a, gi, a.slot, sem)
+        out[#out + 1] = { t = txt, muda = m }
       end
     end
   end
-  return { antes = limpo(cheio), l = out }
+  local la = limpo(cheio); la.ambush = ambushSe(a, gi, a.slot, item(a.item))
+  return { antes = la, l = out }
 end
 
 local function maxRage(gi) return guarda("R" .. gi, function() return { max = passa({ mainSocketGroup = gi }, true).rage.max } end).max end
@@ -925,6 +933,7 @@ function F.rende(a)
     if ok then
       local m = mudou(A, s)
       m.outras = outrasCom(a.outras, function(g) return troca(g, antes(g).modo) end)
+      m.ambush = ambushSe(a, gi, a.slot, novo)
       out[#out + 1] = { t = table.concat(ls, " / "), min = table.concat(mn, " / "), tipo = b.m.type, ids = b.h, nivel = n(b.m.level), familia = b.m.type .. "|" .. tostring(b.m.group), muda = m }
     end
   end
@@ -933,10 +942,11 @@ function F.rende(a)
     local algum = false
     for _, x in ipairs(out) do if x.muda.dps or next(x.muda.ficha) or next(x.muda.of) then algum = true break end end
     local lisa = not algum and baseLisa(it)
-    if lisa then return F.rende({ skill = a.skill, slot = a.slot, outras = a.outras, nivel = a.nivel, tipo = a.tipo, raw = "Rarity: RARE\nX\n" .. lisa .. "\nImplicits: 0" }) end
+    if lisa then return F.rende({ skill = a.skill, slot = a.slot, outras = a.outras, ambush = a.ambush, nivel = a.nivel, tipo = a.tipo, raw = "Rarity: RARE\nX\n" .. lisa .. "\nImplicits: 0" }) end
   end
   table.sort(out, function(x, y) return x.t < y.t end)
   local la = limpo(A); la.outras = ao
+  if a.raw then la.ambush = ambushSe(a, gi, a.slot, it) else la.ambush = ambushSe(a, gi) end
   return { antes = la, l = out }
 end
 
@@ -962,6 +972,7 @@ function F.passos(a)
       if ok then
         local m = mudou(A, s)
         m.outras = outrasCom(a.outras, function(g) return passa({ mainSocketGroup = g }, false, antes(g).modo) end)
+        m.ambush = ambushSe(a, gi)
         out[#out + 1] = { t = l, muda = m }
       end
     end
@@ -971,6 +982,7 @@ function F.passos(a)
   tab:BuildModList()
   if not certo then error(e, 0) end
   local la = limpo(A); la.outras = ao
+  la.ambush = ambushSe(a, gi)
   return { antes = la, l = out }
 end
 

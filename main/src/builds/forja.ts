@@ -7,9 +7,7 @@ import path from 'node:path';
 import { AJUSTES, reserva } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type {
-  AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Resumo, SkillLida,
-} from '../../../shared/tipos';
+import type { AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Resumo, SkillLida, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
@@ -245,10 +243,10 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     return r;
   }
   /** Habilidade da conta. Vazia numa build sem dano, como suporte ou personagem novo: aí só as defesas contam. */
-  private async alvo(todas = this.perfil?.objetivo.pesos.outras, v = this.agora()): Promise<{ skill: string; outras: string[] }> {
+  private async alvo(todas = this.perfil?.objetivo.pesos.outras, v = this.agora()): Promise<{ skill: string; outras: string[]; ambush: boolean }> {
     // o resumo na tela pode ser o de antes da última escolha; este é o desta build, e quase sempre já está guardado
     const r = await this.pergunta<ResumoBruto>('abrir', {}, v), usar = r.usar ?? '';
-    return { skill: usar, outras: todas ? lista<Resumo['skills'][number]>(r.skills).filter((s) => s.dps > 0 && s.id !== usar).sort((a, b) => b.dps - a.dps).slice(0, 3).map((s) => s.id) : [] };
+    return { skill: usar, ambush: !!v.p.objetivo.pesos.ambush, outras: todas ? lista<Resumo['skills'][number]>(r.skills).filter((s) => s.dps > 0 && s.id !== usar).sort((a, b) => b.dps - a.dps).slice(0, 3).map((s) => s.id) : [] };
   }
   private async traduz(fs: Pick<Fase, 'pecas' | 'passivas'>[], em = this.aj.itensEm): Promise<void> {
     const pecas = fs.flatMap((f) => f.pecas), joias = fs.flatMap((f) => f.passivas?.joias ?? []);
@@ -761,11 +759,24 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const v = this.agora(), r = await this.pergunta<Medidos<{ t: string; pt: string }>>('passos', { ...(await this.alvo(undefined, v)), passos: PASSOS }, v);
     return lista<Medido<{ t: string; pt: string }>>(r.l).map(({ muda, ...x }) => ({ ...x, v: variacoes(r.antes, com(r.antes, muda)) })).filter((x) => Object.keys(x.v).length);
   }
+  /** As linhas da peça em uso, como o site as procura. As de runa não contam: quem compra põe as próprias. */
+  private async daPeca(slot: string): Promise<LinhaBusca[]> {
+    const raw = (await this.atual(slot)).raw;
+    if (!raw) return [];
+    const r = await this.motor.solto<{ info: Peca; linhas: { id: string; t: string }[] | object }>('procuraveis', { raw }), l = lista<Peca['linhas'][number]>(r.info.linhas).filter((x) => x.k !== 'runa'), b = linhasDeBusca(l, lista(r.linhas), raw);
+    return l.map((x) => b.find((y) => y.t === x.t) ?? { id: '', t: x.t, pt: x.pt, valor: null, origem: '', ids: [], marca: false });
+  }
+  async minhas(slot: string): Promise<LinhaMinha[]> { return (await this.daPeca(slot)).map((x) => ({ id: x.ids[0] ?? '', pt: x.pt || x.t })); }
+  /** O que a pessoa quis manter. A peça mudou: vale só o que a de agora ainda tem. */
+  private async mantidas(slot: string): Promise<LinhaBusca[]> {
+    const m = this.perfil?.filtros?.mantem?.[slot];
+    return m?.length ? (await this.daPeca(slot)).filter((x) => x.ids.length && m.includes(x.ids[0])) : [];
+  }
   async busca(p: Api['melhora.busca']['a']): Promise<{ link: string }> {
     const a = await this.rara(p, p.objetivo);
     // o mesmo atributo numa base fraca dá uma arma fraca: quando o que rende é o dano da própria arma, ela precisa chegar perto do da peça calculada
     const nova = a?.c.item.arma?.dps ?? 0, velha = a?.c.op[0]?.atual?.arma?.dps ?? nova, local = a?.linhas.some((x) => /^\d+% increased Physical Damage$|^Adds .+ Damage$/i.test(x.t));
-    return { link: melhores(p, await this.rende(p.slot, p.nivel), a?.empate ?? null, local ? Math.floor(Math.min(nova, velha) * 0.9) : 0, a?.resist) };
+    return { link: melhores(p, await this.rende(p.slot, p.nivel), a?.empate ?? null, local ? Math.floor(Math.min(nova, velha) * 0.9) : 0, a?.resist, (await this.mantidas(p.slot)).map((x) => x.ids)) };
   }
   private julgada(r: Cru, objetivo: Objetivo = this.perfil!.objetivo): Comparacao {
     return { ...r, op: lista<Cru['op'][number]>(r.op).map((o) => ({ ...o, perde: lista<string>(o.perde), veredito: julga(r.antes, o.novo, { nivelItem: r.item.nivelReq, nivelPersonagem: r.nivelPersonagem, perde: lista(o.perde), regua: this.aj.regua, objetivo, resist: this.perfil?.filtros?.resist }) })) };
@@ -796,10 +807,15 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
    * A resistência que a peça em uso segura vem antes de tudo: é o que falta quando o lugar fica com uma peça lisa.
    */
   async rara(a: Api['melhora.alvo']['a'], o: Objetivo = this.perfil!.objetivo): Promise<Alvo | null> {
-    const vz = this.agora(), lisa = (await this.pergunta<{ raw: string }>('lisa', { slot: a.slot }, vz)).raw, vistos = new Set<string>();
-    const testa = async (linhas: string[]) => this.julgada(await this.pergunta<Cru>('comparar', { ...(await this.alvo(1, vz)), raw: [lisa, ...linhas].join('\n'), slots: [a.slot] }, vz), o);
+    const vz = this.agora(), lisa = (await this.pergunta<{ raw: string }>('lisa', { slot: a.slot }, vz)).raw, vistos = new Set<string>(), mantem = await this.mantidas(a.slot);
+    // o implícito já vem com a base
+    const ficam = mantem.filter((x) => !/^(implicit|enchant)/.test(x.ids[0]));
+    const testa = async (linhas: string[]) => this.julgada(await this.pergunta<Cru>('comparar', { ...(await this.alvo(1, vz)), raw: [lisa, ...ficam.map((x) => x.t), ...linhas].join('\n'), slots: [a.slot] }, vz), o);
     const todos = await this.rendeTudo(a.slot, a.nivel, undefined, vz), nua = await testa([]), depois = nua.op[0]?.novo.ficha, resist: FaltaResist[] = [], segura: { x: Rende; g: number; min: string }[] = [];
     if (!depois) return null;
+    // cada linha mantida ocupa um lugar da peça e pontua na busca como qualquer outra; a que só existe em peças especiais não está na lista, e conta como sufixo
+    const presas = ficam.map((x) => { const y = todos.find((t) => t.ids.length === 1 && t.ids[0] === x.id); if (y) vistos.add(y.familia); return { x, y, tipo: y?.tipo ?? 'Suffix' as const, g: y && !a.fora.includes(x.id) ? pontos(y.v, o) : 0 }; });
+    const cabeP = Math.max(0, 3 - presas.filter((y) => y.tipo === 'Prefix').length), cabeS = Math.max(0, 3 - presas.filter((y) => y.tipo === 'Suffix').length);
     const minimos = minimosResist(this.aj.regua, this.perfil?.filtros?.resist);
     for (const [k, nome, id] of RESISTENCIAS) {
       if (minimos[id] == null) continue;
@@ -808,18 +824,18 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       resist.push({ id, nome, min });
       const x = todos.find((y) => new RegExp(`^\\+\\d+% to ${id} Resistance$`, 'i').test(y.t));
       // nunca promete mais do que uma rolagem média do melhor tier dá
-      if (x) { segura.push({ x, g: pontos(x.v, o), min: x.t.replace(/\d+/, (v) => String(Math.min(Number(v), min))) }); vistos.add(x.familia); }
+      if (x && !vistos.has(x.familia)) { segura.push({ x, g: pontos(x.v, o), min: x.t.replace(/\d+/, (v) => String(Math.min(Number(v), min))) }); vistos.add(x.familia); }
     }
     const l = todos.filter((x) => Object.keys(x.v).length).map((x) => ({ x, g: pontos(x.v, o), e: a.exige.includes(x.ids[0]) })).filter((y) => (y.e || y.g > 0.05) && !a.fora.includes(y.x.ids[0])).sort((p, q) => Number(q.e) - Number(p.e) || q.g - p.g).filter((y) => !vistos.has(y.x.familia) && vistos.add(y.x.familia));
     const linha = (y: { x: Rende; g: number }) => ({ ...y, min: y.x.min }), pre = l.filter((y) => y.x.tipo === 'Prefix').map(linha), livres = l.filter((y) => y.x.tipo === 'Suffix'), pedidos = livres.filter((y) => y.e).map(linha);
     const suf = [...pedidos, ...segura, ...livres.filter((y) => !y.e).map(linha)], fixos = segura.length ? pedidos.length + segura.length : 0;
     let melhor: Alvo | null = null;
     for (const [p, s] of [[1, 1], [2, 1], [2, 2], [3, 2], [3, 3]]) {
-      const usa = [...pre.slice(0, p), ...suf.slice(0, Math.min(3, Math.max(s, fixos)))];
-      if (!usa.length) return null;
+      const usa = [...pre.slice(0, Math.min(p, cabeP)), ...suf.slice(0, Math.min(cabeS, Math.max(s, fixos)))];
+      if (!usa.length && !presas.length) return null;
       const c = await testa(usa.flatMap((y) => y.min.split(' / '))), v = c.op[0]?.veredito;
       if (!v) return null;
-      melhor = { c, ganho: v.pontos, empate: empate(usa.map((y) => ({ t: y.x.t, min: y.min, g: y.g })), v.pontos), linhas: usa.map((y) => ({ t: y.min, pt: '', tipo: y.x.tipo })), resist };
+      melhor = { c, ganho: v.pontos, empate: empate([...presas.flatMap((y) => (y.y && y.g > 0.1 ? [{ t: y.y.t, min: y.x.t, g: y.g }] : [])), ...usa.map((y) => ({ t: y.x.t, min: y.min, g: y.g }))], v.pontos), linhas: [...presas.map((y) => ({ t: y.x.t, pt: '', tipo: y.tipo })), ...usa.map((y) => ({ t: y.min, pt: '', tipo: y.x.tipo }))], resist };
       if (v.pontos >= a.ganho && !v.quebra.length && !sacrifica(v.medidas, o).length) break;
     }
     if (melhor) { const pt = this.aj.itensEm === 'en' ? melhor.linhas.map((x) => x.t) : (await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: melhor.linhas.map((x) => x.t) })).linhas; melhor.linhas.forEach((x, i) => { x.pt = pt[i]; }); }
@@ -958,10 +974,10 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
 }
 
 /** O motor devolve a conta inteira uma vez e, para cada troca, só os números que mudaram. */
-type Muda = { dps?: number; ficha: Record<string, number>; of: Record<string, number>; outras?: Record<string, number> };
+type Muda = { dps?: number; ficha: Record<string, number>; of: Record<string, number>; outras?: Record<string, number>; ambush?: Conta['ambush'] };
 type Medido<T> = T & { muda: Muda };
 interface Medidos<T> { antes: Conta; l: Medido<T>[] | object }
-const com = (a: Conta, m: Muda): Conta => ({ ...a, dps: m.dps ?? a.dps, ficha: { ...a.ficha, ...m.ficha }, of: { ...a.of, ...m.of }, outras: m.outras ?? a.outras });
+const com = (a: Conta, m: Muda): Conta => ({ ...a, dps: m.dps ?? a.dps, ficha: { ...a.ficha, ...m.ficha }, of: { ...a.of, ...m.of }, outras: m.outras ?? a.outras, ambush: m.ambush ?? a.ambush });
 const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const leve = (r: Referencia): Estado['referencias'][number] => ({ id: r.id, nome: r.nome, classe: r.classe, ascendencia: r.ascendencia, tipo: r.origem.tipo, fases: r.fases.length });
 const paraRef = (slot: string, p: Peca): PecaRef => ({ slot, nome: p.nome, base: p.base, basePt: p.basePt, rar: p.rar, linhas: p.linhas.map((l) => l.t), pt: p.linhas.map((l) => l.pt), runas: p.linhas.filter((l) => l.k === 'runa').length });

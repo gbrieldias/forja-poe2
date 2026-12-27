@@ -6,6 +6,8 @@
 
 **Por que preciso clicar em "Trazer para a Forja"?** Porque a GGG não abriu a lista de anúncios para outros programas, e ler o site sem ninguém mandar seria uma consulta automática. Um clique traz todos os que estão na página. [API_GGG.md](API_GGG.md) explica.
 
+**Por que vêm primeiro as peças mais baratas, e não as melhores?** É a ordem em que o site abre, e o endereço da busca não deixa pedir outra. Clique em "Sum", embaixo de um anúncio, e o site mostra primeiro as de mais pontos. Só então clique em "Trazer para a Forja".
+
 **Como não perder resistência numa troca?** Em Melhorar uma peça, na linha "Não diminuir as resistências abaixo de". Fogo, frio e raio já vêm marcados em 75%. O caos começa desmarcado: ao marcar, o mínimo é o que você já tem, e dá para mudar.
 
 **Como atualizar?** A versão fica no pé do menu. Quando sai uma nova, ela aparece ali e um clique em Ajustes atualiza.

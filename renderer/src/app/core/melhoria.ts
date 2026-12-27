@@ -12,10 +12,10 @@ export interface Feita { chave: string; testados: number; quebram: number; resis
 export type OrdemCand = 'build' | 'preco' | 'dps' | 'pct' | 'vida' | 'equilibrio' | 'barato';
 export const ORDENS: [OrdemCand, string][] = [['build', 'Melhor para a build'], ['preco', 'Vale o preço'], ['dps', 'Maior DPS no jogo'], ['pct', 'Maior ganho de dano (%)'], ['vida', 'Mais sobrevivência'], ['equilibrio', 'Dano e defesa juntos'], ['barato', 'Menor preço']];
 const LUGAR: FiltrosLugar = { ilvl: 0, semCorrompido: true, exige: [], fora: [] }, FILTROS: FiltrosMelhora = { teto: 0, moeda: 'divine', ganho: 3, lugares: {} };
-const VAZIA: EstadoBusca = { etapa: '', achados: 0, feitos: 0, repetidos: 0, velhos: 0, fora: [], itens: [] };
+const VAZIA: EstadoBusca = { etapa: '', achados: 0, feitos: 0, repetidos: 0, velhos: 0, fora: [], itens: [], semOrdem: false };
 export const dpsDe = (c: Conta): number => c.jogo?.dps ?? c.dps;
 /** Nomes curtos, para o alto das colunas. */
-export const CURTO: Partial<Record<Medida, string>> = { dps: 'DPS', medio: 'Dano por uso', rajada: 'Rajada', continuo: 'Dano contínuo', outras: 'Outras habilidades', velocidade: 'Usos/s', critico: 'Crítico', multcritico: 'Mult. crítico', ehp: 'EHP', golpe: 'Maior golpe', escudo: 'Escudo', bloqueio: 'Bloqueio', fogo: 'Fogo', frio: 'Frio', raio: 'Raio', caos: 'Caos', sustento: 'Mana/s', regenera: 'Vida/s', movimento: 'Movimento', raridade: 'Raridade' };
+export const CURTO: Partial<Record<Medida, string>> = { dps: 'DPS', medio: 'Dano por uso', rajada: 'Rajada', ambush: 'Ambush', continuo: 'Dano contínuo', outras: 'Outras habilidades', velocidade: 'Usos/s', critico: 'Crítico', multcritico: 'Mult. crítico', ehp: 'EHP', golpe: 'Maior golpe', escudo: 'Escudo', bloqueio: 'Bloqueio', fogo: 'Fogo', frio: 'Frio', raio: 'Raio', caos: 'Caos', sustento: 'Mana/s', regenera: 'Vida/s', movimento: 'Movimento', raridade: 'Raridade' };
 /** O número que resume a build para quem escolheu este objetivo: o DPS que o jogo mostra ou a medida de maior peso. Build sem dano nenhum aparece pelo EHP. */
 export function principalDe(o: Objetivo, c: Conta): { id: Medida; nome: string; valor: (c: Conta) => string; texto: (c: Conta) => string; dif: (a: Conta, d: Conta) => string } {
   const l = [...medidasDe(o)].sort((a, b) => (o.pesos[b.id] ?? 0) - (o.pesos[a.id] ?? 0)), seca = !(dpsDe(c) > 0), m = l.find((x) => x.id !== 'outras' && !(seca && x.grupo === 'Dano')) ?? medidasDe({ ...o, pesos: { ehp: 1 } })[0];
@@ -56,6 +56,8 @@ export class Melhoria {
   lugar(slot: string): FiltrosLugar { return this.filtros().lugares[categoriaDe(slot)] ?? LUGAR; }
   muda(p: Partial<Omit<FiltrosMelhora, 'lugares'>>): void { void this.loja.tenta('melhora.filtros', { filtros: { ...this.filtros(), ...p } }); }
   mudaLugar(slot: string, p: Partial<FiltrosLugar>): void { const f = this.filtros(); void this.loja.tenta('melhora.filtros', { filtros: { ...f, lugares: { ...f.lugares, [categoriaDe(slot)]: { ...this.lugar(slot), ...p } } } }); }
+  mantem(slot: string): string[] { return this.filtros().mantem?.[slot] ?? []; }
+  mudaMantem(slot: string, l: string[]): void { this.muda({ mantem: { ...this.filtros().mantem, [slot]: [...new Set(l)].slice(0, 20) } }); }
   recomendados(): void { void this.loja.tenta('melhora.filtros', { filtros: null }); }
 
   readonly usados = computed(() => { const p = this.loja.resumo()?.pecas ?? {}; return ESPACOS.filter((s) => p[s]).map((slot) => ({ slot: slot as string, p: p[slot], nome: p[slot].nomePt, rar: p[slot].rar })); });

@@ -12,7 +12,7 @@ import { gunzipSync } from 'node:zlib';
 import { cotacoes, escolheUnico, precosDaTela } from '../../main/src/prices/mercado';
 import { noPainelDoJogo } from '../../main/src/overlay/arvore';
 import { abreAtributos, linhasDeBusca } from '../../main/src/trade/atributos';
-import { parecidos, propsDaPeca } from '../../main/src/trade/busca';
+import { leSomas, parecidos, propsDaPeca, somaPontos } from '../../main/src/trade/busca';
 import type { FiltroBusca } from '../../shared/tipos';
 import { siteLiberado } from '../../shared/constantes';
 import { diferencas } from '../../shared/diferencas';
@@ -284,6 +284,32 @@ test('a busca parte da peça em uso: o mínimo é o empate mais o ganho pedido',
   const comRes = leLink(melhores(p, [x], e, 0, [{ id: 'cold', nome: 'frio', min: 23 }]));
   assert.deepEqual(comRes.stats[1], { type: 'and', filters: [{ id: 'pseudo.pseudo_total_cold_resistance', value: { min: 23 }, disabled: false }] });
   assert.deepEqual([q.stats[0].value, q.filters.equipment_filters], [{ min: 9 }, { filters: { dps: { min: 700 } } }]);
+});
+test('manter linhas da peça em uso: a busca exige cada uma, sem passar do tamanho que o site aceita', () => {
+  const l = Array.from({ length: 20 }, (_, i): Rende => ({ t: `${i + 10} to maximum Life`, pt: '', min: '1 to maximum Life', tipo: 'Prefix', ids: [String(i + 1)], nivel: 1, familia: String(i), v: { ehp: 30 - i } }));
+  const p = { slot: 'Weapon 1', categoria: 'weapon.dagger', teto: 5, moeda: 'divine', nivel: 90, objetivo: quer({ ehp: 1 }), liga: 'S', ilvl_min: 0, sem_corrompido: true, exige: ['7'], fora: [], ganho: 3 };
+  const tipos = (i: number, n: number) => ['explicit', 'fractured', 'desecrated', 'crafted'].slice(0, n).map((t) => `${t}.stat_${i}`);
+  type Q = { stats: { type: string; value?: { min: number }; filters: { id: string; value: object }[] }[]; filters: Record<string, { filters: object }> };
+  const gasto = (q: Q) => 54 + q.stats.reduce((n, g) => n + 4 * g.filters.length + (g.type === 'weight' ? 0 : 4), 0) + 4 + 3 * Object.values(q.filters).reduce((n, g) => n + Object.keys(g.filters).length, 0);
+  const uma = leLink(melhores(p, l, 6, 0, [], [tipos(900, 2)])) as unknown as Q;
+  assert.equal(uma.stats[0].type, 'weight');
+  assert.deepEqual(uma.stats.at(-1), { type: 'count', value: { min: 1 }, filters: tipos(900, 2).map((id) => ({ id, value: {}, disabled: false })) });
+  const seis = leLink(melhores(p, l, 6, 0, [], [900, 901, 902, 903, 904, 905].map((i) => tipos(i, 4)))) as unknown as Q, todas = seis.stats.flatMap((g) => g.filters.map((f) => f.id));
+  assert.ok([900, 901, 902, 903, 904, 905].every((i) => todas.includes(`explicit.stat_${i}`)), 'nenhuma linha some');
+  assert.ok(seis.stats[0].filters.length >= 8, 'os atributos que mais rendem continuam na soma');
+  assert.ok(gasto(uma) <= 200 && gasto(seis) <= 200, `${gasto(uma)} ${gasto(seis)}`);
+  assert.equal((leLink(melhores(p, l, 6)) as unknown as Q).stats[0].filters.length, 20, 'sem manter nada, a busca é a de sempre');
+});
+test('as linhas que a pessoa quer manter são conferidas ao chegar da tela', () => {
+  const f = (id: string) => ({ filtros: { teto: 0, moeda: 'divine', ganho: 3, lugares: {}, mantem: { 'Weapon 1': [id] } } });
+  assert.deepEqual(valida('melhora.filtros', f('explicit.stat_4097332380')), f('explicit.stat_4097332380'));
+  assert.throws(() => valida('melhora.filtros', f('https://exemplo.com')));
+});
+test('a ordem por pontos: só a busca com soma pede, e a página copiada diz se já está assim', () => {
+  const o = (...n: number[]) => n.map((x) => `Doom Fist\nStocky Mitts\nSum: ${x}\nItem Level: 80`).join('\n');
+  assert.deepEqual([leSomas(o(30, 22.5, 22.5, 8)).emOrdem, leSomas(o(8, 30, 22)).emOrdem, leSomas(o(8, 30)).emOrdem, leSomas('nada').emOrdem], [true, false, null, null]);
+  assert.ok(!leSomas(o(30, 22, 8)).texto.includes('Sum'), 'a soma não é uma linha da peça');
+  assert.equal(somaPontos('https://www.pathofexile.com/trade2/search/poe2/Standard'), false);
 });
 test('subir a média derrubando o que se pediu é troca, não melhora', () => {
   const o = quer({ dps: 1, ehp: 1 });

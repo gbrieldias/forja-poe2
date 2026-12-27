@@ -2,6 +2,7 @@
 // Um por vez, pela mesma fila das outras contas: a tela continua livre e o resto do programa entra no meio.
 import { randomUUID } from 'node:crypto';
 import { PARADO } from '../pob/ajudante';
+import { leSomas } from '../trade/busca';
 import type { Candidato, Comparacao, EstadoBusca, ItemLido } from '../../../shared/tipos';
 
 type Preco = Comparacao['preco'];
@@ -17,7 +18,7 @@ export interface Fonte<C> {
 interface Pedido { texto: string; slot: string; nome: string; preco: Preco; nao: string[] }
 interface Guardado<C> extends Pedido { id: string; lugar: string; c: C; chave: string; copiada: number }
 const MAX = 300;
-const vazio = (): Omit<EstadoBusca, 'itens' | 'velhos'> => ({ etapa: '', achados: 0, feitos: 0, repetidos: 0, fora: [] });
+const vazio = (): Omit<EstadoBusca, 'itens' | 'velhos'> => ({ etapa: '', achados: 0, feitos: 0, repetidos: 0, fora: [], semOrdem: false });
 
 export class Melhorias<C> {
   private itens: Guardado<C>[] = [];
@@ -38,14 +39,14 @@ export class Melhorias<C> {
   reve(): void { if (this.itens.length) this.f.diz(this.estado()); }
 
   /** `slot` vazio: cada peça vai para o lugar em que mais ajuda. Devolve quantas peças novas entraram na conta. */
-  async avalia(texto: string, slot: string): Promise<{ achados: number; novos: number }> {
-    const vez = this.vez;
+  async avalia(texto: string, slot: string): Promise<{ achados: number; novos: number; semOrdem: boolean }> {
+    const vez = this.vez, { texto: limpo, emOrdem } = leSomas(texto), semOrdem = emOrdem === false;
     this.lendo++;
     if (this.livre) { this.conta = { ...vazio(), etapa: 'lendo' }; this.f.diz(this.info()); }
     let l: ItemLido[];
-    try { l = await this.f.separa(texto); } catch (e) { this.lendo--; if (!this.rodando) { this.conta.etapa = ''; this.f.diz(this.info()); } throw e; }
+    try { l = await this.f.separa(limpo); } catch (e) { this.lendo--; if (!this.rodando) { this.conta.etapa = ''; this.f.diz(this.info()); } throw e; }
     this.lendo--;
-    if (vez !== this.vez) return { achados: 0, novos: 0 };
+    if (vez !== this.vez) return { achados: 0, novos: 0, semOrdem };
     if (!l.length) {
       if (!this.rodando) { this.conta.etapa = this.itens.length ? 'pronto' : ''; this.f.diz(this.info()); }
       throw new Error('Não achei nenhuma peça. Espere a lista de anúncios abrir, clique numa parte vazia da página e tente de novo.');
@@ -63,9 +64,10 @@ export class Melhorias<C> {
     }
     this.conta.achados += l.length;
     this.conta.feitos += l.length - novos;
+    this.conta.semOrdem = semOrdem;
     if (novos < l.length) this.f.diz(this.estado());
     void this.anda();
-    return { achados: l.length, novos };
+    return { achados: l.length, novos, semOrdem };
   }
   /** Calcula de novo o que foi feito com a build de antes. */
   refaz(): void {

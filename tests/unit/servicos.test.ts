@@ -96,7 +96,7 @@ const pronto = async (m: Melhorias<string>, ate: EstadoBusca['etapa'] = 'pronto'
 
 test('melhorias: cada anúncio é calculado uma vez, com progresso e resultado parcial', async () => {
   const b = bancada(), r = await b.m.avalia('a=1|b|a=1|c', 'Ring 1'), e = await pronto(b.m);
-  assert.deepEqual(r, { achados: 4, novos: 3 });
+  assert.deepEqual(r, { achados: 4, novos: 3, semOrdem: false });
   assert.deepEqual([e.itens.length, e.feitos, e.achados, e.repetidos, b.contas], [3, 4, 4, 1, ['a', 'b', 'c']]);
   assert.ok(b.avisos.some((x) => (x as { novo?: unknown }).novo && x.feitos! < 4), 'a primeira peça aparece antes de terminar');
 });
