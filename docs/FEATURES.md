@@ -15,6 +15,7 @@
 - **Resistências protegidas:** mínimo próprio para fogo, frio, raio e caos em cada build, nas recomendações e na busca do site.
 - **O que cada atributo rende**, em qualquer espaço, e a rara que valeria procurar.
 - **Modo simples e avançado**, no alto das telas de itens e em Ajustes.
+- **Currency:** o preço de tudo o que se troca em pilha, por grupo, em Exalted, Chaos e Divine, com a mudança em 7 dias, o que cada item faz e favoritas. Atualizar agora usa as trocas publicadas pela GGG.
 - **Preços:** moedas, únicos, runas, essências e gemas brutas pelo poe.ninja; raros pela média dos preços da tela do mercado do jogo ou pelos anúncios copiados do site, com o mais barato e o valor do meio; busca no site oficial para qualquer categoria: armas, armaduras, joias, frascos, amuletos, gemas, waystones, tablets, relíquias, fragmentos, bases para craft.
 - **Mercado oficial numa janela da Forja**, usada pela pessoa, com um botão que traz os anúncios da página; ou no navegador, em Ajustes.
 - **Versão e atualização** no pé do menu e em Ajustes. Procura no GitHub do projeto (BUILD.md).

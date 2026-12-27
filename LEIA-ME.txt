@@ -26,6 +26,9 @@ O jogo não recebe essas combinações: com Ctrl+D o personagem não anda. Dá p
 Cada tecla tira no máximo uma foto, só da janela do jogo, lida neste PC e descartada. Nada é enviado ao jogo, a não ser o comando /hideout, quando você aperta F5, e um Ctrl+C por tecla, se você ligar isso em "Painéis no jogo".
 Leitura com aviso é dúvida: confira. O item copiado com Ctrl+C é sempre exato.
 
+CURRENCY
+O preço de tudo o que se troca em pilha. "Atualizar agora" baixa as trocas das últimas horas, publicadas pela GGG. A estrela guarda as favoritas.
+
 MERCADO
 "Pesquisar no site" abre o site oficial numa janela da Forja, com a busca pronta. Se o site pedir para entrar na conta ou confirmar que você é uma pessoa, faça você mesmo: a Forja não vê a senha nem compra nada. Depois, Ajustes mostra "Logado". Para usar o navegador de sempre, mude em Ajustes.
 

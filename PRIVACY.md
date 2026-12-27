@@ -18,6 +18,7 @@ Na versão portátil, tudo fica na pasta `usuario`. Na instalada, em `%APPDATA%\
 
 | Para onde | O que vai | Quando |
 |---|---|---|
+| web.poecdn.com (GGG) | a hora pedida, nada seu | ao apertar Atualizar agora em Currency |
 | poe.ninja | nome da liga; o endereço do personagem, se a build veio de lá | ao abrir preços e ao atualizar a build |
 | Mobalytics, Maxroll, pobb.in, pastebin, poe2db | o endereço que você colou | ao importar |
 | RePoE e poe2db | o endereço da imagem | quando um item aparece na tela; desliga em Ajustes |

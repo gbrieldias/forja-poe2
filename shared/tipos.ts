@@ -329,6 +329,11 @@ export interface EstadoMapas {
   rota: { patch: string; total: number; gastos: number; proxima: string; paradas: ParadaRota[]; prioridades: string[]; avisos: string[]; ligas: { nome: string; tem: number; de: number; texto: string }[] };
 }
 
+/** Um item trocado em pilha. `volume`: quanto girou, em Divine Orb; `semana`: mudança em 7 dias, em %; `oficial`: veio da troca da GGG, e não com o programa. */
+export interface PrecoMoeda { nome: string; grupo: string; divine: number; volume: number; semana: number | null; quando: number; oficial: boolean }
+/** `exalted` e `chaos`: quantos valem 1 Divine Orb. Sem preço da liga, `itens` vem vazio. */
+export interface EstadoMoedas { liga: string; quando: number; exalted: number; chaos: number; itens: PrecoMoeda[]; favoritas: string[] }
+
 /** Pedidos que as telas fazem ao programa. Cada um é validado em shared/validadores.ts. */
 export interface Api {
   estado: { a: null; r: Estado };
@@ -444,10 +449,17 @@ export interface Api {
   'mapas.arvore': { a: null; r: ArvoreAtlas };
   /** marca ou desmarca uma parada da Rota */
   'mapas.marca': { a: { id: string }; r: null };
+  'moedas.estado': { a: null; r: EstadoMoedas };
+  'moedas.atualiza': { a: null; r: { texto: string } };
+  'moedas.favorita': { a: { nome: string; sim: boolean }; r: null };
+  /** o que o item faz, por lugar em que se encaixa; lugar vazio quando não há */
+  'moedas.efeito': { a: { nome: string }; r: [string, string[]][] };
 }
 export type Nome = keyof Api;
 export interface Eventos {
   mapas: EstadoMapas;
+  /** horas já baixadas da troca oficial, de quantas */
+  moedas: { feitas: number; total: number };
   estado: Partial<Estado>;
   melhoria: Partial<EstadoBusca>;
   anuncios: PrecosCopiados;

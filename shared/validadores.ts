@@ -167,6 +167,10 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'mapas.estado': nada,
   'mapas.arvore': nada,
   'mapas.marca': obj({ id }),
+  'moedas.estado': nada,
+  'moedas.atualiza': nada,
+  'moedas.favorita': obj({ nome: texto(80, 1), sim }),
+  'moedas.efeito': obj({ nome: texto(80, 1) }),
 };
 export const ehPedido = (n: unknown): n is Nome => typeof n === 'string' && Object.hasOwn(REGRAS, n);
 export const valida = (n: Nome, a: unknown): unknown => REGRAS[n](a);

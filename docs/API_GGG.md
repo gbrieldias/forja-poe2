@@ -13,7 +13,7 @@ Não existe endereço oficial que devolva anúncios de itens do Path of Exile 2 
 | Endereços internos do site (`/api/trade2`) | a documentação diz que pedidos de acesso serão negados; descobrir e usar endereços não documentados contraria os termos |
 | Personagem do Path of Exile 2 (`/character/poe2`) | existe, exige um programa registrado e a autorização da pessoa |
 | Registro de programas novos | suspenso: a GGG diz que não consegue processar pedidos agora |
-| Currency Exchange | médias por hora da troca de moedas, para serviços registrados; não traz equipamentos |
+| Currency Exchange | histórico público da troca de moedas, um arquivo por hora fechada, sem cadastro nem autorização; não traz equipamentos. É de onde saem os preços da tela Currency |
 
 Outros programas consultam o endereço interno com a sessão da pessoa. Isso não prova autorização, e a Forja não faz.
 
@@ -27,6 +27,17 @@ Outros programas consultam o endereço interno com a sessão da pessoa. Isso nã
 O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido, e não há link para um anúncio específico. "Voltar aos anúncios" reabre a pesquisa.
 
 Os únicos não dependem disso: o preço médio vem do poe.ninja e a conta é automática.
+
+## A tela Currency
+
+Endereço: `https://web.poecdn.com/api/currency-exchange/poe2/<hora em segundos>`. Só quando a pessoa aperta "Atualizar agora", dez arquivos: as 7 últimas horas fechadas e 3 de uma semana antes. A hora em andamento não existe ainda.
+
+- De cada par, somam-se as quantidades trocadas (`volume_traded`) da liga, nos dois sentidos. Cotação do Exalted Orb e do Chaos Orb: quanto se deu deles por 1 Divine Orb.
+- Valor de um item: tudo o que se pagou por ele em Divine, Exalted e Chaos, em Divine Orb, dividido pela quantidade. "7 dias" compara com a semana anterior.
+- Item sem troca nessas horas fica com o preço e a data que tinha. Abaixo de 1 Divine Orb trocado, a tela avisa que o preço é duvidoso.
+- Hora que falta é pulada. Pausa pedida pelo site ou duas quedas seguidas encerram, e os preços antigos continuam.
+
+Códigos, nomes e efeitos ficam em `dados/moedas.json`, feito por `ferramentas/gera-moedas.mjs`.
 
 ## Quando o registro reabrir
 

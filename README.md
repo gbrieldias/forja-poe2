@@ -18,6 +18,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 - **Guia que você segue:** Mobalytics, Maxroll e as fontes acima, com as fases do autor, ao lado da sua build. Mostra o que falta e em que ordem.
 - **Melhorar uma peça:** calcula na sua build os únicos à venda e os anúncios que você trouxer do site, e ordena pelo que mais ajuda no seu objetivo.
 - **Comparar:** a peça nova ao lado da que está em uso, com cada mudança de dano e defesa.
+- **Currency:** o preço de tudo o que se troca em pilha, direto das trocas publicadas pela GGG.
 - **Preços:** moedas, únicos, runas, essências e gemas pelo poe.ninja, e a busca do site oficial já preenchida para qualquer item.
 - **No jogo:** painéis e a árvore passiva por cima da tela, com atalhos.
 - **Objetivos:** dano, sobrevivência, resistências, velocidade, raridade de itens e outros, ou o seu, com pesos e mínimos.

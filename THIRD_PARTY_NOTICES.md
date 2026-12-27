@@ -9,6 +9,7 @@ A Forja PoE2 é um projeto independente. O código próprio usa a licença MIT (
 - **Path of Building Community (PoE 2)** 0.28.1: MIT, texto em `dados/pob/LICENSE.md`. Faz as contas, fora as poucas da Forja descritas em `docs/CALCULATIONS.md`. Código e dados sem modificação; as imagens dele não vão no programa nem no repositório.
 
 - `dados/maxroll-extra.json`: nomes das runas, do RePoE (https://repoe-fork.github.io/poe2/), e textos de atributos, do Path of Building acima.
+- `dados/moedas.json`: códigos e nomes, do RePoE (https://repoe-fork.github.io/poe2/); efeitos de runas, soul cores e idols, do Path of Building acima; os de orbs, de https://github.com/natedunn/exile.sh (MIT, como a árvore do Atlas abaixo). Os textos são da Grinding Gear Games.
 
 - **Árvore do Atlas** (`dados/mapas/atlas_arvore.txt`): dados de https://github.com/natedunn/exile.sh. MIT, texto em `licencas/exile-sh-MIT.txt`. Os textos do jogo são da Grinding Gear Games; os ícones não vão no repositório.
 - Ícones do menu de Craft, Tempo por mapa, Atlas e Rota: Lucide, ISC.

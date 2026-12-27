@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Ainda não lançado
+
+- **Currency:** o preço de tudo o que se troca em pilha, por grupo, em Exalted, Chaos e Divine, com a mudança em 7 dias, o que cada item faz e favoritas. "Atualizar agora" baixa as trocas das últimas horas, publicadas pela GGG (docs/API_GGG.md).
+- Corrigido: Tempo por mapa, Atlas e Rota só mudavam ao abrir a tela. Agora acompanham o jogo com a tela aberta.
+
 ## 0.4.0 (26/12/2026)
 
 - **Tempo por mapa, Atlas e Rota do Atlas:** pelo registro do jogo, só com a leitura dele ligada. Hideout, AFK e jogo fechado não contam. No jogo, Alt+M.
