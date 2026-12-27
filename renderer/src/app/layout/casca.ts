@@ -13,7 +13,7 @@ const MENU: { nome: string; itens: string[][] }[] = [
   { nome: 'Minha build', itens: [['resumo', 'Resumo'], ['montar', 'Meu personagem', 'lapis'], ['equipamento', 'Equipamento'], ['gemas', 'Habilidades'], ['arvore', 'Árvore passiva'], ['numeros', 'Números'], ['builds', 'Builds salvas']] },
   { nome: 'Guia que eu sigo', itens: [['referencia', 'Referência'], ['diferencas', 'Diferenças'], ['progressao', 'Fases']] },
   { nome: 'Itens', itens: [['comparar', 'Comparar peça'], ['melhorar', 'Melhorar uma peça'], ['craft', 'Craft'], ['currency', 'Currency'], ['precos', 'Preços e moedas'], ['historico', 'Histórico']] },
-  { nome: 'Mapas', itens: [['tempos', 'Tempo por mapa'], ['atlas', 'Atlas'], ['rota', 'Rota do Atlas']] },
+  { nome: 'Mapas', itens: [['tempos', 'Tempo por mapa'], ['atlas', 'Atlas'], ['rota', 'Rota do Atlas'], ['genesis', 'Genesis Tree']] },
   { nome: 'Programa', itens: [['overlay', 'Painéis no jogo'], ['sobre', 'Sobre']] },
 ];
 @Component({

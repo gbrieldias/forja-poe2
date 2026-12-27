@@ -169,6 +169,8 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'mapas.estado': nada,
   'mapas.arvore': nada,
   'mapas.marca': obj({ id }),
+  'genesis.arvore': nada,
+  'genesis.muda': obj({ foco: id, no, fonte: id }, ['foco', 'no', 'fonte']),
   'moedas.estado': nada,
   'moedas.atualiza': nada,
   'moedas.favorita': obj({ nome: texto(80, 1), sim }),

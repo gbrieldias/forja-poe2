@@ -8,6 +8,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Manter linhas da sua peça:** um clique em cada linha, ou em "Manter tudo", e a busca só traz peças que também as tenham.
 - **Ambush completo em "O que melhorar nesta build":** a peça sugerida, a busca e a ordem dos resultados passam a seguir o golpe em Ambush com o que ele deixa. Aparece nas builds que usam Ambush.
 - **Preço dos anúncios:** entende também o preço escrito junto do rótulo, com o código da moeda ou em outro idioma.
+- **Genesis Tree**, em Mapas: a árvore da Breach desenhada como no jogo. Escolha o que buscar, e a tela diz qual ponto pegar e aonde ir para ganhar o próximo.
 
 ## 0.6.0 (27/12/2026)
 

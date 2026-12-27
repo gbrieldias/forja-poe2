@@ -70,3 +70,31 @@ test('Atlas: vale a revisão mais nova entre a do programa e a da pasta do usuá
   writeFileSync(path.join(p, 'atlas.json'), JSON.stringify({ ...base, revisao: 99, pesquisado_em: '2027-01-02' })); utimesSync(path.join(p, 'atlas.json'), 1, 1); assert.ok(m.carrega()); assert.equal(data(), '02/01/2027');
   rmSync(u, { recursive: true, force: true });
 });
+test('Genesis Tree: cada foco é um caminho inteiro, e o registro marca pontos e paradas', async () => {
+  const j = jogo(), a = j.m.genesis.arvore(), por = new Map(a.nos.map((n) => [n.i, n]));
+  const liga = new Map<number, Set<number>>(a.nos.map((n) => [n.i, new Set()]));
+  for (const [p, q] of a.fios) { liga.get(a.nos[p].i)!.add(a.nos[q].i); liga.get(a.nos[q].i)!.add(a.nos[p].i); }
+  for (const f of a.focos) {
+    const tem = new Set(a.nos.filter((n) => n.t === 2 && n.womb === f.womb).map((n) => n.i));
+    assert.equal(f.passos.length, a.max[f.womb], f.id);
+    for (const p of f.passos) { assert.ok(por.get(p.no)?.womb === f.womb && !tem.has(p.no) && [...liga.get(p.no)!].some((x) => tem.has(x)), `${f.id}: ${p.no}`); tem.add(p.no); }
+  }
+  j.log(0, 'Connected to a.login.b.com in 1ms.'); j.log(5, ': Eu (Monk) is now level 85');
+  let g = (await j.ve()).genesis;
+  assert.deepEqual([g.foco, g.pegos.length, g.pontos.Currency.ganhos, g.fontes.filter((x) => x.feita).length], ['exalted', 0, 0, 0]);
+  const ids = (j.m.genesis as unknown as { nos: { i: number; id: string }[] }).nos, id = (i: number) => ids.find((n) => n.i === i)!.id, um = a.focos[0].passos[0].no;
+  j.log(1, `Successfully allocated passive skill id: ${id(um)}, name: X`); g = (await j.ve()).genesis;
+  assert.deepEqual(g.pegos, [um]); assert.deepEqual(g.pontos.Currency, { usados: 1, ganhos: 1 });
+  // entrar na Hive Colony prova o que vem antes; Xesht só conta quem saiu sem morrer
+  j.mapa(5, 80, 'ChayulaLeague_TowerBoss', 1); g = (await j.ve()).genesis;
+  assert.deepEqual(g.fontes.filter((x) => x.feita).map((x) => x.id), ['mapa', 'hive', 'fortaleza']); assert.deepEqual([g.pontos.Currency.ganhos, g.pontos.Belt.ganhos], [4, 4]);
+  j.mapa(300, 79, 'BreachDomain_01', 2); j.log(20, ': Eu has been slain.'); j.mapa(5, 65, 'HideoutX', 1); assert.equal((await j.ve()).genesis.pontos.Ring.ganhos, 6, 'morreu para Xesht');
+  j.mapa(5, 79, 'BreachDomain_01', 3); assert.equal((await j.ve()).genesis.pontos.Ring.ganhos, 6, 'ainda lá dentro'); j.mapa(200, 65, 'HideoutX', 1); assert.equal((await j.ve()).genesis.pontos.Ring.ganhos, 8);
+  const cresce = (j.m as unknown as { nos: { id: string; nome: string }[] }).nos.find((n) => n.nome === 'Growing Wealth')!.id;
+  j.log(1, `Successfully allocated passive skill id: ${cresce}, name: Growing Wealth`); g = (await j.ve()).genesis; assert.ok(g.fontes.find((x) => x.id === 'growing')!.feita); assert.ok(g.pontos.Currency.ganhos >= 13 && g.pontos.Ring.ganhos < 13);
+  // o clique vale até o jogo escrever de novo, e fica guardado
+  j.m.genesis.marcaNo(um); j.m.genesis.foco('cinto-lacaio'); j.m.genesis.foco('não existe'); g = new Mapas(DADOS, j.pasta).estado(j.r, '').genesis;
+  assert.deepEqual([g.pegos, g.foco], [[], 'cinto-lacaio']);
+  const antes = j.m.estado(j.r, '').genesis.pontos.Ring.ganhos; j.m.genesis.marcaFonte('xesht'); assert.equal(j.m.estado(j.r, '').genesis.pontos.Ring.ganhos, antes - 2);
+  j.fim();
+});

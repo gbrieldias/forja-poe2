@@ -2,6 +2,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ArvoreAtlas, EstadoMapas, MapaFeito, NoAtlas, RumoAtlas } from '../../../shared/tipos';
+import { Genesis } from './genesis';
 import type { PontoAtlas, RegistroMapas, Visita } from './registro';
 
 /** começo da liga; o que veio antes é de outra */
@@ -44,8 +45,10 @@ export class Mapas {
   private rota: Rota = { paradas: [] };
   private rec: Rec | null = null;
   private lidos = '';
+  readonly genesis: Genesis;
   private manual: Record<string, { feita: boolean; quando: number }> = {};
   constructor(private readonly dados: string, private readonly usuario: string) {
+    this.genesis = new Genesis(dados, usuario);
     this.nomes = json(path.join(dados, 'mapas', 'nomes.json')) ?? {};
     for (const l of readFileSync(path.join(dados, 'mapas', 'atlas_arvore.txt'), 'utf8').split(/\r?\n/)) {
       const c = l.split('\t');
@@ -80,7 +83,8 @@ export class Mapas {
 
   estado(r: RegistroMapas | null, texto: string): EstadoMapas {
     const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), a = this.atlas(r?.atlas ?? new Map<string, PontoAtlas>());
-    return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65).map((m) => this.feito(m, r!)), atlas: a, rota: this.anda(v, r, a) };
+    return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65).map((m) => this.feito(m, r!)), atlas: a, rota: this.anda(v, r, a),
+      genesis: this.genesis.estado(r, new Set(a.pegos.flatMap((i) => (this.nos[i].grupo === 'Breach' && !this.nos[i].inicio ? [this.nos[i].nome] : []))), INICIO) };
   }
   private feito(m: Visita, r: RegistroMapas): MapaFeito {
     let mortes = 0, morreu = false;
