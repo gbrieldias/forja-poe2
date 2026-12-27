@@ -104,6 +104,16 @@ test('trocar as runas dá a mesma conta que vestir a peça, e não mexe na build
   await ate(antes);
   assert.ok(Math.abs(await mede() / antes - 1) < 1e-6);
 });
+/** Textos escritos para o teste, no formato da cópia do jogo: as linhas das runas, sem o nome delas. */
+test('a runa que já está na peça copiada é reconhecida, com e sem a marca do jogo', async () => {
+  const peca = (runas: string, soquetes: string) => `Item Class: Daggers\nRarity: Rare\nTest Fang\nHoned Dagger\n--------\nRequires: Level 72\n--------\n${soquetes}Item Level: 78\n--------\n${runas}\n--------\n+91 to Accuracy Rating\n+3 to Level of all Melee Skills\n`;
+  const le = async (t: string) => { const c = await f.compara({ texto: t, slots: ['Weapon 1'] }); f.veste('Weapon 1', c.raw); await f.atual('Weapon 1'); const r = await f.runas('Weapon 1', null); f.larga('Weapon 1'); return r; };
+  assert.deepEqual((await le(peca('18% increased Physical Damage (rune)', 'Sockets: S S \n--------\n'))).atuais, ['Greater Iron Rune', 'None'], 'o encaixe vazio continua vazio');
+  const sem = await le(peca('Gain 5% of Damage as Extra Damage of all Elements\nGain 13% of Damage as Extra Chaos Damage\nBonded: Gain 8% of Damage as Extra Physical Damage\nBonded: 8% chance to gain an additional random Charge when you gain a Charge', ''));
+  assert.deepEqual([...sem.atuais].sort(), ["Fenumus' Rune of Agony", "Saqawal's Rune of the Sky"]);
+  const nao = await le(peca('17% increased Physical Damage (rune)', 'Sockets: S \n--------\n'));
+  assert.deepEqual([nao.atuais, nao.semNome.length], [['None'], 1], 'número que nenhuma runa dá não vira palpite');
+});
 test('runa que não entra na peça e encaixe demais são recusados', async () => {
   const r = await f.runas('', null);
   await assert.rejects(f.runas(r.slot, ['Runa Inventada']), /não entra/);

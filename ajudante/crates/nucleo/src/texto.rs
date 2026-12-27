@@ -674,6 +674,9 @@ impl Item {
         if self.ilvl > 0 {
             t.push(format!("Item Level: {}", self.ilvl));
         }
+        if let Some(&n) = self.extras.get("rune_sockets") {
+            t.push(format!("Sockets: {}", vec!["S"; n as usize].join(" ")));
+        }
         let (a, b): (Vec<_>, Vec<_>) = self.mods.iter().partition(|m| matches!(m.marca.as_deref(), Some("rune" | "enchant" | "implicit")));
         // o Path of Building conta linhas, não atributos
         t.push(format!("Implicits: {}", a.iter().map(|m| m.en.lines().count()).sum::<usize>()));

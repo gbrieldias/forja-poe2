@@ -5,6 +5,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ## 0.7.0 (27/12/2026)
 
 - **Runas:** tela nova para trocar as runas da arma, ou de qualquer peça com encaixe, e ver, lado a lado, a peça e o que você ganha, perde e mantém de dano, defesas e resistências. A lista mostra quanto cada runa, Soul Core ou Idol rende naquele encaixe, no seu objetivo, e avisa quando o personagem já tem o máximo de um tipo ou quando a runa atual não sai mais. Dá para testar encaixes a mais. A build só muda em "Usar na build".
+- **A runa que já está na peça é reconhecida**, também nas peças copiadas do jogo e nas que já estavam guardadas sem o nome dela. Quando nenhuma combinação dá exatamente os números da peça, a tela diz isso em vez de adivinhar.
 - **Melhorar uma peça, as melhores primeiro:** o site abre a lista pelo menor preço. A janela do mercado e a tela ensinam a clicar em "Sum", embaixo de um anúncio, para ver primeiro as de mais pontos, e a Forja avisa quando a página trazida não estava nessa ordem.
 - **Manter linhas da sua peça:** um clique em cada linha, ou em "Manter tudo", e a busca só traz peças que também as tenham.
 - **Ambush completo em "O que melhorar nesta build":** a peça sugerida, a busca e a ordem dos resultados passam a seguir o golpe em Ambush com o que ele deixa. Aparece nas builds que usam Ambush.
