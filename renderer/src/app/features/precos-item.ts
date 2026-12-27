@@ -30,7 +30,7 @@ import { Filtros } from './filtros';
         <p class="aux">{{ loja.aj().mercadoEm === 'janela' ? 'A busca abre o site oficial numa janela da Forja' : 'A busca abre no navegador' }}, na liga {{ loja.e().mercado?.liga ?? (loja.aj().liga || 'Standard') }}. Para ver a média sem sair do jogo, abra o mercado com <strong>Shift+Alt+clique</strong> no item e aperte {{ loja.aj().teclas.preco || 'a tecla de preço' }} de novo.</p>
       }
     </section>`,
-  styles: `section { display: grid; gap: 8px; justify-items: stretch; header { margin-bottom: 0; } } header select { max-width: 200px; min-height: 26px; font-size: 13px; } .valor { font-size: 20px; font-weight: 600; line-height: 1.2; color: var(--cobre-claro); } .cab { display: flex; align-items: center; gap: 12px; min-width: 0; padding-block: 4px; > div { display: grid; min-width: 0; line-height: 1.3; } } .ob { display: flex; align-items: center; gap: 9px; }`,
+  styles: `section { display: grid; gap: 8px; justify-items: stretch; header { margin-bottom: 0; } } header select { max-width: 200px; min-height: 26px; font-size: 13px; } .valor { font-size: 20px; font-weight: 600; line-height: 1.2; color: var(--ouro-claro); } .cab { display: flex; align-items: center; gap: 12px; min-width: 0; padding-block: 4px; > div { display: grid; min-width: 0; line-height: 1.3; } } .ob { display: flex; align-items: center; gap: 9px; }`,
 })
 export class VistaPreco {
   protected readonly loja = inject(Loja);
@@ -55,7 +55,7 @@ export class VistaPreco {
       @else { <p class="fraco">Nenhum dos anúncios copiados tinha preço.</p> }
       <p class="aux">{{ c.semPreco ? (c.semPreco === 1 ? 'Um anúncio estava sem preço. ' : c.semPreco + ' anúncios estavam sem preço. ') : '' }}Preço muito abaixo dos outros costuma ser isca.</p>
     } @else { <div class="cab"><p class="aux">Para ver os preços aqui, @if (loja.aj().mercadoEm === 'janela') { clique em "Trazer para a Forja" na janela do mercado. } @else { aperte Ctrl+A e Ctrl+C na lista de anúncios do site. }</p><button class="leve" [disabled]="!!loja.ocupado()" (click)="pega()">Já copiei</button></div> }`,
-  styles: `:host { display: grid; gap: 8px; border-top: 1px solid var(--linha); padding-top: 9px; } .cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; button { flex: none; } } .dois { display: flex; gap: 28px; dt { color: var(--fraco); font-size: 13px; } dd { font-size: 17px; font-weight: 600; color: var(--cobre-claro); text-align: left; } } .ob { display: flex; align-items: center; gap: 9px; }`,
+  styles: `:host { display: grid; gap: 8px; border-top: 1px solid var(--linha); padding-top: 9px; } .cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; button { flex: none; } } .dois { display: flex; gap: 28px; dt { color: var(--fraco); font-size: 13px; } dd { font-size: 17px; font-weight: 600; color: var(--ouro-claro); text-align: left; } } .ob { display: flex; align-items: center; gap: 9px; }`,
 })
 export class Copiados {
   protected readonly loja = inject(Loja);
@@ -81,7 +81,7 @@ const vale = (d: number, ex?: number): { v: string; n: string } => (d >= 1 || !e
     <p class="fraco num">Valor do meio entre {{ precos().vistos.length }} preços lidos. A média simples dá <f-moeda [n]="md.n" [v]="md.v" />.</p>
     <table class="num"><tbody>@for (v of precos().vistos.slice(0, 12); track $index) { @let y = vale(v.divine); <tr><td><f-moeda [n]="v.moeda" [v]="fino(v.valor)" /></td><td class="n"><f-moeda [n]="y.n" [v]="y.v" [so]="true" /></td></tr> }</tbody></table>
     <p class="aux">Conta só o que apareceu na foto. Preço muito abaixo dos outros costuma ser isca.</p></section>`,
-  styles: `section { display: grid; gap: 8px; header { margin-bottom: 0; } } .valor { font-size: 20px; font-weight: 600; line-height: 1.2; color: var(--cobre-claro); }`,
+  styles: `section { display: grid; gap: 8px; header { margin-bottom: 0; } } .valor { font-size: 20px; font-weight: 600; line-height: 1.2; color: var(--ouro-claro); }`,
 })
 export class VistaMercado {
   private readonly loja = inject(Loja);

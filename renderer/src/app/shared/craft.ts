@@ -28,7 +28,7 @@ type Tipo = 'Prefix' | 'Suffix';
       }
     } @else if (erro()) { <section class="quadro"><p class="fraco">{{ erro() }}</p></section> } @else { <section class="quadro"><p class="fraco" role="status">Lendo a peça.</p></section> }`,
   styles: `:host { display: grid; gap: 12px; } .quadro { display: grid; gap: 10px; > header { margin-bottom: 0; } }
-    .vagas { display: grid; gap: 4px; > div { display: grid; grid-template-columns: 74px auto 1fr; gap: 12px; align-items: center; } } .casas { display: flex; gap: 4px; i { width: 26px; height: 10px; border: 1px solid var(--linha-2); border-radius: 3px; background: var(--campo); &.cheia { background: var(--cobre); border-color: var(--cobre); } &.depois { border-style: dashed; background: none; } } }
+    .vagas { display: grid; gap: 4px; > div { display: grid; grid-template-columns: 74px auto 1fr; gap: 12px; align-items: center; } } .casas { display: flex; gap: 4px; i { width: 26px; height: 10px; border: 1px solid var(--linha-2); border-radius: 3px; background: var(--campo); &.cheia { background: var(--ouro); border-color: var(--ouro); } &.depois { border-style: dashed; background: none; } } }
     .acoes { li { display: flex; align-items: center; gap: 9px; } display: grid; gap: 5px; border-top: 1px solid var(--linha); padding-top: 9px; } .nivel { max-width: 72ch; }`,
 })
 export class PotencialCraft {

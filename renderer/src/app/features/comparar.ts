@@ -14,7 +14,7 @@ import { Incompleta, Falta } from '../shared/pecas';
         <section class="quadro ent"><header><h2>Item</h2></header><textarea #t [rows]="texto() ? 6 : 12" spellcheck="false" placeholder="No jogo, aperte Ctrl+C em cima do item e cole aqui. Também vale o texto de um anúncio do site, selecionado com o mouse" aria-label="Item copiado" (paste)="cola($event, t)"></textarea>
           <label class="rot">Comparar com<select #s (change)="onde.set(s.value)"><option value="">todos os espaços onde couber</option>@for (e of espacos; track e) { <option [value]="e" [selected]="e === (onde() ?? slot())">{{ rotulo(e) }}</option> }</select></label>
           <f-objetivo />
-          <div class="fila"><button class="bt brasa" [disabled]="!!loja.ocupado()" (click)="vai(t.value)">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="pega(t)"><f-icone n="importa" [t]="14" />Usar o que copiei</button></div></section>
+          <div class="fila"><button class="bt prim" [disabled]="!!loja.ocupado()" (click)="vai(t.value)">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="pega(t)"><f-icone n="importa" [t]="14" />Usar o que copiei</button></div></section>
         @if (texto(); as x) { <f-avaliacao [texto]="x" [slots]="slots()" [vez]="vez()" /> }
         @else { <section class="quadro"><div class="vazio"><p>O resultado aparece aqui em três partes: quanto o item vale, quanto ele ajuda esta build e o que ainda dá para fazer nele. A build só muda quando você mandar.</p><p>Dentro do jogo é mais rápido: mouse em cima do item e <b>{{ loja.aj().teclas.comparar || 'a tecla de comparar' }}</b>.</p></div></section> }
       </div>

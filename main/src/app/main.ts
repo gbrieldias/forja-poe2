@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, screen } from 'electron';
+import { app, BrowserWindow, dialog, screen, nativeTheme } from 'electron';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Acao, Cena, Duvida, OrigemItem, SkillLida } from '../../../shared/tipos';
@@ -28,6 +28,7 @@ import { abreSite, manda, registraEsquema, serveTelas } from '../windows/comum';
 import { avisaBandeja, bandeja } from '../windows/bandeja';
 import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoSouber, traz } from '../windows/mercado';
 import { criaPrincipal } from '../windows/principal';
+import { poeVidro, temVidro } from '../windows/vidro';
 
 interface TelaLida {
   /** todo o texto da tela, na ordem em que foi lido */
@@ -85,6 +86,10 @@ function inicia(): void {
   const arvore = new ArvoreNoJogo(() => forja.aj);
   let v: ReturnType<typeof pob.vigia>;
   const espalha = (evento: string, v: unknown) => [janela, painel.janela, arvore.janela].forEach((w) => manda(w, evento, v));
+  // o vidro do Windows tem versão clara e escura; a Forja é sempre escura
+  nativeTheme.themeSource = 'dark';
+  forja.vidro = temVidro();
+  nativeTheme.on('updated', () => { const v = temVidro(); if (v !== forja.vidro) { forja.vidro = v; espalha('estado', { vidro: v }); forja.emit('ajustes', forja.aj); } });
   forja.on('muda', (e) => espalha('estado', e));
   forja.on('melhoria', (e) => espalha('melhoria', e));
   const versao = new Versao({
@@ -270,6 +275,7 @@ function inicia(): void {
     escuta();
     if (jogo.naFrente) { forja.teclasRuins = teclas.prende(forja.aj.teclas, forja.aj.segura ? jogo.janela : 0); espalha('estado', { teclasRuins: forja.teclasRuins }); void registroLiga(); }
     painel.reve();
+    if (janela) poeVidro(janela, forja.aj.aparencia, 'janela');
   });
 
   // ---------- pedidos das telas ----------
@@ -412,7 +418,7 @@ function inicia(): void {
   let motivo = '', saindo = false, quedas: number[] = [];
   const volta = (): void => { if (!janela) return; if (janela.isMinimized()) janela.restore(); naTela(janela); janela.show(); janela.focus(); };
   const sai = (por: string): void => { motivo = por; saindo = true; app.quit(); };
-  janela = criaPrincipal(oculta);
+  janela = criaPrincipal(oculta, forja.aj.aparencia);
   anota(`abriu, versão ${app.getVersion()}`);
   janela.on('close', (e) => {
     const por = motivo || 'Alt+F4 ou pedido do Windows';
@@ -438,7 +444,7 @@ function inicia(): void {
   versao.limpa();
   const ve = () => { if (forja.aj.versaoNova) void versao.procura(true); };
   setTimeout(ve, 6000);
-  setInterval(ve, 6 * 3600_000).unref();
+  setInterval(ve, 2 * 3600_000).unref();
   // uma vez só: quem apagou todas as builds não as quer de volta
   if (!forja.b.antigosTrazidos) { if (!forja.b.perfis.length) trazAntigos(forja); forja.b.antigosTrazidos = true; forja.marca(); }
   if (forja.perfil) void forja.calcula().then(() => forja.atualizaSozinho()).then(() => forja.verifica());

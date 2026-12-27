@@ -4,6 +4,7 @@ import type { Ajustes, Cena } from '../../../shared/tipos';
 import { jogo, type Quadro } from '../game/janela-jogo';
 import { devolve, larga } from './foco';
 import { BASE, caiu, manda, pref, tranca } from '../windows/comum';
+import { poeVidro, SOLIDO } from '../windows/vidro';
 
 const COMPACTO = 380;
 /** Cenas pequenas ficam do tamanho do que mostram; a build usa o tamanho que a pessoa escolheu. */
@@ -28,7 +29,7 @@ export class Painel {
     if (this.pronta) return this.pronta;
     const w = (this.w = new BrowserWindow({
       width: 760, height: 600, show: false, frame: false, resizable: true, minWidth: 320, minHeight: 120, maximizable: false, minimizable: false, fullscreenable: false,
-      focusable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#181613', title: 'Forja PoE2, painel', webPreferences: pref(),
+      focusable: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: SOLIDO, title: 'Forja PoE2, painel', webPreferences: pref(),
     }));
     tranca(w);
     w.setAlwaysOnTop(true, 'screen-saver');
@@ -51,7 +52,7 @@ export class Painel {
     this.poe();
     // voltando do site, a tela é a mesma: mandar de novo apagaria os filtros que a pessoa marcou
     if (!volta) manda(this.w, 'cena', c);
-    this.w.setOpacity(this.aj().opacidade / 100);
+    poeVidro(this.w, this.aj().aparencia, 'painel');
     this.w.setMovable(!this.aj().preso);
     this.w.setResizable(!this.aj().preso);
     this.w.showInactive();
@@ -73,7 +74,7 @@ export class Painel {
     this.altura = Math.round(a);
     if (this.w && this.cena && !grande(this.cena, this.aj())) this.poe();
   }
-  reve(): void { if (this.w && this.aberto) { this.w.setMovable(!this.aj().preso); this.w.setResizable(!this.aj().preso); this.w.setOpacity(this.aj().opacidade / 100); this.poe(); } }
+  reve(): void { if (this.w && this.aberto) { this.w.setMovable(!this.aj().preso); this.w.setResizable(!this.aj().preso); poeVidro(this.w, this.aj().aparencia, 'painel'); this.poe(); } }
 
   private area(): Quadro {
     const q = this.teste ? null : jogo.area();
@@ -84,7 +85,7 @@ export class Painel {
   private poe(): void {
     if (!this.w || !this.cena) return;
     const { lugar: g, modoPainel } = this.aj(), t = this.area(), cheio = grande(this.cena, this.aj());
-    const l = Math.round(Math.min(cheio ? g.l : modoPainel === 'compacto' && this.cena.tipo === 'build' ? COMPACTO : ['preco', 'comparar'].includes(this.cena.tipo) ? 540 : 480, t.l - 16));
+    const l = Math.round(Math.min(cheio ? g.l : modoPainel === 'compacto' && this.cena.tipo === 'build' ? COMPACTO : this.cena.tipo === 'preco' ? 520 : 460, t.l - 16));
     const a = Math.round(Math.min(cheio ? g.a : Math.max(80, this.altura), t.a - 16));
     let x = Math.round(Math.min(t.x + t.l - l - 8, Math.max(t.x + 8, t.x + g.x * t.l)));
     // preso, o painel abre sempre no mesmo lugar

@@ -5,6 +5,8 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 ## A conferir
 
 - [ ] Personagem refeito no modelo da Forja: 38 de 40 iguais com o Path of Building 0.28.1 (eram 40 com o 0.27.0). b14 perde 1 de força, b03 fica 0,6% abaixo. Achar a causa.
+- [ ] Vidro fosco dos painéis por cima do jogo de verdade, e o efeito no FPS nos três níveis. Até aqui foi visto sobre fundos de teste.
+- [ ] Vidro no Windows 10 e no 11 anterior ao 22H2. Só o modo sem desfoque foi simulado.
 - [ ] Tempo por mapa, Atlas, Rota e Alt+M com o registro de uma partida de verdade.
 - [ ] Atualizar pelo GitHub a versão instalada. A portátil já foi conferida.
 - [ ] Trazer a lista de anúncios do site de verdade ("Trazer para a Forja") e conferir se todos são lidos. Até aqui o formato só foi testado com exemplos.

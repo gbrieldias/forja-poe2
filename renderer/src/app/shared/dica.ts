@@ -30,7 +30,7 @@ const PEDE = ['Força', 'Destreza', 'Inteligência'];
   selector: 'f-dica', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Item],
   template: `
     @if (d.o(); as o) {
-      <div #caixa class="caixa" role="tooltip" [style.left.px]="lugar().x" [style.top.px]="lugar().y" [style.visibility]="lugar().ok ? 'visible' : 'hidden'">
+      <div #caixa class="caixa solto" role="tooltip" [style.left.px]="lugar().x" [style.top.px]="lugar().y" [style.visibility]="lugar().ok ? 'visible' : 'hidden'">
         @if (peca(); as p) {
           <header><f-arte [peca]="p" [l]="56" [a]="72" /><div><strong [class]="p.rar">{{ inteira()?.nomePt || p.nome || p.basePt }}</strong>@if (p.basePt && p.basePt !== (inteira()?.nomePt || p.nome)) { <span class="fraco">{{ p.basePt }}</span> }@if (slot(); as s) { <span class="aux">{{ rotulo(s) }}</span> }</div></header>
           @if (inteira(); as i) { <f-item [peca]="i" [semNome]="true" /> } @else { <ul>@for (l of linhas(); track $index) { <li>{{ l }}</li> }</ul> }
@@ -44,7 +44,7 @@ const PEDE = ['Força', 'Destreza', 'Inteligência'];
         }
       </div>
     }`,
-  styles: `:host { position: fixed; inset: 0; pointer-events: none; z-index: 20; } .caixa { position: absolute; width: max-content; max-width: min(380px, calc(100% - 12px)); display: grid; gap: 8px; padding: 10px 12px; background: var(--fundo-2); border: 1px solid var(--linha-2); border-radius: var(--raio); box-shadow: 0 4px 14px rgb(0 0 0 / .5); }
+  styles: `:host { position: fixed; inset: 0; pointer-events: none; z-index: 20; } .caixa { position: absolute; width: max-content; max-width: min(380px, calc(100% - 12px)); display: grid; gap: 8px; padding: 10px 12px; }
     header { display: flex; gap: 12px; align-items: center; div { display: grid; min-width: 0; } strong { font-size: 15px; line-height: 1.25; } } li { color: var(--explicito); padding: 1px 0; } .nums { display: flex; flex-wrap: wrap; gap: 0 14px; color: var(--fraco); b { color: var(--titulo); } } .fala { color: var(--texto-2); }`,
 })
 export class DicaTela {

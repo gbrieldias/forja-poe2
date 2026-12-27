@@ -15,6 +15,7 @@ import { Motor, type Sessao } from '../../main/src/pob/motor';
 import { cotacoes, esqueceListas, ligaDaVez, mercado, precoTroca, precoUnico } from '../../main/src/prices/mercado';
 import { baixa } from '../../main/src/services/rede';
 import { maisNova, projeto, Versao, type Onde } from '../../main/src/services/versao';
+import { AJUSTES, nivelDe, NIVEIS } from '../../shared/constantes';
 import type { Comparacao, EstadoBusca, ItemLido } from '../../shared/tipos';
 import { valida } from '../../shared/validadores';
 
@@ -186,6 +187,18 @@ test('ajustes: a posição da sobreposição e a resistência mínima são aceit
   assert.throws(() => valida('copia', { texto: '' }));
 });
 
+test('aparência: só passa o que as telas sabem mostrar, e cada nível é reconhecido', () => {
+  for (const n of NIVEIS) { assert.doesNotThrow(() => valida('ajustes.muda', { aparencia: n.a, animar: n.animar })); assert.equal(nivelDe(n.a, n.animar), n.id); }
+  assert.equal(nivelDe(AJUSTES.aparencia, AJUSTES.animar), 'equilibrado'); assert.ok(!nivelDe({ ...AJUSTES.aparencia, painel: 11 }, true));
+  for (const x of [{ janela: 90 }, { painel: 100 }, { painel: -1 }, { efeitos: 101 }, { vidro: 'sim' }]) assert.throws(() => valida('ajustes.muda', { aparencia: { ...AJUSTES.aparencia, ...x } }), JSON.stringify(x));
+});
+test('aparência: a opacidade escolhida até a 0.4 vira transparência do painel, e o resto dos ajustes fica', () => {
+  const nada = { pid: null, geracao: 0, pede: async () => ({}), para: () => undefined, desliga: () => undefined } as unknown as Ajudante;
+  const abre = (ajustes: object) => { writeFileSync(path.join(pasta, 'forja.json'), JSON.stringify({ formato: 1, perfis: [], revisao: 3, ajustes })); return new Forja({ usuario: pasta, dados: path.resolve('dados'), documentos: pasta, versao: '0' } as ConstructorParameters<typeof Forja>[0], nada, nada).aj; };
+  const a = abre({ opacidade: 80, menuCurto: true }); assert.equal(a.aparencia.painel, 20); assert.equal(a.menuCurto, true); assert.ok(!('opacidade' in a));
+  for (const o of [100, 'muita', undefined]) assert.deepEqual(abre({ opacidade: o }).aparencia, AJUSTES.aparencia);
+});
+
 // ---------- versão nova ----------
 const lanca = (tag: string, assets: unknown[] = []) => vale({ tag_name: tag, html_url: 'https://github.com/a/b/releases/x', body: 'notas', assets });
 const versao = (p: Partial<Onde> = {}) => { let saiu = 0; const v = new Versao({ atual: '0.1.0', repo: 'a/b', tipo: 'portatil', dir: pasta, exe: 'Forja PoE2.exe', ajudante: '', usuario: pasta, args: [], avisa: () => undefined, anota: () => undefined, sai: () => { saiu++; }, ...p }); return { v, saiu: () => saiu }; };
@@ -201,6 +214,8 @@ test('versão: sem endereço do projeto não consulta nada; com ele, avisa só o
   site(lanca('v0.1.0')); assert.equal((await versao().v.procura()).etapa, 'emdia');
   site(diz(404)); assert.equal((await versao().v.procura()).etapa, 'emdia');
   site(diz(403)); assert.equal((await versao().v.procura()).etapa, 'erro'); assert.equal((await versao().v.procura(true)).etapa, '');
+  // sozinha, de 2 em 2 horas, ela não pisca "Verificando" e guarda o que já sabia quando a internet falha
+  const vistas: string[] = [], c = versao({ avisa: (x) => void vistas.push(x.etapa) }).v; site(lanca('v0.2.0')); await c.procura(true); assert.deepEqual(vistas, ['tem']); site(diz(403)); assert.equal((await c.procura(true)).etapa, 'tem');
 });
 test('versão: arquivo trocado, sem conferência ou de outro site é recusado, e nada fica no disco', async () => {
   const bom = Buffer.from('conteudo'), sha = createHash('sha256').update(bom).digest('hex'), a = (p: object) => ({ name: 'ForjaPoE2-0.2.0-portatil.zip', size: bom.length, digest: 'sha256:' + sha, browser_download_url: 'https://github.com/a/b/x.zip', ...p });

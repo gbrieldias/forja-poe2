@@ -74,6 +74,24 @@ Mesmo PC, programa empacotado, build pública de Deadeye.
 - **0.1.0 contra 1.5.0-beta.1**, uma medição de cada: janela em 214 e 212 ms, build calculada em 4,18 e 4,14 s, 418 e 409 MB parado. Atualizar a portátil levou 3,4 s do clique até abrir de novo, com o arquivo neste PC.
 - **Matriz de 43 casos:** 177 s em duas metades, com 8 processos. A medida antiga é de quando ela ainda não montava raras nem calculava únicos.
 
+## 0.5.0, o visual novo (27/12/2026)
+
+Mesmo PC, programa empacotado, mesma build, uma versão por vez. 0.4.0 e Premium: duas medições; os outros níveis, uma.
+
+| | 0.4.0 | Econômico | Equilibrado | Premium |
+|---|---|---|---|---|
+| Janela pronta | 238 e 499 ms | 227 ms | 369 ms | 184 e 191 ms |
+| Build calculada | 4,8 e 5,5 s | 4,3 s | 4,5 s | 4,2 e 4,3 s |
+| Memória, aberto e parado | 421 e 425 MB | 425 MB | 432 MB | 431 MB |
+| Memória, minimizado | 117 e 121 MB | 127 MB | 126 MB | 122 e 123 MB |
+| Processador parado | 0,01 e 0,02% | 0,01% | 0,01% | 0,00 e 0,06% |
+| Placa de vídeo parada | 0% | 0% | 0% | 0% |
+| Painel desenhado, mediana de 8 | 10 ms | 11 ms | 11 ms | 9 ms |
+
+- O visual novo custa de 4 a 10 MB com o programa aberto. Parado, não gasta nada a mais. A diferença entre os tempos está dentro da variação.
+- A primeira medição do Premium foi descartada: 3,4% de processador e o motor acordado com a janela minimizada, como se alguém estivesse usando a janela. Não se repetiu nas duas seguintes. A causa não foi confirmada.
+- O efeito do vidro no FPS, com o jogo aberto, não foi medido. Quem desfoca é o Windows, então esse custo não aparece nos processos da Forja.
+
 ## Encaixe da árvore (1.0.1)
 
 Imagens gravadas do jogo real, com as linhas da própria Forja apagadas. Cobertura é a parte das ligações à vista com um traço embaixo.

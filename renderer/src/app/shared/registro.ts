@@ -9,14 +9,14 @@ type Linha = { id: number; tom: 'ganho' | 'perda' | 'fraco'; texto: string };
 @Component({
   selector: 'f-registro', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone],
   template: `
-    <section class="quadro"><header><h2>{{ modo() === 'peca' ? 'Registrar uma peça' : 'Registrar uma habilidade' }}</h2>@if (slot()) { <span class="marca cobre">vai para {{ rotulo(slot()) }}</span> }</header>
+    <section class="quadro"><header><h2>{{ modo() === 'peca' ? 'Registrar uma peça' : 'Registrar uma habilidade' }}</h2>@if (slot()) { <span class="marca ouro">vai para {{ rotulo(slot()) }}</span> }</header>
       <ol class="como"><li>No jogo, passe o mouse {{ modo() === 'peca' ? 'na peça que você usa' : 'na gema' }} e aperte <kbd>Ctrl</kbd> <kbd>C</kbd>.</li><li>Volte para cá e aperte <kbd>Ctrl</kbd> <kbd>V</kbd>.</li></ol>
       <textarea rows="2" spellcheck="false" [placeholder]="indo() ? 'Lendo…' : 'Ctrl+V aqui, ou em qualquer lugar desta tela'" aria-label="Texto copiado do jogo" [value]="''" (input)="digita($event)"></textarea>
       <p class="aux">Sem sair do jogo: aperte {{ loja.aj().teclas.vestir }} com o mouse em cima {{ modo() === 'peca' ? 'da peça' : 'da gema' }}. {{ loja.aj().copia ? 'A Forja copia e registra.' : 'Copie com Ctrl+C antes.' }}</p>
       @if (escolhe(); as e) { <div class="qual"><p>{{ e.nome }} serve em mais de um lugar. Onde ela está?</p><div class="fila">@for (l of e.lugares; track l.slot) { <button class="bt" [attr.data-slot]="l.slot" (click)="poe(e.raw, l.slot)">{{ rotulo(l.slot) }}{{ l.perto ? ' perto de ' + l.perto : '' }}@if (l.atual) { <small class="aux">no lugar de {{ l.atual }}</small> }</button> }<button class="leve" (click)="escolhe.set(null)">Cancelar</button></div></div> }
       @if (linhas().length) { <ul class="linhas" aria-live="polite">@for (l of linhas(); track l.id) { <li [class]="l.tom"><f-icone [n]="l.tom === 'ganho' ? 'certo' : 'aviso'" [t]="14" /><span>{{ l.texto }}</span></li> }</ul> }
     </section>`,
-  styles: `.como { display: grid; gap: 3px; margin-bottom: 8px; padding-left: 18px; list-style: decimal; } kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--linha-2); border-radius: 4px; background: var(--elevado); } .aux { margin: 6px 0; } .qual { display: grid; gap: 8px; padding: 8px 10px; margin: 6px 0; background: var(--marcado); border: 1px solid var(--cobre-escuro); border-radius: 4px; } .linhas > * { min-height: 26px; }`,
+  styles: `.como { display: grid; gap: 3px; margin-bottom: 8px; padding-left: 18px; list-style: decimal; } kbd { font: inherit; font-size: 12px; padding: 0 5px; border: 1px solid var(--linha-2); border-radius: 4px; background: var(--elevado); } .aux { margin: 6px 0; } .qual { display: grid; gap: 8px; padding: 8px 10px; margin: 6px 0; background: var(--marcado); border: 1px solid var(--ouro-escuro); border-radius: 4px; } .linhas > * { min-height: 26px; }`,
   host: { '(document:paste)': 'cola($event)' },
 })
 export class Registro implements OnDestroy {

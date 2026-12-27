@@ -6,7 +6,7 @@ import { Icone } from '../shared/icone';
 import { SemRegistro } from './tempos';
 
 interface Vista { u: number; x: number; y: number }
-const RAIO = [46, 70, 100], PEGO = '#e0a871', LIVRE = '#4a4036', RUMO = ['#7fd18b', '#7cc7ff'];
+const RAIO = [46, 70, 100], PEGO = '#e3bd76', LIVRE = '#454954', RUMO = ['#75eda0', '#86b9f5'];
 const NOMES: Record<string, string> = { Main: 'Árvore principal', Incursion: 'Temple' };
 const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** A árvore do Atlas desenhada como a do jogo, com o que já está pego e o caminho recomendado numerado. */
@@ -31,8 +31,8 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
         <p class="aux">Pesquisado em {{ a.data }}, patch {{ a.patch }}.</p></aside> }
     </div></div>`,
   styles: `:host { display: block; height: 100%; } .pag { height: 100%; padding-bottom: 14px; } .ferro { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; font-size: 13px; color: var(--fraco); li { display: flex; gap: 6px; align-items: center; } i { width: 10px; height: 10px; border-radius: 50%; } }
-    .corpo { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; } aside { overflow: auto; display: grid; gap: 12px; align-content: start; button { display: flex; gap: 10px; width: 100%; padding: 4px; border: 0; border-radius: 4px; background: none; text-align: left; &:hover { background: var(--passa); } > b { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #14110e; display: grid; place-items: center; font-size: 12px; } } small { display: block; } }
-    .tela { position: relative; min-height: 260px; border: 1px solid var(--linha); border-radius: var(--raio); background: #110f0d; overflow: hidden; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; &:active { cursor: grabbing; } } .meio { position: absolute; inset: 45% 0 auto; text-align: center; }
+    .corpo { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; } aside { overflow: auto; display: grid; gap: 12px; align-content: start; button { display: flex; gap: 10px; width: 100%; padding: 4px; border: 0; border-radius: 4px; background: none; text-align: left; &:hover { background: var(--passa); } > b { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #121418; display: grid; place-items: center; font-size: 12px; } } small { display: block; } }
+    .tela { position: relative; min-height: 260px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo-0); overflow: hidden; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; &:active { cursor: grabbing; } } .meio { position: absolute; inset: 45% 0 auto; text-align: center; }
     .dica { position: absolute; width: 320px; pointer-events: none; padding: 8px 12px; background: var(--elevado); border: 1px solid var(--linha-2); border-radius: var(--raio); display: grid; gap: 3px; }`,
 })
 export class Atlas implements OnDestroy {
@@ -81,11 +81,11 @@ export class Atlas implements OnDestroy {
     for (const n of a.nos) {
       const r = RAIO[n.t], c = cor(n.i), livre = c === LIVRE && !acha.has(n.i);
       if ((n.x + r) * v.u + v.x < 0 || (n.x - r) * v.u + v.x > t.l || (n.y + r) * v.u + v.y < 0 || (n.y - r) * v.u + v.y > t.a) continue;
-      if (n.inicio) { x.beginPath(); x.arc(n.x, n.y, 110, 0, 7); x.fillStyle = '#221e1a'; x.fill(); x.lineWidth = 12; x.strokeStyle = PEGO; x.stroke(); x.fillStyle = '#e4ded3'; x.font = '600 60px Forja, sans-serif'; x.fillText(n.nome, n.x, n.y + 160); continue; }
-      x.save(); x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.fillStyle = livre ? '#14110e' : '#2a231c'; x.fill(); x.restore();
-      x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.strokeStyle = acha.has(n.i) ? '#f1c453' : n.i === sobre ? '#f1ebe0' : c; x.lineWidth = acha.has(n.i) ? 26 : livre ? 9 : 15; x.stroke();
+      if (n.inicio) { x.beginPath(); x.arc(n.x, n.y, 110, 0, 7); x.fillStyle = '#1a1c21'; x.fill(); x.lineWidth = 12; x.strokeStyle = PEGO; x.stroke(); x.fillStyle = '#f2f0ec'; x.font = '600 60px Forja, sans-serif'; x.fillText(n.nome, n.x, n.y + 160); continue; }
+      x.save(); x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.fillStyle = livre ? '#121418' : '#2a2822'; x.fill(); x.restore();
+      x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.strokeStyle = acha.has(n.i) ? '#fff0cc' : n.i === sobre ? '#faf9f6' : c; x.lineWidth = acha.has(n.i) ? 26 : livre ? 9 : 15; x.stroke();
       const o = rumo.get(n.i)?.n;
-      if (o) { x.beginPath(); x.arc(n.x + r * 0.8, n.y - r * 0.8, 44, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#14110e'; x.font = '700 58px Forja, sans-serif'; x.fillText(String(o), n.x + r * 0.8, n.y - r * 0.8 + 4); }
+      if (o) { x.beginPath(); x.arc(n.x + r * 0.8, n.y - r * 0.8, 44, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#121418'; x.font = '700 58px Forja, sans-serif'; x.fillText(String(o), n.x + r * 0.8, n.y - r * 0.8 + 4); }
     }
   }
   protected vai(g: string): void {

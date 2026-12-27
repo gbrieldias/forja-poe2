@@ -21,9 +21,9 @@ const PASSOS: { nome: string; faz: string[]; ajuda: string[]; site?: string }[] 
         @if (k === i()) { <div class="faz"><ul>@for (t of p.faz; track t) { <li>{{ t }}</li> }</ul>
           @if (p.site; as s) { <button class="bt" (click)="loja.tenta('abre', { url: s })"><f-icone n="abre" [t]="14" />Abrir o site oficial</button> }
           @if (ajuda()) { <ul class="aj">@for (t of p.ajuda; track t) { <li>{{ t }}</li> }</ul> }
-          <div class="fila">@if (k) { <button class="bt" (click)="vai(k - 1)">Voltar</button> }@if (k < passos.length - 1) { <button class="bt brasa" (click)="vai(k + 1)">Próximo</button> }<button class="leve" [attr.aria-expanded]="ajuda()" (click)="ajuda.set(!ajuda())">{{ ajuda() ? 'Esconder a ajuda' : 'Preciso de ajuda' }}</button></div></div> }</li> }</ol></section>`,
+          <div class="fila">@if (k) { <button class="bt" (click)="vai(k - 1)">Voltar</button> }@if (k < passos.length - 1) { <button class="bt prim" (click)="vai(k + 1)">Próximo</button> }<button class="leve" [attr.aria-expanded]="ajuda()" (click)="ajuda.set(!ajuda())">{{ ajuda() ? 'Esconder a ajuda' : 'Preciso de ajuda' }}</button></div></div> }</li> }</ol></section>`,
   styles: `.nav > li > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 4px; background: none; border: 0; text-align: left; color: var(--texto-2); border-radius: 4px; &:hover { background: var(--passa); } &[aria-current] { color: var(--titulo); font-weight: 600; } &.foi { color: var(--fraco); }
-    i { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 1px solid var(--linha-2); border-radius: 50%; font-style: normal; font-size: 12px; } &[aria-current] i { background: var(--cobre); border-color: var(--cobre); color: #1b1108; } &.foi i { color: var(--ganho); border-color: var(--ganho); } }
+    i { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 1px solid var(--linha-2); border-radius: 50%; font-style: normal; font-size: 12px; } &[aria-current] i { background: var(--ouro); border-color: var(--ouro); color: var(--sobre-ouro); } &.foi i { color: var(--ganho); border-color: var(--ganho); } }
     .faz { display: grid; gap: 10px; justify-items: start; margin: 2px 0 10px 14px; padding-left: 22px; border-left: 1px solid var(--linha-2); } .faz ul { display: grid; gap: 6px; max-width: 66ch; } .aj { padding: 8px 12px; background: var(--fundo-2); border: 1px solid var(--linha); border-radius: 4px; color: var(--fraco); }`,
 })
 export class PassoPob {
@@ -49,7 +49,7 @@ const DE: { id: De; nome: string; faz: string[]; nota: string }[] = [
       @if (qual() === 'pob') { <f-passo-pob /> }
     </div>
     <section class="quadro"><header><h2>Colar ou escolher</h2></header><f-trazer /><hr><a class="leve sem" routerLink="/montar">Prefiro usar os meus itens, um a um</a></section></div></div>`,
-  styles: `.espacos { display: flex; flex-wrap: wrap; gap: 6px; } [aria-pressed=true] { border-color: var(--cobre); background: var(--marcado); color: var(--titulo); } .como { display: grid; gap: 6px; margin: 14px 0 10px; padding-left: 20px; list-style: decimal; max-width: 62ch; } .sem { padding-left: 0; }`,
+  styles: `.espacos { display: flex; flex-wrap: wrap; gap: 6px; } [aria-pressed=true] { border-color: var(--ouro); background: var(--marcado); color: var(--titulo); } .como { display: grid; gap: 6px; margin: 14px 0 10px; padding-left: 20px; list-style: decimal; max-width: 62ch; } .sem { padding-left: 0; }`,
 })
 export class Importar {
   protected readonly de = DE; protected readonly qual = signal<De>('ninja');

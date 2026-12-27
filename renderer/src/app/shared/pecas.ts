@@ -108,7 +108,7 @@ export class Incompleta { private readonly loja = inject(Loja); protected readon
 /** Tela sem nada ainda: diz o que falta e leva até lá. */
 @Component({
   selector: 'f-falta', changeDetection: OnPush, imports: [RouterLink],
-  template: `<div class="quadro"><div class="vazio"><h2>{{ titulo() }}</h2><p>{{ texto() }}</p><a class="bt brasa" [routerLink]="rota()">{{ botao() }}</a></div></div>`,
+  template: `<div class="quadro"><div class="vazio"><h2>{{ titulo() }}</h2><p>{{ texto() }}</p><a class="bt prim" [routerLink]="rota()">{{ botao() }}</a></div></div>`,
 })
 export class Falta { readonly titulo = input('Falta uma build'); readonly texto = input('Conecte o seu personagem ou traga uma build, e esta tela se preenche.'); readonly botao = input('Começar'); readonly rota = input('/resumo'); }
 

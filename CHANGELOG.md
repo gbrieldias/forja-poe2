@@ -7,6 +7,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Currency:** o preço de tudo o que se troca em pilha, por grupo, em Exalted, Chaos e Divine, com a mudança em 7 dias, o que cada item faz e favoritas. "Atualizar agora" baixa as trocas das últimas horas, publicadas pela GGG (docs/API_GGG.md).
 - Corrigido: Tempo por mapa, Atlas e Rota só mudavam ao abrir a tela. Agora acompanham o jogo com a tela aberta.
 
+## 0.5.0 (26/12/2026)
+
+- **Visual novo, Grafite & Ouro**, em todas as telas e painéis: grafite, detalhes em ouro, ícones de traço e a bigorna no topo.
+- **Vidro fosco nos painéis do jogo.** Quem desfoca o que está atrás é o próprio Windows (11, 22H2 ou mais novo). Nos outros, a transparência é simples.
+- **Aparência, em Ajustes:** três níveis (Econômico, Equilibrado e Premium), transparência da janela e do painel, gradientes, sombras, animações, tamanho e voltar ao padrão. Muda na hora.
+- **Comparar no jogo ficou direto:** seu item, o novo e o ganho em destaque. Tudo o mais está em Ver detalhes.
+- **Melhorar uma peça:** a peça no alto, a busca em uma linha e os resultados em tabela, com a comparação ao lado. Os filtros ficam recolhidos, com o resumo à vista.
+- **Atualizar pelo canto do menu:** seta quando há versão nova e bolinha verde quando está em dia. A Forja verifica ao abrir e a cada 2 horas, e só atualiza quando você clica.
+- A transparência agora é só do fundo do painel; o texto fica sempre inteiro. A opacidade que você tinha escolhido foi convertida.
+
 ## 0.4.0 (26/12/2026)
 
 - **Tempo por mapa, Atlas e Rota do Atlas:** pelo registro do jogo, só com a leitura dele ligada. Hideout, AFK e jogo fechado não contam. No jogo, Alt+M.

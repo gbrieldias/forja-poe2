@@ -135,12 +135,12 @@ export async function abreMercado(url: string, porCima: boolean, fora: (u: strin
     const t = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea, l = Math.min(1280, Math.round(t.width * 0.8)), a = Math.min(900, Math.round(t.height * 0.86));
     // a janela é uma tela da Forja, só com a barra; o site fica numa área própria embaixo, isolado dela
     const j = (w = janela = new BrowserWindow({
-      width: l, height: a, x: t.x + Math.round((t.width - l) / 2), y: t.y + Math.round((t.height - a) / 2), minWidth: 720, minHeight: 420, title: 'Mercado oficial', autoHideMenuBar: true, backgroundColor: '#181613', show: false, webPreferences: pref(),
+      width: l, height: a, x: t.x + Math.round((t.width - l) / 2), y: t.y + Math.round((t.height - a) / 2), minWidth: 720, minHeight: 420, title: 'Mercado oficial', autoHideMenuBar: true, backgroundColor: '#101114', show: false, webPreferences: pref(),
     }));
     tranca(j);
     j.setMenu(null);
     const site = (vista = new WebContentsView({ webPreferences: { session: sessao(), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, spellcheck: false } })), c = site.webContents;
-    site.setBackgroundColor('#0c0c0e');
+    site.setBackgroundColor('#0b0c0f');
     j.contentView.addChildView(site);
     const cabe = () => { const b = j.getContentBounds(); site.setBounds({ x: 0, y: ALTO, width: b.width, height: Math.max(0, b.height - ALTO) }); };
     cabe();
@@ -159,7 +159,7 @@ export async function abreMercado(url: string, porCima: boolean, fora: (u: strin
     c.on('did-navigate-in-page', (_, u, principal) => { if (principal) passou(c, u, 0); });
     c.on('did-start-navigation', (e) => { if (e.isMainFrame && !e.isSameDocument) diz(''); });
     for (const e of ['did-navigate', 'did-navigate-in-page', 'did-start-loading', 'did-stop-loading'] as const) c.on(e as 'did-stop-loading', conta);
-    c.on('did-fail-load', (_, cod, __, ___, principal) => { if (principal && cod !== -3 && !c.isDestroyed()) void c.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="background:#181613;color:#e4ded3;font:15px Segoe UI;padding:40px"><p>O site oficial não abriu. Confira a internet, feche esta janela e pesquise de novo.</p>')); });
+    c.on('did-fail-load', (_, cod, __, ___, principal) => { if (principal && cod !== -3 && !c.isDestroyed()) void c.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="background:#101114;color:#f2f0ec;font:15px Segoe UI;padding:40px"><p>O site oficial não abriu. Confira a internet, feche esta janela e pesquise de novo.</p>')); });
     j.once('ready-to-show', () => { if (!j.isDestroyed()) j.show(); });
     void j.loadURL(BASE + 'index.html#/mercado');
   }

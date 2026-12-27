@@ -15,7 +15,7 @@ export const urlPassiva = (id: number): string => url('passiva', { n: String(id)
   template: `@for (u of certa(); track u) { <img [src]="u" alt="" loading="lazy" decoding="async" draggable="false" (load)="estado.set('veio')" (error)="estado.set('falta')"> }@if (diz() && estado() === 'falta') { <span>{{ diz() }}</span> }`,
   host: { 'aria-hidden': 'true', '[style.width.px]': 'l() || t()', '[style.height.px]': 'a() || t()', '[class.falta]': "estado() === 'falta'", '[attr.title]': "estado() === 'falta' && loja.aj().imagens ? 'Imagem indisponível' : null" },
   styles: `:host { display: inline-block; flex: none; position: relative; vertical-align: middle; } img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-    :host(.caixinha) { background: #4a4137; border-radius: 4px; img { inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); } }
+    :host(.caixinha) { background: var(--caixa); border-radius: 6px; box-shadow: inset 0 0 0 1px var(--linha-2); img { inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); } }
     :host(.falta) { border: 1px dashed var(--linha-2); border-radius: 3px; img { display: none; } } span { position: absolute; inset: 2px -4px; display: grid; place-items: center; overflow: hidden; font-size: 11px; line-height: 1.2; text-align: center; color: var(--texto-2); }`,
 })
 export class Arte {
@@ -58,9 +58,9 @@ let quantas = 0;
 @Component({
   selector: 'f-escolhe-moeda', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte],
   template: `<button type="button" class="abre" aria-haspopup="listbox" [attr.aria-label]="'Moeda: ' + texto()" [attr.popovertarget]="id">@for (m of figuras(valor()); track m) { <f-arte [peca]="{ nome: m }" [t]="20" /> }<span class="corta">{{ texto() }}</span></button>
-    <div popover [id]="id" role="listbox" aria-label="Moeda" #l>@for (o of opcoes(); track o[0]) { <button type="button" role="option" [attr.aria-selected]="o[0] === valor()" (click)="muda.emit(o[0]); l.hidePopover()">@for (m of figuras(o[0]); track m) { <f-arte [peca]="{ nome: m }" [t]="20" /> }{{ o[1] }}</button> }</div>`,
-  styles: `:host { display: inline-block; min-width: 0; } .abre { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 30px; padding: 3px 26px 3px 8px; border: 1px solid var(--linha-2); border-radius: var(--raio); background: var(--campo) var(--seta) right 8px center no-repeat; text-align: left; &:hover { border-color: #5d5145; } }
-    [popover] { margin: 3px 0; padding: 4px; border: 1px solid var(--linha-2); border-radius: var(--raio); background: var(--painel); color: var(--texto); position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline; min-width: anchor-size(width); box-shadow: 0 4px 14px rgb(0 0 0 / .5); } [popover]:popover-open { display: grid; }
+    <div popover class="solto surge" [id]="id" role="listbox" aria-label="Moeda" #l>@for (o of opcoes(); track o[0]) { <button type="button" role="option" [attr.aria-selected]="o[0] === valor()" (click)="muda.emit(o[0]); l.hidePopover()">@for (m of figuras(o[0]); track m) { <f-arte [peca]="{ nome: m }" [t]="20" /> }{{ o[1] }}</button> }</div>`,
+  styles: `:host { display: inline-block; min-width: 0; } .abre { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; padding: 3px 28px 3px 8px; border: 1px solid var(--linha-2); border-radius: var(--raio); background: var(--campo) var(--seta) right 8px center no-repeat; text-align: left; &:hover { border-color: var(--linha-3); } }
+    [popover] { margin: 3px 0; padding: 4px; color: var(--texto); position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline; min-width: anchor-size(width); } [popover]:popover-open { display: grid; }
     [role='option'] { display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 2px 10px 2px 6px; border: 0; border-radius: 4px; background: none; text-align: left; white-space: nowrap; &:hover { background: var(--passa); } &[aria-selected='true'] { background: var(--marcado); color: var(--titulo); } }`,
 })
 export class EscolheMoeda {

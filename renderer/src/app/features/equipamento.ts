@@ -53,9 +53,9 @@ export const noConjunto = (s: string): string => `${/Swap$/.test(s) ? 'no set 2'
     .boneco { display: grid; gap: 6px; justify-content: center; grid-template-columns: repeat(8, var(--c)); grid-auto-rows: var(--c); --c: 46px; grid-template-areas: 'a1 a1 . el el . a2 a2' 'a1 a1 . el el am a2 a2' 'a1 a1 r1 pe pe r2 a2 a2' 'a1 a1 . pe pe . a2 a2' 'lu lu . pe pe . bo bo' 'lu lu . ci ci . bo bo' 'f1 . c1 c2 c3 . . f2' 'f1 . . . . . . f2'; }
     .nicho { position: relative; display: grid; place-items: center; padding: 3px; border: 1px solid var(--linha-2); border-radius: 4px; background: var(--campo); min-width: 0; min-height: 0; overflow: hidden;
       &:not(.joia) f-arte { width: 100% !important; height: 100% !important; } small { color: var(--apagado); font-size: 11.5px; text-align: center; line-height: 1.2; } b { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: 11px; line-height: 16px; font-weight: 500; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-      &:hover { background: var(--passa); } &[aria-pressed='true'] { background: var(--marcado); outline: 1px solid var(--cobre); outline-offset: -1px; } }
+      &:hover { background: var(--passa); } &[aria-pressed='true'] { background: var(--marcado); outline: 1px solid var(--ouro); outline-offset: -1px; } }
     .mini-nicho { small { font-size: 10px; } b { display: none; } } .joias { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; border-top: 1px solid var(--linha); padding-top: 10px; width: 100%; }
-    .nada { background: var(--fundo-2); border-style: dashed; border-color: var(--linha); } .UNIQUE { border-color: #7a4a26; } .RARE { border-color: #6b6135; } .MAGIC { border-color: #454d80; }
+    .nada { background: var(--fundo-2); border-style: dashed; border-color: var(--linha); } .UNIQUE { border-color: var(--l-unico); } .RARE { border-color: var(--l-raro); } .MAGIC { border-color: var(--l-magico); }
     .cabe { display: flex; gap: 14px; align-items: center; > div { display: grid; min-width: 0; } strong { font-size: 15px; } }
     .mods { margin-top: 4px; li { color: var(--explicito); padding: 1px 0; } } .acoes { margin: 10px 0 6px; }
     :host(.mini) { grid-template-columns: 316px minmax(0, 1fr); gap: 10px; .bon { grid-row: span 2; } .boneco { --c: 32px; gap: 4px; } small { display: none; } } @container (max-width: 560px) { :host(.mini) { grid-template-columns: minmax(0, 1fr); } }`,
@@ -85,7 +85,7 @@ export class VistaPecas {
     return [...lugar, ...RAROS.filter((s) => f?.pecas.some((x) => x.slot === s)).map((s) => [s, 'auto'])].map(([slot, area]) => {
       const p = f?.pecas.find((x) => x.slot === slot) ?? null, d = this.loja.dif()?.pecas.find((x) => x.slot === slot), i = this.ref() ? null : (this.loja.resumo()?.pecas[slot] ?? null), unica = p?.rar === 'UNIQUE';
       const trocada = !this.ref() && !!this.loja.e().perfil?.pecas[slot], falta = this.ref() && !!d && !d.igual && unica, onde = this.ref() && d?.onde && unica ? noConjunto(d.onde) : '';
-      return { slot, area, p, nome: i?.nomePt ?? (p ? nomePeca(p) : 'vazio'), pequeno: /^(Ring|Amulet|Belt|Flask|Charm)/.test(slot), dica: p ? { peca: i ?? p, slot } : null, marca: trocada ? 'trocada' : falta ? 'você não tem' : onde, tom: trocada ? 'cobre' : falta ? 'alerta' : 'ganho' };
+      return { slot, area, p, nome: i?.nomePt ?? (p ? nomePeca(p) : 'vazio'), pequeno: /^(Ring|Amulet|Belt|Flask|Charm)/.test(slot), dica: p ? { peca: i ?? p, slot } : null, marca: trocada ? 'trocada' : falta ? 'você não tem' : onde, tom: trocada ? 'ouro' : falta ? 'alerta' : 'ganho' };
     });
   });
   protected readonly peca = computed((): PecaRef | null => this.joias().find((j) => 'joia ' + j.no === this.aberto())?.peca ?? this.fase()?.pecas.find((x) => x.slot === this.aberto()) ?? null);

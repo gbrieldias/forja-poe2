@@ -1,35 +1,42 @@
-# Sistema visual
+# Sistema visual: Grafite & Ouro
 
-Ferramenta de ARPG moderna: escura, limpa, compacta. Referência de organização e cor: Guia do Exilado. A fonte da verdade é `renderer/src/estilos.scss`; nenhuma tela define cor própria fora dos dados do jogo (elementos, árvore).
+Identidade oficial desde a 0.5.0 (26/12/2026, pedido do usuário; substitui o visual anterior). Grafite escuro, detalhes em ouro, vidro de verdade nos painéis do jogo, tudo compacto. A fonte da verdade é `renderer/src/estilos.scss`; nenhuma tela define cor própria fora dos dados do jogo (elementos, árvore). O Guia do Exilado continua referência de uso, não de aparência.
 
-**Proibido, por escolha do usuário (24/12/2026):** textura, moldura, canto ou divisória ornamentada, runa, relevo, vinheta, degradê metálico, brilho, sombra interna, imagem decorativa de fundo e letra medieval. Não trazer de volta nem trocar por parecido. O Guia do Exilado tem grão, degradês e a letra Cinzel: essas partes não foram copiadas.
+**Continua proibido:** textura, grão, moldura ou canto ornamentado, runa, relevo, pedra, imagem decorativa de fundo, emoji como ícone, e animação com a tela parada. Gradiente só os do arquivo, discretos. A letra Cinzel só no nome FORJA.
 
 ## Cores
 
-Tiradas do código do Guia (`assets/styles.scss`) e ajustadas para contraste.
-
 | Uso | Valor |
 |---|---|
-| Fundo, barra e menu | `#181613`, `#1c1916` |
-| Painel, elevado, passar o mouse, marcado | `#221e1a`, `#2b2621`, `#302a24`, `#3a2a1c` |
-| Campo | `#14110e` |
-| Linhas | `#36302a`, `#4a4036` |
-| Texto: título, normal, segundo, fraco, desligado | `#f1ebe0`, `#e4ded3`, `#cdc4b5`, `#a89f90`, `#7f776a` |
-| Destaque | cobre `#c98a52`, claro `#e0a871` |
-| Ganho, perda, alerta, informação | `#7fd18b`, `#ec6a5a`, `#f1c453`, `#7cc7ff` |
-| Único, raro, mágico, comum | `#e0843f`, `#f4e36b`, `#9aa8ff`, `#d5d0c8` |
+| Fundo | de `#191b20` a `#0b0c0f`; sem gradiente, `#101114` |
+| Quadros | de `#2b2e36` a `#1a1c21`, linha `rgb(255 255 255 / .14)` |
+| Ouro: normal, claro, escuro | `#e3bd76`, `#f5dda8`, `#b68a48` |
+| Marcado | ouro translúcido que some para a direita, contorno ouro |
+| Ganho, perda, alerta, informação | `#75eda0`, `#ff747c`, `#f1c36d`, `#86b9f5` |
 
-Superfície sempre lisa. Cor nunca é o único sinal: há número, palavra ou forma. Cor de gema (força, destreza, inteligência) vai num ponto ao lado do nome, porque nome vermelho parece erro.
+Ouro é ação principal, seleção e foco: um botão cheio por quadro. Cor nunca é o único sinal: há número, palavra ou forma. Cor de gema vai num ponto ao lado do nome, porque nome vermelho parece erro.
+
+## Vidro e níveis
+
+- `poeVidro` (main) pede o acrílico do Windows 11 22H2; a tela só clareia o próprio fundo (`--vidro`). `backdrop-filter` não enxerga o que está atrás da janela: não usar para isso.
+- Classes no `html`, postas por `core/aparencia.ts`: `fosco` (vidro ligado), `liso` (sem gradiente), `sem-sombra`, `anima`. `--luz` vai de 0 a 1 com os gradientes e reflexos.
+- Níveis em `NIVEIS` (`shared/constantes.ts`): Econômico, Equilibrado (padrão), Premium. Efeito novo respeita os três, e o texto precisa ser legível em todos, sobre fundo claro, escuro e cheio: `ferramentas/fotos-vidro.mjs`.
+- `FORJA_SEM_VIDRO=1` simula um Windows sem suporte.
 
 ## Letra
 
-Source Sans 3, com Segoe UI e as letras do Windows para coreano, japonês, chinês e tailandês. Normal 14, auxiliar 12, título de painel 15, título da tela 20, número principal 17 a 26. Números em colunas de mesma largura. Sem caixa alta em rótulo.
+Source Sans 3, com Segoe UI e as letras do Windows para coreano, japonês, chinês e tailandês. Auxiliar 12, normal 14, valor 15, título de quadro 16, título da tela 24, número principal 26 a 36. Números em colunas de mesma largura. Caixa alta só em cabeçalho de tabela e nos rótulos da comparação.
+
+## Movimento
+
+De 100 a 180 ms, só como resposta ao que a pessoa fez, e nenhum com Animações desligadas ou quando o Windows pede menos movimento.
 
 ## Peças
 
 - `.quadro` com `header`: painel. Não pôr um dentro do outro.
-- `.bt`, `.bt.brasa` (a ação principal da tela), `.bt.perigo`, `.leve`, `.so` (só ícone, sempre com `title` e `aria-label`), `.grupo` (poucas opções coladas).
+- `.bt`, `.bt.prim` (a ação principal da tela), `.bt.perigo`, `.leve`, `.so` (só ícone, sempre com `title` e `aria-label`), `.grupo` (poucas opções coladas).
 - Lista de coisas comparáveis é `table`; cabeçalho que ordena é `<th fOrd="coluna" [ordem]="ordem">` com a classe `Ordem` (`shared/tabela.ts`). Linha sem valor fica sempre no fim.
+- `f-regua` (controle de arrastar com o valor), `f-troca` (seu item, item novo e ganho em destaque; a mesma na página e no jogo), `.logo` (bigorna e nome), `.solto` (o que flutua), `.surge` (entrada curta).
 - `.par` (nome e valor), `.marca` (estado curto), `.chip`, `.faixa` (aviso), `.abas`.
 - `f-modo` (simples ou avançado) no alto das telas de itens; `f-objetivo`; `f-avaliacao` (as três abas de um item, igual na página e no painel); `f-mudancas` (antes, depois, diferença).
 - `.col2`, `.col2.lado`, `.col3`: colunas que se juntam pela largura do espaço, não da janela.
