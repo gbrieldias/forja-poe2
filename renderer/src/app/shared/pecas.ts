@@ -77,9 +77,9 @@ export class Mudancas {
     const jogo = a.jogo && d.jogo && num(a.jogo.dps) !== num(d.jogo.dps) ? [{ id: 'jogo', nome: 'DPS no jogo', nota: 'O número que a tela do jogo mostra, sem inimigo', foco: !!o.pesos.dps, a: num(a.jogo.dps), d: num(d.jogo.dps), v: d.jogo.dps - a.jogo.dps, cor: tom(d.jogo.dps - a.jogo.dps), dif: a.jogo.dps ? pct((d.jogo.dps / a.jogo.dps - 1) * 100) : 'novo' }] : [];
     const amb = a.ambush ? ([['ambush', 'Ambush completo', 'total'], ['ambGolpe', 'Golpe em Ambush', 'golpe'], ['ambSangue', 'Corrupted Blood do Ambush', 'sangue'], ['ambEngulf', 'Explosão do Engulf', 'engulf']] as const).map(([id, nome, k]) => {
       const x = a.ambush![k], y = d.ambush?.[k] ?? 0;
-      return { id, nome, nota: 'Dano de uma vez, contra o inimigo escolhido', foco: k === 'total' && !!o.pesos.dps, a: num(x), d: num(y), v: y - x, cor: tom(y - x), dif: x ? pct((y / x - 1) * 100) : 'novo' };
+      return { id, nome, nota: 'Dano de uma vez, contra o inimigo escolhido', foco: k === 'total' && !!(o.pesos.dps || o.pesos.ambush), a: num(x), d: num(y), v: y - x, cor: tom(y - x), dif: x ? pct((y / x - 1) * 100) : 'novo' };
     }).filter((l) => l.a !== l.d) : [];
-    return [...jogo, ...amb, ...MEDIDAS.filter((m) => m.id !== 'outras' && (!so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).map((m) => {
+    return [...jogo, ...amb, ...MEDIDAS.filter((m) => m.id !== 'outras' && m.id !== 'ambush' && (!so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).map((m) => {
       const x = m.le(a), y = m.le(d), v = variacao(m, a, d), foco = !!o.pesos[m.id] || o.minimos[m.id] != null;
       return { id: m.id, nome: m.id === 'dps' ? `DPS contra ${this.loja.cenario()}` : m.nome, nota: m.nota ?? '', foco, a: casas(m, x), d: casas(m, y), v, cor: tom(v), dif: m.escala === 'pontos' ? sinal(v, m.casas ? 1 : 0) : x === 0 ? 'novo' : pct(v) };
     }).filter((l) => l.a !== l.d)].slice(0, this.max());

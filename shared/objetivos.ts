@@ -1,8 +1,8 @@
 // O que dá para melhorar numa build e como duas contas do Path of Building são comparadas.
-// Nenhum número nasce aqui: cada medida lê um valor que o Path of Building calculou. Medida nova entra só nesta lista.
+// Nenhum número nasce aqui: cada medida lê um valor já calculado pelo Path of Building ou, no Ambush, pelo motor da Forja (docs/CALCULATIONS.md). Medida nova entra só nesta lista.
 import type { Conta, Medida, Objetivo } from './tipos';
 
-type Numeros = Pick<Conta, 'dps' | 'ficha' | 'of'> & { outras?: Record<string, number> };
+type Numeros = Pick<Conta, 'dps' | 'ficha' | 'of' | 'ambush'> & { outras?: Record<string, number> };
 export interface DefMedida {
   id: Medida; nome: string; grupo: 'Dano' | 'Defesa' | 'Resistências' | 'Recursos e atributos' | 'Exploração';
   le: (c: Numeros) => number;
@@ -17,6 +17,7 @@ export const MEDIDAS: DefMedida[] = [
   { id: 'dps', nome: 'Dano por segundo', grupo: 'Dano', le: (c) => c.dps, escala: 'rel' },
   { id: 'medio', nome: 'Dano médio por uso', grupo: 'Dano', le: o('AverageDamage'), escala: 'rel' },
   { id: 'rajada', nome: 'Dano da rajada', grupo: 'Dano', le: o('AverageBurstDamage'), escala: 'rel', nota: 'Só existe em habilidades que o Path of Building calcula em rajada.' },
+  { id: 'ambush', nome: 'Ambush completo', grupo: 'Dano', le: (c) => c.ambush?.total ?? 0, escala: 'rel', nota: 'O golpe em Ambush, o Corrupted Blood que ele deixa e a explosão do Engulf, somados. Só existe com o Ambush ligado na conta.' },
   { id: 'continuo', nome: 'Dano ao longo do tempo', grupo: 'Dano', le: o('TotalDotDPS'), escala: 'rel', nota: 'Sangramento, veneno, ignição e áreas de dano.' },
   { id: 'outras', nome: 'Dano das outras habilidades', grupo: 'Dano', le: (c) => Object.values(c.outras ?? {}).reduce((a, b) => a + b, 0), escala: 'rel', nota: 'Média da variação nas outras habilidades de dano da build.' },
   { id: 'velocidade', nome: 'Ataques ou conjurações por segundo', grupo: 'Dano', le: o('Speed'), escala: 'rel', casas: 2 },
@@ -47,12 +48,13 @@ export const medida = (id: Medida): DefMedida => MEDIDAS.find((m) => m.id === id
 /** Medidas em que faz sentido exigir um mínimo. */
 export const COM_MINIMO = MEDIDAS.filter((m) => m.id !== 'outras');
 
-/** Pontos de partida. Nenhum vale mais que o outro, e nenhum depende de classe ou habilidade. */
+/** Pontos de partida. Nenhum vale mais que o outro. O do Ambush só aparece na lista de quem tem uma habilidade que o usa. */
 export const OBJETIVOS: { id: string; nome: string; pesos: Partial<Record<Medida, number>> }[] = [
   { id: 'equilibrio', nome: 'Equilíbrio entre dano e defesa', pesos: { dps: 1, ehp: 1 } },
   { id: 'dano', nome: 'Mais dano por segundo', pesos: { dps: 1 } },
   { id: 'medio', nome: 'Mais dano por uso', pesos: { medio: 1 } },
   { id: 'rajada', nome: 'Mais dano na rajada', pesos: { rajada: 1 } },
+  { id: 'ambush', nome: 'Mais dano no Ambush completo', pesos: { ambush: 1 } },
   { id: 'continuo', nome: 'Mais dano ao longo do tempo', pesos: { continuo: 1 } },
   { id: 'sustentado', nome: 'Dano que a mana sustenta', pesos: { dps: 1, sustento: 0.5 } },
   { id: 'todas', nome: 'Dano de todas as habilidades', pesos: { dps: 1, outras: 1 } },

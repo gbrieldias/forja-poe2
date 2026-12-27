@@ -64,7 +64,7 @@ export interface Resumo {
   deteccao: { principal: string | null; confianca: string; candidatas: { id: string; nome: string; motivos: string[]; pontos: number; papel: string }[] };
 }
 export type Selo = 'Excelente' | 'Significativo' | 'Upgrade' | 'Marginal' | 'Equivalente' | 'Downgrade' | 'DowngradeSignificativo' | 'Minimo' | 'Incompativel' | 'SemDados';
-export type Medida = 'dps' | 'medio' | 'rajada' | 'continuo' | 'outras' | 'velocidade' | 'critico' | 'multcritico' | 'ehp' | 'golpe' | 'vida' | 'escudo' | 'armadura' | 'evasao' | 'bloqueio' | 'fogo' | 'frio' | 'raio' | 'caos'
+export type Medida = 'dps' | 'medio' | 'rajada' | 'ambush' | 'continuo' | 'outras' | 'velocidade' | 'critico' | 'multcritico' | 'ehp' | 'golpe' | 'vida' | 'escudo' | 'armadura' | 'evasao' | 'bloqueio' | 'fogo' | 'frio' | 'raio' | 'caos'
   | 'mana' | 'sustento' | 'regenera' | 'espirito' | 'forca' | 'destreza' | 'inteligencia' | 'movimento' | 'raridade';
 export type Medidas = Partial<Record<Medida, number>>;
 /** O que a pessoa quer da build. `id` é um dos prontos de shared/objetivos.ts ou "proprio"; `minimos` são valores finais que a build não pode perder. */
@@ -161,7 +161,11 @@ export interface Perfil {
 /** `lugares`: por categoria de espaço ("Ring", "Weapon"...), porque o que se exige de uma luva não serve para um anel. */
 /** O mínimo de cada resistência que uma troca não pode furar, em %; null: tanto faz. Fica em cada build. */
 export interface MinimosResist { fire: number | null; cold: number | null; lightning: number | null; chaos: number | null }
-export interface FiltrosMelhora { resist?: MinimosResist; teto: number; moeda: 'divine' | 'exalted' | 'chaos'; ganho: number; lugares: Record<string, FiltrosLugar> }
+export interface FiltrosMelhora { resist?: MinimosResist; teto: number; moeda: 'divine' | 'exalted' | 'chaos'; ganho: number; lugares: Record<string, FiltrosLugar>;
+  /** as linhas da peça em uso que a nova também precisa ter, por espaço: os dois anéis podem manter coisas diferentes */
+  mantem?: Record<string, string[]> }
+/** Uma linha da peça em uso. `id` vazio: o site não tem filtro para ela. */
+export interface LinhaMinha { id: string; pt: string }
 export interface FiltrosLugar { ilvl: number; semCorrompido: boolean; exige: string[]; fora: string[] }
 /** Conjuntos salvos dentro da build no Path of Building: gemas, peças e árvore trocam separados. */
 export interface Conjuntos { gemas: { nome: string; ativo: boolean }[]; pecas: { nome: string; ativo: boolean }[]; arvore: { nome: string; ativo: boolean }[] }
@@ -306,10 +310,12 @@ export interface ItemLido { texto: string; nome: string; base: string | null; ra
 /** Uma peça à venda, calculada na build. `velho`: a build mudou depois da conta. */
 export interface Candidato { id: string; slot: string; c: Comparacao; velho: boolean }
 export interface EstadoBusca { etapa: '' | 'lendo' | 'calculando' | 'pronto' | 'parada'; achados: number; feitos: number; repetidos: number; velhos: number; fora: { nome: string; porque: string }[]; itens: Candidato[];
+  /** os últimos anúncios trazidos não estavam na ordem dos pontos: os melhores podem ter ficado de fora */
+  semOrdem: boolean;
   /** só nos avisos: a peça que acabou de ser calculada */
   novo?: Candidato }
 /** O que a barra da janela do mercado mostra. Do site, só o endereço: nada da página passa por aqui. */
-export interface BarraMercado { site: string; lista: boolean; entrar: boolean; carregando: boolean; volta: boolean; trazendo: boolean; texto: string; tom: '' | 'ganho' | 'perda' }
+export interface BarraMercado { site: string; lista: boolean; /** a pesquisa aberta soma pontos, então dá para pôr as melhores no topo */ pontos: boolean; entrar: boolean; carregando: boolean; volta: boolean; trazendo: boolean; texto: string; tom: '' | 'ganho' | 'perda' }
 /** Anúncios parecidos que a pessoa copiou do site, só para ver o preço. */
 export interface PrecosCopiados { itens: { nome: string; base: string; rar: string; preco: [number, string, string]; divine: number | null }[]; semPreco: number; menor: number | null; mediana: number | null }
 
@@ -404,9 +410,10 @@ export interface Api {
   'melhora.passos': { a: null; r: Efeito[] };
   'melhora.compras': { a: { slot: string; teto: number; moeda: string; nivel: number }; r: Compras };
   'melhora.alvo': { a: { slot: string; nivel: number; ganho: number; exige: string[]; fora: string[] }; r: Alvo | null };
+  'melhora.minhas': { a: { slot: string }; r: LinhaMinha[] };
   'melhora.busca': { a: PedidoBusca; r: { link: string } };
   'melhora.filtros': { a: { filtros: FiltrosMelhora | null }; r: null };
-  'melhora.avalia': { a: { texto: string; slot: string }; r: { achados: number; novos: number } };
+  'melhora.avalia': { a: { texto: string; slot: string }; r: { achados: number; novos: number; semOrdem: boolean } };
   'melhora.estado': { a: null; r: EstadoBusca };
   'melhora.refaz': { a: null; r: null };
   'melhora.para': { a: null; r: null };

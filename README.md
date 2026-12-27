@@ -60,7 +60,7 @@ Para montar o programa a partir do código, veja [docs/BUILD.md](docs/BUILD.md).
    Ou **Importar uma build pronta:** cole o link ou o código e escolha a fase, se for um guia. De um guia vêm as peças do autor, não as suas.
 2. **Referência** (opcional): cole o link do guia que você segue. A sua build não muda.
 3. **Melhorar uma peça:** escolha o objetivo. Os únicos são calculados sozinhos.
-4. Para raras, **Buscar melhorias** abre o site oficial numa janela, com a pesquisa pronta. Entre na sua conta se o site pedir. Quando a lista abrir, clique em **Trazer para a Forja**: ela calcula todos os anúncios de uma vez, tira os repetidos e mostra o ganho de cada um.
+4. Para raras, **Buscar melhorias** abre o site oficial numa janela, com a pesquisa pronta. Entre na sua conta se o site pedir. Quando a lista abrir, clique em **Sum**, embaixo de um anúncio, para ver primeiro as peças de mais pontos: o site abre pelo menor preço. Depois clique em **Trazer para a Forja**: ela calcula todos os anúncios de uma vez, tira os repetidos e mostra o ganho de cada um. Para não perder algo da peça que você usa, marque a linha em **Manter na peça nova** antes de buscar.
 5. No jogo, ponha o mouse num item e aperte **Ctrl+Shift+C** para comparar ou **Ctrl+D** para o preço.
 
 ### Atalhos

@@ -1,5 +1,5 @@
 // Monta o endereço da pesquisa no site oficial. O programa nunca consulta o mercado: só abre a página no navegador.
-import { constants, gzipSync } from 'node:zlib';
+import { constants, gunzipSync, gzipSync } from 'node:zlib';
 import { pontos } from '../../../shared/objetivos';
 import type { FaltaResist, FiltroBusca, IdNumero, Peca, PedidoBusca, PropBusca, Rende } from '../../../shared/tipos';
 
@@ -13,11 +13,27 @@ export function link(liga: string, consulta: unknown): string {
   g[8] = 0; g[9] = 0xff;
   return `https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(liga)}/${g.toString('base64url')}`;
 }
+/** A pesquisa deste endereço soma pontos? Só nela o site mostra "Sum" em cada anúncio, e clicar nele põe os maiores no topo. */
+export function somaPontos(url: string): boolean {
+  try { return (JSON.parse(gunzipSync(Buffer.from(new URL(url).pathname.split('/').pop() ?? '', 'base64url'), { maxOutputLength: 1e6 }).toString()) as { stats?: { type?: string }[] }).stats?.some((g) => g.type === 'weight') ?? false; } catch { return false; }
+}
+const SOMA = /^[ \t]*(?:Sum|Soma)[ \t]*:?\s*(-?\d[\d.,]*)[ \t]*$/gim;
+const numero = (t: string): number => Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, ''));
+/**
+ * Tira da página copiada a soma de pontos que o site escreve em cada anúncio: ela é da pesquisa, não da peça, e a mesma peça viria de novo com outra soma.
+ * `emOrdem`: os anúncios vieram dos maiores pontos para os menores. Nulo quando não há somas bastantes para saber.
+ */
+export function leSomas(texto: string): { texto: string; emOrdem: boolean | null } {
+  const v: number[] = [], limpo = texto.replace(SOMA, (_, n: string) => { v.push(numero(n)); return ''; });
+  return { texto: limpo, emOrdem: v.length < 3 ? null : v.every((x, i) => !i || x <= v[i - 1] + 1e-6) };
+}
 type Faixa = { min?: number; max?: number };
 const faixa = (x: { min: number | null; max: number | null }): Faixa => ({ ...(x.min != null ? { min: x.min } : {}), ...(x.max != null ? { max: x.max } : {}) });
 const cheia = (x: Faixa): boolean => x.min != null || x.max != null;
 /** Um atributo que existe em mais de um tipo vira "pelo menos um destes". Muitos grupos o site recusa: aí vai só o primeiro tipo. */
 const MAX_FILTROS = 30;
+/** O tamanho que o site aceita numa consulta e quanto cada parte gasta, como no Path of Building (TradeQueryGenerator.lua): 62 da soma e da categoria, 4 por atributo, 3 por outro filtro. */
+const LIMITE = 200;
 /** Em que grupo do site cada número mora. */
 const GRUPO: Record<IdNumero, string> = { ilvl: 'type_filters', quality: 'type_filters', rune_sockets: 'equipment_filters', gem_level: 'misc_filters', gem_sockets: 'misc_filters', area_level: 'misc_filters', map_tier: 'map_filters' };
 export function parecidos(liga: string, f: FiltroBusca): string {
@@ -47,24 +63,32 @@ export const empate = (l: { t: string; min: string; g: number }[], ganhoReal: nu
 /** Três algarismos, e não casas fixas: o peso de cada ponto de armadura ou precisão é pequeno e viraria zero. */
 const peso = (g: number, t: string): number => Number((g / media(t)).toPrecision(3));
 /**
- * Busca que soma pontos: cada atributo pesa o que rende, por unidade, no objetivo escolhido e nesta build. Só exige o que foi marcado como obrigatório.
+ * Busca que soma pontos: cada atributo pesa o que rende, por unidade, no objetivo escolhido e nesta build. Só exige o que foi marcado como obrigatório, e o que a pessoa quis manter da peça em uso (`mantem`, com os tipos em que cada linha existe no site).
  * `emUso`: quantos pontos uma peça nova precisa só para empatar com a que está em uso (ver `empate`); `arma`: DPS mínimo da arma. Sem isso o site mostraria peças que pioram a build.
  * `resist`: o que a peça tem que trazer para nenhuma resistência cair abaixo do mínimo.
  */
-export function melhores(p: PedidoBusca, l: Rende[], emUso: number | null = null, arma = 0, resist: FaltaResist[] = []): string {
+export function melhores(p: PedidoBusca, l: Rende[], emUso: number | null = null, arma = 0, resist: FaltaResist[] = [], mantem: string[][] = []): string {
   // modificador híbrido tem vários ids e não dá para repartir o ganho entre eles
   const vistos = new Set<string>(), v = l.filter((x) => x.ids.length === 1 && !p.fora.includes(x.ids[0])).map((x) => ({ x, g: pontos(x.v, p.objetivo) })).filter((y) => y.g > 0.1).sort((a, b) => b.g - a.g)
     .filter((y) => !vistos.has(y.x.ids[0]) && vistos.add(y.x.ids[0])).slice(0, 20);
-  if (!v.length && !p.exige.length) throw new Error('Nenhum atributo desta peça melhora o objetivo escolhido. Troque o objetivo ou marque um atributo como obrigatório.');
+  if (!v.length && !p.exige.length && !mantem.length) throw new Error('Nenhum atributo desta peça melhora o objetivo escolhido. Troque o objetivo ou marque um atributo como obrigatório.');
   const filters: Record<string, { filters: Record<string, unknown> }> = {
     type_filters: { filters: { category: { option: p.categoria }, rarity: { option: 'nonunique' }, ...(p.ilvl_min > 0 ? { ilvl: { min: p.ilvl_min } } : {}) } },
     req_filters: { filters: { lvl: { max: p.nivel } } }, trade_filters: { filters: p.teto > 0 ? { price: { max: p.teto, option: p.moeda } } : {} },
     ...(arma > 0 ? { equipment_filters: { filters: { dps: { min: arma } } } } : {}),
     ...(p.sem_corrompido ? { misc_filters: { filters: { corrupted: { option: 'false' } } } } : {}),
   };
+  // o site recusa consulta grande demais: quem cede primeiro são os outros tipos das linhas mantidas, e depois os atributos que menos rendem
+  const livre = LIMITE - 62 - 3 * Object.values(filters).reduce((n, g) => n + Object.keys(g.filters).length, 0) - 4 * (resist.length + p.exige.length + 2), ids = mantem.map((x) => [...x]);
+  const custo = () => ids.reduce((n, x) => n + 4 * x.length + (x.length > 1 ? 4 : 0), 0);
+  for (let i = ids.length - 1; i >= 0 && custo() > livre - 4 * Math.min(v.length, 8); i--) ids[i] = ids[i].slice(0, 1);
+  if (mantem.length) v.splice(Math.max(1, Math.floor((livre - custo()) / 4)));
   const stats: unknown[] = v.length ? [{ type: 'weight', value: { min: Math.round((emUso == null ? Math.max(p.ganho, v[0].g) : Math.max(0.1, emUso + p.ganho)) * 10) / 10 }, filters: v.map(({ x, g }) => ({ id: `explicit.stat_${x.ids[0]}`, disabled: false, value: { weight: peso(g, x.t) } })) }] : [];
   if (resist.length) stats.push({ type: 'and', filters: resist.map((r) => ({ id: `pseudo.pseudo_total_${r.id}_resistance`, value: { min: r.min }, disabled: false })) });
   if (p.exige.length) stats.push({ type: 'and', filters: p.exige.map((i) => ({ id: `explicit.stat_${i}`, value: {}, disabled: false })) });
+  const so = ids.filter((x) => x.length === 1);
+  if (so.length) stats.push({ type: 'and', filters: so.map(([id]) => ({ id, value: {}, disabled: false })) });
+  for (const x of ids) if (x.length > 1) stats.push({ type: 'count', value: { min: 1 }, filters: x.map((id) => ({ id, value: {}, disabled: false })) });
   return link(p.liga, { status: { option: 'securable' }, stats, filters });
 }
 

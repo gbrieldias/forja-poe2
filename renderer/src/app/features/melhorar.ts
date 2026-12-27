@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, injec
 import { reserva, rotulo } from '../../../../shared/constantes';
 import { MEDIDAS, medida, medidasDe, pontos } from '../../../../shared/objetivos';
 import { RESISTENCIAS } from '../../../../shared/veredito';
-import type { Alvo, Efeito, Medida, Medidas, Peca, Rende } from '../../../../shared/tipos';
+import type { Alvo, Efeito, Medida, Medidas, Peca, Rende, LinhaMinha } from '../../../../shared/tipos';
 import { entre, num, pct, PctPipe, sinal, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { CURTO, dpsDe, Melhoria, principalDe } from '../core/melhoria';
@@ -49,10 +49,10 @@ type Moeda = 'divine' | 'exalted' | 'chaos';
         <p class="aux" role="status">{{ situacao() }}@if (errou() && !fazendo()) { <button class="leve entra" (click)="denovo()">Tentar de novo</button> }</p>
         @if (m.busca(); as b) {
           @if (b.etapa === 'lendo' || b.etapa === 'calculando') { <div class="anda" role="status"><span>{{ b.etapa === 'lendo' ? 'Separando os anúncios copiados.' : 'Calculando cada peça na sua build: ' + b.feitos + ' de ' + b.achados + '.' }}@if (ajudam(); as n) { <b class="ganho"> {{ n === 1 ? '1 melhora' : n + ' melhoram' }}</b> }</span><progress [max]="b.achados || 1" [value]="b.feitos"></progress><button class="bt" (click)="loja.tenta('melhora.para', null)">Parar</button></div> }
-          @else if (b.achados || b.velhos) { <p class="aux" role="status">{{ balanco() }}</p> }
+          @else if (b.achados || b.velhos) { <p class="aux" role="status">{{ balanco() }}</p>@if (b.semOrdem && b.achados) { <p class="aux alerta">Estes anúncios não vieram na ordem das melhores peças. No site, clique em <b>Sum</b> em qualquer anúncio, role a lista e traga de novo.</p> } }
           @if (b.fora.length) { <details class="fora"><summary>{{ b.fora.length === 1 ? '1 peça ficou' : b.fora.length + ' peças ficaram' }} fora da conta</summary>@for (x of b.fora.slice(0, 30); track $index) { <p class="aux">{{ x.nome || 'Sem nome' }}: {{ x.porque }}</p> }</details> }
             }
-            @if (esperando()) { <div class="faixa passo"><span class="cresce"><b>Falta trazer os anúncios.</b> @if (loja.aj().mercadoEm === 'navegador') { No navegador, espere a lista abrir, role até onde quiser, aperte <b>Ctrl+A</b> e depois <b>Ctrl+C</b>. } @else { Na janela do mercado, espere a lista abrir, role até onde quiser e clique em <b>Trazer para a Forja</b>. } Todos são calculados de uma vez e aparecem aqui.</span>@if (loja.aj().mercadoEm === 'navegador') { <button class="bt" (click)="copiado()">Já copiei</button> }</div> }
+            @if (esperando()) { <div class="faixa passo"><span class="cresce"><b>Falta trazer os anúncios.</b> @if (loja.aj().mercadoEm === 'navegador') { No navegador, espere a lista abrir, clique em <b>Sum</b> em qualquer anúncio para as melhores virem primeiro, role até onde quiser, aperte <b>Ctrl+A</b> e depois <b>Ctrl+C</b>. } @else { Na janela do mercado, espere a lista abrir, clique em <b>Sum</b> em qualquer anúncio para as melhores virem primeiro, role até onde quiser e clique em <b>Trazer para a Forja</b>. } Todos são calculados de uma vez e aparecem aqui.</span>@if (loja.aj().mercadoEm === 'navegador') { <button class="bt" (click)="copiado()">Já copiei</button> }</div> }
         @if (todas() && guardadas().length) { <p class="aux">As armas do conjunto que {{ loja.skill() ? 'esta habilidade' : 'o seu ataque' }} não usa ficam de fora. Para vê-las, escolha a arma em Peça.</p> }
         <f-resultados [lugares]="lugares()" />
         <details class="mao"><summary>Trazer uma peça à mão</summary>
@@ -66,7 +66,10 @@ type Moeda = 'divine' | 'exalted' | 'chaos';
               <table class="num zebra"><thead><tr><th>Peça</th><th>O mínimo que já resolve</th><th class="n">Ganho</th><th class="fino"></th></tr></thead><tbody>@for (o of onde(); track o.slot) { <tr><td class="quem">{{ rotulo(o.slot) }}</td><td [class.fraco]="!o.vale">{{ o.vale ? textoDe(o.a) : semVale(o.a) }}</td><td class="n" [class]="tom(o.a.ganho)"><b>{{ o.a.ganho | pct }}</b></td><td class="fino"><button class="leve" (click)="abre(o.slot)">Detalhes</button><button class="bt" [class.prim]="o.vale" [disabled]="!!loja.ocupado()" (click)="procura(o.slot)">Buscar</button></td></tr> } @empty { <tr><td colspan="4" class="fraco">{{ fazendo() ? 'Calculando.' : 'Nenhuma peça para comparar.' }}</td></tr> }</tbody></table>
               <p class="aux">Cada linha é uma rara montada e calculada inteira nesta build, com o menor valor do melhor tier que o seu nível permite. Quanto menos atributos, mais fácil de achar e mais barata.</p></section>
           } @else {
-          @if (atual(); as p) { <section class="quadro uso"><header><h2>Em uso</h2></header><f-item [peca]="p" /></section> }
+          @if (atual(); as p) { <section class="quadro uso"><header><h2>Em uso</h2></header><f-item [peca]="p" />
+            @if (minhas(); as l) { @if (l.length) { <div class="mantem" role="group" aria-label="O que a peça nova precisa manter"><div class="fila"><b class="cresce">Manter na peça nova</b>@if (podem().length > 1) { <button class="leve" (click)="mantemTudo()">{{ mantidas().length === podem().length ? 'Não manter nada' : 'Manter tudo' }}</button> }</div>
+              @for (x of l; track $index) { <label class="lin" [class.fraco]="!x.id" [title]="x.id ? '' : 'O site não tem um filtro só para esta linha'"><input type="checkbox" [disabled]="!x.id" [checked]="mantidas().includes(x.id)" (change)="mantemEsta(x.id)"><span>{{ x.pt }}</span></label> }
+              <p class="aux">A busca só traz peças que também tenham o que você marcar, com qualquer valor. Quanto mais linhas, menos anúncios. As runas ficam de fora: você põe as suas na peça nova.</p></div> } }</section> }
           <section class="quadro acha">
             <header><h2>O que a rara precisa ter</h2></header>
             @if (alvo(); as a) {
@@ -74,7 +77,7 @@ type Moeda = 'divine' | 'exalted' | 'chaos';
                 <ul class="pecas">@for (x of a.linhas; track $index) { <li>{{ x.pt || x.t }}</li> }</ul>@if (a.resist.length) { <p class="aux">A resistência é o que ela precisa trazer para nenhuma marcada cair abaixo do mínimo. A pesquisa no site já exige isso.</p> }@for (q of a.c.op[0].veredito.alertas; track q) { <p class="alerta">{{ q }}</p> } }
               @else { <p class="faixa">Não vale procurar rara aqui. {{ semVale(a) }}. O resultado seria {{ a.ganho | pct }}.</p> }
             } @else if (!fazendo()) { <p class="fraco">{{ loja.conta() ? 'Nenhum atributo desta peça melhora o objetivo escolhido.' : 'Sem conta nesta build.' }}</p> }
-            <p class="aux">A busca abre {{ loja.aj().mercadoEm === 'janela' ? 'numa janela da Forja' : 'no navegador' }} só as peças que devem ganhar {{ ganhoMin() }}% ou mais da sua.{{ exige().size ? ' Atributos obrigatórios: ' + exige().size + '.' : '' }}@if (loja.aj().mercadoEm === 'janela') { O site só mostra os anúncios para quem entrou na conta. <button class="leve entra" title="A senha é digitada no site, e a Forja não a vê" (click)="loja.tenta('mercado.entra', null)">Entrar na conta</button> }</p>
+            <p class="aux">A busca abre {{ loja.aj().mercadoEm === 'janela' ? 'numa janela da Forja' : 'no navegador' }} só as peças que devem ganhar {{ ganhoMin() }}% ou mais da sua.{{ exige().size ? ' Atributos obrigatórios: ' + exige().size + '.' : '' }}{{ mantidas().length ? ' Linhas mantidas da sua: ' + mantidas().length + '.' : '' }}@if (loja.aj().mercadoEm === 'janela') { O site só mostra os anúncios para quem entrou na conta. <button class="leve entra" title="A senha é digitada no site, e a Forja não a vê" (click)="loja.tenta('mercado.entra', null)">Entrar na conta</button> }</p>
             <details [open]="!loja.simples()"><summary>Quanto rende cada atributo</summary>
             @if (vista(); as l) {
               <table class="num zebra"><thead><tr><th fOrd="nome" [ordem]="ordemR">Atributo num valor médio do nível {{ nivel() }}</th><th fOrd="ganho" [ordem]="ordemR" [numero]="true">Ganho</th>@for (m of colunas(); track m.id) { <th [fOrd]="m.id" [ordem]="ordemR" [numero]="true">{{ curtoDe(m.id) }}</th> }<th class="fino">Na busca</th></tr></thead><tbody>@for (r of ordemR.poe(l).slice(0, tudo() ? 200 : 10); track $index) { <tr><td>{{ r.pt || r.t }}@if (!loja.simples() && resto(r.v); as x) { <div class="aux">{{ x }}</div> }</td><td class="n" [class]="tom(ganho(r.v))"><b>{{ ganho(r.v) | pct }}</b></td>@for (m of colunas(); track m.id) { <td class="n" [class]="tom(r.v[m.id] ?? 0)">{{ mostra(m.id, r.v) }}</td> }
@@ -86,7 +89,7 @@ type Moeda = 'divine' | 'exalted' | 'chaos';
             @if (proximos(); as l) { <table class="num zebra"><thead><tr><th>Aumento</th><th class="n">Ganho</th>@for (m of colunas(); track m.id) { <th class="n">{{ curtoDe(m.id) }}</th> }</tr></thead><tbody>@for (x of l; track $index) { <tr><td>{{ x.pt || x.t }}</td><td class="n" [class]="tom(ganho(x.v))"><b>{{ ganho(x.v) | pct }}</b></td>@for (m of colunas(); track m.id) { <td class="n" [class]="tom(x.v[m.id] ?? 0)">{{ mostra(m.id, x.v) }}</td> }</tr> } @empty { <tr><td class="fraco">Nenhum destes aumentos melhora o objetivo escolhido.</td></tr> }</tbody></table> } @else { <p class="fraco">Quanto renderia um pouco mais de cada coisa: nível de habilidade, tipos de dano, velocidade, vida, defesas e atributos.</p> }</section> }
       </div>
     } @else { <f-falta /> }</div>`,
-  styles: `.obra { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; } .largo { grid-column: 1 / -1; } .uso { order: 1; } @container (min-width: 1000px) { .obra { grid-template-columns: 340px minmax(0, 1fr); } .uso { order: 0; } }
+  styles: `.mantem { display: grid; gap: 4px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha); b { color: var(--titulo); font-weight: 600; } .lin { align-items: flex-start; } } .obra { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; } .largo { grid-column: 1 / -1; } .uso { order: 1; } @container (min-width: 1000px) { .obra { grid-template-columns: 340px minmax(0, 1fr); } .uso { order: 0; } }
     .alvo { display: flex; align-items: center; gap: 20px; padding: 10px 24px 10px 12px; h2 { font-size: 20px; font-weight: 700; line-height: 1.25; &.UNIQUE { color: var(--unico); } &.RARE { color: var(--raro); } &.MAGIC { color: var(--magico); } } } .diz { flex: 1; min-width: 0; p { color: var(--texto-2); font-size: 15px; } }
     .dps { display: grid; padding-left: 28px; border-left: 1px solid var(--linha-3); min-width: 190px; strong { font-size: 30px; font-weight: 700; line-height: 1.15; color: var(--titulo); } } @container (max-width: 640px) { .alvo { gap: 12px; padding-right: 12px; } .dps { min-width: 0; padding-left: 12px; strong { font-size: 22px; } } }
     .compra { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); } .pede { display: grid; gap: 10px 12px; align-items: end; grid-template-columns: repeat(2, minmax(0, 1fr)); > * { min-width: 0; } .escolhe, .busca, input, ::ng-deep select, ::ng-deep .abre { min-height: 38px; } .teto .fila { flex-wrap: nowrap; input { width: 96px; flex: none; } f-escolhe-moeda { flex: 1; } } }
@@ -129,12 +132,20 @@ export class Melhorar {
   protected resto(v: Medidas): string { const c = new Set<string>(this.colunas().map((m) => m.id)); return (Object.entries(v) as [Medida, number][]).filter(([k, x]) => !c.has(k) && Math.abs(x) >= 0.05 && k !== 'outras').sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4).map(([k, x]) => `${CURTO[k] ?? medida(k).nome} ${medida(k).escala === 'pontos' ? sinal(x) : pct(x)}`).join(', '); }
   protected readonly usados = this.m.usados;
   protected readonly aberto = linkedSignal(() => this.slot() || this.primeiro());
+  /** As linhas da peça aberta, para escolher o que a nova precisa manter. */
+  private readonly lidas = signal<{ chave: string; l: LinhaMinha[] } | null>(null);
+  private readonly chaveM = computed(() => (this.todas() || !this.atual() ? '' : JSON.stringify([this.loja.e().perfil?.id, this.aberto(), this.atual()])));
+  protected readonly minhas = computed(() => (this.lidas()?.chave === this.chaveM() ? this.lidas()!.l : null));
+  protected readonly podem = computed(() => [...new Set((this.minhas() ?? []).flatMap((x) => (x.id ? [x.id] : [])))]);
+  protected readonly mantidas = computed(() => { const l = this.m.mantem(this.aberto()); return this.podem().filter((x) => l.includes(x)); });
+  protected mantemEsta(id: string): void { const l = this.mantidas(); this.m.mudaMantem(this.aberto(), l.includes(id) ? l.filter((x) => x !== id) : [...l, id]); }
+  protected mantemTudo(): void { this.m.mudaMantem(this.aberto(), this.mantidas().length === this.podem().length ? [] : this.podem()); }
   private readonly primeiro = computed(() => (this.usados()[0]?.slot ?? 'Weapon 1'));
   protected readonly atual = computed((): Peca | null => this.loja.resumo()?.pecas[this.aberto()] ?? null);
   private readonly rende = signal<{ chave: string; l: Rende[] } | null>(null);
   private readonly chave = computed(() => [this.loja.e().perfil?.id, this.aberto(), this.loja.conta()?.dps ?? 0, this.loja.conta()?.ficha['Life'] ?? 0, this.loja.conta()?.ficha['TotalEHP'] ?? 0].join());
   /** o dano das outras habilidades só é medido quando o objetivo pede */
-  private readonly chaveR = computed(() => `${this.chave()},${!!this.loja.objetivo().pesos.outras}`);
+  private readonly chaveR = computed(() => `${this.chave()},${!!this.loja.objetivo().pesos.outras},${this.loja.objetivo().pesos.ambush ? this.loja.conta()?.ambush?.total ?? 0 : ''}`);
   protected readonly lista = computed(() => (this.rende()?.chave === this.chaveR() ? this.rende()!.l : null));
   /** No modo simples só entra o que ajuda o objetivo; no avançado, tudo que mexe em alguma conta. */
   protected readonly vista = computed(() => { const l = this.lista(); return l && this.loja.simples() ? l.filter((r) => this.ganho(r.v) > 0.05) : l; });
@@ -164,7 +175,7 @@ export class Melhorar {
   });
   private readonly medidos = signal<{ de: string; l: Efeito[] } | null>(null);
   /** de que conta são os ganhos fora das peças */
-  private readonly deConta = computed(() => { const c = this.loja.conta(); return JSON.stringify([this.loja.e().perfil?.id, c?.skill, c?.dps, c?.ficha['Life'], c?.ficha['TotalEHP']]); });
+  private readonly deConta = computed(() => { const c = this.loja.conta(); return JSON.stringify([this.loja.e().perfil?.id, c?.skill, c?.dps, c?.ficha['Life'], c?.ficha['TotalEHP'], this.loja.objetivo().pesos.ambush ? c?.ambush?.total ?? 0 : null]); });
   protected troca(a: Alvo): string { return this.m.troca(a.c); }
   /** Quanto menos atributos bons ela pede, mais fácil é achar. */
   protected readonly onde = computed(() => this.lugares().flatMap((slot) => { const f = this.m.feitas()[slot]; return f?.alvo && f.chave === this.chaveDe(slot) ? [{ slot, a: f.alvo, vale: f.alvo.ganho >= this.ganhoMin() && !f.alvo.c.op[0].veredito.quebra.length && !this.troca(f.alvo) }] : []; }).sort((a, b) => Number(b.vale) - Number(a.vale) || (a.vale ? a.a.linhas.length - b.a.linhas.length : 0) || b.a.ganho - a.a.ganho));
@@ -182,10 +193,11 @@ export class Melhorar {
   protected readonly fazendo = signal(false);
   private vivo = true;
   /** As escolhas que mudam o resultado de um lugar. */
-  private chaveDe(slot: string): string { const c = this.loja.conta(); return JSON.stringify([this.loja.e().perfil?.id, slot, c?.dps, c?.ficha['Life'], c?.ficha['TotalEHP'], this.loja.objetivo(), this.m.resist(), this.nivelMax(), this.f().teto, this.f().moeda, this.f().ganho, this.m.lugar(slot).exige, this.m.lugar(slot).fora]); }
+  private chaveDe(slot: string): string { const c = this.loja.conta(); return JSON.stringify([this.loja.e().perfil?.id, slot, c?.dps, c?.ambush?.total, c?.ficha['Life'], c?.ficha['TotalEHP'], this.loja.objetivo(), this.m.resist(), this.nivelMax(), this.f().teto, this.f().moeda, this.f().ganho, this.m.lugar(slot).exige, this.m.lugar(slot).fora, this.m.mantem(slot)]); }
   /** Abriu a tela, a conta começa sozinha. Se uma escolha muda no meio, a última vale. */
   constructor() {
     inject(DestroyRef).onDestroy(() => { this.vivo = false; });
+    effect(() => { const chave = this.chaveM(), slot = this.aberto(); if (chave) untracked(() => void this.loja.pede('melhora.minhas', { slot }).then((l) => this.lidas.set({ chave, l })).catch(() => undefined)); });
     // a build mudou: com a tela aberta, os anúncios são calculados de novo sozinhos
     effect(() => { const b = this.m.busca(); if (b.velhos && b.etapa !== 'lendo' && b.etapa !== 'calculando' && b.etapa !== 'parada' && this.loja.conta() && !this.loja.e().calculando) untracked(() => void this.loja.tenta('melhora.refaz', null)); });
     effect(() => { if (this.loja.conta() && !this.loja.e().calculando && (this.falta().length || (!this.todas() && !this.lista()))) untracked(() => void this.calcula()); });

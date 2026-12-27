@@ -5,6 +5,7 @@
 import { BrowserWindow, dialog, Menu, screen, session, WebContentsView, type Session, type WebContents } from 'electron';
 import type { BarraMercado } from '../../../shared/tipos';
 import { anota } from '../database/registro';
+import { somaPontos } from '../trade/busca';
 import { siteLiberado } from '../../../shared/constantes';
 import { BASE, manda, pref, tranca } from './comum';
 
@@ -17,7 +18,7 @@ export const paginaDoMercado = (u: string): boolean => PAGINA.test(host(u));
 export const parteDoMercado = (u: string): boolean => /^(data|blob):/.test(u) || PARTE.test(host(u)) || (/^wss:/.test(u) && PARTE.test(host(u.replace(/^wss:/, 'https:'))));
 
 const ALTO = 46;
-let janela: BrowserWindow | null = null, vista: WebContentsView | null = null, pronta = false, recado: { texto: string; tom: '' | 'ganho' | 'perda' } = { texto: '', tom: '' }, trazendo = false;
+let janela: BrowserWindow | null = null, vista: WebContentsView | null = null, pronta = false, recado: { texto: string; tom: '' | 'ganho' | 'perda' } = { texto: '', tom: '' }, trazendo = false, pontos = false;
 /** Chamado quando a pessoa copia algo nesta janela, com a lista de anúncios aberta. Devolve o que mostrar no alto; erro vira aviso. `era`: a vez da área de transferência antes da cópia. */
 let aoCopiar: (() => Promise<string>) | null = null;
 export const quandoCopiar = (f: () => Promise<string>): void => { aoCopiar = f; };
@@ -26,7 +27,7 @@ export const naLista = (u: string): boolean => { try { return paginaDoMercado(u)
 const pagina = (): WebContents | null => (vista && !vista.webContents.isDestroyed() ? vista.webContents : null);
 export function barraMercado(): BarraMercado {
   const c = pagina(), u = c?.getURL() ?? '';
-  return { site: host(u), lista: naLista(u), entrar: entrando(u), carregando: c?.isLoadingMainFrame() ?? false, volta: c?.navigationHistory.canGoBack() ?? false, trazendo, ...recado };
+  return { site: host(u), lista: naLista(u), pontos, entrar: entrando(u), carregando: c?.isLoadingMainFrame() ?? false, volta: c?.navigationHistory.canGoBack() ?? false, trazendo, ...recado };
 }
 const conta = (): void => manda(janela, 'mercado', barraMercado());
 const diz = (texto: string, tom: '' | 'ganho' | 'perda' = ''): void => { recado = { texto, tom }; conta(); };
@@ -163,7 +164,7 @@ export async function abreMercado(url: string, porCima: boolean, fora: (u: strin
     j.once('ready-to-show', () => { if (!j.isDestroyed()) j.show(); });
     void j.loadURL(BASE + 'index.html#/mercado');
   }
-  recado = { texto: '', tom: '' };
+  recado = { texto: '', tom: '' }; pontos = somaPontos(url);
   w.setAlwaysOnTop(porCima, 'screen-saver');
   if (w.isMinimized()) w.restore();
   if (w.isVisible()) w.focus();

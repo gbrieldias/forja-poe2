@@ -33,7 +33,7 @@ const medidas = (a: number, b: number): V<Record<string, number>> => (x) => { co
 export const objetivo = obj({ id: um([...OBJETIVOS.map((o) => o.id), PROPRIO]), pesos: medidas(0, 10), minimos: medidas(-1e9, 1e9) });
 const id = texto(80, 1);
 const res = ou(num(-60, 90));
-export const filtros = obj({ resist: obj({ fire: res, cold: res, lightning: res, chaos: res }), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), ganho: num(0, 1000), lugares: mapa(obj({ ilvl: num(0, 100), semCorrompido: sim, exige: lista((x) => stat(x), 12), fora: lista((x) => stat(x), 80) }), 20) }, ['resist']);
+export const filtros = obj({ resist: obj({ fire: res, cold: res, lightning: res, chaos: res }), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), ganho: num(0, 1000), lugares: mapa(obj({ ilvl: num(0, 100), semCorrompido: sim, exige: lista((x) => stat(x), 12), fora: lista((x) => stat(x), 80) }), 20), mantem: mapa(lista((x) => idBusca(x), 20), 20) }, ['resist', 'mantem']);
 const ESP = ESPACOS;
 const slot = um(ESP);
 /** no personagem montado aqui entram também frascos, patuás e joias */
@@ -50,6 +50,7 @@ const preco: V<[number, string, string] | null> = (x) => {
 };
 const acao = um(ACOES.map((a) => a.id));
 const tecla: V<string> = (x) => (x === '' ? '' : (arrumaTecla(texto(30)(x)) ?? erro('tecla')));
+const idBusca = (x: unknown) => (/^[a-z]{2,12}\.stat_\d{1,12}$/.test(texto(40, 1)(x)) ? (x as string) : erro('atributo'));
 const stat = (x: unknown) => (/^\d{1,12}$/.test(texto(12, 1)(x)) ? (x as string) : erro('atributo'));
 const statTipo = (x: unknown) => (/^(explicit|implicit|fractured|enchant|rune|desecrated|crafted|sanctum)\.stat_\d{1,12}$/.test(texto(40, 1)(x)) ? (x as string) : erro('atributo'));
 const rota = (x: unknown) => (/^[a-z/-]{1,40}$/.test(texto(40, 1)(x)) ? (x as string) : erro('tela'));
@@ -112,6 +113,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'melhora.passos': nada,
   'melhora.compras': obj({ slot, teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100) }),
   'melhora.alvo': obj({ slot, nivel: num(1, 100), ganho: num(0, 1000), exige: lista(stat, 12), fora: lista(stat, 80) }),
+  'melhora.minhas': obj({ slot }),
   'melhora.busca': obj({ slot, categoria: texto(40, 1), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100), objetivo, liga: texto(60, 1), ilvl_min: num(0, 100), sem_corrompido: sim, exige: lista(stat, 12), fora: lista(stat, 80), ganho: num(0, 1000) }),
   'melhora.filtros': obj({ filtros: ou(filtros) }),
   'melhora.avalia': obj({ texto: pagina, slot: um(['', ...ESP] as const) }),
