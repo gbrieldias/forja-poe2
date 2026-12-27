@@ -18,7 +18,7 @@ const POUCO = 1;
   selector: 'f-currency', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Moeda, Icone, ColOrdem, PctPipe, QuandoPipe],
   template: `<div class="pag"><div class="topo"><div><h1>Currency</h1><p>O preço de tudo o que se troca em pilha{{ e()?.liga ? ', na liga ' + e()!.liga : '' }}.</p></div>
       @if (e()?.exalted) { <span class="chip num" title="Quanto vale 1 Divine Orb"><f-moeda n="divine" [v]="1" [so]="true" /> = <f-moeda n="exalted" [v]="fino(e()!.exalted)" [so]="true" /> = <f-moeda n="chaos" [v]="fino(e()!.chaos)" [so]="true" /></span> }
-      <button class="bt brasa" [disabled]="indo()" (click)="atualiza()"><f-icone n="renova" [t]="14" />{{ indo() ? 'Baixando' + (passo() ? ' ' + (passo()!.feitas + 1) + ' de ' + passo()!.total : '') : 'Atualizar agora' }}</button></div>
+      <button class="bt prim" [disabled]="indo()" (click)="atualiza()"><f-icone n="renova" [t]="14" />{{ indo() ? 'Baixando' + (passo() ? ' ' + (passo()!.feitas + 1) + ' de ' + passo()!.total : '') : 'Atualizar agora' }}</button></div>
     @if (e(); as m) {
       @if (m.itens.length) {
         <div class="grupos" role="group" aria-label="Grupo">@for (g of grupos(); track g.id) { <button class="bt" [attr.aria-pressed]="!busca() && grupo() === g.id" (click)="abre(g.id, q)">{{ g.nome }} <span class="aux num">{{ g.n }}</span></button> }</div>
@@ -44,7 +44,7 @@ const POUCO = 1;
   styles: `.grupos { display: flex; flex-wrap: wrap; gap: 6px; .bt { padding-inline: 10px; min-height: 28px; } }
     .duas { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } .duas > aside { order: -1; } @container (min-width: 860px) { .duas.com { grid-template-columns: minmax(0, 1fr) 320px; } .duas > aside { order: 0; position: sticky; top: 14px; } }
     header > input { width: 240px; } .alta { max-height: max(360px, calc(100vh - 270px)); } td { padding-block: 3px; } td.alerta { color: var(--alerta); }
-    .ouro { color: var(--cobre-claro); } .clica { cursor: pointer; &.on > td { background: var(--marcado) !important; } } .item { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; text-align: left; }
+    .ouro { color: var(--ouro-claro); } .clica { cursor: pointer; &.on > td { background: var(--marcado) !important; } } .item { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; text-align: left; }
     aside { display: grid; gap: 10px; > header { margin-bottom: 0; } } .cabeca { display: flex; gap: 14px; align-items: center; } .valor { font-size: 22px; color: var(--titulo); } .faz { display: grid; gap: 6px; }`,
 })
 export class Currency {
