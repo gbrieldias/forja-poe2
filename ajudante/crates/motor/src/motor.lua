@@ -366,7 +366,8 @@ local function comRage(q, f)
   return r
 end
 
-local function item(raw)
+local SLOTS = { "Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Belt", "Amulet", "Ring 1", "Ring 2", "Ring 3", "Weapon 1 Set 3", "Weapon 2 Set 3" }
+local function itemCru(raw)
   local i = new("Item"):Item(raw)
   if not i.base then error("BASE", 0) end
   -- o Path of Building troca letra com acento por "?"; o nome só serve para mostrar, então vale o que veio escrito
@@ -374,6 +375,111 @@ local function item(raw)
   if nome and nome:find("[\128-\255]") then i.nomeLido = nome end
   i:BuildModList()
   return i
+end
+
+local function tetoDeEncaixes(it) return math.max(n(it.itemSocketCount), n(it.base.socketLimit)) end
+-- A mesma peça com outras runas: quem refaz as linhas e o efeito delas é o Path of Building.
+local function comRunas(raw, runas)
+  local it = itemCru(raw)
+  it.sockets, it.runes, it.itemSocketCount = {}, {}, #runas
+  for i, r in ipairs(runas) do it.sockets[i] = { group = i - 1 }; it.runes[i] = r end
+  it:UpdateRunes()
+  it:BuildModList()
+  return it:BuildRaw()
+end
+
+-- Peça copiada do jogo traz as linhas das runas sem o nome delas, e às vezes nem diz que são de runa. O nome sai das linhas:
+-- o menor grupo de runas que cabe na peça e dá exatamente aqueles números. Sem marca de runa, a prova é a linha "Bonded",
+-- que só runa tem. Se nada fecha a conta, a peça fica como veio.
+local nomeadas = {}
+local function molde(t)
+  local v = {}
+  t = t:gsub("%d+%.?%d*", function(x) v[#v + 1] = tonumber(x); return "#" end)
+  return t, v
+end
+local function achaRunas(it, alvo, bonded)
+  local l, teto = {}, tetoDeEncaixes(it)
+  for _, x in ipairs(build.itemsTab:GetValidRunesForItem(it)) do
+    if x.name ~= "None" then
+      local r, serve = { nome = x.name, tipo = x.type, l = {} }, false
+      -- a peça pode aumentar o efeito do que está encaixado, e o número copiado já vem aumentado
+      local f = 1 + n(it.socketedAugmentItemEffectModifier) + (x.type == "Rune" and n(it.socketedRuneEffectModifier) or x.type == "SoulCore" and n(it.socketedSoulCoreEffectModifier) or 0)
+      for _, q in ipairs(x.modLines) do
+        if not q.bonded or bonded then
+          local m, v = molde((q.bonded and not q.line:match("^Bonded: ") and "Bonded: " or "") .. q.line)
+          if not alvo[m] then serve = false; break end
+          r.l[#r.l + 1], serve = { m = m, v = v, f = f }, true
+        end
+      end
+      if serve then l[#l + 1] = r end
+    end
+  end
+  table.sort(l, function(x, y) if (x.tipo == "Rune") ~= (y.tipo == "Rune") then return x.tipo == "Rune" end return x.nome < y.nome end)
+  local function fecha(e)
+    local soma, folga = {}, {}
+    for _, r in ipairs(e) do for _, q in ipairs(r.l) do
+      local s = soma[q.m] or {}
+      for k, v in ipairs(q.v) do s[k] = (s[k] or 0) + v * q.f end
+      soma[q.m], folga[q.m] = s, q.f ~= 1 and 1 or 1e-6
+    end end
+    for m, a in pairs(alvo) do
+      if soma[m] then for k, v in ipairs(a.v) do if math.abs(v - (soma[m][k] or 0)) >= folga[m] then return false end end
+      else return false end
+    end
+    return true
+  end
+  local function busca(e, de, falta)
+    if falta == 0 then return fecha(e) end
+    for k = de, #l do
+      e[#e + 1] = l[k]
+      if busca(e, k, falta - 1) then return true end
+      e[#e] = nil
+    end
+  end
+  -- peça rara pode ter encaixes além do normal da base, e a cópia antiga não diz quantos
+  for q = 1, math.max(teto + 2, 6) do local e = {}; if busca(e, 1, q) then return e end end
+end
+local function nomeiaRunas(it, raw)
+  for _, r in ipairs(it.runes or {}) do if r ~= "None" then return nil end end
+  if not (raw:find("{rune}", 1, true) or raw:find("\n[^\n]*Bonded: ")) or tetoDeEncaixes(it) == 0 then return nil end
+  local ls, ini = {}, nil
+  for l in (raw .. "\n"):gmatch("(.-)\r?\n") do ls[#ls + 1] = l; if not ini and l:match("^Implicits:") then ini = #ls end end
+  if not ini then return nil end
+  local imp, marcada, fim = tonumber(ls[ini]:match("%d+")) or 0, false, 0
+  local t = {}
+  for i = ini + 1, #ls do
+    t[i] = ls[i]:gsub("{[^}]*}", "")
+    if ls[i]:find("{rune}", 1, true) then marcada = true end
+    if t[i]:match("^Bonded: ") then fim = i end
+  end
+  -- quais linhas têm de sair de alguma runa. O jogo escreve as runas antes dos atributos, com as "Bonded" por último
+  local function tenta(precisa)
+    local alvo = {}
+    for i = ini + 1, #ls do
+      if t[i] ~= "" and precisa(i) then local m, v = molde(t[i]); if not alvo[m] then alvo[m] = { v = v, i = i } end end
+    end
+    local e = achaRunas(it, alvo, fim > 0)
+    if not e then return nil end
+    local sai, c, novo, runas = {}, {}, imp, {}
+    for _, r in ipairs(e) do for _, q in ipairs(r.l) do sai[alvo[q.m].i] = true end end
+    for i, l in ipairs(ls) do
+      if sai[i] then if i <= ini + imp then novo = novo - 1 end
+      elseif not l:match("^Sockets:") and not l:match("^Rune:") then c[#c + 1] = l end
+    end
+    for i, l in ipairs(c) do if l:match("^Implicits:") then c[i] = "Implicits: " .. novo; break end end
+    for i = 1, math.max(#e, n(it.itemSocketCount)) do runas[i] = e[i] and e[i].nome or "None" end
+    local ok, r = pcall(comRunas, table.concat(c, "\n"), runas)
+    return ok and r or nil
+  end
+  return tenta(marcada and function(i) return ls[i]:find("{rune}", 1, true) ~= nil or t[i]:match("^Bonded: ") ~= nil end or function(i) return i > ini + imp and i <= fim end)
+end
+local function item(raw)
+  local i = itemCru(raw)
+  if nomeadas[raw] == nil then nomeadas[raw] = nomeiaRunas(i, raw) or false end
+  if not nomeadas[raw] then return i end
+  local r = itemCru(nomeadas[raw])
+  r.nomeLido = i.nomeLido
+  return r
 end
 
 local function guarda(chave, f)
@@ -497,6 +603,14 @@ function F.carregar(a)
     local ok, i = pcall(item, raw)
     local s = build.itemsTab.slots[slot]
     if ok and s then build.itemsTab:AddItem(i, true); s:SetSelItemId(i.id) else ruins[#ruins + 1] = slot end
+  end
+  -- peça guardada sem o nome das runas: acha agora, para a conta e a tela de runas partirem da mesma peça
+  if not a.cru then
+    for _, slot in ipairs(SLOTS) do
+      local s = build.itemsTab.slots[slot]
+      local x = s and build.itemsTab.items[s.selItemId]
+      if x and x.raw and x.runeModLines and nomeiaRunas(x, x.raw) then local i = item(x.raw); build.itemsTab:AddItem(i, true); s:SetSelItemId(i.id) end
+    end
   end
   if a.nivel and a.nivel >= 1 and a.nivel <= 100 then build.characterLevelAutoMode = false; build.characterLevel = a.nivel end
   nosso.curtas = {}
@@ -678,7 +792,6 @@ local function pecaInfo(it)
   return r
 end
 
-local SLOTS = { "Weapon 1", "Weapon 2", "Weapon 1 Swap", "Weapon 2 Swap", "Helmet", "Body Armour", "Gloves", "Boots", "Belt", "Amulet", "Ring 1", "Ring 2", "Ring 3", "Weapon 1 Set 3", "Weapon 2 Set 3" }
 
 function F.resumo()
   local r = { classe = build.spec.curClassName, asc = build.spec.curAscendClassName, nivel = n(build.characterLevel), skills = {}, pecas = {} }
@@ -898,18 +1011,11 @@ local function encaixes(it)
   for i = 1, n(it.itemSocketCount) do l[i] = it.runes[i] or "None"; if l[i] ~= "None" then algum = true end end
   -- linhas de runa sem o nome dela: o Path of Building não achou qual é
   local sem = {}
-  if not algum then for _, m in ipairs(it.runeModLines or {}) do sem[#sem + 1] = m.line end end
+  if not algum then
+    for _, m in ipairs(it.runeModLines or {}) do sem[#sem + 1] = m.line end
+    for _, m in ipairs(it.explicitModLines or {}) do if m.line:match("^Bonded: ") then sem[#sem + 1] = m.line end end
+  end
   return l, sem
-end
-local function tetoDeEncaixes(it) return math.max(n(it.itemSocketCount), n(it.base.socketLimit)) end
--- A mesma peça com outras runas: quem refaz as linhas e o efeito delas é o Path of Building.
-local function comRunas(raw, runas)
-  local it = item(raw)
-  it.sockets, it.runes, it.itemSocketCount = {}, {}, #runas
-  for i, r in ipairs(runas) do it.sockets[i] = { group = i - 1 }; it.runes[i] = r end
-  it:UpdateRunes()
-  it:BuildModList()
-  return it:BuildRaw()
 end
 -- Runas com limite por personagem que já estão em outras peças. As armas de outro conjunto não contam junto.
 local function limiteDe(nome)
