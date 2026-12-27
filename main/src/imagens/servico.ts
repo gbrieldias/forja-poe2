@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, stat, unlink, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { InfoImagens } from '../../../shared/tipos';
+import { ImagensArvore } from './arvore';
 import { arquivosDoIndice, FONTES, monta, problema, resolve, tamanhos, type Catalogo, type Cru, type Pergunta } from './catalogo';
 
 const VALE = 90 * 86_400_000, TETO = 120_000_000, MAIOR = 3_000_000, JUNTOS = 6, PRAZO = 15_000, DESCANSO = 60_000;
@@ -24,7 +25,9 @@ export class Imagens {
   private readonly fila: (() => void)[] = [];
   private abertos = 0;
   private ocupa = -1;
-  constructor(private readonly l: Lugar) { this.pasta = path.join(l.usuario, 'imagens'); }
+  /** as da árvore de passivas, que vêm do Path of Building */
+  readonly arvore: ImagensArvore;
+  constructor(private readonly l: Lugar) { this.pasta = path.join(l.usuario, 'imagens'); this.arvore = new ImagensArvore(l); }
 
   /** O catálogo atualizado pela pessoa, se estiver inteiro e for mais novo; senão, o que veio no programa. */
   private catalogo(): Promise<Catalogo> {
@@ -36,6 +39,7 @@ export class Imagens {
   }
   /** `u`: forja://app/arte-jogo/<tipo>?n=nome&b=base&r=raridade&s=1&d=dica */
   async responde(u: URL): Promise<Response> {
+    if (u.pathname.startsWith('/arte-arvore/')) return this.arvore.responde(u);
     const nao = new Response('', { status: 404 }), g = (k: string) => (u.searchParams.get(k) ?? '').slice(0, 120);
     if (!this.l.ligada()) return nao;
     const q: Pergunta = { tipo: u.pathname.split('/').pop() ?? '', nome: g('n'), base: g('b'), rar: g('r'), sup: g('s') === '1', dica: g('d') };
@@ -115,10 +119,11 @@ export class Imagens {
   }
   async info(): Promise<InfoImagens> {
     const c = await this.catalogo(), l = await this.arquivos(), t = tamanhos(c);
-    return { versao: c.versao, gerado: c.gerado, nomes: t.itens + t.unicos + t.gemas + t.passivas + t.classes, guardadas: l.length, ocupa: l.reduce((a, x) => a + x.n, 0), faltam: [...this.faltam].sort() };
+    return { versao: c.versao, gerado: c.gerado, nomes: t.itens + t.unicos + t.gemas + t.passivas + t.classes, guardadas: l.length, ocupa: l.reduce((a, x) => a + x.n, await this.arvore.ocupa()), faltam: [...this.faltam].sort() };
   }
   async limpa(): Promise<InfoImagens> {
     for (const x of await this.arquivos()) await rm(path.join(this.pasta, x.f), { force: true });
+    await this.arvore.limpa();
     this.ocupa = 0; this.falhou.clear();
     return this.info();
   }

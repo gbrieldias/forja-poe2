@@ -1,6 +1,6 @@
 # Contas
 
-Todas vêm do Path of Building 0.27.0. O programa não tem fórmula de dano própria.
+Vêm do Path of Building 0.28.1, fora as poucas que ele ainda não faz, descritas aqui e marcadas na tela como da Forja.
 
 ## O número principal
 

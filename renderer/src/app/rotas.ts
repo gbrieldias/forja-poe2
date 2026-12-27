@@ -21,6 +21,7 @@ export const ROTAS: Routes = [
       { path: 'comparar', loadComponent: () => import('./features/comparar').then((m) => m.Comparar) },
       { path: 'melhorar', loadComponent: () => import('./features/melhorar').then((m) => m.Melhorar) },
       { path: 'precos', loadComponent: () => import('./features/precos').then((m) => m.Precos) },
+      { path: 'currency', loadComponent: () => import('./features/currency').then((m) => m.Currency) },
       { path: 'historico', loadComponent: () => import('./features/historico').then((m) => m.Historico) },
       { path: 'tempos', loadComponent: () => import('./features/tempos').then((m) => m.Tempos) },
       { path: 'atlas', loadComponent: () => import('./features/atlas').then((m) => m.Atlas) },

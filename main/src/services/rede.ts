@@ -8,31 +8,33 @@ import { pipeline } from 'node:stream/promises';
 declare const __GITHUB_TESTE__: string;
 const TESTE = typeof __GITHUB_TESTE__ === 'string' ? __GITHUB_TESTE__ : '';
 export const GITHUB = TESTE || 'https://api.github.com';
-const LIBERADOS = new Set(['poe.ninja', 'pobb.in', 'pastebin.com', 'poe2db.tw', 'maxroll.gg', 'planners.maxroll.gg', 'api.github.com']);
+const LIBERADOS = new Set(['poe.ninja', 'pobb.in', 'pastebin.com', 'poe2db.tw', 'maxroll.gg', 'planners.maxroll.gg', 'api.github.com', 'web.poecdn.com']);
 /** De onde o GitHub entrega os arquivos de um lançamento. */
 const ENTREGA = new Set(['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com']);
 const liberado = (u: URL, l: Set<string>): boolean => (u.protocol === 'https:' && !u.port && l.has(u.hostname)) || (!!TESTE && u.origin === TESTE);
-const MAX = 12_000_000;
+const MAX = 12_000_000, PRAZO = 20_000;
+/** Só a consulta que sabe que a resposta é grande pede mais. */
+export interface Folga { max?: number; ms?: number }
 
 /** `codigo`: a resposta do site; 1 quando a rede falhou antes dela. */
 export class ErroSite extends Error { constructor(m: string, readonly codigo = 0) { super(m); } }
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** `oque` entra nas mensagens de erro. Uma queda rápida da rede, ou o site reiniciando, é tentada de novo uma vez; recusa do site, nunca. */
-export async function baixa(url: string, oque = 'essa build'): Promise<string> {
+export async function baixa(url: string, oque = 'essa build', folga: Folga = {}): Promise<string> {
   const t0 = Date.now();
-  try { return await umaVez(url, oque); } catch (e) {
+  try { return await umaVez(url, oque, folga); } catch (e) {
     if (!(e instanceof ErroSite) || ![1, 502, 503, 504].includes(e.codigo) || Date.now() - t0 > 6000) throw e;
     await espera(900);
-    return umaVez(url, oque);
+    return umaVez(url, oque, folga);
   }
 }
-async function umaVez(url: string, oque: string): Promise<string> {
+async function umaVez(url: string, oque: string, { max = MAX, ms = PRAZO }: Folga): Promise<string> {
   let u = new URL(url);
   for (let i = 0; i < 4; i++) {
     if (!liberado(u, LIBERADOS)) throw new ErroSite('Esse site não está na lista dos que a Forja consulta.');
     let r: Response;
-    try { r = await fetch(u, { redirect: 'manual', headers: { 'user-agent': 'forja-poe2', accept: '*/*' }, signal: AbortSignal.timeout(20_000) }); } catch { throw new ErroSite(`${u.hostname} não respondeu. Confira a internet e tente de novo.`, 1); }
+    try { r = await fetch(u, { redirect: 'manual', headers: { 'user-agent': 'forja-poe2', accept: '*/*' }, signal: AbortSignal.timeout(ms) }); } catch { throw new ErroSite(`${u.hostname} não respondeu. Confira a internet e tente de novo.`, 1); }
     const para = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
     if (para) { u = new URL(para, u); continue; }
     if (r.status === 404) throw new ErroSite(`${u.hostname} não tem ${oque}.${oque === 'essa build' ? ' Confira o link.' : ''}`, 404);
@@ -41,14 +43,14 @@ async function umaVez(url: string, oque: string): Promise<string> {
     const partes: Uint8Array[] = [];
     let n = 0;
     try {
-      for await (const p of r.body as unknown as AsyncIterable<Uint8Array>) { if ((n += p.length) > MAX) throw new ErroSite(`${u.hostname} mandou uma resposta grande demais.`); partes.push(p); }
+      for await (const p of r.body as unknown as AsyncIterable<Uint8Array>) { if ((n += p.length) > max) throw new ErroSite(`${u.hostname} mandou uma resposta grande demais.`); partes.push(p); }
     } catch (e) { throw e instanceof ErroSite ? e : new ErroSite(`A resposta de ${u.hostname} parou no meio. Confira a internet e tente de novo.`, 1); }
     return Buffer.concat(partes).toString('utf8');
   }
   throw new ErroSite('O link ficou redirecionando sem parar.');
 }
-export async function baixaJson<T>(url: string, oque?: string): Promise<T> {
-  const t = await baixa(url, oque);
+export async function baixaJson<T>(url: string, oque?: string, folga?: Folga): Promise<T> {
+  const t = await baixa(url, oque, folga);
   try { return JSON.parse(t) as T; } catch { throw new ErroSite(`${new URL(url).hostname} respondeu algo que não consegui ler.`); }
 }
 /** Arquivo grande, direto para o disco. Só fica se o tamanho e o SHA-256 forem os informados; sem dados por um minuto, desiste. */

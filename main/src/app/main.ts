@@ -16,6 +16,7 @@ import { ArvoreNoJogo } from '../overlay/arvore';
 import { devolve, pega } from '../overlay/foco';
 import { Painel } from '../overlay/painel';
 import { Mapas } from '../mapas/mapas';
+import { Moedas } from '../prices/moedas';
 import { RegistroMapas } from '../mapas/registro';
 import { Ajudante } from '../pob/ajudante';
 import { abreGemas, textoDaGema } from '../pob/gemas';
@@ -226,6 +227,7 @@ function inicia(): void {
     const a = nomeValido(forja.aj.registroArquivo) ? forja.aj.registroArquivo : await acha(jogo.pasta);
     if (a && jogo.naFrente && forja.aj.registro) registro.liga(a);
   };
+  const moedas = new Moedas(dados, usuario, () => forja.aj.liga || forja.b.mercado?.liga || '', (feitas, total) => espalha('moedas', { feitas, total }));
   // ---------- mapas ----------
   const mapas = new Mapas(dados, usuario), regMapas = new RegistroMapas();
   let lendoMapas: Promise<void> | null = null, textoMapas = '';
@@ -400,6 +402,10 @@ function inicia(): void {
     'mapas.estado': async () => { await olhaMapas(); return estadoMapas(); },
     'mapas.arvore': () => mapas.arvore(),
     'mapas.marca': ({ id }) => { mapas.marca(id); espalha('mapas', estadoMapas()); },
+    'moedas.estado': () => moedas.estado(),
+    'moedas.atualiza': () => moedas.atualiza(),
+    'moedas.favorita': ({ nome, sim }) => moedas.favorita(nome, sim),
+    'moedas.efeito': ({ nome }) => moedas.efeito(nome),
   });
 
   /** O monitor em que ela estava pode ter sido desligado. */

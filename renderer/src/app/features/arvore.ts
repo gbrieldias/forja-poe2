@@ -4,9 +4,12 @@ import { Loja } from '../core/loja';
 import { Arte, urlPassiva } from '../shared/arte';
 import { Icone } from '../shared/icone';
 import { pedeExtras } from '../shared/extras';
+import { ArteArvore, CORES_CONJUNTO, montaPoe, pintaPoe, type CenarioPoe } from '../shared/arvore-poe';
 import { CORES, enquadra, ESPECIAL, monta, pinta, raio, visivel, type Vista } from '../shared/desenho-arvore';
 import { Falta, SeletorFase } from '../shared/pecas';
 
+/** Fica como a pessoa deixou enquanto o programa está aberto. */
+let comparava = false;
 const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 @Component({
   selector: 'f-vista-arvore', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Icone],
@@ -14,11 +17,12 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
     <div class="ferro">
       <input placeholder="Procurar passiva" aria-label="Procurar passiva" [value]="busca()" (input)="busca.set($any($event.target).value)">
       @if (busca().length > 1) { <span class="aux num">{{ acha().size }} encontradas</span> }
-      <button class="bt" [attr.aria-pressed]="asc()" (click)="troca()">Ascendência</button><button class="bt" (click)="centra()">Enquadrar</button>
+      <button class="bt" [attr.aria-pressed]="asc()" (click)="troca()">Ascendência</button><button class="bt" (click)="asc.set(false); centra()">Enquadrar</button>
+      @if (arte() && temRef() && temMinha() && !mini()) { <button class="bt" [attr.aria-pressed]="compara()" (click)="mudaCompara()">Comparar com o guia</button> }
       @if (podeEditar()) { <button class="bt" [class.prim]="editando()" [attr.aria-pressed]="editando()" (click)="editando.set(!editando())"><f-icone n="lapis" [t]="14" />{{ editando() ? 'Editando' : 'Editar' }}</button>
         @if (editando()) { <select aria-label="Marcar para qual conjunto de armas" (change)="conjunto.set($any(+$any($event.target).value))"><option value="0">Para qualquer arma</option><option value="1">Só no conjunto 1</option><option value="2">Só no conjunto 2</option>@if (loja.e().perfil?.jogo?.set3) { <option value="3">Só no conjunto 3</option> }</select><button class="bt" [disabled]="!loja.e().perfil!.mudancas.length" (click)="desfaz()"><f-icone n="desfaz" [t]="14" />Desfazer</button> } }
       <button class="bt so" title="Afastar" aria-label="Afastar" (click)="zoom(1 / 1.3)"><f-icone n="minimiza" [t]="14" /></button><button class="bt so" title="Aproximar" aria-label="Aproximar" (click)="zoom(1.3)"><f-icone n="mais" [t]="14" /></button>
-      <ul class="legenda">@if (temRef()) { @if (temMinha()) { <li><i [style.background]="cor.falta"></i>pegar</li><li><i [style.background]="cor.igual"></i>já tem</li><li><i [style.background]="cor.sobra"></i>só na sua</li> } @else { <li><i [style.background]="cor.falta"></i>referência</li> } @if (outras().length) { <li><i [style.background]="cor.outra"></i>outras fases do guia</li> } } @else { <li><i [style.background]="cor.igual"></i>sua build</li> }<li><i [style.background]="especial"></i>chave, joia ou ascendência</li></ul>
+      <ul class="legenda">@if (arte() && !compara()) { @if (comConjunto()) { <li><i [style.background]="corConjunto[1]"></i>só no conjunto 1</li><li><i [style.background]="corConjunto[2]"></i>só no conjunto 2</li> } } @else { @if (temRef()) { @if (temMinha()) { <li><i [style.background]="cor.falta"></i>pegar</li><li><i [style.background]="cor.igual"></i>já tem</li><li><i [style.background]="cor.sobra"></i>só na sua</li> } @else { <li><i [style.background]="cor.falta"></i>referência</li> } @if (outras().length) { <li><i [style.background]="cor.outra"></i>outras fases do guia</li> } } @else { <li><i [style.background]="cor.igual"></i>sua build</li> }@if (!arte()) { <li><i [style.background]="especial"></i>chave, joia ou ascendência</li> } }</ul>
     </div>
     <div class="tela" #caixa><canvas #cv (pointerdown)="pega($event)" (pointermove)="move($event)" [class.clica]="editando()" (pointerup)="solta($event)" (pointercancel)="arrasto = null" (pointerleave)="sai()" (wheel)="roda($event)"></canvas>
       @if (!dados()) { <p class="fraco meio">Abrindo a árvore…</p> }
@@ -44,6 +48,13 @@ export class VistaArvore implements OnDestroy {
   protected readonly dados = signal<DadosArvore | null>(null);
   protected readonly busca = signal('');
   protected readonly asc = signal(false);
+  /** as imagens da árvore do jogo; sem elas, vale o desenho simples */
+  protected readonly arte = signal<ArteArvore | null>(null);
+  protected readonly trazendo = signal(false);
+  private readonly querComparar = signal(comparava);
+  protected readonly compara = computed(() => this.temRef() && this.temMinha() && (this.mini() || this.querComparar()));
+  protected readonly corConjunto = CORES_CONJUNTO;
+  protected readonly comConjunto = computed(() => { const p = (this.loja.e().minha ?? this.loja.fase())?.passivas; return !!(p?.set1.length || p?.set2.length); });
   protected readonly sobre = signal<NoArvore | null>(null);
   protected readonly dica = signal({ x: 0, y: 0 });
   private readonly vista = signal<Vista | null>(null);
@@ -52,21 +63,33 @@ export class VistaArvore implements OnDestroy {
   protected readonly temRef = computed(() => !!this.loja.fase()?.passivas);
   protected readonly temMinha = computed(() => !!this.loja.e().minha?.passivas);
   protected readonly outras = computed(() => this.loja.e().referencia?.fases.filter((f) => f !== this.loja.fase() && f.passivas) ?? []);
-  protected readonly nota = computed(() => (this.editando() ? 'Clique num ponto para marcar com o caminho até ele, ou para desmarcar. Cada clique é salvo.' : this.temRef() && !this.temMinha() ? 'Não sei a sua árvore atual: aqui aparece só a da referência.' : ''));
-  private readonly cena = computed(() => { const d = this.dados(); return d && monta(d, this.loja.e().minha, this.temRef() ? this.loja.fase() : null, this.outras(), this.asc()); });
+  protected readonly nota = computed(() => (this.editando() ? 'Clique num ponto para marcar com o caminho até ele, ou para desmarcar. Cada clique é salvo.' : this.trazendo() ? 'Baixando as imagens da árvore, do Path of Building. São 73 MB, só na primeira vez.' : this.temRef() && !this.temMinha() ? 'Não sei a sua árvore atual: aqui aparece só a da referência.' : ''));
+  private readonly poe = computed((): CenarioPoe | null => { const d = this.dados(), a = this.arte(); return d && a && montaPoe(d, a, this.loja.e().minha, this.temRef() ? this.loja.fase() : null, this.outras(), this.loja.e().perfil?.jogo?.set3); });
+  private readonly cena = computed(() => { const d = this.dados(); return this.poe() ?? (d ? monta(d, this.loja.e().minha, this.temRef() ? this.loja.fase() : null, this.outras(), this.asc()) : null); });
   protected readonly acha = computed(() => { const q = dobra(this.busca().trim()), c = this.cena(); return new Set(q.length < 2 || !c ? [] : c.arv.nos.filter((n) => visivel(c, n) && dobra([n.n, n.p, ...n.e].join(' ')).includes(q)).map((n) => n.i)); });
   protected arrasto: { x: number; y: number; de: [number, number] } | null = null;
   private quadro = 0;
   private tam = { l: 0, a: 0 };
   private readonly ro = new ResizeObserver(() => { const r = this.caixa().nativeElement; this.tam = { l: r.clientWidth, a: r.clientHeight }; const v = this.vista(); if (v) this.vista.set({ ...v, ...this.tam }); else this.centra(); });
   constructor() {
+    // o desenho simples aparece na hora e dá lugar ao do jogo quando as imagens chegam; o painel por cima do jogo não baixa nada
+    const demora = setTimeout(() => this.trazendo.set(!this.mini() && this.loja.aj().imagens), 1200);
+    queueMicrotask(() => void ArteArvore.abre(!this.mini(), () => this.chegou.update((v) => v + 1)).then((a) => {
+      clearTimeout(demora); this.trazendo.set(false);
+      if (!a) return;
+      const estava = this.asc();
+      this.arte.set(a); this.asc.set(false);
+      if (estava) this.centra();
+    }));
     void this.loja.arvore().then((d) => this.dados.set(d), (e: Error) => this.loja.diz(e.message, 'perda'));
     effect(() => { this.ro.observe(this.caixa().nativeElement); });
     effect(() => { if (this.cena() && !untracked(this.vista)) untracked(() => this.centra()); });
-    effect(() => { const c = this.cena(), v = this.vista(), acha = new Set([...this.acha(), ...(this.editando() ? (this.extras()?.fora ?? []) : [])]), s = this.sobre()?.i; this.chegou(); if (!c || !v) return; cancelAnimationFrame(this.quadro); this.quadro = requestAnimationFrame(() => {
+    effect(() => { const c = this.cena(), v = this.vista(), acha = new Set([...this.acha(), ...(this.editando() ? (this.extras()?.fora ?? []) : [])]), s = this.sobre()?.i; this.chegou(); this.compara(); if (!c || !v) return; cancelAnimationFrame(this.quadro); this.quadro = requestAnimationFrame(() => {
       const k = this.cv().nativeElement, l = Math.round(v.l * v.dpr), a = Math.round(v.a * v.dpr);
       if (k.width !== l || k.height !== a) { k.width = l; k.height = a; }
-      pinta(k.getContext('2d')!, c, v, { fundo: true, alfa: 1, acha, sobre: s, figura: (n) => this.figura(n) });
+      const poe = this.poe(), arte = this.arte();
+      if (poe && arte) pintaPoe(k.getContext('2d')!, poe, v, arte, { compara: this.compara(), acha, sobre: s });
+      else pinta(k.getContext('2d')!, c, v, { fundo: true, alfa: 1, acha, sobre: s, figura: (n) => this.figura(n) });
     }); });
   }
   /** Desenhos já buscados, recortados em círculo uma vez só. Só entra aqui o que passou pela tela de perto. */
@@ -89,7 +112,8 @@ export class VistaArvore implements OnDestroy {
   }
   ngOnDestroy(): void { this.ro.disconnect(); cancelAnimationFrame(this.quadro); clearTimeout(this.aviso); this.figuras.clear(); }
   protected centra(): void { const c = this.cena(); if (c && this.tam.l) this.vista.set(enquadra(c, this.tam.l, this.tam.a)); }
-  protected troca(): void { this.asc.update((v) => !v); this.sobre.set(null); this.centra(); }
+  protected troca(): void { this.asc.update((v) => !v); this.sobre.set(null); if (this.arte() && this.asc()) { const { l, a } = this.tam; this.vista.set({ l, a, x: l / 2, y: a / 2, u: Math.min(l, a) / 3300, dpr: devicePixelRatio || 1 }); } else this.centra(); }
+  protected mudaCompara(): void { comparava = !this.querComparar(); this.querComparar.set(comparava); }
   protected zoom(f: number, x = this.tam.l / 2, y = this.tam.a / 2): void {
     const v = this.vista();
     if (!v) return;
