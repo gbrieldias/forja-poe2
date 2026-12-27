@@ -336,10 +336,20 @@ export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: num
 export interface ArvoreAtlas { nos: NoAtlas[]; fios: number[][] }
 export interface RumoAtlas { lado: 1 | 2; no: number; nome: string; opcao: string; porque: string; requisito: string; nos: number[] }
 export interface ParadaRota { id: string; nome: string; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
+export type WombGenesis = 'Currency' | 'Ring' | 'Amulet' | 'Belt';
+/** Ponto da Genesis Tree. `t`: 0 comum, 1 notável, 2 womb; `g`: um ponto com o mesmo desenho, para buscar cada imagem uma vez */
+export interface NoGenesis { i: number; x: number; y: number; t: 0 | 1 | 2; womb: WombGenesis | 'Breachstone'; nome: string; e: string[]; op: string[]; g: number }
+export interface FocoGenesis { id: string; womb: WombGenesis; nome: string; diz: string; nivel: string; passos: { no: number; porque: string }[] }
+/** `fios`: posição dos dois pontos na lista; nas curvas, também o caminho em SVG */
+export interface ArvoreGenesis { nos: NoGenesis[]; fios: [number, number, string?][]; focos: FocoGenesis[]; max: Record<WombGenesis, number>; patch: string; data: string }
+/** `womb` nulo: vale para as quatro. `marcou`: quem marcou como feita */
+export interface FonteGenesis { id: string; nome: string; onde: string; como: string; ganha: number; womb: WombGenesis | null; feita: boolean; marcou: string }
+export interface EstadoGenesis { foco: string; pegos: number[]; pontos: Record<WombGenesis, { usados: number; ganhos: number }>; fontes: FonteGenesis[] }
 export interface EstadoMapas {
   ligado: boolean; texto: string; abriu: number; lista: MapaFeito[];
   atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
     principal: { tem: number; de: number }; liga: { nome: string; tem: number; de: number }; mestre: { nome: string; texto: string } | null };
+  genesis: EstadoGenesis;
   rota: { patch: string; total: number; gastos: number; proxima: string; paradas: ParadaRota[]; prioridades: string[]; avisos: string[]; ligas: { nome: string; tem: number; de: number; texto: string }[] };
 }
 
@@ -463,6 +473,9 @@ export interface Api {
   'mapas.arvore': { a: null; r: ArvoreAtlas };
   /** marca ou desmarca uma parada da Rota */
   'mapas.marca': { a: { id: string }; r: null };
+  'genesis.arvore': { a: null; r: ArvoreGenesis };
+  /** `foco`: o que buscar na Genesis Tree; `no` e `fonte`: marca ou desmarca */
+  'genesis.muda': { a: { foco?: string; no?: number; fonte?: string }; r: null };
   'moedas.estado': { a: null; r: EstadoMoedas };
   'moedas.atualiza': { a: null; r: { texto: string } };
   'moedas.favorita': { a: { nome: string; sim: boolean }; r: null };

@@ -402,6 +402,8 @@ function inicia(): void {
     'mapas.estado': async () => { await olhaMapas(); return estadoMapas(); },
     'mapas.arvore': () => mapas.arvore(),
     'mapas.marca': ({ id }) => { mapas.marca(id); espalha('mapas', estadoMapas()); },
+    'genesis.arvore': () => mapas.genesis.arvore(),
+    'genesis.muda': ({ foco, no, fonte }) => { if (foco) mapas.genesis.foco(foco); if (no) mapas.genesis.marcaNo(no); if (fonte) mapas.genesis.marcaFonte(fonte); espalha('mapas', estadoMapas()); },
     'moedas.estado': () => moedas.estado(),
     'moedas.atualiza': () => moedas.atualiza(),
     'moedas.favorita': ({ nome, sim }) => moedas.favorita(nome, sim),

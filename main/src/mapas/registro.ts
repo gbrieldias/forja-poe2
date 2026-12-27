@@ -12,6 +12,8 @@ export interface Visita {
   /** a fala do jogo ao ativar o fim de um Gateway */
   falou: boolean;
 }
+/** Uma entrada na Hive Fortress, na Hive Colony ou no Twisted Domain. `mortes`: nomes de quem morreu lá */
+export interface EntradaBreach { id: string; t: number; saiu: boolean; mortes: string[] }
 export interface PontoAtlas { id: string; t: number; pego: boolean }
 const PASSIVA = /^Successfully (un)?allocated passive skill id: (\S+), name:/, NIVEL = /^: (\S+) \(.*?\) is now level (\d+)$/, MORTE = /^: (\S+) has been slain\.$/;
 const AREA = /^Generating level (\d+) area "(.*?)" with seed (\d+)/, AFK = /^: AFK mode is now (ON|OFF)\./, LOGIN = /^Connected to \S*login\S* in/, ABRIU = /^\S+ \S+ \*+ LOG FILE OPENING/;
@@ -22,6 +24,7 @@ const seg = (l: string): number => { const m = /^(\d+)\/(\d+)\/(\d+) (\d+):(\d+)
 export class RegistroMapas {
   visitas: Visita[] = [];
   atlas = new Map<string, PontoAtlas>();
+  breach: EntradaBreach[] = [];
   aqui: Visita | null = null;
   /** desde quando o tempo corre; nulo fora de um mapa ou em AFK */
   desde: number | null = null;
@@ -48,12 +51,14 @@ export class RegistroMapas {
     if (!c) return false;
     const t = seg(l);
     let m: RegExpExecArray | null;
-    if ((m = PASSIVA.exec(c))) { this.atlas.set(m[2], { id: m[2], t, pego: !m[1] }); return m[2].startsWith('Atlas'); }
+    if ((m = PASSIVA.exec(c))) { this.atlas.set(m[2], { id: m[2], t, pego: !m[1] }); return /^(Atlas|Brequel)/.test(m[2]); }
     if ((m = NIVEL.exec(c))) { this.viu(m[1]); return false; }
-    if ((m = MORTE.exec(c))) { this.viu(m[1]); const a = this.aqui; if (!a) return false; a.agora.set(m[1], (a.agora.get(m[1]) ?? 0) + 1); a.total.set(m[1], (a.total.get(m[1]) ?? 0) + 1); return true; }
+    if ((m = MORTE.exec(c))) { this.viu(m[1]); const b = this.breach.at(-1); if (b && !b.saiu) { b.mortes.push(m[1]); return true; } const a = this.aqui; if (!a) return false; a.agora.set(m[1], (a.agora.get(m[1]) ?? 0) + 1); a.total.set(m[1], (a.total.get(m[1]) ?? 0) + 1); return true; }
     if (c === 'Doryani: Until next time.') { if (this.aqui) this.aqui.falou = true; return !!this.aqui; }
     if ((m = AREA.exec(c))) {
-      const saiu = !!this.aqui;
+      const b = this.breach.at(-1), saiu = !!this.aqui || (!!b && !b.saiu);
+      if (b) b.saiu = true;
+      if (/^(ChayulaLeague_Tower|BreachDomain_)/.test(m[2])) { this.breach.push({ id: m[2], t, saiu: false, mortes: [] }); this.para(t); this.aqui = null; return true; }
       this.para(t);
       this.aqui = null;
       if (!m[2].startsWith('Map')) return saiu;

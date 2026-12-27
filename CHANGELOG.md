@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Ainda não lançado
+
+- **Genesis Tree**, em Mapas: a árvore da Breach desenhada como no jogo. Escolha o que buscar, e a tela diz qual ponto pegar e aonde ir para ganhar o próximo.
+
 ## 0.6.0 (27/12/2026)
 
 - **Currency:** o preço de tudo o que se troca em pilha, por grupo, em Exalted, Chaos e Divine, com a mudança em 7 dias, o que cada item faz e favoritas. "Atualizar agora" baixa as trocas das últimas horas, publicadas pela GGG (docs/API_GGG.md).
