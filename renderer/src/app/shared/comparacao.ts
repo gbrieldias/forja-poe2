@@ -28,7 +28,7 @@ import { Troca } from './troca';
       @if (qual(); as o) {
         @let v = o.veredito;
         <section class="quadro larga"><header><h2>{{ rotulo(o.slot) }}</h2><button class="bt" (click)="guardar.emit(o.slot)">Guardar no histórico</button><button class="bt prim" (click)="usar.emit(o.slot)">Usar na build</button></header>
-          <f-lado-a-lado [atual]="o.atual" [nova]="comp().item" [antes]="comp().antes" [depois]="o.novo">
+          <f-lado-a-lado [atual]="o.atual" [nova]="comp().item" [antes]="comp().antes" [depois]="o.novo" [saldo]="saldo()">
             <div alto class="res"><f-selo [selo]="v.selo" [nome]="v.nome" /><div class="pct"><strong class="num" [class]="tom(v.pontos)">{{ v.pontos | pct }}</strong><span class="aux">{{ objetivo() }}</span></div></div>
             @for (q of v.quebra; track q) { <p class="perda">{{ q }}</p> } @for (q of v.alertas; track q) { <p class="alerta">{{ q }}</p> }
             @if (o.perde.length) { <p class="aux">Perde: {{ o.perde.join(', ') }}</p> }
@@ -43,6 +43,8 @@ export class Resultado {
   readonly comp = input.required<Comparacao>();
   readonly origem = input<OrigemItem | null>(null);
   readonly mini = input(false);
+  /** ganhos e perdas em duas listas, com o que fica igual */
+  readonly saldo = input(false);
   readonly usar = output<string>();
   readonly guardar = output<string>();
   private readonly loja = inject(Loja);

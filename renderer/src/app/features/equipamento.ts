@@ -30,7 +30,7 @@ export const noConjunto = (s: string): string => `${/Swap$/.test(s) ? 'no set 2'
       @if (joias().length) { <div class="joias" aria-label="Jewels">@for (j of joias(); track j.no) { <button class="nicho joia" [class]="j.peca.rar" [attr.aria-label]="j.nome" [fDica]="{ peca: j.peca, slot: 'Jewel' }" [attr.aria-pressed]="aberto() === 'joia ' + j.no" (click)="aberto.set('joia ' + j.no)"><f-arte [peca]="j.peca" [t]="mini() ? 26 : 34" [diz]="mini() ? '' : 'Jewel'" /></button> }</div> }
     </section>
     <section class="quadro">
-      <header><h2>{{ aberto().startsWith('joia') ? 'Jewel' : rotulo(aberto()) }}</h2>@if (!mini() && !ref() && peca() && trocavel()) { <button class="bt" (click)="vai('/comparar')">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="preco()">Ver preço</button><button class="bt" (click)="vai('/melhorar')">Melhorar</button> }</header>
+      <header><h2>{{ aberto().startsWith('joia') ? 'Jewel' : rotulo(aberto()) }}</h2>@if (!mini() && !ref() && peca() && trocavel()) { <button class="bt" (click)="vai('/comparar')">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="preco()">Ver preço</button><button class="bt" (click)="vai('/melhorar')">Melhorar</button>@if (aceitaRuna()) { <button class="bt" (click)="vai('/runas')">Trocar runas</button> } }</header>
       @if (inteira(); as p) {
         <f-item [peca]="p" />
         @if (!mini()) {
@@ -95,6 +95,8 @@ export class VistaPecas {
   protected readonly efeitos = computed(() => (this.peso()?.de === this.deQuem() ? this.peso()!.l : null));
   /** Comparar e melhorar só existem para os espaços que a conta troca. */
   protected readonly trocavel = computed(() => (ESPACOS as readonly string[]).includes(this.aberto()));
+  /** Só arma e armadura ganham encaixe; joia só quando já veio com runa. */
+  protected readonly aceitaRuna = computed(() => /^(Weapon|Helmet|Body Armour|Gloves|Boots)/.test(this.aberto()) || !!this.peca()?.runas);
   protected ganho(v: Medidas): number { return pontos(v, this.loja.objetivo()); }
   protected readonly voltou = (): string => 'Voltou a peça da build.';
   protected vai(r: string): void { void this.rota.navigate([r], { queryParams: { slot: this.aberto() } }); }

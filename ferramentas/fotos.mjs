@@ -1,7 +1,7 @@
 // Fotografa as telas. Uso: node ferramentas/fotos.mjs <pasta> <build.xml> [largura altura] [referência] [rotas,separadas]
 import { readFileSync, rmSync } from 'node:fs';
 import { abre, espera } from './dirige.mjs';
-const [pasta, xml, l = '1440', a = '940', ref = '', rotas = 'resumo,equipamento,gemas,numeros,builds,referencia,progressao,diferencas,arvore,comparar,melhorar,precos,historico,overlay,ajustes,sobre'] = process.argv.slice(2);
+const [pasta, xml, l = '1440', a = '940', ref = '', rotas = 'resumo,equipamento,gemas,numeros,builds,referencia,progressao,diferencas,arvore,comparar,melhorar,runas,precos,historico,overlay,ajustes,sobre'] = process.argv.slice(2);
 const app = await abre({ usuario: pasta + '/usuario', porta: +(process.env.PORTA || 9333) });
 try {
   const j = await app.liga('index.html');

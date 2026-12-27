@@ -891,6 +891,105 @@ function F.atual(a)
   return { raw = it and it:BuildRaw() or nil, info = pecaInfo(it) }
 end
 
+-- ---------- runas ----------
+-- As runas da peça, encaixe por encaixe. Encaixe vazio é "None", como no Path of Building.
+local function encaixes(it)
+  local l, algum = {}, false
+  for i = 1, n(it.itemSocketCount) do l[i] = it.runes[i] or "None"; if l[i] ~= "None" then algum = true end end
+  -- linhas de runa sem o nome dela: o Path of Building não achou qual é
+  local sem = {}
+  if not algum then for _, m in ipairs(it.runeModLines or {}) do sem[#sem + 1] = m.line end end
+  return l, sem
+end
+local function tetoDeEncaixes(it) return math.max(n(it.itemSocketCount), n(it.base.socketLimit)) end
+-- A mesma peça com outras runas: quem refaz as linhas e o efeito delas é o Path of Building.
+local function comRunas(raw, runas)
+  local it = item(raw)
+  it.sockets, it.runes, it.itemSocketCount = {}, {}, #runas
+  for i, r in ipairs(runas) do it.sockets[i] = { group = i - 1 }; it.runes[i] = r end
+  it:UpdateRunes()
+  it:BuildModList()
+  return it:BuildRaw()
+end
+-- Runas com limite por personagem que já estão em outras peças. As armas de outro conjunto não contam junto.
+local function limiteDe(nome)
+  local _, m = next(data.itemMods.Runes[nome] or {})
+  if m and m.limit then return m.limitId or nome, m.limit end
+end
+local function limitadasFora(slot)
+  local l = {}
+  local function par(s) return s:match("^Weapon %d(.*)$") end
+  for _, s in ipairs(SLOTS) do
+    local sl = build.itemsTab.slots[s]
+    local it = sl and build.itemsTab.items[sl.selItemId]
+    if it and s ~= slot and not (par(s) and par(slot) and par(s) ~= par(slot)) then
+      for _, r in ipairs((encaixes(it))) do local k = limiteDe(r); if k then l[#l + 1] = { nome = r, slot = s, familia = k } end end
+    end
+  end
+  return l
+end
+
+-- Os encaixes da peça em uso e tudo que cabe neles. a.runas: o que a pessoa escolheu; sem isso, o que está na peça.
+-- lugares: os espaços da build com peça que aceita runa. Sem a.slot, vale o primeiro deles.
+function F.runas(a)
+  local function em(s) local sl = build.itemsTab.slots[s]; return sl and build.itemsTab.items[sl.selItemId] end
+  local lugares = {}
+  for _, s in ipairs(SLOTS) do local x = em(s); if x and tetoDeEncaixes(x) > 0 then lugares[#lugares + 1] = s end end
+  a.slot = a.slot ~= "" and a.slot or lugares[1] or "Weapon 1"
+  local it = em(a.slot)
+  if not it then return { slot = a.slot, lugares = lugares, atuais = {}, runas = {}, semNome = {}, fora = {}, teto = 0, corrompido = false, l = {} } end
+  local atuais, sem = encaixes(it)
+  local teto = tetoDeEncaixes(it)
+  local r = { slot = a.slot, lugares = lugares, atuais = atuais, runas = a.runas or atuais, fora = limitadasFora(a.slot), semNome = sem, teto = teto, corrompido = it.corrupted and true or false, l = {} }
+  if teto == 0 then return r end
+  for _, x in ipairs(build.itemsTab:GetValidRunesForItem(it)) do
+    if x.name ~= "None" then
+      local m = data.itemMods.Runes[x.name][x.slot]
+      local ls = {}
+      for _, q in ipairs(x.modLines) do ls[#ls + 1] = { t = q.line, laco = q.bonded or nil } end
+      r.l[#r.l + 1] = { nome = x.name, tipo = x.type, nivel = n(x.req), limite = x.limit, familia = x.limit and limiteDe(x.name) or nil, presa = x.isSocketBound or nil, naCorrompida = m and m.canSocketInCorruptedSanctified or nil, linhas = ls }
+    end
+  end
+  table.sort(r.l, function(x, y) return x.nome < y.nome end)
+  local runas = a.runas or atuais
+  if #runas > teto then error("ENCAIXES", 0) end
+  local cabe = {}
+  for _, x in ipairs(r.l) do cabe[x.nome] = true end
+  -- o que já está na peça vale, mesmo que o Path of Building não o liste
+  for _, x in ipairs(atuais) do cabe[x] = true end
+  for _, x in ipairs(a.runas or {}) do if x ~= "None" and not cabe[x] then error("RUNA", 0) end end
+  if a.runas then r.raw = comRunas(it:BuildRaw(), runas) end
+  return r
+end
+
+-- Quanto rende cada runa num encaixe, com os outros como a pessoa deixou. A conta de base é a do encaixe vazio.
+function F.rendeRunas(a)
+  local gi = grupoDe(a.skill)
+  if not gi then error("SKILL", 0) end
+  local raw = F.atual({ slot = a.slot }).raw
+  if not raw then error("SEMPECA", 0) end
+  local function com_(r) local q = {}; for i, x in ipairs(a.runas) do q[i] = i == a.i and r or x end return comRunas(raw, q) end
+  local vazia = com_("None")
+  local A = com(gi, a.slot, vazia)
+  local la, out = limpo(A), {}
+  la.outras = outrasCom(a.outras, function(g) return com(g, a.slot, vazia) end)
+  la.ambush = ambushSe(a, gi, a.slot, item(vazia))
+  for _, x in ipairs(build.itemsTab:GetValidRunesForItem(item(raw))) do
+    if x.name ~= "None" then
+      local bom, m = pcall(function()
+        local novo = item(com_(x.name))
+        local s = passa({ mainSocketGroup = gi, repSlotName = a.slot, repItem = novo }, false, A.modo)
+        local m = mudou(A, s)
+        m.outras = outrasCom(a.outras, function(g) return passa({ mainSocketGroup = g, repSlotName = a.slot, repItem = novo }, false, antes(g).modo) end)
+        m.ambush = ambushSe(a, gi, a.slot, novo)
+        return m
+      end)
+      if bom then out[#out + 1] = { nome = x.name, muda = m } end
+    end
+  end
+  return { antes = la, l = out }
+end
+
 -- Base comum do mesmo tipo que aceita atributos, para medir no lugar de um único que não aceita nenhum.
 local function baseLisa(it)
   local l = {}

@@ -82,6 +82,8 @@ impl Servico {
                 "SKILL" => "Essa habilidade não está mais na build. Escolha outra.".into(),
                 "SEMPECA" => "Não há peça nesse espaço da build.".into(),
                 "SLOT" => "Esse espaço não existe.".into(),
+                "ENCAIXES" => "Esta peça não aceita tantos encaixes.".into(),
+                "RUNA" => "Uma das runas escolhidas não entra nesta peça.".into(),
                 e => {
                     eprintln!("motor: {e}");
                     format!("O Path of Building não conseguiu calcular: {}", e.lines().next().unwrap_or(""))
@@ -137,6 +139,15 @@ impl Servico {
             "linhas" | "passos" | "rende" => {
                 let mut r = self.lua(op, a)?;
                 self.traduz(&mut r["l"]);
+                Ok(r)
+            }
+            "rendeRunas" => self.lua(op, a),
+            "runas" => {
+                let mut r = self.lua(op, a)?;
+                for x in r["l"].as_array_mut().into_iter().flatten() {
+                    x["pt"] = json!(self.pt(x["nome"].as_str().unwrap_or("")));
+                    self.traduz(&mut x["linhas"]);
+                }
                 Ok(r)
             }
             "craft" => {
