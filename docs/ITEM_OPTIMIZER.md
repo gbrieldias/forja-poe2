@@ -14,7 +14,7 @@ Waystone, tablet, relíquia, gema e moeda não entram em build: têm só valor d
 
 ## Objetivo
 
-Cada build guarda o seu: 19 prontos (equilíbrio, dano por segundo, por uso, na rajada, contínuo, sobrevivência, vida, escudo, resistências, movimento, raridade e outros) ou próprio, com peso para cada uma das 28 medidas. O ganho é a média das variações com esses pesos. Medida que já é porcentagem conta em pontos.
+Cada build guarda o seu: 20 prontos (equilíbrio, dano por segundo, por uso, na rajada, contínuo, sobrevivência, vida, escudo, resistências, movimento, raridade e outros) ou próprio, com peso para cada uma das 29 medidas. O ganho é a média das variações com esses pesos. Medida que já é porcentagem conta em pontos.
 
 **Mínimos:** "resistência a fogo não pode ficar abaixo de 75". Troca que quebra um mínimo ganha o selo próprio e vai para o fim da lista. Se a build já estava abaixo, só avisa.
 
@@ -24,10 +24,11 @@ Lista à esquerda, ficha da peça no centro e o que muda na build à direita. "T
 
 1. **Únicos:** os que o poe.ninja lista na liga e cabem no espaço são simulados um a um, sem ninguém pedir. O preço é o médio.
 2. **O que a rara precisa ter:** o Path of Building testa cada atributo possível no espaço e monta uma rara com os que mais rendem no objetivo. Se nem ela melhora, a tela diz que não vale procurar.
-3. **Buscar melhorias:** abre a busca oficial com pontos pelo que cada atributo rende. O mínimo parte da peça em uso (CALCULATIONS.md).
-4. **Trazer os anúncios:** na janela do mercado, o botão "Trazer para a Forja" (no navegador de sempre, Ctrl+A e Ctrl+C). A Forja separa os anúncios, tira os repetidos e calcula cada um, com progresso e botão de parar. Os prontos já aparecem. Copiar mais abaixo na página soma à lista. Também dá para colar à mão uma página, um anúncio ou peças copiadas no jogo.
-5. **Ordenar e filtrar** não consulta nada de novo: melhor para a build, vale o preço, DPS, sobrevivência, dano e defesa, menor preço; só as que melhoram; ganho mínimo; origem.
-6. **Ações:** comparar por inteiro, usar na build, guardar no histórico, copiar o item, voltar aos anúncios, tirar da lista.
+3. **Buscar melhorias:** abre a busca oficial com pontos pelo que cada atributo rende. O mínimo parte da peça em uso (CALCULATIONS.md). As linhas marcadas em "Manter na peça nova" viram exigência, com qualquer valor: quem garante o ganho são os pontos. Elas ocupam os lugares delas na rara sugerida. Runas ficam de fora, e linha sem filtro no site aparece apagada. Se a consulta passar do tamanho que o site aceita, saem os atributos que menos rendem.
+4. **As melhores primeiro:** o endereço da busca não aceita ordem, e o site abre pelo menor preço. Um clique em "Sum", embaixo de um anúncio, ordena pelos pontos. A Forja confere pela soma de cada anúncio e avisa se a página veio em outra ordem.
+5. **Trazer os anúncios:** na janela do mercado, o botão "Trazer para a Forja" (no navegador de sempre, Ctrl+A e Ctrl+C). A Forja separa os anúncios, tira os repetidos e calcula cada um, com progresso e botão de parar. Os prontos já aparecem. Copiar mais abaixo na página soma à lista. Também dá para colar à mão uma página, um anúncio ou peças copiadas no jogo.
+6. **Ordenar e filtrar** não consulta nada de novo: melhor para a build, vale o preço, DPS, sobrevivência, dano e defesa, menor preço; só as que melhoram; ganho mínimo; origem.
+7. **Ações:** comparar por inteiro, usar na build, guardar no histórico, copiar o item, voltar aos anúncios, tirar da lista.
 
 - **Preferências** de preço, ganho, nível do item, corrompidos e atributos exigidos ficam gravadas em cada build, e as do lugar valem para a categoria. "Filtros recomendados" volta ao que a Forja sugere.
 - **A build mudou:** os anúncios são recalculados sozinhos.

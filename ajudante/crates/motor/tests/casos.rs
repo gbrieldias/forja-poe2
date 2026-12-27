@@ -319,6 +319,15 @@ fn ambush(t: &mut T) {
     // 30 de Darkness: 2% mais dano por ponto; dano aumentado com Ambush também conta
     let mais = t.compara(&sk, "Weapon 1", &arma("\n60% increased Damage with Ambushing Skills\n+10 to Maximum Darkness"));
     assert!(conta(&mais, "golpe") > conta(&sem, "golpe") * 1.12, "Darkness e dano com Ambush não entraram");
+    // um atributo por vez: o que a lista diz é o mesmo que a peça inteira daria, e só vem a pedido
+    let pede = |t: &mut T, ambush: bool| t.c("rende", json!({ "skill": sk, "slot": "Weapon 1", "nivel": 80, "ambush": ambush }));
+    let r = pede(t, true);
+    let tinha = r["antes"]["ambush"]["total"].as_f64().unwrap();
+    let x = r["l"].as_array().unwrap().iter().filter(|x| x["muda"]["ambush"]["total"].as_f64().unwrap() > tinha * 1.01).max_by(|a, b| a["muda"]["ambush"]["total"].as_f64().unwrap().total_cmp(&b["muda"]["ambush"]["total"].as_f64().unwrap())).unwrap();
+    let arma = t.atual("Weapon 1");
+    let inteira = t.compara(&sk, "Weapon 1", &format!("{}\n{}", arma, x["t"].as_str().unwrap().replace(" / ", "\n")));
+    assert!((conta(&inteira, "total") / x["muda"]["ambush"]["total"].as_f64().unwrap() - 1.0).abs() < 1e-6, "{x}");
+    assert!(pede(t, false)["l"][0]["muda"]["ambush"].is_null());
     let r = t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1, "darkness": 0 } }));
     let zero = r["conta"]["ambush"]["golpe"].as_f64().unwrap();
     let r = t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1 } }));

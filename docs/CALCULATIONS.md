@@ -65,7 +65,7 @@ O nível mostrado no jogo já tem os bônus das peças. O programa testa os nív
 
 ## Medidas e ganho
 
-As 28 medidas de `shared/objetivos.ts` são números do Path of Building, sem conta nova. O ganho no objetivo é só a média das variações com os pesos da pessoa. "Dano das outras habilidades" soma o dano de cada habilidade da build e só é calculado quando o objetivo pede.
+As 29 medidas de `shared/objetivos.ts` são números do Path of Building, sem conta nova, fora o Ambush completo, descrito abaixo. Com ele no objetivo, cada atributo é medido pelo mesmo cálculo da peça inteira. O ganho no objetivo é só a média das variações com os pesos da pessoa. "Dano das outras habilidades" soma o dano de cada habilidade da build e só é calculado quando o objetivo pede.
 
 ## O que a Forja acrescenta
 

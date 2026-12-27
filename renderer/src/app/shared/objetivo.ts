@@ -10,9 +10,10 @@ type Chave = 'pesos' | 'minimos';
 @Component({
   selector: 'f-objetivo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone],
   template: `
-    <div class="fila">@if (parte() !== 'pesos') { <label class="rot cresce">O que melhorar nesta build<select aria-label="Objetivo" (change)="pronto($any($event.target).value)">@for (o of objetivos; track o.id) { <option [value]="o.id" [selected]="o.id === x().id">{{ o.nome }}</option> }@if (x().id === proprio || !loja.simples()) { <option [value]="proprio" [selected]="x().id === proprio">Objetivo próprio</option> }</select></label> }
+    <div class="fila">@if (parte() !== 'pesos') { <label class="rot cresce">O que melhorar nesta build<select aria-label="Objetivo" (change)="pronto($any($event.target).value)">@for (o of objetivos(); track o.id) { <option [value]="o.id" [selected]="o.id === x().id">{{ o.nome }}</option> }@if (x().id === proprio || !loja.simples()) { <option [value]="proprio" [selected]="x().id === proprio">Objetivo próprio</option> }</select></label> }
       @if (parte() !== 'lista' && !loja.simples()) { <button class="bt" [attr.aria-expanded]="aberto()" (click)="aberto.set(!aberto())">Pesos e mínimos<f-icone [n]="aberto() ? 'baixo' : 'direita'" [t]="13" /></button> }</div>
     @if (parte() !== 'lista' && !aberto() && minimos().length) { <p class="aux">Mínimos exigidos: {{ resumoMinimos() }}.</p> }
+    @if (parte() !== 'pesos') { @if (semAmbush(); as x) { <p class="aux alerta">{{ x }}@if (podeLigar()) { <button class="leve" [disabled]="!!loja.e().calculando" (click)="liga()">Ligar o Ambush</button> }</p> } }
     @if (parte() !== 'lista' && aberto() && !loja.simples()) {
       <div class="editor">
         <div><h3>Quanto cada coisa pesa</h3>
@@ -35,7 +36,14 @@ export class EscolheObjetivo {
   readonly aberto = model(false);
   /** escolheu montar o próprio objetivo */
   readonly monta = output<void>();
-  protected readonly objetivos = OBJETIVOS; protected readonly proprio = PROPRIO;
+  protected readonly proprio = PROPRIO;
+  /** O Ambush desta build: nulo quando nenhuma habilidade dela o usa. */
+  private readonly ambush = computed(() => this.loja.resumo()?.estados?.find((x) => x.id === 'ambush') ?? null);
+  /** O objetivo do Ambush só aparece para quem tem como usar. */
+  protected readonly objetivos = computed(() => OBJETIVOS.filter((o) => !o.pesos.ambush || !!this.ambush() || this.x().id === o.id));
+  protected readonly podeLigar = computed(() => this.ambush()?.atual === 0);
+  /** Por que o Ambush pedido no objetivo ainda não entra na conta. */
+  protected readonly semAmbush = computed(() => !this.x().pesos.ambush || this.loja.conta()?.ambush || this.loja.e().calculando || !this.loja.conta() ? '' : this.podeLigar() ? 'O Ambush está desligado na conta, então nenhuma peça mostra ganho nele.' : 'A habilidade escolhida no Resumo não causa dano em Ambush. Escolha outra para comparar as peças.');
   protected readonly x = computed(() => this.loja.objetivo());
   private lista(k: Chave) { return (Object.entries(this.x()[k]) as [Medida, number][]).map(([id, v]) => ({ m: medida(id), v })).filter((p) => p.m); }
   protected readonly pesos = computed(() => this.lista('pesos'));
@@ -45,7 +53,10 @@ export class EscolheObjetivo {
     const l = (k === 'pesos' ? MEDIDAS : COM_MINIMO).filter((m) => this.x()[k][m.id] == null);
     return [...new Set(l.map((m) => m.grupo))].map((nome) => ({ nome, l: l.filter((m) => m.grupo === nome) }));
   }
-  private async grava(o: Objetivo): Promise<void> { if (await this.loja.tenta('build.ajusta', { objetivo: o })) this.mudou.emit(); }
+  /** Quem escolhe o Ambush quer ele na conta: liga junto. */
+  private async grava(o: Objetivo): Promise<void> { if (await this.loja.tenta('build.ajusta', { objetivo: o, ...(o.pesos.ambush && !this.x().pesos.ambush && this.podeLigar() ? this.ligado() : {}) })) this.mudou.emit(); }
+  private ligado() { return { combate: { ...this.loja.e().perfil?.combate, ambush: 1 } }; }
+  protected liga(): void { void this.loja.tenta('build.ajusta', this.ligado()); }
   protected pronto(id: string): void {
     const p = OBJETIVOS.find((o) => o.id === id), x = this.x();
     if (!p) { this.aberto.set(true); this.monta.emit(); }

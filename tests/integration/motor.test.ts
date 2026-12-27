@@ -112,6 +112,19 @@ test('a pesquisa exige a resistência que a peça em uso segura, inclusive a do 
   f.filtros(null);
   assert.ok(caos > 0 && elemento > 0, `caos ${caos}, elementos ${elemento}`);
 });
+test('manter linhas da peça em uso: elas entram na busca e na rara sugerida, e as outras contas seguem', async () => {
+  const p = f.estado().perfil!, l = await f.minhas('Weapon 1'), ids = l.flatMap((x) => (x.id ? [x.id] : []));
+  assert.ok(ids.length && l.every((x) => x.pt), JSON.stringify(l));
+  const pede = { slot: 'Weapon 1', nivel: 88, ganho: 3, exige: [], fora: [] }, base = { teto: 0, moeda: 'divine' as const, ganho: 3, lugares: {} };
+  const ve = async () => ((JSON.parse(gunzipSync(Buffer.from((await f.busca({ ...pede, categoria: 'weapon.twosword', teto: 0, moeda: 'divine', objetivo: p.objetivo, liga: 'Standard', ilvl_min: 0, sem_corrompido: true })).link.split('/').pop()!, 'base64url')).toString()) as { stats: { filters: { id: string }[] }[] }).stats).slice(1).flatMap((g) => g.filters.map((x) => x.id));
+  try {
+    f.filtros({ ...base, mantem: { 'Weapon 1': [ids[0], 'explicit.stat_1'] } });
+    const uma = await ve(); assert.ok(uma.includes(ids[0]) && !uma.includes('explicit.stat_1'), 'o que a peça não tem não vira exigência');
+    f.filtros({ ...base, mantem: { 'Weapon 1': ids } });
+    const todas = await ve(); assert.ok(ids.every((i) => todas.includes(i)), JSON.stringify({ ids, todas }));
+    const r = await f.rara(pede); assert.ok(!r || r.linhas.length <= 6 || r.linhas.length <= ids.length, JSON.stringify(r?.linhas));
+  } finally { f.filtros(null); }
+});
 test('nomes dos itens mudam de idioma e voltam', async () => {
   const pt = async (em: 'en' | 'pt') => { f.mudaAjustes({ itensEm: em }); return (await f.atual('Weapon 1')).info!.linhas; };
   const a = await pt('en'), b = await pt('pt');

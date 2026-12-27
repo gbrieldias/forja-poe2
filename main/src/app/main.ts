@@ -292,7 +292,7 @@ function inicia(): void {
     if (!t) return '';
     if (destino.para === 'preco') { const r = await forja.precosCopiados(t); espalha('anuncios', r); return `${r.itens.length === 1 ? '1 preço levado' : `${r.itens.length} preços levados`} para a Forja`; }
     const r = await forja.melhorias.avalia(t, destino.slot);
-    return `${r.novos === 1 ? '1 peça nova' : `${r.novos} peças novas`} na Forja${r.achados > r.novos ? `, ${r.achados - r.novos} já estavam lá` : ''}`;
+    return `${r.novos === 1 ? '1 peça nova' : `${r.novos} peças novas`} na Forja${r.achados > r.novos ? `, ${r.achados - r.novos} já estavam lá` : ''}${r.semOrdem ? '. Para as melhores, clique em "Sum" num anúncio e traga de novo' : ''}`;
   });
   liga({
     estado: () => forja.estado(),
@@ -341,6 +341,7 @@ function inicia(): void {
     'melhora.passos': () => forja.passos(),
     'melhora.compras': async (a) => { await forja.mercadoVelho(); return forja.compras(a); },
     'melhora.alvo': (a) => forja.rara(a),
+    'melhora.minhas': ({ slot }) => forja.minhas(slot),
     'melhora.busca': (a) => forja.busca(a),
     'melhora.filtros': ({ filtros }) => forja.filtros(filtros),
     'melhora.avalia': ({ texto, slot }) => forja.melhorias.avalia(texto, slot),

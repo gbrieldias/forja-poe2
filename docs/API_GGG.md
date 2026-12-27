@@ -21,7 +21,7 @@ Outros programas consultam o endereço interno com a sessão da pessoa. Isso nã
 
 1. Calcula o que a peça precisa ter e monta a pesquisa.
 2. Abre o site oficial numa janela isolada. A pessoa entra na conta e vê a lista.
-3. A pessoa clica em "Trazer para a Forja", na barra da janela. O clique usa o Selecionar tudo e o Copiar do navegador, uma vez, e o programa lê a área de transferência. Ctrl+A e Ctrl+C na página fazem o mesmo. Nada é copiado ao abrir a página, ao rolar nem por tempo: sem clique seria consulta automática do site.
+3. A pessoa clica em "Trazer para a Forja", na barra da janela. O clique usa o Selecionar tudo e o Copiar do navegador, uma vez, e o programa lê a área de transferência. Ctrl+A e Ctrl+C na página fazem o mesmo. A ordem da lista também é escolhida pela pessoa: a Forja só diz onde clicar. Nada é copiado ao abrir a página, ao rolar nem por tempo: sem clique seria consulta automática do site.
 4. Cada anúncio é separado, os repetidos saem, e todos são simulados na build.
 
 O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido, e não há link para um anúncio específico. "Voltar aos anúncios" reabre a pesquisa.

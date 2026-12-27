@@ -609,15 +609,29 @@ fn limpa(l: &str) -> String {
     let l = l.trim();
     if TIER.is_match(l) { String::new() } else { l.to_string() }
 }
+fn quantia(t: &str) -> Option<f64> {
+    t.replace(',', "").parse().ok().filter(|v: &f64| *v > 0.0)
+}
 /// "5x Divine Orb", ou só "Divine Orb" quando a quantia ficou na linha de cima.
+/// O site também escreve o preço junto do rótulo ("Asking Price: 5× Divine Orb"), só com o código da moeda ("5× divine") ou em outro idioma. Só vale com moeda conhecida.
 fn pedido(ls: &[String], k: usize, dic: &Dicionario) -> Option<(f64, String)> {
+    if let Some(c) = COM_ROTULO.captures(&ls[k]).or_else(|| COM_MOEDA.captures(&ls[k])) {
+        if let Some(m) = dic.moeda(c[2].trim()) {
+            return quantia(&c[1]).map(|v| (v, m.0.to_string()));
+        }
+    }
+    if k > 0 && CODIGO.is_match(&ls[k]) {
+        if let (Some(q), Some(m)) = (QUANTIA.captures(&ls[k - 1]), dic.moeda(&ls[k])) {
+            return quantia(&q[1]).map(|v| (v, m.0.to_string()));
+        }
+    }
     let c = MOEDA_LINHA.captures(&ls[k])?;
     let moeda = dic.moeda(c.get(2)?.as_str().trim())?.0.to_string();
     let v = match c.get(1) {
         Some(v) => v.as_str(),
         None => ls[..k].iter().rev().take(2).find_map(|l| QUANTIA.captures(l)).and_then(|c| c.get(1)).map(|m| m.as_str())?,
     };
-    v.replace(',', "").parse().ok().filter(|v: &f64| *v > 0.0).map(|v| (v, moeda))
+    quantia(v).map(|v| (v, moeda))
 }
 fn lingua(ls: &[String]) -> usize {
     match das_linhas(ls.iter().map(String::as_str)) {
@@ -829,7 +843,10 @@ re!(TIER, r"^(?:[PSRT]\d{1,2}\s*)+$");
 re!(PONTA, r"^[PSRT]\d{1,2}\s+|\s+[PSRT]\d{1,2}$");
 re!(MOEDA_LINHA, r"(?i)^(?:(\d[\d.,]*)\s*[x×]?\s*)?((?:[a-z][a-z']* )*(?:orbs?(?: of [a-z]+)?|mirrors? of kalandra|scrolls? of wisdom))$");
 re!(QUANTIA, r"^(\d[\d.,]*)\s*[x×]?$");
-re!(VENDA, r"(?i)^(?:asking price|exact price|fee|listed|preço|travel to hideout|direct whisper|whisper|verified|copy|filter by)");
+re!(COM_ROTULO, r"(?i)^(?:(?:asking|exact|fixed|listing|buyout)\s+)?(?:price|preço)[^:\d]{0,20}:?\s*(\d[\d.,]*)\s*[x×]?\s*(\p{L}[\p{L}' -]{1,40})$");
+re!(COM_MOEDA, r"(?i)^(\d[\d.,]*)\s*[x×]?\s*(\p{L}[\p{L}' -]{1,40})$");
+re!(CODIGO, r"^[A-Za-z][A-Za-z-]{1,20}$");
+re!(VENDA, r"(?i)^(?:asking price|exact price|fixed price|listing price|buyout|fee|listed|preço|travel to hideout|direct whisper|whisper|verified|copy|filter by)");
 re!(SO_NUMERO, r"^[+-]?\d[\d.,]*\s*%?(?:\s*\([+-]?\d+\s*%?\)?|\s*/\s*(\d[\d.,]*))?$");
 /// Rótulos do painel do personagem com o número da mesma linha ou logo embaixo. O que não apareceu fica de fora.
 pub fn ficha(ls: &[Linha], id: &Idioma) -> BTreeMap<String, f64> {
