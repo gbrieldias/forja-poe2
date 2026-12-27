@@ -22,6 +22,7 @@ Na versão portátil, tudo fica na pasta `usuario`. Na instalada, em `%APPDATA%\
 | poe.ninja | nome da liga; o endereço do personagem, se a build veio de lá | ao abrir preços e ao atualizar a build |
 | Mobalytics, Maxroll, pobb.in, pastebin, poe2db | o endereço que você colou | ao importar |
 | RePoE e poe2db | o endereço da imagem | quando um item aparece na tela; desliga em Ajustes |
+| GitHub, repositório do Path of Building | o endereço das imagens da árvore | na primeira vez que a árvore passiva abre; desliga em Ajustes |
 | GitHub | nada além do pedido da versão mais nova e, se você mandar atualizar, do arquivo | ao abrir e a cada 6 horas; desliga em Ajustes |
 | pathofexile.com, pathofexile2.com, Steam | o que você fizer na janela do mercado | quando você abre a pesquisa ou entra na conta |
 

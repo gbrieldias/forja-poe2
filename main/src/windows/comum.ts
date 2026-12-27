@@ -14,7 +14,7 @@ export function registraEsquema(): void {
 export function serveTelas(pasta: string, arte: (u: URL) => Promise<Response>): void {
   protocol.handle('forja', async (r) => {
     const u = new URL(r.url);
-    if (u.hostname === 'app' && u.pathname.startsWith('/arte-jogo/')) return arte(u).catch(() => new Response('', { status: 404 }));
+    if (u.hostname === 'app' && /^\/arte-(jogo|arvore)\//.test(u.pathname)) return arte(u).catch(() => new Response('', { status: 404 }));
     const alvo = path.resolve(pasta, '.' + decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
     if (u.hostname !== 'app' || !alvo.startsWith(pasta + path.sep)) return new Response('', { status: 404 });
     const b = await net.fetch(pathToFileURL(alvo).toString()).catch(() => null);

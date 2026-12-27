@@ -14,7 +14,7 @@ export class Sobre {
   protected readonly loja = inject(Loja);
   protected readonly aviso = AVISO_GGG;
   protected readonly creditos = [
-    ['Path of Building Community (PoE2)', 'Motor de cálculo e dados, licença MIT', 'https://pathofbuilding.community/'],
+    ['Path of Building Community (PoE2)', 'Motor de cálculo e dados, licença MIT, e imagens da árvore passiva', 'https://pathofbuilding.community/'],
     ['Guia do Exilado', 'Referência técnica e partes de código, licença MIT', 'https://github.com/zahduk/guia-do-exilado'],
     ['poe.ninja', 'Cotações e personagens públicos', 'https://poe.ninja/poe2/economy'],
     ['RePoE', 'Lista e imagens dos itens e gemas', 'https://repoe-fork.github.io/poe2/'],

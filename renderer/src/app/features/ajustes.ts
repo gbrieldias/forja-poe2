@@ -50,7 +50,7 @@ import { Aparencia } from './aparencia';
           <p class="aux">Guardada, as teclas e os painéis continuam valendo no jogo. Para sair de vez, clique com o botão direito no ícone dela.</p></section>
         <section class="quadro"><header><h2>Imagens do jogo</h2></header>
           <label class="lin"><input type="checkbox" [checked]="a.imagens" (change)="muda({ imagens: !a.imagens })">Mostrar as imagens de itens, habilidades e moedas</label>
-          <p class="aux">As imagens são da Grinding Gear Games e não vêm no programa. Cada uma é baixada do RePoE ou do poe2db quando aparece pela primeira vez e fica guardada neste PC.</p>
+          <p class="aux">As imagens são da Grinding Gear Games e não vêm no programa. Cada uma é baixada do RePoE ou do poe2db quando aparece pela primeira vez e fica guardada neste PC. As da árvore passiva vêm do Path of Building (73 MB), quando ela abre.</p>
           @if (im(); as i) { <p class="aux num">{{ i.guardadas | num }} guardadas, {{ i.ocupa / 1048576 | num: 1 }} MB de no máximo 120. Lista de {{ i.gerado }}, da versão {{ i.versao }} do jogo.</p>
             @if (i.faltam.length) { <details class="aux"><summary>{{ i.faltam.length === 1 ? '1 nome sem imagem' : i.faltam.length + ' nomes sem imagem' }}</summary><p class="copia">{{ i.faltam.join(', ') }}</p></details> } }
           <div class="fila"><button class="bt" [disabled]="!!loja.ocupado()" (click)="imagens('imagens.atualiza')">Atualizar a lista</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="imagens('imagens.limpa')">Apagar as guardadas</button></div></section>

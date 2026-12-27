@@ -7,7 +7,9 @@ export const CORES: Record<Exclude<EstadoNo, 'nada'>, string> = { falta: '#5fe08
 export const ESPECIAL = '#c79bff';
 const RAIO: Record<NoArvore['t'], number> = { comum: 40, atributo: 40, notavel: 60, joia: 60, chave: 100, inicio: 100, asc: 90 };
 export interface Vista { x: number; y: number; u: number; l: number; a: number; dpr: number }
-export interface Cenario { arv: DadosArvore; por: Map<number, NoArvore>; est: Map<number, EstadoNo>; asc: string | null; origem: NoArvore | null }
+export interface Cenario { arv: DadosArvore; por: Map<number, NoArvore>; est: Map<number, EstadoNo>; asc: string | null; origem: NoArvore | null;
+  /** os pontos já foram escolhidos: todos aparecem */
+  tudo?: boolean }
 
 /** Sem a sua árvore, só a referência aparece, na cor de "falta" sem dizer que falta. */
 export function monta(arv: DadosArvore, minha: Fase | null, ref: Fase | null, outras: Fase[], asc: boolean, depois: Fase[] = []): Cenario {
@@ -21,7 +23,7 @@ export function monta(arv: DadosArvore, minha: Fase | null, ref: Fase | null, ou
   const origem = escolhida ? (arv.nos.find((n) => n.a === escolhida && n.t === 'asc') ?? null) : c?.inicio != null ? (por.get(c.inicio) ?? null) : null;
   return { arv, por, est, asc: escolhida, origem };
 }
-export const visivel = (c: Cenario, n: NoArvore): boolean => (c.asc ? n.a === c.asc : !n.a);
+export const visivel = (c: Cenario, n: NoArvore): boolean => (c.tudo ? true : c.asc ? n.a === c.asc : !n.a);
 export const raio = (n: NoArvore): number => RAIO[n.t];
 
 /** Abaixo deste raio na tela, em pixels, o desenho da passiva não se distingue: fica só o ponto. */

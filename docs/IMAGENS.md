@@ -17,6 +17,14 @@ A cópia do Path of Building em `dados/pob` traz ícones de gema e desenhos de i
 |---|---|
 | RePoE, `repoe-fork.github.io/poe2` | itens, únicos e ícones de gemas, na versão atual do jogo |
 | poe2db, `cdn.poe2db.tw/image` | passivas e ilustrações de classe e ascendência |
+| Path of Building, `raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2` | a tela da árvore passiva: ícones, molduras, desenhos dos grupos, anel do centro e classes |
+
+## A árvore passiva
+
+- `dados/arte-arvore.json` diz de que arquivo e camada sai cada imagem, com o tamanho e o SHA-256 de cada arquivo. Só endereços; feito por `ferramentas/gera-arte-arvore.mjs`, que precisa de um clone na mesma versão de `dados/pob`. Atualizou o Path of Building: rode de novo.
+- `main/src/imagens/arvore.ts` baixa 14 arquivos (73 MB, dos quais 49 MB são os quadros de classe) quando a tela da árvore abre, sempre da mesma versão, confere e guarda em `imagens/arvore`. O painel por cima do jogo só usa o que já foi baixado.
+- As imagens chegam à tela ainda comprimidas (BC1 e BC7). Quem abre é a placa de vídeo, por WebGL, em `renderer/src/app/shared/arvore-poe.ts`, que também desenha. Imagens desligadas, sem internet ou placa que não as abre: fica o desenho simples de `desenho-arvore.ts`.
+- Nesta tela as molduras, linhas e fundos são os do jogo, a pedido (27/12/2026). A regra contra ornamento continua valendo para o resto do programa.
 
 ## Como um item acha a imagem
 
