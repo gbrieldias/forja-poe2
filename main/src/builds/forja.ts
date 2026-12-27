@@ -7,7 +7,7 @@ import path from 'node:path';
 import { AJUSTES, reserva } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type { AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Resumo, SkillLida, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
+import type { AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
@@ -746,6 +746,17 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   async linhas(slot: string, raw: string): Promise<Api['item.linhas']['r']> {
     const v = this.agora(), r = await this.pergunta<Medidos<{ t: string; pt: string }>>('linhas', { ...(await this.alvo(undefined, v)), slot, item: raw }, v);
     return lista<Medido<{ t: string; pt: string }>>(r.l).map(({ muda, ...x }) => ({ ...x, v: variacoes(com(r.antes, muda), r.antes) })).filter((x) => Object.keys(x.v).length);
+  }
+  /** As runas da peça em uso e a troca que a pessoa quer ver. Nada entra na build: isso é um pedido à parte, com a peça já montada. */
+  async runas(slot: string, runas: string[] | null): Promise<Runas> {
+    const r = await this.pergunta<Omit<Runas, 'comp'> & { raw?: string }>('runas', { slot, ...(runas ? { runas } : {}) });
+    const { raw, ...x } = r, atuais = lista<string>(r.atuais), muda = !!raw && JSON.stringify(runas) !== JSON.stringify(atuais);
+    return { ...x, atuais, runas: runas ?? atuais, lugares: lista(r.lugares), semNome: lista(r.semNome), fora: lista(r.fora), l: lista<Runas['l'][number]>(r.l).map((y) => ({ ...y, linhas: lista(y.linhas) })), comp: muda ? await this.compara({ raw, slots: [r.slot] }) : null };
+  }
+  async rendeRunas(slot: string, runas: string[], i: number): Promise<Api['runas.mede']['r']> {
+    if (i >= runas.length) throw new Error('Esse encaixe não existe.');
+    const v = this.agora(), r = await this.pergunta<Medidos<{ nome: string }>>('rendeRunas', { ...(await this.alvo(undefined, v)), slot, runas, i: i + 1 }, v);
+    return lista<Medido<{ nome: string }>>(r.l).map(({ muda, ...x }) => ({ ...x, v: variacoes(r.antes, com(r.antes, muda)) }));
   }
   /** Todos os atributos que cabem na peça, mesmo os que não mudam nada na build de agora. */
   private async rendeTudo(slot: string, nivel: number, sobre?: { raw: string; tipo: 'Prefix' | 'Suffix' }, v = this.agora()): Promise<Rende[]> {

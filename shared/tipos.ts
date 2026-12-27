@@ -78,6 +78,14 @@ export interface Comparacao {
   raw: string; item: Peca; antes: Conta; op: OpcaoTroca[]; nivelPersonagem: number; naoCalculado: string[]; preco: [number, string, string] | null; idioma: string | null;
 }
 export interface Efeito { t: string; pt: string; v: Medidas }
+/** Uma runa, soul core ou idol que cabe na peça. `presa`: o jogo não deixa trocar depois. `limite`: quantas o personagem pode ter. `laco`: linha que só vale com uma passiva que libera os Bonded. */
+export interface RunaPeca { nome: string; pt: string; tipo: string; nivel: number; limite?: number; familia?: string; presa?: boolean; naCorrompida?: boolean; linhas: { t: string; pt: string; laco?: boolean }[] }
+/** Os encaixes da peça em uso, "None" quando vazio, e a peça com as runas escolhidas contra ela. `semNome`: linhas de runa que o Path of Building não soube dizer de qual são. */
+export interface Runas {
+  slot: string; lugares: string[]; atuais: string[]; runas: string[]; semNome: string[]; teto: number; corrompido: boolean; l: RunaPeca[];
+  /** runas com limite que o personagem já tem em outras peças; `familia` diz quais dividem o mesmo limite */
+  fora: { nome: string; slot: string; familia: string }[]; comp: Comparacao | null;
+}
 export interface Rende extends Efeito { min: string; tipo: 'Prefix' | 'Suffix'; ids: string[]; nivel: number; familia: string }
 /** O que ainda dá para fazer numa peça. Só fatos: chance e custo de crafting o Path of Building não calcula. */
 export interface Craft {
@@ -413,6 +421,10 @@ export interface Api {
   'item.atual': { a: { slot: string }; r: { raw: string | null; info: Peca | null } };
   'item.linhas': { a: { slot: string; raw: string }; r: Efeito[] };
   'item.copiado': { a: null; r: string };
+  /** `runas` nulo: as que estão na peça. `slot` vazio: a primeira peça que aceita runa */
+  'runas.ve': { a: { slot: string; runas: string[] | null }; r: Runas };
+  /** quanto cada runa rende no encaixe `i`, a partir de 0, contra ele vazio */
+  'runas.mede': { a: { slot: string; runas: string[]; i: number }; r: { nome: string; v: Medidas }[] };
   'item.craft': { a: { raw: string }; r: Craft };
   /** o que melhoraria mais a build num espaço livre da peça */
   'item.cabe': { a: { slot: string; raw: string; tipo: 'Prefix' | 'Suffix'; nivel: number }; r: Rende[] };

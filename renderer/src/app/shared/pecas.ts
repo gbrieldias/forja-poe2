@@ -1,9 +1,9 @@
 // Peças de tela que aparecem em mais de um lugar.
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { casas, MEDIDAS, variacao } from '../../../../shared/objetivos';
+import { casas, type DefMedida, MEDIDAS, variacao } from '../../../../shared/objetivos';
 import { emparelha, type Identidade, type Par } from '../../../../shared/identidade';
-import type { Conta, LinhaPeca, Medida, Peca, PecaRef, Selo } from '../../../../shared/tipos';
+import type { Conta, LinhaPeca, Medida, Objetivo, Peca, PecaRef, Selo } from '../../../../shared/tipos';
 import { NumPipe, num, pct, sinal, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { Arte } from './arte';
@@ -61,6 +61,20 @@ const COR: Record<Selo, string> = { Excelente: 'ganho', Significativo: 'ganho', 
 @Component({ selector: 'f-selo', changeDetection: OnPush, template: '{{ nome() }}', host: { '[class]': '"marca " + cor()' }, styles: ':host { font-weight: 600; }' })
 export class SeloTela { readonly selo = input.required<Selo>(); readonly nome = input.required<string>(); protected readonly cor = computed(() => COR[this.selo()]); }
 
+interface LinhaMuda { id: string; nome: string; nota: string; foco: boolean; a: string; d: string; v: number; cor: string; dif: string }
+/** Cada número da build, antes e depois. `todas`: também os que ficam iguais. */
+function linhasDe(a: Conta, d: Conta, o: Objetivo, cenario: string, medidas: readonly DefMedida[], todas = false): LinhaMuda[] {
+  const jogo = a.jogo && d.jogo ? [{ id: 'jogo', nome: 'DPS no jogo', nota: 'O número que a tela do jogo mostra, sem inimigo', foco: !!o.pesos.dps, a: num(a.jogo.dps), d: num(d.jogo.dps), v: d.jogo.dps - a.jogo.dps, cor: tom(d.jogo.dps - a.jogo.dps), dif: a.jogo.dps ? pct((d.jogo.dps / a.jogo.dps - 1) * 100) : 'novo' }] : [];
+  const amb = a.ambush ? ([['ambush', 'Ambush completo', 'total'], ['ambGolpe', 'Golpe em Ambush', 'golpe'], ['ambSangue', 'Corrupted Blood do Ambush', 'sangue'], ['ambEngulf', 'Explosão do Engulf', 'engulf']] as const).map(([id, nome, k]) => {
+    const x = a.ambush![k], y = d.ambush?.[k] ?? 0;
+    return { id, nome, nota: 'Dano de uma vez, contra o inimigo escolhido', foco: k === 'total' && !!(o.pesos.dps || o.pesos.ambush), a: num(x), d: num(y), v: y - x, cor: tom(y - x), dif: x ? pct((y / x - 1) * 100) : 'novo' };
+  }) : [];
+  return [...jogo, ...amb, ...medidas.filter((m) => m.id !== 'outras' && m.id !== 'ambush').map((m) => {
+    const x = m.le(a), y = m.le(d), v = variacao(m, a, d), foco = !!o.pesos[m.id] || o.minimos[m.id] != null;
+    return { id: m.id, nome: m.id === 'dps' ? `DPS contra ${cenario}` : m.nome, nota: m.nota ?? '', foco, a: casas(m, x), d: casas(m, y), v, cor: tom(v), dif: m.escala === 'pontos' ? sinal(v, m.casas ? 1 : 0) : x === 0 ? 'novo' : pct(v) };
+  })].filter((l) => todas || l.a !== l.d);
+}
+
 const BASICAS: Medida[] = ['dps', 'ehp', 'vida', 'escudo', 'fogo', 'frio', 'raio', 'caos'];
 /** Antes e depois de cada medida que mudou. No modo simples, só as principais e as do objetivo. */
 @Component({
@@ -72,30 +86,36 @@ const BASICAS: Medida[] = ['dps', 'ehp', 'vida', 'escudo', 'fogo', 'frio', 'raio
 export class Mudancas {
   private readonly loja = inject(Loja);
   readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>(); readonly max = input(40);
-  protected readonly linhas = computed(() => {
-    const a = this.antes(), d = this.depois(), o = this.loja.objetivo(), so = this.loja.simples();
-    const jogo = a.jogo && d.jogo && num(a.jogo.dps) !== num(d.jogo.dps) ? [{ id: 'jogo', nome: 'DPS no jogo', nota: 'O número que a tela do jogo mostra, sem inimigo', foco: !!o.pesos.dps, a: num(a.jogo.dps), d: num(d.jogo.dps), v: d.jogo.dps - a.jogo.dps, cor: tom(d.jogo.dps - a.jogo.dps), dif: a.jogo.dps ? pct((d.jogo.dps / a.jogo.dps - 1) * 100) : 'novo' }] : [];
-    const amb = a.ambush ? ([['ambush', 'Ambush completo', 'total'], ['ambGolpe', 'Golpe em Ambush', 'golpe'], ['ambSangue', 'Corrupted Blood do Ambush', 'sangue'], ['ambEngulf', 'Explosão do Engulf', 'engulf']] as const).map(([id, nome, k]) => {
-      const x = a.ambush![k], y = d.ambush?.[k] ?? 0;
-      return { id, nome, nota: 'Dano de uma vez, contra o inimigo escolhido', foco: k === 'total' && !!(o.pesos.dps || o.pesos.ambush), a: num(x), d: num(y), v: y - x, cor: tom(y - x), dif: x ? pct((y / x - 1) * 100) : 'novo' };
-    }).filter((l) => l.a !== l.d) : [];
-    return [...jogo, ...amb, ...MEDIDAS.filter((m) => m.id !== 'outras' && m.id !== 'ambush' && (!so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).map((m) => {
-      const x = m.le(a), y = m.le(d), v = variacao(m, a, d), foco = !!o.pesos[m.id] || o.minimos[m.id] != null;
-      return { id: m.id, nome: m.id === 'dps' ? `DPS contra ${this.loja.cenario()}` : m.nome, nota: m.nota ?? '', foco, a: casas(m, x), d: casas(m, y), v, cor: tom(v), dif: m.escala === 'pontos' ? sinal(v, m.casas ? 1 : 0) : x === 0 ? 'novo' : pct(v) };
-    }).filter((l) => l.a !== l.d)].slice(0, this.max());
-  });
+  protected readonly linhas = computed(() => { const o = this.loja.objetivo(), so = this.loja.simples(); return linhasDe(this.antes(), this.depois(), o, this.loja.cenario(), MEDIDAS.filter((m) => !so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).slice(0, this.max()); });
+}
+
+const PRINCIPAIS = ['jogo', 'dps', 'ehp', 'golpe', 'vida', 'escudo', 'armadura', 'evasao', 'fogo', 'frio', 'raio', 'caos'];
+/** O que a pessoa ganha e o que perde, separado, e o que fica igual do principal. Vale nos dois modos: é a resposta da tela. */
+@Component({
+  selector: 'f-saldo', changeDetection: OnPush,
+  template: `<div class="lados">@for (q of [{ t: 'O que você ganha', l: ganha(), nada: 'Nenhum número sobe.' }, { t: 'O que você perde', l: perde(), nada: 'Nenhum número cai.' }]; track q.t) { <section><h3>{{ q.t }}</h3>@for (l of q.l; track l.id) { <div class="linha" [title]="l.nota"><span [class.foco]="l.foco">{{ l.nome }}<small class="num">de {{ l.a }} para {{ l.d }}</small></span><b class="num" [class]="l.cor">{{ l.dif }}</b></div> } @empty { <p class="fraco">{{ q.nada }}</p> }</section> }</div>
+    @if (igual(); as t) { <p class="aux">Fica igual: {{ t }}.</p> }`,
+  styles: `:host { display: grid; gap: 8px; } .lados { display: grid; gap: 10px 26px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: start; } h3 { margin-bottom: 4px; } .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; border-top: 1px solid var(--linha); > span { min-width: 0; } b { flex: none; } } small { display: block; color: var(--fraco); font-size: 12px; } .foco { color: var(--titulo); }`,
+})
+export class Saldo {
+  private readonly loja = inject(Loja);
+  readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>();
+  private readonly linhas = computed(() => linhasDe(this.antes(), this.depois(), this.loja.objetivo(), this.loja.cenario(), MEDIDAS, true));
+  protected readonly ganha = computed(() => this.linhas().filter((l) => l.a !== l.d && l.v > 0));
+  protected readonly perde = computed(() => this.linhas().filter((l) => l.a !== l.d && l.v < 0));
+  protected readonly igual = computed(() => this.linhas().filter((l) => l.a === l.d && PRINCIPAIS.includes(l.id) && l.a !== '0').map((l) => `${l.nome} ${l.a}`).join(', '));
 }
 
 /** A peça em uso, o que muda e a peça nova, lado a lado. O que vier dentro da marca fica no meio, embaixo dos números. */
 @Component({
-  selector: 'f-lado-a-lado', changeDetection: OnPush, imports: [Item, Mudancas],
+  selector: 'f-lado-a-lado', changeDetection: OnPush, imports: [Item, Mudancas, Saldo],
   template: `<section><h3>Em uso</h3>@if (atual(); as a) { <f-item [peca]="a" [contra]="{ outra: nova(), lado: 'atual' }" /> } @else { <p class="fraco">Nada equipado aqui.</p> }</section>
-    <section class="meio"><ng-content select="[alto]" /><f-mudancas [antes]="antes()" [depois]="depois()" /><ng-content /></section>
+    <section class="meio"><ng-content select="[alto]" />@if (saldo()) { <f-saldo [antes]="antes()" [depois]="depois()" /> } @else { <f-mudancas [antes]="antes()" [depois]="depois()" /> }<ng-content /></section>
     <section><h3>Nova</h3><f-item [peca]="nova()" [contra]="{ outra: atual(), lado: 'nova' }" /></section>`,
   styles: `:host { display: grid; gap: 14px 26px; align-items: start; grid-template-columns: minmax(0, 1fr); container-type: normal; } section { min-width: 0; display: grid; gap: 8px; align-content: start; } .meio { order: -1; }
     @container (min-width: 620px) { :host { grid-template-columns: repeat(2, minmax(0, 1fr)); } .meio { grid-column: 1 / -1; } } @container (min-width: 1000px) { :host { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); } .meio { grid-column: auto; order: 0; } }`,
 })
-export class LadoALado { readonly atual = input.required<Peca | null>(); readonly nova = input.required<Peca>(); readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>(); }
+export class LadoALado { readonly saldo = input(false); readonly atual = input.required<Peca | null>(); readonly nova = input.required<Peca>(); readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>(); }
 
 /** Personagem montado na Forja com partes faltando: avisa antes de a pessoa confiar no número. */
 @Component({

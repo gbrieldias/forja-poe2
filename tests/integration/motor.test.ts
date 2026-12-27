@@ -82,6 +82,33 @@ test('preço lista os atributos que dão para procurar', async () => {
   assert.ok(p.props.some((x) => x.id === 'pdps' && x.valor > 0));
   assert.match((await f.precoLink({ filtro: { props: [], linhas: [{ ids: p.linhas[0].ids, min: 1, max: null }], categoria: null, base: '', raridade: 'any', nome: '', numeros: [], identificado: '', corrupted: '', mirrored: '', sanctified: '', venda: 'securable', moeda: '', desde: '' } })).link, /^https:\/\/pathofexile2\.com\/trade\/search\/poe2\//);
 });
+test('trocar as runas dá a mesma conta que vestir a peça, e não mexe na build', async () => {
+  const r = await f.runas('', null), mede = async () => f.estado().resumo!.conta!.dps, antes = await mede();
+  assert.equal(r.slot, r.lugares[0]);
+  assert.ok(r.teto >= r.atuais.length && r.l.length > 20 && r.comp === null);
+  assert.equal((await f.runas(r.slot, r.atuais)).comp, null, 'as mesmas runas não são uma troca');
+  const n = Math.max(1, r.atuais.length), base = Array.from({ length: n }, () => 'None');
+  const l = await f.rendeRunas(r.slot, base, 0), melhor = l.filter((x) => x.v.dps).sort((a, b) => b.v.dps! - a.v.dps!)[0];
+  assert.ok(melhor, 'nenhuma runa muda o dano');
+  const vazio = (await f.runas(r.slot, base)).comp, com = (await f.runas(r.slot, [melhor.nome, ...base.slice(1)])).comp!;
+  const era = vazio ? vazio.op[0].novo.dps : antes;
+  assert.ok(Math.abs((com.op[0].novo.dps / era - 1) * 100 - melhor.v.dps!) < 0.01, 'a lista e a comparação têm de dar o mesmo ganho');
+  assert.equal(await mede(), antes);
+  // o primeiro aviso ainda pode trazer a conta de antes: espera a que já tem a peça
+  const ate = async (quer: number) => { for (let i = 0; i < 200 && (f.estado().calculando || Math.abs(await mede() / quer - 1) > 1e-6); i++) await new Promise((ok) => setTimeout(ok, 50)); };
+  f.veste(r.slot, com.raw);
+  await ate(com.op[0].novo.dps);
+  assert.ok(Math.abs(await mede() / com.op[0].novo.dps - 1) < 1e-6);
+  assert.equal((await f.runas(r.slot, null)).atuais[0], melhor.nome);
+  f.larga(r.slot);
+  await ate(antes);
+  assert.ok(Math.abs(await mede() / antes - 1) < 1e-6);
+});
+test('runa que não entra na peça e encaixe demais são recusados', async () => {
+  const r = await f.runas('', null);
+  await assert.rejects(f.runas(r.slot, ['Runa Inventada']), /não entra/);
+  await assert.rejects(f.runas(r.slot, Array.from({ length: r.teto + 1 }, () => 'None')), /encaixes/);
+});
 test('melhorar monta uma busca que o site lê, só com o que rende', async () => {
   const { link } = await f.busca({ slot: 'Weapon 1', categoria: 'weapon.twosword', teto: 5, moeda: 'divine', nivel: 88, objetivo: { id: 'dano', pesos: { dps: 1 }, minimos: {} }, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 });
   const q = JSON.parse(gunzipSync(Buffer.from(link.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: { value: { weight: number } }[] }[]; sort?: unknown };

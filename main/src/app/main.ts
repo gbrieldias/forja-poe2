@@ -335,6 +335,8 @@ function inicia(): void {
     'item.atual': ({ slot }) => forja.atual(slot),
     'item.linhas': ({ slot, raw }) => forja.linhas(slot, raw),
     'item.copiado': () => copia.pagina(),
+    'runas.ve': ({ slot, runas }) => forja.runas(slot, runas),
+    'runas.mede': ({ slot, runas, i }) => forja.rendeRunas(slot, runas, i),
     'item.craft': ({ raw }) => forja.craft(raw),
     'item.cabe': (a) => forja.cabe(a),
     'melhora.rende': ({ slot, nivel }) => forja.rende(slot, nivel),
