@@ -7,7 +7,7 @@ body:
       value: Antes de enviar, apague da imagem e do texto nome de conta, de personagem e conversa do jogo. Nunca envie senha, cookie nem a pasta `usuario`.
   - type: input
     id: versao
-    attributes: { label: Versão da Forja, description: Aparece no pé do menu, placeholder: 0.3.0 }
+    attributes: { label: Versão da Forja, description: Aparece no pé do menu, placeholder: 0.4.0 }
     validations: { required: true }
   - type: textarea
     id: passos

@@ -299,6 +299,11 @@ fn ambush(t: &mut T) {
     let sk = r["usar"].as_str().unwrap().to_string();
     let antes = r["conta"]["dps"].as_f64().unwrap();
     assert!(r["conta"]["ambush"].is_null());
+    // Eviscerate com duas armas: o Path of Building soma os dois golpes, e a tela do jogo mostra a média vezes a velocidade
+    let j = &r["conta"]["jogo"];
+    let tela = j["medio"].as_f64().unwrap() * j["velocidade"].as_f64().unwrap();
+    assert!((j["dps"].as_f64().unwrap() / tela - 1.0).abs() < 0.01, "{j}");
+    assert!((r["conta"]["of"]["TotalDPS"].as_f64().unwrap() / (r["conta"]["of"]["AverageDamage"].as_f64().unwrap() * r["conta"]["of"]["Speed"].as_f64().unwrap()) - 2.0).abs() < 0.01);
     let w = t.atual("Weapon 1");
     let base = t.compara(&sk, "Weapon 1", &w)["item"]["base"].as_str().unwrap().to_string();
     let arma = |m: &str| format!("{}150% increased Physical Damage\nAdds 30 to 50 Physical Damage{m}", ARMA.replace("Greatsword", &base));

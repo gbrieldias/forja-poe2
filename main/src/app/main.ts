@@ -236,8 +236,8 @@ function inicia(): void {
     } catch (e) { textoMapas = `Não consegui ler o registro do jogo: ${(e as Error).message}`; }
     if (mudou || antes !== textoMapas) espalha('mapas', estadoMapas());
   })().finally(() => { lendoMapas = null; }));
-  const relogioMapas = setInterval(() => void olhaMapas(), 2000);
-  void olhaMapas();
+  // sozinho, só com o jogo na frente; fora disso, quando a pessoa abre uma das telas ou muda o ajuste
+  const relogioMapas = setInterval(() => { if (jogo.naFrente || forja.aj.registro === (textoMapas === 'desligado')) void olhaMapas(); }, 2000);
   let soltar: NodeJS.Timeout | null = null;
   const frente = (sim: boolean): void => {
     forja.jogoEstado = { aberto: jogo.janela !== 0, estorvo: sim ? jogo.estorvo() : '' };

@@ -39,7 +39,7 @@ Em `entrega/`:
 Para conferir um arquivo baixado:
 
 ```powershell
-Get-FileHash .\ForjaPoE2-0.3.0-portatil.zip -Algorithm SHA256
+Get-FileHash .\ForjaPoE2-0.4.0-portatil.zip -Algorithm SHA256
 ```
 
 O empacotador recusa o pacote se houver imagem do jogo dentro, e se a pasta portátil daquela versão já tiver builds salvas. Não há assinatura digital.

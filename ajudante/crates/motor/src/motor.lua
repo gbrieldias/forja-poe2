@@ -205,7 +205,10 @@ local function noJogo(gi, modo, slot, novo, vazio)
     local mh, r = d.MainHand or {}, {}
     metrica(r, d, ms and ms.skillData and ms.skillData.showAverage, modo)
     -- a tela do jogo soma só os golpes: o dano contínuo fica fora do número dela
-    return { dps = r.modo == "dps" and n(d.TotalDPS) > 0 and n(d.TotalDPS) or r.dps, medio = n(d.AverageDamage or mh.AverageDamage), velocidade = n(d.Speed or mh.Speed) }
+    -- quando cada uso bate com as duas armas, o Path of Building conta os dois golpes; a tela do jogo mostra a média deles (conferido com Eviscerate)
+    local lado = ms and ms.activeEffect and ms.activeEffect.statSetCalcs
+    local duas = lado and (lado.skillFlags or {}).bothWeaponAttack and ms.skillData and ms.skillData.doubleHitsWhenDualWielding and 2 or 1
+    return { dps = r.modo == "dps" and n(d.TotalDPS) > 0 and n(d.TotalDPS) / duas or r.dps, medio = n(d.AverageDamage or mh.AverageDamage), velocidade = n(d.Speed or mh.Speed) }
   end
   local ok, r = pcall(function()
     if not slot then return conta({}) end

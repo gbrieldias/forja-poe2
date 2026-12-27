@@ -1,10 +1,13 @@
-//! Compara o motor novo com os números gravados do original. Uso: regressao <builds.json> <ref.json>
+//! Compara o motor com os números gravados. Uso: regressao <builds.json> <ref.json> [--grava]
+//! --grava troca os números pelos de agora: só depois de explicar cada diferença (docs/TESTING.md).
 use base64::Engine;
 use std::{io::Read, time::Instant};
 fn main() {
     let a: Vec<String> = std::env::args().collect();
     let le = |p: &str| -> serde_json::Value { serde_json::from_slice(&std::fs::read(p).unwrap()).unwrap() };
     let (cod, re) = (le(&a[1]), le(&a[2]));
+    let alvo = std::path::absolute(&a[2]).unwrap();
+    let mut novo = re.clone();
     let pob = std::fs::canonicalize("dados/pob").unwrap();
     let m = motor::Motor::abre(&pob).unwrap();
     let (mut pior, mut n, mut falhas) = (0f64, 0, 0);
@@ -32,6 +35,9 @@ fn main() {
             let d1 = r["ok"]["skills"].as_array().unwrap().iter().find(|q| q["id"] == id).map(|q| q["bruto"].as_f64().unwrap()).unwrap_or(-1.0);
             let e = (d1 - d0).abs() / d0.max(1.0);
             n += 1;
+            for g in novo["b"][k]["sk"].as_array_mut().unwrap().iter_mut().filter(|g| g["g"] == id && d1 >= 0.0) {
+                g["dps"] = serde_json::json!(d1);
+            }
             pior = pior.max(if d0 > 100.0 { e } else { 0.0 });
             if e > 0.001 && (d1 - d0).abs() > 1.0 {
                 dif.push(format!("{id}: {d0:.0} -> {d1:.0}"))
@@ -48,6 +54,9 @@ fn main() {
                 dif.join(" | ")
             }
         );
+    }
+    if a.iter().any(|x| x == "--grava") {
+        std::fs::write(&alvo, novo.to_string()).unwrap();
     }
     println!("skills {n}  maior diferença {:.4}%  builds com diferença {falhas}  lua {} MB", pior * 100.0, m.memoria() >> 20);
 }

@@ -2,13 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## Ainda não lançado
+## 0.4.0 (26/12/2026)
 
 - **Tempo por mapa, Atlas e Rota do Atlas:** pelo registro do jogo, só com a leitura dele ligada. Hideout, AFK e jogo fechado não contam. No jogo, Alt+M.
 - **Craft:** do atributo desejado aos caminhos até ele, com chance estimada e custo. Ainda sem essências, Alloys e emoções líquidas.
 - **Ambush, Darkness e Corrupted Blood** entram na conta, e o Resumo mostra o que ficou de fora dela. São contas da Forja por cima do Path of Building (docs/CALCULATIONS.md).
 - **Suportes de habilidade dada por passiva ou peça** agora valem, e maldição que não alcança o inimigo sai da conta.
-- **Path of Building 0.28.1.**
+- **Path of Building 0.28.1.** O DPS de muitas builds muda. Habilidade que bate com as duas armas, como o Eviscerate, agora conta os dois golpes. O número "no jogo" segue o da tela do jogo, que mostra a média deles.
+- A leitura dos mapas só acompanha o registro com o jogo na frente, como o resto da Forja. Abrir uma das telas atualiza na hora.
 - Corrigido: passiva que o registro mostrava como tirada, mas que ainda segura outras, volta para a árvore.
 
 ## 0.3.0 (25/12/2026)

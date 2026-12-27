@@ -31,6 +31,8 @@ Conferido em 25/12/2026 com uma build (Eviscerate nível 32, Rage 44 de 44):
 | DPS | 192.488 | 193.104 (+0,32%) |
 | Dano médio por golpe | 103.488 | 103.637 (+0,14%) |
 
+Quando cada uso bate com as duas armas, como o Eviscerate, o Path of Building conta os dois golpes no DPS desde a 0.28. A tela do jogo mostra a média deles, então este número fica pela metade do outro.
+
 Outras builds não foram comparadas com o jogo. Rage e cargas começam no que veio da build, ou em zero, como no Path of Building.
 
 ### De onde sai a Rage

@@ -1,4 +1,4 @@
-FORJA PoE2 0.3.0 (Windows 10/11, 64 bits)
+FORJA PoE2 0.4.0 (Windows 10/11, 64 bits)
 
 COMEÇAR
 1. Portátil: extraia o zip inteiro numa pasta e abra "Forja PoE2.exe". Instalador: dois cliques; não pede administrador.
