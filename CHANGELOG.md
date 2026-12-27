@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.7.2 (27/12/2026)
+
+- **Runas sem as linhas Bonded de quem não pode usá-las.** Elas só valem com a passiva que as libera (Wisdom of the Maji, da Shaman) ou, num Idol, com outro Idol que as libera na mesma peça. Já não entravam na conta; agora também não aparecem na lista nem na peça simulada.
+
 ## 0.7.1 (27/12/2026)
 
 - **A runa que já está na peça é reconhecida**, também nas peças copiadas do jogo e nas que já estavam guardadas sem o nome dela. Quando nenhuma combinação dá exatamente os números da peça, a tela diz isso em vez de adivinhar.

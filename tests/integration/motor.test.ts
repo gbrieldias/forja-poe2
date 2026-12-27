@@ -114,6 +114,25 @@ test('a runa que já está na peça copiada é reconhecida, com e sem a marca do
   const nao = await le(peca('17% increased Physical Damage (rune)', 'Sockets: S \n--------\n'));
   assert.deepEqual([nao.atuais, nao.semNome.length], [['None'], 1], 'número que nenhuma runa dá não vira palpite');
 });
+test('a linha Bonded só aparece e só conta para quem a libera', async () => {
+  const runa = "Farrul's Rune of the Hunt", laco = /all Attack Skills/;
+  const ve = async (g: Forja, slot = 'Weapon 1') => { const r = await g.runas(slot, [runa]); return { r, l: r.l.find((x) => x.nome === runa)!.linhas, c: r.comp! }; };
+  const sem = await ve(f);
+  assert.equal(sem.r.bonded, false);
+  assert.ok(sem.l.some((x) => x.laco && laco.test(x.t)));
+  assert.ok(!sem.c.item.linhas.some((x) => /Bonded/.test(x.t)) && sem.c.item.linhas.some((x) => /50% increased Attack Damage/.test(x.t)));
+  assert.equal(sem.c.op[0].novo.nivel, sem.c.antes.nivel, 'o nível a mais é da linha Bonded');
+  // esta tem a passiva Wisdom of the Maji
+  const dir = mkdtempSync(path.join(tmpdir(), 'forja-')), m = [0, 1].map(() => new Ajudante(exe, '--motor', dados, path.join(dir, 'log'), 60_000)), g = new Forja({ dados, usuario: dir, documentos: dir, versao: 'teste' }, m[0], m[1]);
+  try {
+    await g.importa(decodifica((JSON.parse(readFileSync('dados/builds.json', 'utf8')) as Record<string, string>)['b24']));
+    for (let i = 0; i < 600 && (g.estado().calculando || !g.estado().resumo); i++) await new Promise((ok) => setTimeout(ok, 50));
+    const s = (await g.runas('', null)).slot, nada = (await g.runas(s, ['None'])).comp!, com = await ve(g, s);
+    assert.equal(com.r.bonded, true);
+    assert.ok(com.c.item.linhas.some((x) => laco.test(x.t)));
+    assert.equal(com.c.op[0].novo.nivel, nada.op[0].novo.nivel + 1);
+  } finally { m.forEach((x) => x.desliga()); g.fecha(); rmSync(dir, { recursive: true, force: true }); }
+});
 test('runa que não entra na peça e encaixe demais são recusados', async () => {
   const r = await f.runas('', null);
   await assert.rejects(f.runas(r.slot, ['Runa Inventada']), /não entra/);

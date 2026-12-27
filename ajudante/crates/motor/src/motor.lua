@@ -763,6 +763,13 @@ local function marcaAfixos(it, ls)
   end
 end
 
+-- As linhas "Bonded" só entram na conta com a passiva que as libera, ou nos outros Idols da peça que tem um Idol para isso.
+local function liberaBonded() local e = build.calcsTab.mainEnv; return e and e.modDB:Flag(nil, "CanUseBonded") and true or false end
+local function parada(it, m)
+  if not (m.bonded or m.line:match("^Bonded: ")) or liberaBonded() then return nil end
+  return not (m.bonded and it.socketedIdolsUseBondedModifiers and m.augmentType == "Idol" and not m.fromIdolUnlockSource) or nil
+end
+
 local function pecaInfo(it)
   if not it then return nil end
   local r = { nome = it.nomeLido or it.title or it.name, base = it.baseName, rar = raridade(it), ilvl = n(it.itemLevel), q = n(it.quality), tipo = it.type,
@@ -772,7 +779,7 @@ local function pecaInfo(it)
       local vale = not m.variantList or m.variantList[it.variant or 0]
       if vale then
         local l = itemLib.applyRange(m.line, m.range or 0.5, m.valueScalar)
-        r.linhas[#r.linhas + 1] = { t = l, k = g[2] }
+        r.linhas[#r.linhas + 1] = { t = l, k = g[2], parada = parada(it, m) }
         if m.extra and not linhaNossa(m.line) then r.naoLidas[#r.naoLidas + 1] = l end
       end
     end
@@ -1012,8 +1019,8 @@ local function encaixes(it)
   -- linhas de runa sem o nome dela: o Path of Building não achou qual é
   local sem = {}
   if not algum then
-    for _, m in ipairs(it.runeModLines or {}) do sem[#sem + 1] = m.line end
-    for _, m in ipairs(it.explicitModLines or {}) do if m.line:match("^Bonded: ") then sem[#sem + 1] = m.line end end
+    for _, m in ipairs(it.runeModLines or {}) do if not parada(it, m) then sem[#sem + 1] = m.line end end
+    for _, m in ipairs(it.explicitModLines or {}) do if m.line:match("^Bonded: ") and not parada(it, m) then sem[#sem + 1] = m.line end end
   end
   return l, sem
 end
@@ -1043,17 +1050,20 @@ function F.runas(a)
   for _, s in ipairs(SLOTS) do local x = em(s); if x and tetoDeEncaixes(x) > 0 then lugares[#lugares + 1] = s end end
   a.slot = a.slot ~= "" and a.slot or lugares[1] or "Weapon 1"
   local it = em(a.slot)
-  if not it then return { slot = a.slot, lugares = lugares, atuais = {}, runas = {}, semNome = {}, fora = {}, teto = 0, corrompido = false, l = {} } end
+  if not it then return { slot = a.slot, lugares = lugares, atuais = {}, runas = {}, semNome = {}, fora = {}, teto = 0, corrompido = false, bonded = false, l = {} } end
   local atuais, sem = encaixes(it)
   local teto = tetoDeEncaixes(it)
-  local r = { slot = a.slot, lugares = lugares, atuais = atuais, runas = a.runas or atuais, fora = limitadasFora(a.slot), semNome = sem, teto = teto, corrompido = it.corrupted and true or false, l = {} }
+  local r = { slot = a.slot, lugares = lugares, atuais = atuais, runas = a.runas or atuais, fora = limitadasFora(a.slot), semNome = sem, teto = teto, corrompido = it.corrupted and true or false, bonded = liberaBonded(), l = {} }
   if teto == 0 then return r end
   for _, x in ipairs(build.itemsTab:GetValidRunesForItem(it)) do
     if x.name ~= "None" then
       local m = data.itemMods.Runes[x.name][x.slot]
-      local ls = {}
-      for _, q in ipairs(x.modLines) do ls[#ls + 1] = { t = q.line, laco = q.bonded or nil } end
-      r.l[#r.l + 1] = { nome = x.name, tipo = x.type, nivel = n(x.req), limite = x.limit, familia = x.limit and limiteDe(x.name) or nil, presa = x.isSocketBound or nil, naCorrompida = m and m.canSocketInCorruptedSanctified or nil, linhas = ls }
+      local ls, libera = {}, nil
+      for _, q in ipairs(x.modLines) do
+        ls[#ls + 1] = { t = q.line, laco = q.bonded or nil }
+        for _, y in ipairs(not q.bonded and modLib.parseMod(q.line) or {}) do if y.name == "SocketedIdolsUseBondedModifiers" then libera = true end end
+      end
+      r.l[#r.l + 1] = { nome = x.name, tipo = x.type, nivel = n(x.req), limite = x.limit, familia = x.limit and limiteDe(x.name) or nil, presa = x.isSocketBound or nil, naCorrompida = m and m.canSocketInCorruptedSanctified or nil, libera = libera, linhas = ls }
     end
   end
   table.sort(r.l, function(x, y) return x.nome < y.nome end)

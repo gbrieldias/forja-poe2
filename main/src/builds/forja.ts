@@ -751,7 +751,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   async runas(slot: string, runas: string[] | null): Promise<Runas> {
     const r = await this.pergunta<Omit<Runas, 'comp'> & { raw?: string }>('runas', { slot, ...(runas ? { runas } : {}) });
     const { raw, ...x } = r, atuais = lista<string>(r.atuais), muda = !!raw && JSON.stringify(runas) !== JSON.stringify(atuais);
-    return { ...x, atuais, runas: runas ?? atuais, lugares: lista(r.lugares), semNome: lista(r.semNome), fora: lista(r.fora), l: lista<Runas['l'][number]>(r.l).map((y) => ({ ...y, linhas: lista(y.linhas) })), comp: muda ? await this.compara({ raw, slots: [r.slot] }) : null };
+    return { ...x, atuais, runas: runas ?? atuais, lugares: lista(r.lugares), semNome: lista(r.semNome), fora: lista(r.fora), l: lista<Runas['l'][number]>(r.l).map((y) => ({ ...y, linhas: lista(y.linhas) })), comp: muda ? semParadas(await this.compara({ raw, slots: [r.slot] })) : null };
   }
   async rendeRunas(slot: string, runas: string[], i: number): Promise<Api['runas.mede']['r']> {
     if (i >= runas.length) throw new Error('Esse encaixe não existe.');
@@ -989,6 +989,12 @@ type Muda = { dps?: number; ficha: Record<string, number>; of: Record<string, nu
 type Medido<T> = T & { muda: Muda };
 interface Medidos<T> { antes: Conta; l: Medido<T>[] | object }
 const com = (a: Conta, m: Muda): Conta => ({ ...a, dps: m.dps ?? a.dps, ficha: { ...a.ficha, ...m.ficha }, of: { ...a.of, ...m.of }, outras: m.outras ?? a.outras, ambush: m.ambush ?? a.ambush });
+/** Sem as linhas Bonded que não valem na build: elas não entram na conta, e na troca de runas pareciam parte do ganho. */
+function semParadas(c: Comparacao): Comparacao {
+  const fora = new Set(lista<Peca['linhas'][number]>(c.item.linhas).flatMap((l) => (l.parada ? [l.t, l.pt] : []))), fica = (l: string[]) => lista<string>(l).filter((x) => !fora.has(x));
+  const limpa = <T extends Peca | null>(p: T): T => p && { ...p, linhas: lista<Peca['linhas'][number]>(p.linhas).filter((l) => !l.parada), naoLidas: lista<string>(p.naoLidas).filter((x) => !p.linhas.some((l) => l.parada && l.t === x)) };
+  return { ...c, item: limpa(c.item), op: c.op.map((o) => ({ ...o, atual: limpa(o.atual) })), naoCalculado: fica(c.naoCalculado) };
+}
 const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const leve = (r: Referencia): Estado['referencias'][number] => ({ id: r.id, nome: r.nome, classe: r.classe, ascendencia: r.ascendencia, tipo: r.origem.tipo, fases: r.fases.length });
 const paraRef = (slot: string, p: Peca): PecaRef => ({ slot, nome: p.nome, base: p.base, basePt: p.basePt, rar: p.rar, linhas: p.linhas.map((l) => l.t), pt: p.linhas.map((l) => l.pt), runas: p.linhas.filter((l) => l.k === 'runa').length });
