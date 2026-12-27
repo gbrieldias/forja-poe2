@@ -58,7 +58,7 @@ const dobra = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').
 })
 export class TelaRunas {
   protected readonly loja = inject(Loja);
-  readonly slot = input('');
+  readonly slot = input('', { transform: (s: string | undefined) => s ?? '' });
   protected readonly rotulo = rotulo; protected readonly tom = tom; protected readonly vazio = VAZIO;
   protected readonly r = signal<Runas | null>(null);
   protected readonly i = signal(0);
