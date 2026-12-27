@@ -50,10 +50,10 @@ export class SemRegistro { protected readonly m = inject(LojaMapas); }
         </div>
       } @else if (e.ligado) { <p class="fraco">Nenhum mapa neste período.</p> }
     }</div>`,
-  styles: `.agora { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; border-color: var(--cobre-escuro); > div { margin-right: auto; } > strong { font-size: 30px; line-height: 1; } p { width: 100%; } }
+  styles: `.agora { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; border-color: var(--ouro-escuro); > div { margin-right: auto; } > strong { font-size: 30px; line-height: 1; } p { width: 100%; } }
     .somas { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; .quadro { display: grid; gap: 2px; } strong { font-size: 22px; color: var(--titulo); &.ganho { color: var(--ganho); } &.perda { color: var(--perda); } } }
     .duas { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } @media (min-width: 1120px) { .duas { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); } } .esq { display: grid; gap: 12px; }
-    .clica { cursor: pointer; &:hover { background: var(--passa); } &.on { background: var(--marcado); } } .barra { width: 50%; span { display: inline-block; width: 52px; text-align: right; } i { display: inline-block; width: calc(100% - 58px); height: 6px; border-radius: 3px; background: var(--campo); overflow: hidden; vertical-align: middle; } i b { display: block; height: 100%; background: var(--cobre); } }
+    .clica { cursor: pointer; &:hover { background: var(--passa); } &.on { background: var(--marcado); } } .barra { width: 50%; span { display: inline-block; width: 52px; text-align: right; } i { display: inline-block; width: calc(100% - 58px); height: 6px; border-radius: 3px; background: var(--campo); overflow: hidden; vertical-align: middle; } i b { display: block; height: 100%; background: var(--ouro); } }
     .rolagem { max-height: 620px; overflow: auto; } .baixo { max-height: 330px; } .fora td { color: var(--fraco); }`,
 })
 export class Tempos {

@@ -1,4 +1,4 @@
-import type { Acao, Ajustes, Cenario } from './tipos';
+import type { Acao, Ajustes, Aparencia, Cenario } from './tipos';
 
 export const NOME = 'Forja PoE2';
 export const AVISO_GGG = "This product isn't affiliated with or endorsed by Grinding Gear Games in any way.";
@@ -30,12 +30,21 @@ export const AJUSTES: Ajustes = {
   painel: true,
   teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M' },
   copia: false, registro: false, registroArquivo: '', pastaPob: '', idioma: '', itensEm: 'en', liga: '', ociosoMin: 10,
-  opacidade: 100, preso: false, lugar: { x: 0.62, y: 0.08, l: 760, a: 860 }, modoPainel: 'completo',
+  aparencia: { janela: 0, painel: 32, vidro: true, efeitos: 60, sombras: true }, preso: false, lugar: { x: 0.62, y: 0.08, l: 760, a: 860 }, modoPainel: 'completo',
   segura: true,
   arvore: { x: 0, y: 0, escala: 1, opacidade: 0.85, acompanha: true, oculta: [] },
   regua: { excelente: 25, significativo: 10, upgrade: 3, marginal: 0.5, res_min: 75 },
   animar: true, zoom: 0, menuCurto: false, atualiza: true, versaoNova: true, modo: 'simples', imagens: true, mercadoEm: 'janela', aoFechar: 'bandeja',
 };
+
+export type Nivel = 'economico' | 'equilibrado' | 'premium';
+/** Os três níveis de Aparência. Cada um só escreve os ajustes; o nível em uso é descoberto por eles, e o que não bate com nenhum é "do seu jeito". */
+export const NIVEIS: { id: Nivel; nome: string; diz: string; a: Aparencia; animar: boolean }[] = [
+  { id: 'economico', nome: 'Econômico', diz: 'Superfícies lisas, sem desfoque, sombra nem animação. Para PC mais fraco.', a: { janela: 0, painel: 0, vidro: false, efeitos: 0, sombras: false }, animar: false },
+  { id: 'equilibrado', nome: 'Equilibrado', diz: 'Vidro moderado nos painéis do jogo, gradientes suaves e animações curtas.', a: AJUSTES.aparencia, animar: true },
+  { id: 'premium', nome: 'Premium', diz: 'Vidro mais forte, também na janela principal, com mais luz e profundidade.', a: { janela: 14, painel: 44, vidro: true, efeitos: 100, sombras: true }, animar: true },
+];
+export const nivelDe = (a: Aparencia, animar: boolean): Nivel | '' => NIVEIS.find((n) => n.animar === animar && (Object.keys(n.a) as (keyof Aparencia)[]).every((k) => n.a[k] === a[k]))?.id ?? '';
 
 export const IDIOMAS: { id: string; nome: string }[] = [
   { id: '', nome: 'Descobrir sozinho' }, { id: 'pt', nome: 'Português (Brasil)' }, { id: 'en', nome: 'English' }, { id: 'es', nome: 'Español' }, { id: 'de', nome: 'Deutsch' },

@@ -7,7 +7,7 @@ Serve para qualquer build que o Path of Building calcule. Nada aqui supõe class
 | | Pergunta | De onde vem |
 |---|---|---|
 | Valor de mercado | Quanto pedem por ele? | preço escrito no item, poe.ninja, ou busca no site oficial. Não olha para a build |
-| Compatibilidade com a build | Ajuda este personagem? | simulação no Path of Building, julgada pelo objetivo |
+| Na sua build | Ajuda este personagem? | simulação no Path of Building, julgada pelo objetivo |
 | Potencial de crafting | O que ainda dá para fazer? | dados de atributos do Path of Building: espaços livres, tiers, nível do item, o que cada moeda faz. Sem chance nem custo, que ele não calcula |
 
 Waystone, tablet, relíquia, gema e moeda não entram em build: têm só valor de mercado.

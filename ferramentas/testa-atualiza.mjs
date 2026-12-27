@@ -30,11 +30,11 @@ const fechaCasa = () => spawnSync('powershell', ['-NoProfile', '-Command', `Get-
 try {
   const j = await app.liga('index.html', 30000);
   const e1 = await j.pede('versao.procura'); ve('acha a versão nova', e1.etapa === 'tem' && e1.nova === '0.0.9' && e1.tipo === 'portatil', JSON.stringify([e1.atual, e1.nova, e1.tipo]));
-  await j.rota('ajustes'); await j.foto(`${P}/ajustes.png`); ve('o pé do menu avisa', await j.js(`document.querySelector('.versao')?.innerText.includes('Atualizar para 0.0.9')`));
+  await j.rota('ajustes'); await j.foto(`${P}/ajustes.png`); ve('o pé do menu avisa, com a seta', await j.js(`document.querySelector('.versao')?.innerText.includes('Atualizar para 0.0.9') && !!document.querySelector('.versao.tem f-icone')`));
   await j.pede('versao.instala'); const e2 = await j.pede('versao.estado');
   ve('arquivo que não confere é recusado, e o programa segue', e2.etapa === 'erro' && /não confere/.test(e2.texto) && !existsSync(casa + '/atualizacao'), e2.texto);
   digest = 'sha256:' + sha; await j.ate('forja.pede("estado", null).then((e) => !e.calculando)', 40000); const antes = guarda(); await j.pede('versao.procura');
-  const antesLog = readFileSync(casa + '/usuario/forja.log', 'utf8').trimEnd().split('\n').length, t0 = Date.now(); await j.pede('versao.instala').catch(() => 0);
+  const antesLog = readFileSync(casa + '/usuario/forja.log', 'utf8').trimEnd().split('\n').length, t0 = Date.now(); await j.js(`document.querySelector('.versao').click()`).catch(() => 0);
   await new Promise((ok, no) => { if (app.p.exitCode != null) return ok(); app.p.on('exit', ok); setTimeout(() => no(new Error('a Forja não fechou')), 30000); });
   ve('baixa, confere e fecha', true, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   const diario = () => readFileSync(casa + '/usuario/forja.log', 'utf8').trimEnd().split('\n').slice(antesLog); for (let i = 0; i < 150 && !diario().some((l) => /abriu, versão 0\.0\.9/.test(l)); i++) await espera(200);

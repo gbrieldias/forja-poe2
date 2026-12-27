@@ -54,11 +54,12 @@ export class Versao {
     // quem fez a troca ainda está terminando
     setTimeout(() => { if (!this.fazendo) apaga(5); }, 3000);
   }
-  /** `calada`: a procura feita ao abrir não mostra erro de internet. */
+  /** `calada`: a procura feita sozinha, ao abrir e de 2 em 2 horas, não mostra erro de internet. */
   async procura(calada = false): Promise<EstadoVersao> {
     if (this.fazendo || !this.o.repo) return this.e;
     const antes = this.e;
-    this.poe({ etapa: 'procurando', texto: '' });
+    // sozinha, ela procura sem mexer no que está na tela
+    if (!calada) this.poe({ etapa: 'procurando', texto: '' });
     try {
       const l = await baixaJson<Lancamento>(`${GITHUB}/repos/${this.o.repo}/releases/latest`, 'versão publicada'), nova = String(l.tag_name ?? '').replace(/^v/i, '');
       const tem = maisNova(nova, this.o.atual);

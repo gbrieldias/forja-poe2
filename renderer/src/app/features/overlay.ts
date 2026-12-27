@@ -4,10 +4,11 @@ import { arrumaTecla } from '../../../../shared/teclas';
 import type { Acao, Ajustes as Aj } from '../../../../shared/tipos';
 import { Loja } from '../core/loja';
 import { Icone } from '../shared/icone';
+import { Regua } from '../shared/regua';
 
 /** Tudo que aparece por cima do jogo: teclas, painel e leitura do item. */
 @Component({
-  selector: 'f-overlay', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone],
+  selector: 'f-overlay', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone, Regua],
   template: `<div class="pag">@let a = loja.aj();
     <div class="topo"><div><h1>Painéis no jogo</h1><p>{{ loja.e().jogo.aberto ? 'O jogo está aberto.' : 'O jogo está fechado.' }} As teclas só valem com ele na frente.</p></div>
       <label class="lin"><input type="checkbox" [checked]="a.painel" (change)="muda({ painel: !a.painel })">Usar os painéis no jogo</label></div>
@@ -20,7 +21,7 @@ import { Icone } from '../shared/icone';
       <div class="pilha">
         <section class="quadro grade"><header><h2>Painel</h2><button class="bt" (click)="loja.tenta('painel.mostra', { acao: 'build' })"><f-icone n="overlay" [t]="14" />Ver agora</button></header>
           <span>Tamanho</span><span class="grupo"><button [attr.aria-pressed]="a.modoPainel === 'completo'" (click)="muda({ modoPainel: 'completo' })">Completo</button><button [attr.aria-pressed]="a.modoPainel === 'compacto'" (click)="muda({ modoPainel: 'compacto' })">Compacto</button></span>
-          <span>Opacidade</span><label class="lin"><input type="range" min="60" max="100" aria-label="Opacidade" [value]="a.opacidade" (change)="muda({ opacidade: +$any($event.target).value })"><span class="num">{{ a.opacidade }}%</span></label>
+          <span>Transparência</span><f-regua nome="Transparência do painel" [ate]="70" zero="Sólido" [v]="a.aparencia.painel" (muda)="muda({ aparencia: { painel: $event, janela: a.aparencia.janela, vidro: a.aparencia.vidro, efeitos: a.aparencia.efeitos, sombras: a.aparencia.sombras } })" />
           <span>Posição</span><div class="fila"><label class="lin"><input type="checkbox" [checked]="a.preso" (change)="muda({ preso: !a.preso })">Preso no lugar</label><button class="leve" (click)="muda({ lugar })">Voltar à posição inicial</button></div>
           <p class="aux">Solto, você arrasta pelo título e puxa pela borda, e ele desvia do item embaixo do mouse. Preso, abre sempre no mesmo lugar e do mesmo tamanho.</p></section>
         <section class="quadro grade"><header><h2>Leitura do item</h2></header>

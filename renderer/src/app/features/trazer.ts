@@ -10,7 +10,7 @@ import { Loja } from '../core/loja';
   template: `
     <label class="rot">Link ou código da build
       <textarea #t rows="3" spellcheck="false" placeholder="Cole aqui" (keydown.control.enter)="cola(t)"></textarea></label>
-    <div><button class="bt" [class.brasa]="!guia()" [disabled]="!!loja.ocupado()" (click)="cola(t)">Carregar build</button></div>
+    <div><button class="bt" [class.prim]="!guia()" [disabled]="!!loja.ocupado()" (click)="cola(t)">Carregar build</button></div>
     @if (guia(); as g) { <section class="fases" aria-live="polite"><h3>{{ g.nome }}</h3><p class="aux">O guia tem {{ g.fases!.length }} fases. Qual delas vira a sua build?</p>
       <ul class="linhas">@for (f of g.fases; track f.i) { <li><span class="cresce corta">{{ f.titulo || 'Fase ' + (f.i + 1) }}</span>@if (f.nivel) { <span class="aux num">nível {{ f.nivel }}</span> }<button class="bt" [disabled]="!!loja.ocupado()" (click)="fase(f.i)">Usar</button></li> }</ul></section> }
     @if (arquivos().length) {
@@ -19,7 +19,7 @@ import { Loja } from '../core/loja';
       @if (arquivos().length > 5 && !todas()) { <button class="leve" (click)="todas.set(true)">Mostrar as {{ arquivos().length }}</button> }
     } @else if (lida()) { <p class="fraco">Nenhuma build salva pelo Path of Building na pasta de sempre.</p> }
     <button class="leve" (click)="pasta()">Escolher outra pasta</button>`,
-  styles: ':host { display: grid; gap: 12px; justify-items: stretch; } .leve { justify-self: start; padding-left: 0; } .nm { display: grid; } .fases { padding: 10px 12px; border: 1px solid var(--cobre); border-radius: var(--raio); h3 { margin: 0; } ul { max-height: 260px; overflow: auto; } }',
+  styles: ':host { display: grid; gap: 12px; justify-items: stretch; } .leve { justify-self: start; padding-left: 0; } .nm { display: grid; } .fases { padding: 10px 12px; border: 1px solid var(--ouro); border-radius: var(--raio); h3 { margin: 0; } ul { max-height: 260px; overflow: auto; } }',
 })
 export class Trazer {
   protected readonly loja = inject(Loja);

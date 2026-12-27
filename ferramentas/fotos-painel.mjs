@@ -1,7 +1,7 @@
 // Fotografa os painéis que aparecem por cima do jogo, sem precisar do jogo. Uso: node ferramentas/fotos-painel.mjs <pasta com usuario/> [largura altura]
 import { abre, espera } from './dirige.mjs';
 const [pasta, l = '760', a = '860'] = process.argv.slice(2);
-const app = await abre({ usuario: pasta + '/usuario', porta: 9444 });
+const app = await abre({ usuario: pasta + '/usuario', porta: +(process.env.PORTA || 9444) });
 try {
   const j = await app.liga('index.html');
   await j.ate('forja.pede("estado", null).then((e) => !e.calculando && (!!e.resumo || !!e.erro))');

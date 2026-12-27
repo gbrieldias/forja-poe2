@@ -171,6 +171,18 @@ export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melho
 export interface AjustesArvore { x: number; y: number; escala: number; opacidade: number; acompanha: boolean; oculta?: FiltroArvore[] }
 /** O que a pessoa pode ligar e desligar na árvore por cima do jogo */
 export type FiltroArvore = 'falta' | 'igual' | 'sobra' | 'futura' | 'outra' | 'especial'
+/** Tudo em porcentagem, de 0 a 100, menos o que liga e desliga. */
+export interface Aparencia {
+  /** quanto a janela principal deixa ver atrás dela; 0 é sólida */
+  janela: number;
+  /** quanto o painel no jogo deixa ver atrás dele */
+  painel: number;
+  /** o Windows desfoca o que está atrás. Sem isto, ou onde ele não sabe fazer, a transparência é simples */
+  vidro: boolean;
+  /** força dos gradientes e reflexos */
+  efeitos: number;
+  sombras: boolean;
+}
 export interface Ajustes {
   painel: boolean; teclas: Record<Acao, string>;
   /** o jogo não recebe a tecla que é atalho da Forja */
@@ -183,7 +195,7 @@ export interface Ajustes {
   idioma: string; liga: string; ociosoMin: number;
   /** idioma de nomes e atributos de itens e habilidades; a interface é sempre em português */
   itensEm: 'en' | 'pt';
-  opacidade: number; preso: boolean; lugar: { x: number; y: number; l: number; a: number }; modoPainel: 'completo' | 'compacto';
+  aparencia: Aparencia; preso: boolean; lugar: { x: number; y: number; l: number; a: number }; modoPainel: 'completo' | 'compacto';
   arvore: AjustesArvore; regua: Regua; animar: boolean; zoom: number; menuCurto: boolean; atualiza: boolean;
   /** procurar versão nova da Forja ao abrir */
   versaoNova: boolean;
@@ -211,6 +223,8 @@ export interface Estado {
   referencias: { id: string; nome: string; classe: string; ascendencia: string; tipo: Referencia['origem']['tipo']; fases: number }[];
   referencia: Referencia | null; fase: number; resumoFase: Resumo | null; calculandoFase: boolean; faseSugerida: number | null;
   ajustes: Ajustes; teclasRuins: Acao[]; mercado: Mercado | null; mercadoErro: string;
+  /** este Windows desfoca o que está atrás da janela */
+  vidro: boolean;
   jogo: { aberto: boolean; estorvo: string }; registro: { ok: boolean; texto: string; nivel: number | null; personagem: string };
   arvoreVersao: string;
   /** a janela do mercado está com a conta conectada */

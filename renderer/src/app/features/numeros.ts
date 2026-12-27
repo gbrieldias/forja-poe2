@@ -9,7 +9,7 @@ const G: { nome: string; l: L[] }[] = [
   { nome: 'Defesa', l: [['Vida', 'Life', 'ficha', ''], ['Escudo de energia', 'EnergyShield', 'ficha', ''], ['Armadura', 'Armour', 'ficha', ''], ['Evasão', 'Evasion', 'ficha', ''], ['Aguenta por golpe', 'TotalEHP', 'ficha', ''], ['Resistência a fogo', 'FireResist', 'ficha', '%'], ['Resistência a frio', 'ColdResist', 'ficha', '%'], ['Resistência a raio', 'LightningResist', 'ficha', '%'], ['Resistência a caos', 'ChaosResist', 'ficha', '%']] },
   { nome: 'Recursos e atributos', l: [['Mana', 'Mana', 'ficha', ''], ['Espírito', 'Spirit', 'ficha', ''], ['Espírito livre', 'SpiritUnreserved', 'ficha', ''], ['Força', 'Str', 'ficha', ''], ['Destreza', 'Dex', 'ficha', ''], ['Inteligência', 'Int', 'ficha', '']] },
 ];
-const TIPOS: Record<string, [string, string]> = { Physical: ['Físico', '#c9b48e'], Fire: ['Fogo', '#d9663f'], Cold: ['Frio', '#6fa9d6'], Lightning: ['Raio', '#dcc44f'], Chaos: ['Caos', '#a573c9'] };
+const TIPOS: Record<string, [string, string]> = { Physical: ['Físico', '#c9b48e'], Fire: ['Fogo', '#e2744f'], Cold: ['Frio', '#79b2e8'], Lightning: ['Raio', '#e6cf58'], Chaos: ['Caos', '#b583dc'] };
 @Component({
   selector: 'f-vista-numeros', changeDetection: ChangeDetectionStrategy.OnPush,
   template: `

@@ -1,24 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild } from '@angular/core';
 import type { AjustesArvore, DadosArvore, FiltroArvore } from '../../../../shared/tipos';
+import { aparencia } from '../core/aparencia';
 import { Loja } from '../core/loja';
 import { CORES, ESPECIAL, monta, pinta, visivel } from '../shared/desenho-arvore';
 import { Icone } from '../shared/icone';
+import { Regua } from '../shared/regua';
 import { SeletorFase } from '../shared/pecas';
 import { campos } from './campo';
 
 /** Só o desenho e uma barra; o resto da janela deixa o clique ir para o jogo. */
 @Component({
-  selector: 'f-arvore-jogo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone, SeletorFase],
+  selector: 'f-arvore-jogo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone, Regua, SeletorFase],
   template: `
     <canvas #cv></canvas>
     @if (loja.pronto()) {
       <div class="barra" #barra>
-        <div class="fila"><strong>Árvore</strong><f-fase /><span class="puxa"></span><button class="bt" [attr.aria-pressed]="asc()" (click)="asc.set(!asc())">Ascendência</button><button class="bt" (click)="loja.tenta('arvore.fecha', null)">Fechar</button></div>
+        <div class="fila"><span class="logo"><f-icone n="bigorna" [t]="24" /><b>FORJA</b></span><strong>Árvore passiva</strong><f-fase /><span class="puxa"></span><button class="bt" [attr.aria-pressed]="asc()" (click)="asc.set(!asc())">Ascendência</button><button class="bt" (click)="loja.tenta('arvore.fecha', null)">Fechar</button></div>
         <div class="fila">
           <button class="bt so" title="Menor" aria-label="Menor" (click)="muda({ escala: escala(1 / 1.04) })"><f-icone n="minimiza" [t]="13" /></button><span class="num">{{ (v().escala * 100).toFixed(0) }}%</span><button class="bt so" title="Maior" aria-label="Maior" (click)="muda({ escala: escala(1.04) })"><f-icone n="mais" [t]="13" /></button>
           @for (s of setas; track s[0]) { <button class="bt so" [attr.aria-label]="'Mover para ' + s[1]" (click)="muda({ x: v().x + s[2], y: v().y + s[3] })"><f-icone [n]="s[0]" [t]="13" /></button> }
-          <button class="bt brasa" [disabled]="encaixe() === 'procura'" (click)="loja.tenta('arvore.encaixa', null)">Encaixar</button><button class="bt" (click)="muda({ x: 0, y: 0, escala: 1 })">Recomeçar</button>
-          <label class="lin">Opacidade<input type="range" min="0.2" max="1" step="0.05" [value]="v().opacidade" (input)="muda({ opacidade: +$any($event.target).value })"></label>
+          <button class="bt prim" [disabled]="encaixe() === 'procura'" (click)="loja.tenta('arvore.encaixa', null)">Encaixar</button><button class="bt" (click)="muda({ x: 0, y: 0, escala: 1 })">Recomeçar</button>
+          <span class="lin">Opacidade<f-regua nome="Opacidade do desenho" [de]="20" [ate]="100" [passo]="5" [seco]="true" [v]="v().opacidade * 100" (anda)="muda({ opacidade: $event / 100 })" /></span>
           <label class="lin"><input type="checkbox" [checked]="v().acompanha" (change)="muda({ acompanha: !v().acompanha })">Acompanhar quando eu arrasto</label></div>
         <div class="mostra" role="group" aria-label="O que aparece na árvore"><span class="fraco">Mostrar</span>@for (f of filtros(); track f.id) { <button class="bt" [attr.aria-pressed]="!oculta().has(f.id)" (click)="alterna(f.id)"><i [style.border-color]="f.cor" [style.background]="oculta().has(f.id) ? 'transparent' : f.cor"></i>{{ f.nome }}@if (f.n) { <span class="num fraco">{{ f.n }}</span> }</button> }</div>
         <p class="aux">{{ nota() }}</p>
@@ -26,7 +28,7 @@ import { campos } from './campo';
     }`,
   styles: `
     :host { position: fixed; inset: 0; pointer-events: none; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .barra { pointer-events: auto; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: 94vw; display: grid; gap: 7px; padding: 8px 12px; background: var(--fundo); border: 1px solid var(--linha-2); border-radius: var(--raio); strong { color: var(--titulo); } } .puxa { margin-left: auto; } input[type='range'] { width: 90px; } .mostra { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; > span { margin-right: 4px; } i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid; } button { gap: 6px; } button[aria-pressed='false'] { background: none; border-color: transparent; color: var(--fraco); } }`,
+    .barra { pointer-events: auto; position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: max-content; max-width: 94vw; display: grid; gap: 7px; padding: 8px 12px; background: linear-gradient(145deg, rgb(40 43 51 / .95), rgb(22 24 29 / .94) 55%, rgb(15 16 20 / .96)); border: 1px solid rgb(245 213 144 / .32); border-radius: 12px; box-shadow: var(--reflexo), var(--sombra-alta); strong { color: var(--titulo); } } .puxa { margin-left: auto; } f-regua { width: 90px; } .lin { display: flex; align-items: center; gap: 8px; } .logo { margin-right: 6px; } strong { font-size: 15px; } .mostra { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; > span { margin-right: 4px; } i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid; } button { gap: 6px; } button[aria-pressed='false'] { background: none; border-color: transparent; color: var(--fraco); } }`,
 })
 export class ArvoreJogo {
   protected readonly loja = inject(Loja);
@@ -59,6 +61,7 @@ export class ArvoreJogo {
   private primeira = true;
   constructor() {
     document.documentElement.classList.add('vidro');
+    aparencia('');
     campos(this.loja, 'arvore');
     void this.loja.arvore().then((d) => this.dados.set(d), () => this.encaixe.set('nada'));
     window.forja.ouve('arvore', (e) => {

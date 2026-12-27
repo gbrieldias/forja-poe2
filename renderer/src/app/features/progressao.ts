@@ -38,9 +38,9 @@ export function passo(a: Fase | null, b: Fase): { entra: Muda[]; sai: Muda[]; pe
   styles: `
     :host { display: grid; gap: 12px; align-items: start; container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
     @media (min-width: 900px) { :host { grid-template-columns: 300px minmax(0, 1fr); } }
-    ol { padding: 6px; } ol button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 2px 10px; background: none; border: 0; border-radius: 4px; text-align: left; > .num { width: 18px; color: var(--apagado); text-align: right; } b { font-weight: 500; } &:hover { background: var(--passa); } &[aria-pressed='true'] { background: var(--marcado); color: var(--titulo); > .num { color: var(--cobre-claro); } } }
+    ol { padding: 6px; } ol button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 2px 10px; background: none; border: 0; border-radius: 4px; text-align: left; > .num { width: 18px; color: var(--apagado); text-align: right; } b { font-weight: 500; } &:hover { background: var(--passa); } &[aria-pressed='true'] { background: var(--marcado); color: var(--titulo); > .num { color: var(--ouro-claro); } } }
     .gs { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; .chip { padding: 2px 8px 2px 3px; } } .corpo { display: grid; gap: 12px 28px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); li { position: relative; padding: 4px 0 4px 16px; &::before { position: absolute; left: 0; top: 8px; } } .mais::before { content: '+'; color: var(--ganho); } .menos::before { content: '−'; color: var(--perda); } }
-    details { margin-top: 12px; } summary { cursor: pointer; color: var(--cobre-claro); } .nota { white-space: pre-line; margin-top: 6px; color: var(--texto-2); max-width: 90ch; }`,
+    details { margin-top: 12px; } summary { cursor: pointer; color: var(--ouro-claro); } .nota { white-space: pre-line; margin-top: 6px; color: var(--texto-2); max-width: 90ch; }`,
 })
 export class VistaFases { protected readonly loja = inject(Loja); protected readonly fases = computed(() => { const l = this.loja.e().referencia?.fases ?? []; return l.map((f, i) => ({ f, p: passo(l[i - 1] ?? null, f) })); }); }
 @Component({

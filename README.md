@@ -8,7 +8,7 @@ A sua build de Path of Exile 2 por cima do jogo, com as contas do Path of Buildi
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Estado:** em desenvolvimento, versão 0.4.0. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
+> **Estado:** em desenvolvimento, versão 0.5.0. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
 
 ![Resumo da build](docs/imagens/resumo.png)
 
@@ -31,9 +31,9 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 | Painel no jogo | Preços |
 |---|---|
-| ![Painel da build](docs/imagens/painel.png) | ![Preço de um item e moedas](docs/imagens/precos.png) |
+| ![Comparação de um anel no painel de vidro](docs/imagens/painel.png) | ![Preço de um item e moedas](docs/imagens/precos.png) |
 
-As imagens são do programa com um personagem público do poe.ninja. O personagem montado na Forja é inventado, com as peças de um deles. Os anúncios de anéis e as luvas são exemplos escritos à mão.
+As imagens são do programa com um personagem público do poe.ninja. O personagem montado na Forja é inventado, com as peças de um deles. O anel da comparação é um exemplo escrito à mão.
 
 ## Requisitos
 

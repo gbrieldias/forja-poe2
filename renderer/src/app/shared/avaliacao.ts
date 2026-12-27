@@ -43,7 +43,7 @@ export class Avaliacao {
   protected readonly raw = computed(() => this.c()?.raw ?? this.p()?.raw ?? '');
   protected readonly slot = computed(() => this.c()?.op[0]?.slot ?? '');
   /** O que o Path of Building não conhece, como waystone e gema, só tem valor de mercado. */
-  protected readonly abas = computed((): [AbaItem, string][] => (this.p() && !this.p()!.naBuild ? [['valor', 'Valor de mercado']] : [['valor', 'Valor de mercado'], ['build', 'Compatibilidade com a build'], ['craft', 'Potencial de crafting']]));
+  protected readonly abas = computed((): [AbaItem, string][] => (this.p() && !this.p()!.naBuild ? [['valor', 'Valor de mercado']] : [['valor', 'Valor de mercado'], ['build', 'Na sua build'], ['craft', 'Potencial de crafting']]));
   protected readonly guardou = (): string => 'Guardado no histórico.';
   constructor() {
     effect(() => { this.texto(); this.slots(); this.vez(); this.liga(); this.build(); const a = this.aba(); untracked(() => void this.carrega(a)); });

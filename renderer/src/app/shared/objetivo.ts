@@ -1,5 +1,5 @@
 // Escolha do que importa para a pessoa. Fica gravada em cada build e vale para comparar, melhorar e buscar.
-import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, output } from '@angular/core';
 import { casas, COM_MINIMO, medida, MEDIDAS, nomeObjetivo, OBJETIVO, OBJETIVOS, PROPRIO } from '../../../../shared/objetivos';
 import type { Medida, Medidas, Objetivo } from '../../../../shared/tipos';
 import { entre } from '../core/formato';
@@ -10,10 +10,10 @@ type Chave = 'pesos' | 'minimos';
 @Component({
   selector: 'f-objetivo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone],
   template: `
-    <div class="fila"><label class="rot cresce">O que melhorar nesta build<select aria-label="Objetivo" (change)="pronto($any($event.target).value)">@for (o of objetivos; track o.id) { <option [value]="o.id" [selected]="o.id === x().id">{{ o.nome }}</option> }@if (x().id === proprio || !loja.simples()) { <option [value]="proprio" [selected]="x().id === proprio">Objetivo próprio</option> }</select></label>
-      @if (!loja.simples()) { <button class="bt" [attr.aria-expanded]="aberto()" (click)="aberto.set(!aberto())">Pesos e mínimos<f-icone [n]="aberto() ? 'baixo' : 'direita'" [t]="13" /></button> }</div>
-    @if (!aberto() && minimos().length) { <p class="aux">Mínimos exigidos: {{ resumoMinimos() }}.</p> }
-    @if (aberto() && !loja.simples()) {
+    <div class="fila">@if (parte() !== 'pesos') { <label class="rot cresce">O que melhorar nesta build<select aria-label="Objetivo" (change)="pronto($any($event.target).value)">@for (o of objetivos; track o.id) { <option [value]="o.id" [selected]="o.id === x().id">{{ o.nome }}</option> }@if (x().id === proprio || !loja.simples()) { <option [value]="proprio" [selected]="x().id === proprio">Objetivo próprio</option> }</select></label> }
+      @if (parte() !== 'lista' && !loja.simples()) { <button class="bt" [attr.aria-expanded]="aberto()" (click)="aberto.set(!aberto())">Pesos e mínimos<f-icone [n]="aberto() ? 'baixo' : 'direita'" [t]="13" /></button> }</div>
+    @if (parte() !== 'lista' && !aberto() && minimos().length) { <p class="aux">Mínimos exigidos: {{ resumoMinimos() }}.</p> }
+    @if (parte() !== 'lista' && aberto() && !loja.simples()) {
       <div class="editor">
         <div><h3>Quanto cada coisa pesa</h3>
           @for (p of pesos(); track p.m.id) { <div class="reg"><span class="cresce" [title]="p.m.nota ?? ''">{{ p.m.nome }}</span><input type="number" min="0" max="10" step="0.5" [value]="p.v" [attr.aria-label]="'Peso de ' + p.m.nome" (change)="poe('pesos', p.m.id, $any($event.target))"><button class="leve so" [attr.aria-label]="'Tirar ' + p.m.nome" (click)="tira('pesos', p.m.id)"><f-icone n="fecha" [t]="12" /></button></div> }
@@ -30,8 +30,12 @@ type Chave = 'pesos' | 'minimos';
 export class EscolheObjetivo {
   protected readonly loja = inject(Loja);
   readonly mudou = output<void>();
+  /** só a lista, ou só pesos e mínimos: em Melhorar uma peça os dois ficam separados */
+  readonly parte = input<'' | 'lista' | 'pesos'>('');
+  readonly aberto = model(false);
+  /** escolheu montar o próprio objetivo */
+  readonly monta = output<void>();
   protected readonly objetivos = OBJETIVOS; protected readonly proprio = PROPRIO;
-  protected readonly aberto = signal(false);
   protected readonly x = computed(() => this.loja.objetivo());
   private lista(k: Chave) { return (Object.entries(this.x()[k]) as [Medida, number][]).map(([id, v]) => ({ m: medida(id), v })).filter((p) => p.m); }
   protected readonly pesos = computed(() => this.lista('pesos'));
@@ -44,7 +48,7 @@ export class EscolheObjetivo {
   private async grava(o: Objetivo): Promise<void> { if (await this.loja.tenta('build.ajusta', { objetivo: o })) this.mudou.emit(); }
   protected pronto(id: string): void {
     const p = OBJETIVOS.find((o) => o.id === id), x = this.x();
-    if (!p) this.aberto.set(true);
+    if (!p) { this.aberto.set(true); this.monta.emit(); }
     void this.grava(p ? { id, pesos: { ...p.pesos }, minimos: x.minimos } : { ...x, id: PROPRIO });
   }
   private muda(k: Chave, v: Medidas): void { const x = this.x(); void this.grava({ ...x, ...(k === 'pesos' ? { id: PROPRIO } : {}), [k]: v }); }

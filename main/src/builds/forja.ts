@@ -48,7 +48,7 @@ interface Banco { formato: 1; perfis: PerfilSalvo[]; ativo: string | null; refs:
   /** a última notícia da janela do mercado: a conta estava conectada */
   contaMercado?: boolean }
 
-const NOVO = (): Banco => ({ formato: 1, perfis: [], ativo: null, refs: [], refAtiva: null, ajustes: structuredClone(AJUSTES), historico: [], mercado: null, ultimoIdioma: '', revisao: 3 });
+const NOVO = (): Banco => ({ formato: 1, perfis: [], ativo: null, refs: [], refAtiva: null, ajustes: structuredClone(AJUSTES), historico: [], mercado: null, ultimoIdioma: '', revisao: 4 });
 const DEZ_MIN = 600_000;
 
 const seguro = (id: string) => /^[a-z0-9-]{8,60}$/.test(id);
@@ -95,6 +95,9 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   jogoEstado: Estado['jogo'] = { aberto: false, estorvo: '' };
   registro: Estado['registro'] = { ok: false, texto: '', nivel: null, personagem: '' };
 
+  /** este Windows desfoca o que está atrás da janela; quem sabe é windows/vidro.ts */
+  vidro = false;
+
   constructor(readonly p: Pastas, aj: Ajudante, ajRef: Ajudante) {
     super();
     const arq = path.join(p.usuario, 'forja.json'), lido = le<Partial<Banco>>(arq);
@@ -109,6 +112,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (this.b.revisao === 1) { this.b.ajustes.arvore = { ...this.b.ajustes.arvore, acompanha: true }; this.b.revisao = 2; }
     // a 1.2 abre no modo simples; quem já usava continua vendo tudo o que via
     if (this.b.revisao === 2) { if (lido?.formato === 1) this.b.ajustes.modo = 'avancado'; this.b.revisao = 3; }
+    // até a 0.4 a opacidade valia para o painel inteiro, com o texto junto; agora ela é só do fundo
+    if (this.b.revisao === 3) { const o = (lido?.ajustes as { opacidade?: unknown } | undefined)?.opacidade; if (typeof o === 'number' && o >= 60 && o < 100) this.b.ajustes.aparencia = { ...this.b.ajustes.aparencia, painel: Math.round(100 - o) }; this.b.revisao = 4; }
     for (const x of this.b.perfis) x.objetivo ??= structuredClone(OBJETIVO);
     this.disco = gravador(arq, () => this.b);
     gemasEmIngles(this.aj.itensEm === 'en');
@@ -140,7 +145,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   estado(): Estado {
     return {
       versao: this.p.versao, motorVersao: this.versoes, ...this.parte('perfis', 'conta', 'refs', 'ref'),
-      ajustes: this.aj, teclasRuins: this.teclasRuins, mercado: this.b.mercado, mercadoErro: this.mercadoErro, jogo: this.jogoEstado, registro: this.registro, arvoreVersao: '1_0', falta: this.falta(), contaMercado: !!this.b.contaMercado, mudouPob: this.mudouPob,
+      ajustes: this.aj, teclasRuins: this.teclasRuins, mercado: this.b.mercado, mercadoErro: this.mercadoErro, jogo: this.jogoEstado, registro: this.registro, arvoreVersao: '1_0', vidro: this.vidro, falta: this.falta(), contaMercado: !!this.b.contaMercado, mudouPob: this.mudouPob,
     } as Estado;
   }
   private falta(): Falta[] | null { const j = this.perfil?.jogo; return j ? completude(j, extrasDe(j, this.arvore(), pontosDe(this.p.dados), true)) : null; }

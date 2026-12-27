@@ -3,9 +3,9 @@ import { reserva, rotulo } from '../../../../shared/constantes';
 import { MEDIDAS, medida, medidasDe, pontos } from '../../../../shared/objetivos';
 import { RESISTENCIAS } from '../../../../shared/veredito';
 import type { Alvo, Efeito, Medida, Medidas, Peca, Rende } from '../../../../shared/tipos';
-import { entre, num, NumPipe, pct, PctPipe, sinal, tom } from '../core/formato';
+import { entre, num, pct, PctPipe, sinal, tom } from '../core/formato';
 import { Loja } from '../core/loja';
-import { dpsDe, Melhoria } from '../core/melhoria';
+import { CURTO, dpsDe, Melhoria, principalDe } from '../core/melhoria';
 import { Arte, EscolheMoeda } from '../shared/arte';
 import { Icone } from '../shared/icone';
 import { EscolheObjetivo, Modo } from '../shared/objetivo';
@@ -14,48 +14,56 @@ import { ColOrdem, Ordem } from '../shared/tabela';
 import { Resultados } from './resultados';
 
 type Moeda = 'divine' | 'exalted' | 'chaos';
-/** Nomes curtos, para o alto das colunas. */
-const CURTO: Partial<Record<Medida, string>> = { dps: 'DPS', medio: 'Dano por uso', rajada: 'Rajada', continuo: 'Dano contínuo', outras: 'Outras habilidades', velocidade: 'Usos/s', critico: 'Crítico', multcritico: 'Mult. crítico', ehp: 'EHP', golpe: 'Maior golpe', escudo: 'Escudo', bloqueio: 'Bloqueio', fogo: 'Fogo', frio: 'Frio', raio: 'Raio', caos: 'Caos', sustento: 'Mana/s', regenera: 'Vida/s', movimento: 'Movimento', raridade: 'Raridade' };
 @Component({
-  selector: 'f-melhorar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Incompleta, Arte, ColOrdem, EscolheMoeda, Falta, Icone, EscolheObjetivo, Item, Modo, NumPipe, PctPipe, Resultados],
+  selector: 'f-melhorar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Incompleta, Arte, ColOrdem, EscolheMoeda, Falta, Icone, EscolheObjetivo, Item, Modo, PctPipe, Resultados],
   template: `<div class="pag">
-    <div class="topo"><div><h1>Melhorar uma peça</h1><p>@if (loja.conta(); as c) { @if (loja.skill(); as s) { {{ $any(s).pt }}, <b class="num">{{ loja.dps() | num }}</b> DPS no jogo{{ loja.rage() ? ', com Rage ' + loja.rage()!.atual + ' de ' + loja.rage()!.max : '' }}. Os ganhos são contra {{ loja.cenario() }}. } @else if (c.dps > 0) { Ataque básico, <b class="num">{{ loja.dps() | num }}</b> DPS no jogo{{ loja.rage() ? ', com Rage ' + loja.rage()!.atual + ' de ' + loja.rage()!.max : '' }}. Os ganhos são contra {{ loja.cenario() }}. } @else { Esta build não tem habilidade de dano, então só as defesas e os atributos entram na conta. } } @else { {{ loja.e().calculando || 'Sem conta nesta build.' }} }</p></div><f-modo /></div><f-incompleta />
+    <div class="topo"><div><h1>Melhorar uma peça</h1><p>@if (loja.conta(); as c) { @if (c.dps > 0) { Os ganhos são contra {{ loja.cenario() }}. } @else { Esta build não tem habilidade de dano, então só as defesas e os atributos entram na conta. } } @else { {{ loja.e().calculando || 'Sem conta nesta build.' }} }</p></div><f-modo /></div><f-incompleta />
     @if (loja.e().perfil) {
-      <div class="mesa">
-        <nav class="quadro espacos" aria-label="Peça para melhorar"><button [attr.aria-pressed]="todas()" (click)="todas.set(true)"><span class="tudo"><f-icone n="melhorar" [t]="18" /></span><span><b>Todas as peças</b><small>o que mais compensa</small></span></button>
-          @for (e of usados(); track e.slot) { <button [attr.aria-pressed]="!todas() && e.slot === aberto()" (click)="abre(e.slot)"><f-arte class="caixinha" [peca]="e.p" [t]="40" /><span><small>{{ rotulo(e.slot) }}</small><b class="corta" [class]="e.rar">{{ e.nome }}</b></span></button> }</nav>
-        <div class="obra">
-          <section class="quadro largo compra">
-            <header><h2>Melhorias{{ todas() ? ' para a build' : ': ' + rotulo(aberto()) }}</h2>
-              @if (m.mexido()) { <button class="leve" title="Volta preço, atributos exigidos e o resto ao que a Forja sugere para esta build" (click)="m.recomendados()">Filtros recomendados</button> }</header>
-            <f-objetivo />
-            <div class="pede">
-              <div class="rot">Pagar até<span class="fila"><input type="number" min="0" placeholder="sem limite" aria-label="Preço máximo" [value]="f().teto || ''" (change)="m.muda({ teto: entre($any($event.target).value, 0, 1000000, 0) }); $any($event.target).value = f().teto || ''"><f-escolhe-moeda [opcoes]="moedas" [valor]="f().moeda" (muda)="m.muda({ moeda: $any($event) })" /></span></div>
-              <label class="rot">Ganho mínimo<span class="fila"><input type="number" class="min" min="0" step="1" [value]="f().ganho" (change)="m.muda({ ganho: entre($any($event.target).value, 0, 1000, 3) }); $any($event.target).value = f().ganho">%</span></label>
+      <section class="quadro alvo">
+        @if (todas()) { <f-arte class="caixinha" [gema]="gema()" [t]="92" /><div class="diz"><h2>Todas as peças</h2><p>O que mais compensa trocar nesta build</p></div> }
+        @else { <f-arte class="caixinha" [peca]="atual()" [t]="92" /><div class="diz"><h2 [class]="atual()?.rar ?? ''">{{ atual()?.nomePt ?? 'Nada equipado' }}</h2><p>{{ ficha() }}</p></div> }
+        @if (loja.conta(); as c) { @let p = principal()!; <div class="dps num"><span class="sob">{{ p.id === 'dps' ? 'DPS no jogo' : p.nome }}</span><strong>{{ p.valor(c) }}</strong>@if (loja.skill(); as s) { <span class="aux">{{ $any(s).pt }}{{ loja.rage() ? ', Rage ' + loja.rage()!.atual + ' de ' + loja.rage()!.max : '' }}</span> } @else if (c.dps > 0) { <span class="aux">Ataque básico</span> }</div> }
+      </section>
+      <section class="compra">
+        <div class="pede">
+          <div class="rot peca1">Peça<button type="button" class="escolhe" popovertarget="quais" aria-haspopup="true"><span class="corta">{{ todas() ? 'Todas as peças' : rotulo(aberto()) }}</span></button>
+            <div popover id="quais" class="solto surge espacos" role="group" aria-label="Peça para melhorar" #quais><button [attr.aria-pressed]="todas()" (click)="todas.set(true); quais.hidePopover()"><span class="tudo"><f-icone n="melhorar" [t]="18" /></span><span><b>Todas as peças</b><small>o que mais compensa</small></span></button>
+              @for (e of usados(); track e.slot) { <button [attr.aria-pressed]="!todas() && e.slot === aberto()" (click)="abre(e.slot); quais.hidePopover()"><f-arte class="caixinha" [peca]="e.p" [t]="36" /><span><small>{{ rotulo(e.slot) }}</small><b class="corta" [class]="e.rar">{{ e.nome }}</b></span></button> }</div></div>
+          <f-objetivo parte="lista" (monta)="pesos.set(true); filtra.set(true)" />
+          <div class="rot teto">Pagar até<span class="fila"><input type="number" min="0" placeholder="sem limite" aria-label="Preço máximo" [value]="f().teto || ''" (change)="m.muda({ teto: entre($any($event.target).value, 0, 1000000, 0) }); $any($event.target).value = f().teto || ''"><f-escolhe-moeda [opcoes]="moedas" [valor]="f().moeda" (muda)="m.muda({ moeda: $any($event) })" /></span></div>
+          @if (!todas()) { <button class="bt prim busca" [disabled]="!!loja.ocupado() || !atual()?.categoria || !loja.conta()" (click)="procura(aberto())"><f-icone n="lupa" [t]="17" />Buscar melhorias</button> }
+          @else { @let melhor = onde()[0]; <button class="bt prim busca" [disabled]="!!loja.ocupado() || !melhor?.vale" [title]="melhor?.vale ? 'Abre a pesquisa da peça que mais vale trocar' : fazendo() ? 'Descobrindo qual peça mais vale trocar' : 'Nenhuma rara vale a pena agora'" (click)="procura(melhor!.slot)"><f-icone n="lupa" [t]="17" /><span class="corta">Buscar melhorias{{ melhor?.vale ? ': ' + rotulo(melhor!.slot).toLowerCase() : '' }}</span></button> }
+        </div>
+        <details class="filtros" [open]="filtra()" (toggle)="filtra.set($any($event.target).open)"><summary><b>Filtros avançados</b><span class="aux">{{ resumoFiltros() }}</span></summary>
+          <div class="dentro">
+            <div class="mais"><label class="rot">Ganho mínimo<span class="fila"><input type="number" class="min" min="0" step="1" [value]="f().ganho" (change)="m.muda({ ganho: entre($any($event.target).value, 0, 1000, 3) }); $any($event.target).value = f().ganho">%</span></label>
               @if (!loja.simples()) { <label class="rot">Nível máximo para usar<input type="number" min="1" max="100" [value]="nivelMax()" (change)="nivelMax.set(entre($any($event.target).value, 1, 100, nivel())); $any($event.target).value = nivelMax()"></label> }
-              <span class="cresce"></span>
-              @if (!todas()) { <button class="bt brasa busca" [disabled]="!!loja.ocupado() || !atual()?.categoria || !loja.conta()" (click)="procura(aberto())"><f-icone n="lupa" [t]="15" />Buscar melhorias</button> }
-            </div>
+              @if (!todas()) { @if (!loja.simples()) { <label class="rot">Nível do item, mínimo<input type="number" min="0" max="100" placeholder="tanto faz" [value]="lugar().ilvl || ''" (change)="m.mudaLugar(aberto(), { ilvl: entre($any($event.target).value, 0, 100, 0) }); $any($event.target).value = lugar().ilvl || ''"></label> }
+                <label class="lin"><input type="checkbox" [checked]="lugar().semCorrompido" (change)="m.mudaLugar(aberto(), { semCorrompido: !lugar().semCorrompido })">Sem corrompidos</label> }
+              <span class="cresce"></span>@if (m.mexido()) { <button class="leve" title="Volta preço, atributos exigidos e o resto ao que a Forja sugere para esta build" (click)="m.recomendados()">Filtros recomendados</button> }</div>
             <div class="resist" role="group" aria-label="Resistências que a troca não pode derrubar"><b>Não diminuir as resistências abaixo de</b>
               @for (r of resist(); track r.id) { <span class="fila"><label class="lin"><input type="checkbox" [checked]="r.min != null" (change)="m.mudaResist(r.id, r.min == null ? r.sugere : null)">{{ r.nome }}</label><input type="number" min="-60" max="90" [attr.aria-label]="'Mínimo de resistência a ' + r.nome.toLowerCase()" [disabled]="r.min == null" [value]="r.min ?? r.sugere" (change)="m.mudaResist(r.id, entre($any($event.target).value, -60, 90, r.min ?? r.sugere)); $any($event.target).value = r.min ?? r.sugere"><span class="aux num" [class.alerta]="r.min != null && r.tem < r.min">%, hoje {{ r.tem }}%</span></span> }</div>
             @if (pedeResist(); as x) { <p class="aux">{{ x }}</p> }
-            <p class="aux" role="status">{{ situacao() }}@if (errou() && !fazendo()) { <button class="leve entra" (click)="denovo()">Tentar de novo</button> }</p>
-            @if (m.busca(); as b) {
-              @if (b.etapa === 'lendo' || b.etapa === 'calculando') { <div class="anda" role="status"><span>{{ b.etapa === 'lendo' ? 'Separando os anúncios copiados.' : 'Calculando cada peça na sua build: ' + b.feitos + ' de ' + b.achados + '.' }}@if (ajudam(); as n) { <b class="ganho"> {{ n === 1 ? '1 melhora' : n + ' melhoram' }}</b> }</span><progress [max]="b.achados || 1" [value]="b.feitos"></progress><button class="bt" (click)="loja.tenta('melhora.para', null)">Parar</button></div> }
-              @else if (b.achados || b.velhos) { <p class="aux" role="status">{{ balanco() }}</p> }
-              @if (b.fora.length) { <details class="fora"><summary>{{ b.fora.length === 1 ? '1 peça ficou' : b.fora.length + ' peças ficaram' }} fora da conta</summary>@for (x of b.fora.slice(0, 30); track $index) { <p class="aux">{{ x.nome || 'Sem nome' }}: {{ x.porque }}</p> }</details> }
+            <f-objetivo parte="pesos" [(aberto)]="pesos" />
+          </div></details>
+        <p class="aux" role="status">{{ situacao() }}@if (errou() && !fazendo()) { <button class="leve entra" (click)="denovo()">Tentar de novo</button> }</p>
+        @if (m.busca(); as b) {
+          @if (b.etapa === 'lendo' || b.etapa === 'calculando') { <div class="anda" role="status"><span>{{ b.etapa === 'lendo' ? 'Separando os anúncios copiados.' : 'Calculando cada peça na sua build: ' + b.feitos + ' de ' + b.achados + '.' }}@if (ajudam(); as n) { <b class="ganho"> {{ n === 1 ? '1 melhora' : n + ' melhoram' }}</b> }</span><progress [max]="b.achados || 1" [value]="b.feitos"></progress><button class="bt" (click)="loja.tenta('melhora.para', null)">Parar</button></div> }
+          @else if (b.achados || b.velhos) { <p class="aux" role="status">{{ balanco() }}</p> }
+          @if (b.fora.length) { <details class="fora"><summary>{{ b.fora.length === 1 ? '1 peça ficou' : b.fora.length + ' peças ficaram' }} fora da conta</summary>@for (x of b.fora.slice(0, 30); track $index) { <p class="aux">{{ x.nome || 'Sem nome' }}: {{ x.porque }}</p> }</details> }
             }
             @if (esperando()) { <div class="faixa passo"><span class="cresce"><b>Falta trazer os anúncios.</b> @if (loja.aj().mercadoEm === 'navegador') { No navegador, espere a lista abrir, role até onde quiser, aperte <b>Ctrl+A</b> e depois <b>Ctrl+C</b>. } @else { Na janela do mercado, espere a lista abrir, role até onde quiser e clique em <b>Trazer para a Forja</b>. } Todos são calculados de uma vez e aparecem aqui.</span>@if (loja.aj().mercadoEm === 'navegador') { <button class="bt" (click)="copiado()">Já copiei</button> }</div> }
-            @if (todas() && guardadas().length) { <p class="aux">As armas do conjunto que {{ loja.skill() ? 'esta habilidade' : 'o seu ataque' }} não usa ficam de fora. Para vê-las, escolha a arma na lista ao lado.</p> }
-            <f-resultados [lugares]="lugares()" />
-            <details class="mao"><summary>Trazer uma peça à mão</summary>
-              <div class="fila cola"><textarea #t rows="2" spellcheck="false" placeholder="Cole aqui a página de anúncios, um anúncio ou uma peça copiada no jogo" aria-label="Texto da peça ou dos anúncios" (paste)="cola(t)"></textarea><button class="bt" (click)="copiado()">Usar o que copiei</button></div>
-              <p class="aux">No jogo, na loja do vendedor ou no baú: ponha o mouse em cima da peça e aperte <b>{{ loja.aj().teclas.comparar || 'a tecla de comparar' }}</b>.</p></details>
-            <p class="aux">Peça que derruba uma resistência marcada abaixo do mínimo nunca é recomendada. Únicos: preço médio do poe.ninja{{ loja.e().mercado ? ' na liga ' + loja.e().mercado!.liga : '' }}, calculados com o valor do meio de cada atributo que varia. Raras: a GGG não libera a lista de anúncios para outros programas, então ela só vem quando você manda, um clique por vez.</p>
-          </section>
+        @if (todas() && guardadas().length) { <p class="aux">As armas do conjunto que {{ loja.skill() ? 'esta habilidade' : 'o seu ataque' }} não usa ficam de fora. Para vê-las, escolha a arma em Peça.</p> }
+        <f-resultados [lugares]="lugares()" />
+        <details class="mao"><summary>Trazer uma peça à mão</summary>
+          <div class="fila cola"><textarea #t rows="2" spellcheck="false" placeholder="Cole aqui a página de anúncios, um anúncio ou uma peça copiada no jogo" aria-label="Texto da peça ou dos anúncios" (paste)="cola(t)"></textarea><button class="bt" (click)="copiado()">Usar o que copiei</button></div>
+          <p class="aux">No jogo, na loja do vendedor ou no baú: ponha o mouse em cima da peça e aperte <b>{{ loja.aj().teclas.comparar || 'a tecla de comparar' }}</b>.</p></details>
+        <details class="mao"><summary>De onde vêm as peças e os preços</summary><p class="aux prosa">Peça que derruba uma resistência marcada abaixo do mínimo nunca é recomendada. Únicos: preço médio do poe.ninja{{ loja.e().mercado ? ' na liga ' + loja.e().mercado!.liga : '' }}, calculados com o valor do meio de cada atributo que varia. Raras: a GGG não libera a lista de anúncios para outros programas, então ela só vem quando você manda, um clique por vez.</p></details>
+      </section>
+      <div class="obra">
           @if (todas()) {
             <section class="quadro largo onde"><header><h2>Onde vale procurar uma rara</h2></header>
-              <table class="num zebra"><thead><tr><th>Peça</th><th>O mínimo que já resolve</th><th class="n">Ganho</th><th class="fino"></th></tr></thead><tbody>@for (o of onde(); track o.slot) { <tr><td class="quem">{{ rotulo(o.slot) }}</td><td [class.fraco]="!o.vale">{{ o.vale ? textoDe(o.a) : semVale(o.a) }}</td><td class="n" [class]="tom(o.a.ganho)"><b>{{ o.a.ganho | pct }}</b></td><td class="fino"><button class="leve" (click)="abre(o.slot)">Detalhes</button><button class="bt" [class.brasa]="o.vale" [disabled]="!!loja.ocupado()" (click)="procura(o.slot)">Buscar</button></td></tr> } @empty { <tr><td colspan="4" class="fraco">{{ fazendo() ? 'Calculando.' : 'Nenhuma peça para comparar.' }}</td></tr> }</tbody></table>
+              <table class="num zebra"><thead><tr><th>Peça</th><th>O mínimo que já resolve</th><th class="n">Ganho</th><th class="fino"></th></tr></thead><tbody>@for (o of onde(); track o.slot) { <tr><td class="quem">{{ rotulo(o.slot) }}</td><td [class.fraco]="!o.vale">{{ o.vale ? textoDe(o.a) : semVale(o.a) }}</td><td class="n" [class]="tom(o.a.ganho)"><b>{{ o.a.ganho | pct }}</b></td><td class="fino"><button class="leve" (click)="abre(o.slot)">Detalhes</button><button class="bt" [class.prim]="o.vale" [disabled]="!!loja.ocupado()" (click)="procura(o.slot)">Buscar</button></td></tr> } @empty { <tr><td colspan="4" class="fraco">{{ fazendo() ? 'Calculando.' : 'Nenhuma peça para comparar.' }}</td></tr> }</tbody></table>
               <p class="aux">Cada linha é uma rara montada e calculada inteira nesta build, com o menor valor do melhor tier que o seu nível permite. Quanto menos atributos, mais fácil de achar e mais barata.</p></section>
           } @else {
           @if (atual(); as p) { <section class="quadro uso"><header><h2>Em uso</h2></header><f-item [peca]="p" /></section> }
@@ -66,8 +74,6 @@ const CURTO: Partial<Record<Medida, string>> = { dps: 'DPS', medio: 'Dano por us
                 <ul class="pecas">@for (x of a.linhas; track $index) { <li>{{ x.pt || x.t }}</li> }</ul>@if (a.resist.length) { <p class="aux">A resistência é o que ela precisa trazer para nenhuma marcada cair abaixo do mínimo. A pesquisa no site já exige isso.</p> }@for (q of a.c.op[0].veredito.alertas; track q) { <p class="alerta">{{ q }}</p> } }
               @else { <p class="faixa">Não vale procurar rara aqui. {{ semVale(a) }}. O resultado seria {{ a.ganho | pct }}.</p> }
             } @else if (!fazendo()) { <p class="fraco">{{ loja.conta() ? 'Nenhum atributo desta peça melhora o objetivo escolhido.' : 'Sem conta nesta build.' }}</p> }
-            <div class="pede">@if (!loja.simples()) { <label class="rot">Nível do item, mínimo<input type="number" min="0" max="100" placeholder="tanto faz" [value]="lugar().ilvl || ''" (change)="m.mudaLugar(aberto(), { ilvl: entre($any($event.target).value, 0, 100, 0) }); $any($event.target).value = lugar().ilvl || ''"></label> }
-              <label class="lin"><input type="checkbox" [checked]="lugar().semCorrompido" (change)="m.mudaLugar(aberto(), { semCorrompido: !lugar().semCorrompido })">Sem corrompidos</label></div>
             <p class="aux">A busca abre {{ loja.aj().mercadoEm === 'janela' ? 'numa janela da Forja' : 'no navegador' }} só as peças que devem ganhar {{ ganhoMin() }}% ou mais da sua.{{ exige().size ? ' Atributos obrigatórios: ' + exige().size + '.' : '' }}@if (loja.aj().mercadoEm === 'janela') { O site só mostra os anúncios para quem entrou na conta. <button class="leve entra" title="A senha é digitada no site, e a Forja não a vê" (click)="loja.tenta('mercado.entra', null)">Entrar na conta</button> }</p>
             <details [open]="!loja.simples()"><summary>Quanto rende cada atributo</summary>
             @if (vista(); as l) {
@@ -78,15 +84,20 @@ const CURTO: Partial<Record<Medida, string>> = { dps: 'DPS', medio: 'Dano por us
           </section> }
           @if (!loja.simples()) { <section class="quadro largo"><header><h2>Ganhos fora das peças</h2><button class="bt" [disabled]="!!loja.ocupado()" (click)="passos()"><f-icone n="calcula" [t]="14" />Calcular</button></header>
             @if (proximos(); as l) { <table class="num zebra"><thead><tr><th>Aumento</th><th class="n">Ganho</th>@for (m of colunas(); track m.id) { <th class="n">{{ curtoDe(m.id) }}</th> }</tr></thead><tbody>@for (x of l; track $index) { <tr><td>{{ x.pt || x.t }}</td><td class="n" [class]="tom(ganho(x.v))"><b>{{ ganho(x.v) | pct }}</b></td>@for (m of colunas(); track m.id) { <td class="n" [class]="tom(x.v[m.id] ?? 0)">{{ mostra(m.id, x.v) }}</td> }</tr> } @empty { <tr><td class="fraco">Nenhum destes aumentos melhora o objetivo escolhido.</td></tr> }</tbody></table> } @else { <p class="fraco">Quanto renderia um pouco mais de cada coisa: nível de habilidade, tipos de dano, velocidade, vida, defesas e atributos.</p> }</section> }
-        </div>
       </div>
     } @else { <f-falta /> }</div>`,
-  styles: `.mesa, .obra { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; } .largo { grid-column: 1 / -1; } .uso { order: 1; }
-    .espacos { display: grid; gap: 2px; padding: 6px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); button { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 8px 4px 5px; border: 1px solid transparent; border-radius: 4px; background: none; text-align: left; color: var(--fraco); &:hover { background: var(--passa); } &[aria-pressed='true'] { background: var(--marcado); border-color: var(--cobre); } span { display: grid; min-width: 0; line-height: 1.25; } small { font-size: 11.5px; } b { font-weight: 500; font-size: 13.5px; } } }
-    @container (min-width: 800px) { .mesa { grid-template-columns: 216px minmax(0, 1fr); } .espacos { grid-template-columns: minmax(0, 1fr); } } @container (min-width: 1120px) { .mesa { grid-template-columns: 236px minmax(0, 1fr); } .obra { grid-template-columns: 340px minmax(0, 1fr); } .uso { order: 0; } }
-    .pede { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; margin: 12px 0 10px; input[type='number'] { width: 112px; } f-escolhe-moeda { width: 150px; } .lin { min-height: 30px; } } .resist { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 4px 0 8px; b { font-weight: 500; color: var(--texto-2); } .fila { gap: 6px; flex-wrap: nowrap; } input[type='number'] { width: 58px; min-height: 26px; } } .papel { min-height: 24px; padding: 0 24px 0 7px; font-size: 12.5px; width: 118px; color: var(--fraco); } .conta { padding: 14px 0; } details { margin-top: 12px; } summary { cursor: pointer; color: var(--fraco); padding: 4px 0; } .tudo { width: 40px; height: 40px; display: grid !important; place-items: center; flex: none; color: var(--cobre); } .cola { margin: 10px 0 6px; align-items: stretch; textarea { flex: 1; min-width: 240px; } } .pecas { margin: 6px 0; padding-left: 18px; list-style: disc; color: var(--explicito); } .fim { margin-top: 10px; .aux { min-width: 220px; } }
-    .quem { min-width: 130px; } .min { width: 64px; } textarea { min-height: 52px; } .busca { min-height: 34px; padding-inline: 18px; } .entra { padding: 0 4px; color: var(--cobre-claro); } .mao { margin: 10px 0 6px; } .fora { margin-top: 4px; }
-    .anda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; > span { min-width: 220px; } progress { flex: 1; min-width: 120px; height: 6px; appearance: none; border: 0; border-radius: 3px; background: var(--campo); overflow: hidden; &::-webkit-progress-bar { background: var(--campo); } &::-webkit-progress-value { background: var(--cobre); } } } .passo { margin-top: 10px; }`,
+  styles: `.obra { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; } .largo { grid-column: 1 / -1; } .uso { order: 1; } @container (min-width: 1000px) { .obra { grid-template-columns: 340px minmax(0, 1fr); } .uso { order: 0; } }
+    .alvo { display: flex; align-items: center; gap: 20px; padding: 10px 24px 10px 12px; h2 { font-size: 20px; font-weight: 700; line-height: 1.25; &.UNIQUE { color: var(--unico); } &.RARE { color: var(--raro); } &.MAGIC { color: var(--magico); } } } .diz { flex: 1; min-width: 0; p { color: var(--texto-2); font-size: 15px; } }
+    .dps { display: grid; padding-left: 28px; border-left: 1px solid var(--linha-3); min-width: 190px; strong { font-size: 30px; font-weight: 700; line-height: 1.15; color: var(--titulo); } } @container (max-width: 640px) { .alvo { gap: 12px; padding-right: 12px; } .dps { min-width: 0; padding-left: 12px; strong { font-size: 22px; } } }
+    .compra { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); } .pede { display: grid; gap: 10px 12px; align-items: end; grid-template-columns: repeat(2, minmax(0, 1fr)); > * { min-width: 0; } .escolhe, .busca, input, ::ng-deep select, ::ng-deep .abre { min-height: 38px; } .teto .fila { flex-wrap: nowrap; input { width: 96px; flex: none; } f-escolhe-moeda { flex: 1; } } }
+    @container (min-width: 900px) { .pede { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(250px, 1.2fr) minmax(200px, 1fr); } } .busca { font-size: 15px; }
+    .escolhe { display: flex; align-items: center; width: 100%; padding: 3px 28px 3px 11px; border: 1px solid var(--linha-2); border-radius: var(--raio); background: var(--campo) var(--seta) right 9px center no-repeat; color: var(--texto); font-size: 14px; text-align: left; &:hover { border-color: var(--linha-3); } }
+    .espacos { margin: 4px 0; padding: 5px; color: var(--texto); position-area: bottom span-right; position-try-fallbacks: flip-block; width: max(anchor-size(width), 290px); max-height: min(560px, 60vh); overflow: auto; &:popover-open { display: grid; gap: 1px; } button { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 4px 10px 4px 5px; border: 0; border-radius: 6px; background: none; text-align: left; color: var(--fraco); &:hover { background: var(--passa); } &[aria-pressed='true'] { background: var(--marcado); box-shadow: inset 0 0 0 1px var(--borda-ouro); } > span { display: grid; min-width: 0; line-height: 1.25; } small { font-size: 11.5px; } b { font-weight: 500; font-size: 14px; &:not([class*='U'], [class*='R'], [class*='M']) { color: var(--titulo); } } } } .tudo { width: 36px; height: 36px; display: grid !important; place-items: center; flex: none; color: var(--ouro); }
+    .filtros { border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo-2); > summary { display: flex; align-items: center; gap: 12px; padding: 7px 12px; list-style: none; cursor: pointer; border-radius: var(--raio); b { font-weight: 500; color: var(--destaque); white-space: nowrap; } .aux { min-width: 0; } &::before { content: ''; width: 7px; height: 7px; margin: 0 2px; border: solid var(--ouro); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); flex: none; } &:hover { background: rgb(255 255 255 / .03); } } &[open] > summary::before { transform: rotate(45deg); } }
+    .dentro { display: grid; gap: 10px; padding: 6px 14px 12px; } .mais { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: end; input[type='number'] { width: 112px; } .min { width: 72px !important; } .lin { min-height: 32px; } }
+    .resist { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; b { font-weight: 500; color: var(--texto-2); } .fila { gap: 6px; flex-wrap: nowrap; } input[type='number'] { width: 58px; min-height: 28px; } } .papel { min-height: 26px; padding: 0 26px 0 8px; font-size: 12.5px; width: 124px; color: var(--fraco); } .conta { padding: 14px 0; } .acha details { margin-top: 12px; } summary { cursor: pointer; color: var(--fraco); padding: 4px 0; &:hover { color: var(--texto); } } .cola { margin: 8px 0 6px; align-items: stretch; textarea { flex: 1; min-width: 240px; } } .pecas { margin: 6px 0; padding-left: 18px; list-style: disc; color: var(--explicito); }
+    .quem { min-width: 130px; } textarea { min-height: 52px; } .entra { padding: 0 4px; color: var(--ouro-claro); }
+    .anda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; > span { min-width: 220px; } progress { flex: 1; min-width: 120px; } }`,
 })
 export class Melhorar {
   protected readonly loja = inject(Loja);
@@ -97,6 +108,16 @@ export class Melhorar {
   protected readonly f = this.m.filtros;
   protected readonly lugar = computed(() => this.m.lugar(this.aberto()));
   protected readonly nivel = computed(() => this.loja.nivel());
+  /** filtros e pesos abertos: cada um lembra só enquanto a tela está aberta */
+  protected readonly filtra = signal(false); protected readonly pesos = signal(false);
+  protected readonly principal = computed(() => { const c = this.loja.conta(); return c ? principalDe(this.loja.objetivo(), c) : null; });
+  protected readonly gema = computed(() => { const s = this.loja.skill(); return s ? { nome: s.gema || s.nome, suporte: false } : null; });
+  protected readonly ficha = computed(() => { const p = this.atual(); return [rotulo(this.aberto()), p && p.basePt !== p.nomePt ? p.basePt : '', p?.ilvl ? `item nível ${p.ilvl}` : p?.nivelReq ? `pede nível ${p.nivelReq}` : ''].filter(Boolean).join(', '); });
+  /** Fechados, os filtros continuam dizendo o que está valendo. */
+  protected readonly resumoFiltros = computed(() => {
+    const l = this.resist().filter((r) => r.min != null), por = [...new Set(l.map((r) => r.min))], n = this.exige().size;
+    return [`ganho de ${this.f().ganho}% ou mais`, !l.length ? 'nenhuma resistência protegida' : 'resistências: ' + por.map((v) => `${l.filter((r) => r.min === v).map((r) => r.nome.toLowerCase()).join(', ')} em ${v}% ou mais`).join('; '), !this.todas() && n ? `${n} ${n === 1 ? 'atributo obrigatório' : 'atributos obrigatórios'}` : ''].filter(Boolean).join('; ');
+  });
   protected readonly nivelMax = linkedSignal(() => this.nivel());
   protected readonly ordemR = new Ordem<Rende>({ nome: (r) => r.pt || r.t, ganho: (r) => this.ganho(r.v), ...Object.fromEntries(MEDIDAS.map((m) => [m.id, (r: Rende) => r.v[m.id] ?? 0])) }, 'ganho');
   protected ganho(v: Medidas): number { return pontos(v, this.loja.objetivo()); }

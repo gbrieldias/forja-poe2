@@ -1,9 +1,9 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ESPACOS, reserva, rotulo } from '../../../../shared/constantes';
-import { caiNaTela, sacrifica } from '../../../../shared/objetivos';
+import { caiNaTela, casas, medidasDe, sacrifica } from '../../../../shared/objetivos';
 import { minimosResist } from '../../../../shared/veredito';
-import type { Alvo, Comparacao, Conta, EstadoBusca, FiltrosLugar, FiltrosMelhora, Media, MinimosResist } from '../../../../shared/tipos';
-import { num, pct } from './formato';
+import type { Alvo, Comparacao, Conta, EstadoBusca, FiltrosLugar, FiltrosMelhora, Media, Medida, MinimosResist, Objetivo } from '../../../../shared/tipos';
+import { num, pct, sinal } from './formato';
 import { Loja } from './loja';
 
 /** Uma peça que dá para comprar: um único com preço médio, ou um anúncio que a pessoa trouxe do site. */
@@ -14,6 +14,14 @@ export const ORDENS: [OrdemCand, string][] = [['build', 'Melhor para a build'], 
 const LUGAR: FiltrosLugar = { ilvl: 0, semCorrompido: true, exige: [], fora: [] }, FILTROS: FiltrosMelhora = { teto: 0, moeda: 'divine', ganho: 3, lugares: {} };
 const VAZIA: EstadoBusca = { etapa: '', achados: 0, feitos: 0, repetidos: 0, velhos: 0, fora: [], itens: [] };
 export const dpsDe = (c: Conta): number => c.jogo?.dps ?? c.dps;
+/** Nomes curtos, para o alto das colunas. */
+export const CURTO: Partial<Record<Medida, string>> = { dps: 'DPS', medio: 'Dano por uso', rajada: 'Rajada', continuo: 'Dano contínuo', outras: 'Outras habilidades', velocidade: 'Usos/s', critico: 'Crítico', multcritico: 'Mult. crítico', ehp: 'EHP', golpe: 'Maior golpe', escudo: 'Escudo', bloqueio: 'Bloqueio', fogo: 'Fogo', frio: 'Frio', raio: 'Raio', caos: 'Caos', sustento: 'Mana/s', regenera: 'Vida/s', movimento: 'Movimento', raridade: 'Raridade' };
+/** O número que resume a build para quem escolheu este objetivo: o DPS que o jogo mostra ou a medida de maior peso. Build sem dano nenhum aparece pelo EHP. */
+export function principalDe(o: Objetivo, c: Conta): { id: Medida; nome: string; valor: (c: Conta) => string; texto: (c: Conta) => string; dif: (a: Conta, d: Conta) => string } {
+  const l = [...medidasDe(o)].sort((a, b) => (o.pesos[b.id] ?? 0) - (o.pesos[a.id] ?? 0)), seca = !(dpsDe(c) > 0), m = l.find((x) => x.id !== 'outras' && !(seca && x.grupo === 'Dano')) ?? medidasDe({ ...o, pesos: { ehp: 1 } })[0];
+  const nome = CURTO[m.id] ?? m.nome, le = m.id === 'dps' ? dpsDe : m.le, valor = (x: Conta) => (m.id === 'dps' ? num(le(x)) : casas(m, le(x)));
+  return { id: m.id, nome, valor, texto: (x) => `${valor(x)} ${nome}`, dif: (a, d) => { const v = le(d) - le(a), z = (m.casas ?? 0) as 0 | 1 | 2; return Math.abs(v) < 0.5 / 10 ** z ? `${nome} igual` : `${sinal(v, z)}${m.unidade ?? ''} ${nome}`; } };
+}
 /** Os dois anéis, ou as duas mãos, usam os mesmos filtros. */
 export const categoriaDe = (slot: string): string => slot.replace(/ \d.*$/, '');
 

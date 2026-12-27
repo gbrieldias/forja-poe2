@@ -19,7 +19,7 @@ const POS: Record<string, [number, number]> = { torre: [200, 520], entrada: [200
               <circle [attr.cx]="c[0]" [attr.cy]="c[1]" r="19" /><text [attr.x]="c[0]" [attr.y]="c[1] + 5" class="n">{{ p.feita ? '✓' : $index + 1 }}</text><text [attr.x]="c[0]" [attr.y]="c[1] + 36">{{ p.nome }}</text></g> } }
           </svg></section>
         <div class="dir">
-          @if (parada(); as p) { <section class="quadro" [class.destaque]="p.id === r.proxima"><header><h2>{{ p.nome }}</h2>@if (p.id === r.proxima) { <span class="chip">Próxima parada</span> }<button class="bt" [class.brasa]="!p.feita" (click)="marca(p.id)">{{ p.feita ? 'Ainda não fiz' : 'Marcar como feita' }}</button></header>
+          @if (parada(); as p) { <section class="quadro" [class.destaque]="p.id === r.proxima"><header><h2>{{ p.nome }}</h2>@if (p.id === r.proxima) { <span class="chip">Próxima parada</span> }<button class="bt" [class.prim]="!p.feita" (click)="marca(p.id)">{{ p.feita ? 'Ainda não fiz' : 'Marcar como feita' }}</button></header>
             <p>{{ p.texto }}</p><p class="fraco">{{ p.tier ? 'Waystone T' + p.tier + ' ou maior.' : 'Não precisa de Waystone.' }}</p>@if (p.como) { <p class="ganho">{{ p.como }}.</p> }@else if (falta().length) { <p class="alerta">Antes desta: {{ falta().join(' e ') }}.</p> }</section> }
           <section class="quadro"><header><h2>O que fazer primeiro</h2></header><ol class="linhas">@for (t of r.prioridades; track $index) { <li><b class="ouro num">{{ $index + 1 }}</b><span>{{ t }}</span></li> }</ol></section>
           @if (r.avisos.length) { <section class="quadro"><header><h2>Cuidados</h2></header><ul class="linhas">@for (t of r.avisos; track $index) { <li>{{ t }}</li> }</ul></section> }
@@ -31,8 +31,8 @@ const POS: Record<string, [number, number]> = { torre: [200, 520], entrada: [200
   styles: `.duas { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } @media (min-width: 1000px) { .duas { grid-template-columns: minmax(360px, 480px) minmax(0, 1fr); } } .dir { display: grid; gap: 12px; }
     svg { display: block; width: 100%; max-width: 520px; margin: auto; } path { fill: none; stroke: var(--linha-2); stroke-width: 3; &.feito { stroke: var(--ganho); } }
     g { cursor: pointer; outline: 0; circle { fill: var(--elevado); stroke: var(--linha-2); stroke-width: 2; } text { fill: var(--texto-2); font-size: 13px; text-anchor: middle; paint-order: stroke; stroke: var(--painel); stroke-width: 4px; } .n { font-weight: 600; stroke: none; }
-      &:hover circle { fill: var(--passa); } &.feita circle { stroke: var(--ganho); fill: #1d2b1f; } &.feita .n { fill: var(--ganho); } &.prox circle { stroke: var(--cobre); stroke-width: 3; fill: var(--marcado); } &.prox text { fill: var(--cobre-claro); } &.on circle, &:focus-visible circle { stroke-width: 5; } }
-    .destaque { border-color: var(--cobre-escuro); } .quadro p + p { margin-top: 6px; } .ligas li { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; p { grid-column: 1 / -1; } i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--campo); overflow: hidden; b { display: block; height: 100%; background: var(--cobre); } } }`,
+      &:hover circle { fill: var(--passa); } &.feita circle { stroke: var(--ganho); fill: #1c2b22; } &.feita .n { fill: var(--ganho); } &.prox circle { stroke: var(--ouro); stroke-width: 3; fill: var(--marcado); } &.prox text { fill: var(--ouro-claro); } &.on circle, &:focus-visible circle { stroke-width: 5; } }
+    .destaque { border-color: var(--ouro-escuro); } .quadro p + p { margin-top: 6px; } .ligas li { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; p { grid-column: 1 / -1; } i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--campo); overflow: hidden; b { display: block; height: 100%; background: var(--ouro); } } }`,
 })
 export class Rota {
   private readonly loja = inject(Loja);

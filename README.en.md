@@ -8,7 +8,7 @@ Your Path of Exile 2 build on top of the game, calculated by Path of Building. I
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Status:** in development, version 0.4.0. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
+> **Status:** in development, version 0.5.0. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
 
 ![Build summary](docs/imagens/resumo.png)
 
@@ -25,7 +25,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 ![Upgrade list](docs/imagens/melhorar.png)
 
-The screenshots use a public character from poe.ninja. The ring listings and the gloves are handwritten examples.
+The screenshots use a public character from poe.ninja. The ring in the comparison is a handwritten example.
 
 ## Requirements
 

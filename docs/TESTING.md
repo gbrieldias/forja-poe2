@@ -18,6 +18,7 @@ node ferramentas/testa-painel.mjs <pasta> <PathOfExileTeste.exe> <python com Pil
 node ferramentas/mede.mjs <pasta de usuário> <exe>
 node ferramentas/percorre.mjs <pasta> <build.xml> <item.txt>        # usa o programa como uma pessoa
 node ferramentas/tamanhos.mjs <pasta>                               # todas as telas em 23 tamanhos; em partes: 1/3, 2/3 e 3/3, cada uma com a sua pasta
+node ferramentas/fotos-vidro.mjs <pasta> <item.txt> [fundo.png] [níveis]  # o vidro de verdade sobre fundo claro, escuro e cheio; mostra as janelas por alguns segundos
 node ferramentas/fotos-painel.mjs <pasta>                          # painéis do jogo, sem o jogo
 node ferramentas/testa-campo.mjs <pasta> <jogo falso> [exe]         # campos do painel com mouse e teclado de verdade: PC parado
 node ferramentas/testa-atualiza.mjs <pasta vazia> <pasta usuario>                # atualização inteira contra um GitHub local

@@ -50,7 +50,7 @@ export function pinta(g: CanvasRenderingContext2D, c: Cenario, v: Vista, o: { fu
   for (const e of ['nada', 'outra', 'futura', 'sobra', 'igual', 'falta'] as const) {
     const p = grupos.get(e);
     if (!p) continue;
-    g.strokeStyle = e === 'nada' ? '#4a4238' : CORES[e];
+    g.strokeStyle = e === 'nada' ? '#3f434d' : CORES[e];
     g.lineWidth = e === 'nada' ? Math.max(0.6, 9 * v.u) : Math.max(1.6, 18 * v.u);
     g.stroke(p);
   }
@@ -60,13 +60,13 @@ export function pinta(g: CanvasRenderingContext2D, c: Cenario, v: Vista, o: { fu
     if ((e === 'nada' && !o.fundo) || some(e)) continue;
     g.beginPath();
     if (n.t === 'chave') { g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); } else if (n.t === 'joia') g.rect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6); else g.arc(x, y, r, 0, Math.PI * 2);
-    if (o.fundo) { g.fillStyle = e === 'nada' ? (n.t === 'comum' || n.t === 'atributo' ? '#2c2823' : '#3a332a') : CORES[e]; g.fill(); if (e === 'nada' && r > 3) { g.strokeStyle = n.t === 'chave' || n.t === 'notavel' ? '#806239' : '#544a3d'; g.lineWidth = 1; g.stroke(); } }
+    if (o.fundo) { g.fillStyle = e === 'nada' ? (n.t === 'comum' || n.t === 'atributo' ? '#23262c' : '#2f323a') : CORES[e]; g.fill(); if (e === 'nada' && r > 3) { g.strokeStyle = n.t === 'chave' || n.t === 'notavel' ? '#8d6735' : '#4a4e59'; g.lineWidth = 1; g.stroke(); } }
     else { g.strokeStyle = CORES[e as 'igual']; g.lineWidth = Math.max(2, 14 * v.u); g.stroke(); }
     const fig = r >= MENOR ? o.figura?.(n) : null;
     if (fig) { const k = r * (e === 'nada' ? 0.94 : 0.8); g.globalAlpha = o.alfa * (e === 'nada' ? 0.6 : 1); g.drawImage(fig, x - k, y - k, k * 2, k * 2); g.globalAlpha = o.alfa; }
     // roxo: pontos especiais do caminho (chave, joia e ascendência)
     if (e !== 'nada' && !o.oculta?.has('especial') && (n.t === 'chave' || n.t === 'joia' || (n.a && n.t === 'notavel'))) { g.beginPath(); g.arc(x, y, r + Math.max(3, 22 * v.u), 0, Math.PI * 2); g.strokeStyle = ESPECIAL; g.lineWidth = Math.max(1.5, 8 * v.u); g.stroke(); }
-    if (o.acha?.has(n.i) || o.sobre === n.i) { g.beginPath(); g.arc(x, y, r + 5, 0, Math.PI * 2); g.strokeStyle = '#fff4dc'; g.lineWidth = 2; g.stroke(); }
+    if (o.acha?.has(n.i) || o.sobre === n.i) { g.beginPath(); g.arc(x, y, r + 5, 0, Math.PI * 2); g.strokeStyle = '#fff0cc'; g.lineWidth = 2; g.stroke(); }
   }
   g.globalAlpha = 1;
 }

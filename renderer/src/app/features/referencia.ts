@@ -24,7 +24,7 @@ export const SITE = { pob: 'Path of Building', ninja: 'poe.ninja', mobalytics: '
                 @if (f.calcula) {
                   @if (loja.e().resumoFase?.conta; as c) { <table class="num"><thead><tr><th></th><th class="n">Referência</th><th class="n">Sua build</th><th class="n">Diferença</th></tr></thead><tbody>
                     @for (l of lado(); track l[0]) { <tr><td class="fraco">{{ l[0] }}</td><td class="n">{{ l[1] | num }}</td><td class="n">{{ l[2] | num }}</td><td class="n" [class]="tom(l[2] - l[1])">{{ (l[2] / l[1] - 1) * 100 | pct: 0 }}</td></tr> }</tbody></table> }
-                  <div class="fila"><button class="bt" [class.brasa]="!loja.e().resumoFase" [disabled]="loja.e().calculandoFase" (click)="loja.tenta('ref.calcula', null)"><f-icone n="calcula" [t]="14" />{{ loja.e().calculandoFase ? 'Calculando…' : 'Calcular o dano desta fase' }}</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="loja.tenta('ref.usa', null, 'Copiando', $any(usou))">Copiar para as minhas builds</button></div>
+                  <div class="fila"><button class="bt" [class.prim]="!loja.e().resumoFase" [disabled]="loja.e().calculandoFase" (click)="loja.tenta('ref.calcula', null)"><f-icone n="calcula" [t]="14" />{{ loja.e().calculandoFase ? 'Calculando…' : 'Calcular o dano desta fase' }}</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="loja.tenta('ref.usa', null, 'Copiando', $any(usou))">Copiar para as minhas builds</button></div>
                 } @else { <p class="aux prosa">O Path of Building não conseguiu montar esta fase, então aqui não há dano. Gemas, peças e passivas dá para comparar. Se você guardou este guia numa versão antiga da Forja, cole o link de novo.</p> }
                 @if (f.avisos.length) { <details class="alerta"><summary>{{ f.avisos.length === 1 ? 'Uma coisa do guia ficou' : f.avisos.length + ' coisas do guia ficaram' }} de fora da conta</summary><ul>@for (a of f.avisos; track a) { <li>{{ a }}</li> }</ul></details> }
               }
@@ -42,8 +42,8 @@ export const SITE = { pob: 'Path of Building', ninja: 'poe.ninja', mobalytics: '
         <section class="quadro">
           <header><h2>Seguir uma build</h2></header>
           <div class="traz"><label class="rot">Link ou código<textarea #t rows="4" spellcheck="false" placeholder="https://mobalytics.gg/poe-2/builds/…" (keydown.control.enter)="traz(t)"></textarea></label>
-          <div><button class="bt brasa" [disabled]="!!loja.ocupado()" (click)="traz(t)">Seguir esta build</button></div>
-          <dl class="par aux"><dt>Mobalytics</dt><dd>guia, com todas as fases. Abre uma janela com a página, lê e fecha</dd><dt>Maxroll</dt><dd>guia ou planner, sem cálculo de dano</dd><dt>poe.ninja</dt><dd>personagem público</dd><dt>pobb.in, pastebin, poe2db</dt><dd>build do Path of Building</dd><dt>Código colado</dt><dd>as fases são as que o autor salvou dentro dele</dd></dl></div>
+          <div><button class="bt prim" [disabled]="!!loja.ocupado()" (click)="traz(t)">Seguir esta build</button></div>
+          <dl class="par aux"><dt>Mobalytics</dt><dd>guia, com todas as fases. Abre uma janela com a página, lê e fecha</dd><dt>Maxroll</dt><dd>guia ou planner, com todas as fases</dd><dt>poe.ninja</dt><dd>personagem público</dd><dt>pobb.in, pastebin, poe2db</dt><dd>build do Path of Building</dd><dt>Código colado</dt><dd>as fases são as que o autor salvou dentro dele</dd></dl></div>
         </section>
       </div>
     </div>`,

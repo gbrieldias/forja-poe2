@@ -33,4 +33,5 @@ A Forja PoE2 é um projeto independente. O código próprio usa a licença MIT (
 - **Lista de nomes das imagens** (`dados/imagens.json`): nomes e endereços montados a partir do RePoE e do poe2db; 14 pares de nome e arquivo de únicos vieram do Guia do Exilado, MIT. Sem nenhuma imagem dentro.
 - **Ícones da interface**: Lucide, ISC, https://github.com/lucide-icons/lucide. Texto em `licencas/Lucide-ISC.txt`.
 - **Letra**: Source Sans 3, da Adobe, SIL Open Font License 1.1, https://github.com/adobe-fonts/source-sans. Texto em `licencas/SourceSans3-OFL.txt`.
+- **Letra do nome no topo**: Cinzel, de Natanael Gama, SIL Open Font License 1.1, https://github.com/NDISCOVER/Cinzel. Texto em `licencas/Cinzel-OFL.txt`. A bigorna foi desenhada para a Forja.
 - **Símbolo da Forja**: feito para o programa.
