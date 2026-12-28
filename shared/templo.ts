@@ -10,6 +10,11 @@ const VIZINHAS = Array.from({ length: LADO * LADO }, (_, i) => { const c = i % L
 const dist = (a: number, b: number): number => Math.abs((a % LADO) - (b % LADO)) + Math.abs(Math.floor(a / LADO) - Math.floor(b / LADO));
 /** As três que não são sala comum: abrem para tudo, menos entre as que só aceitam Path. */
 export const FIXAS: Record<string, string> = { path: 'Path', architect: "Architect's Chamber", restrita: 'Sala restrita' };
+/** Os lados de uma casa, na ordem de `VIZINHAS`: em cima à direita, embaixo à direita, embaixo à esquerda, em cima à esquerda. */
+export const LADOS = [1, 2, 4, 8] as const;
+const lado = (a: number, b: number): number => (b === a - LADO ? 1 : b === a + 1 ? 2 : b === a + LADO ? 4 : 8), oposto = (d: number): number => (d > 2 ? d >> 2 : d << 2);
+/** `path6` é um Path com saída nos lados 2 e 4. Sem número, a forma não é conhecida, e ele serve em qualquer lado. */
+export const daCarta = (c: string): CasaTemplo => { const m = /^path(\d+)$/.exec(c); return m ? { s: 'path', p: Number(m[1]) } : { s: c }; };
 const passa = (s: string): boolean => s in FIXAS;
 
 export interface Conta {
@@ -34,7 +39,7 @@ export class Templo {
   }
   dados(id: string): SalaTemplo | null { return this.por.get(id)?.s ?? null; }
   /** O nome que aparece no jogo naquele nível. Legion e Transcendent Barracks só existem do nível II em diante. */
-  nome(id: string, nivel = 1): string { const s = this.dados(id); return s ? s.nomes[Math.min(s.nomes.length - 1, Math.max(0, nivel - (s.vira ? 2 : 1)))] : (FIXAS[id] ?? id); }
+  nome(id: string, nivel = 1): string { id = daCarta(id).s; const s = this.dados(id); return s ? s.nomes[Math.min(s.nomes.length - 1, Math.max(0, nivel - (s.vira ? 2 : 1)))] : (FIXAS[id] ?? id); }
   curto(id: string): string { return this.dados(id)?.curto ?? ({ path: 'Path', architect: 'Architect', restrita: 'Restrita' }[id] ?? id); }
   objetivo(id: string): ObjetivoTemplo { return this.d.objetivos.find((o) => o.id === id) ?? this.d.objetivos[0]; }
 
@@ -43,6 +48,13 @@ export class Templo {
     if (a === 'vault' || b === 'vault') return a === 'path' || b === 'path';
     if (passa(a) || passa(b)) return true;
     return !!this.por.get(a)?.abre.has(b) || !!this.por.get(b)?.abre.has(a);
+  }
+  /** Duas casas vizinhas estão ligadas. Entre dois Paths, basta que um deles tenha saída para o outro. */
+  private liga(casas: readonly (CasaTemplo | null)[], sala: readonly (string | null)[], a: number, b: number): boolean {
+    if (!sala[a] || !sala[b]) return false;
+    if (sala[a] !== 'path' || sala[b] !== 'path') return this.abre(sala[a], sala[b]);
+    const d = lado(a, b);
+    return !!((casas[a]?.p ?? 15) & d) || !!((casas[b]?.p ?? 15) & oposto(d));
   }
   /** Em que uma Garrison se transforma ao lado daquelas salas. */
   private virou(casas: readonly (CasaTemplo | null)[], i: number): string | null {
@@ -57,7 +69,7 @@ export class Templo {
     for (let i = 0; i < n; i++) if (sala[i]) { ocupadas.push(i); nivel[i] = 1; }
     if (sala[this.entrada]) {
       const fila = [this.entrada]; ligada[this.entrada] = true;
-      for (let k = 0; k < fila.length; k++) for (const v of VIZINHAS[fila[k]]) if (!ligada[v] && sala[v] && this.abre(sala[fila[k]]!, sala[v]!)) { ligada[v] = true; fila.push(v); }
+      for (let k = 0; k < fila.length; k++) for (const v of VIZINHAS[fila[k]]) if (!ligada[v] && this.liga(casas, sala, fila[k], v)) { ligada[v] = true; fila.push(v); }
     }
     const limita = (i: number, x: number): number => Math.min(teto, Math.max(x, casas[i]!.n ?? 0));
     // primeiro o que não depende do nível de ninguém: assim a energia já sai com o alcance certo
@@ -82,7 +94,7 @@ export class Templo {
         if (!alcance) continue;
         const max = alcance[nivel[g] - 1], visto = new Set<number>();
         let borda = VIZINHAS[g].filter((v) => sala[v] === 'path');
-        for (let passo = 1; borda.length && passo <= max; passo++) { const mais: number[] = []; for (const p of borda) { if (visto.has(p)) continue; visto.add(p); for (const v of VIZINHAS[p]) if (sala[v] === 'path' && !visto.has(v)) mais.push(v); } borda = mais; }
+        for (let passo = 1; borda.length && passo <= max; passo++) { const mais: number[] = []; for (const p of borda) { if (visto.has(p)) continue; visto.add(p); for (const v of VIZINHAS[p]) if (sala[v] === 'path' && !visto.has(v) && this.liga(casas, sala, p, v)) mais.push(v); } borda = mais; }
         for (const i of comEnergia) if (VIZINHAS[i].some((v) => visto.has(v))) chega.set(i, (chega.get(i) ?? 0) + 1);
       }
       for (const i of comEnergia) nivel[i] = limita(i, nivel[i] + Math.min(this.por.get(sala[i]!)!.s.sobe.energia!, chega.get(i) ?? 0));
@@ -122,12 +134,14 @@ export class Templo {
 
   /** As casas em que a carta pode entrar agora: encostada em algo que abre para ela e que já chega à entrada. */
   lugares(casas: readonly (CasaTemplo | null)[], carta: string, c: Conta): number[] {
-    const s = this.dados(carta), r: number[] = [];
+    const s = this.dados(carta), { s: id, p } = daCarta(carta), r: number[] = [];
     if (s?.max && casas.filter((x) => x?.s === carta).length >= s.max) return r;
     for (let i = 0; i < casas.length; i++) {
       if (casas[i]) continue;
-      if (i === this.entrada ? carta === 'vault' : !VIZINHAS[i].some((v) => c.ligada[v] && this.abre(c.sala[v]!, carta))) continue;
-      if (this.cabe(casas, i, carta)) r.push(i);
+      // um Path só entra onde uma saída dele encosta em outro Path, ou na entrada
+      const porta = i === this.entrada && (id === 'path' ? !!((p ?? 15) & 4) : id !== 'vault');
+      if (!porta && !VIZINHAS[i].some((v) => c.ligada[v] && (id === 'path' ? c.sala[v] === 'path' && !!((p ?? 15) & lado(i, v)) : this.abre(c.sala[v]!, id)))) continue;
+      if (this.cabe(casas, i, id)) r.push(i);
     }
     return r;
   }
@@ -153,7 +167,7 @@ export class Templo {
         if (nao.has(`${carta}@${nomeCasa(i)}`)) continue;
         const feito: [string, number][] = [...r.feito, [carta, i]], chave = feito.map((f) => f.join('@')).sort().join();
         if (novos.has(chave)) continue;
-        const x = [...r.casas]; x[i] = { s: carta };
+        const x = [...r.casas]; x[i] = daCarta(carta);
         const c = this.conta(x, o, teto), resta = [...r.resta]; resta.splice(resta.indexOf(carta), 1);
         novos.set(chave, { casas: x, c, v: nota(x, c), resta, feito });
       }
@@ -164,7 +178,7 @@ export class Templo {
     const passos: Passo[] = [], x = [...casas], usadas = new Set<number>();
     let c = antes;
     for (const [carta, i] of melhor.feito) {
-      x[i] = { s: carta };
+      x[i] = daCarta(carta);
       const d = this.conta(x, o, teto), mao = cartas.findIndex((q, k) => q === carta && !usadas.has(k)); usadas.add(mao);
       passos.push({ carta, casa: nomeCasa(i), porque: this.porque(c, d, i), mao }); c = d;
     }

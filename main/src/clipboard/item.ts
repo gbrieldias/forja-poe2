@@ -1,5 +1,5 @@
 // De onde vem o item que a pessoa quer analisar. Só é lido quando ela aperta uma tecla ou clica num botão.
-import { clipboard } from 'electron';
+import { clipboard, nativeImage } from 'electron';
 import { PAGINA_MAX } from '../../../shared/constantes';
 import { colaNoChat, copiaNoJogo, vezDaCopia } from '../game/janela-jogo';
 
@@ -22,6 +22,16 @@ export async function novo(): Promise<string> {
   return t;
 }
 /** Um texto da própria Forja, que a pessoa mandou copiar. */
+/** A imagem copiada, como um print do Windows, em BGRA. Só quando a pessoa cola na Forja. */
+export async function imagem(): Promise<{ l: number; a: number; px: Uint8Array } | null> {
+  for (const i of await clipboard.read()) {
+    const tipo = i.types.find((t) => t === 'image/png') ?? i.types.find((t) => t.startsWith('image/'));
+    if (!tipo) continue;
+    const n = nativeImage.createFromBuffer(Buffer.from(await ((await i.getType(tipo)) as Blob).arrayBuffer())), t = n.getSize(1);
+    if (!n.isEmpty()) return { l: t.width, a: t.height, px: n.toBitmap() };
+  }
+  return null;
+}
 export async function poe(t: string): Promise<void> { await clipboard.writeText(t); }
 export const vezAgora = vezDaCopia;
 export const jaVisto = (): void => { usada = vezDaCopia(); };

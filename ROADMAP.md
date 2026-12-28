@@ -8,7 +8,7 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Vidro fosco dos painéis por cima do jogo de verdade, e o efeito no FPS nos três níveis. Até aqui foi visto sobre fundos de teste.
 - [ ] Vidro no Windows 10 e no 11 anterior ao 22H2. Só o modo sem desfoque foi simulado.
 - [ ] Tempo por mapa, Atlas, Rota e Alt+M com o registro de uma partida de verdade.
-- [ ] Vaal Temple com o console aberto: se as casas sugeridas acendem em verde, a energia do Generator, as aberturas dos Paths e os níveis de um templo grande.
+- [ ] Vaal Temple com o console aberto: se as casas sugeridas acendem em verde, a energia do Generator, os números por cima dele no Windows e a leitura em monitor de proporção diferente de 16:9.
 - [ ] Atlas das ligas: conferir no jogo o que abre cada ponto preso, e achar os nomes em português dos pontos de liga.
 - [ ] Atualizar pelo GitHub a versão instalada. A portátil já foi conferida.
 - [ ] Trazer a lista de anúncios do site de verdade ("Trazer para a Forja") e conferir se todos são lidos. Até aqui o formato só foi testado com exemplos.
@@ -24,7 +24,7 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Impale (Infiltrator, Weapon Mastery: Malice e gemas): o Path of Building ainda não calcula. É a maior falta do Shadow.
 - [ ] Master at Arms: dano que vem da arma arremessada.
 - [ ] Registro do jogo com o cliente em outros idiomas: mortes, AFK e a fala do Gateway só são lidos em inglês e português.
-- [ ] Vaal Temple: ler o tabuleiro e as cartas por uma foto, com a tecla. Faltam imagens do console de verdade. Nomes das salas em português também.
+- [ ] Vaal Temple: nomes das salas em português.
 - [ ] Runas e unção na comparação: como veio, como as minhas, ou sem.
 - [ ] Comparar joias da árvore e patuás.
 - [ ] Matriz com uma build de armadilha.

@@ -8,7 +8,7 @@ import path from 'node:path';
 export interface Foto { l: number; a: number; px: Uint8Array }
 /** Um encaixe com suporte. `op`: os que podem ser, do mais parecido em diante; `certo`: o desenho é um só, e se sobra dúvida é entre os graus dele. */
 export interface Encaixe { op: string[]; certo: boolean; /** onde está na foto: canto e lado do quadrado */ onde: [number, number, number] }
-type Vetor = Float32Array;
+export type Vetor = Float32Array;
 interface Desenho { nomes: string[]; v: Vetor }
 export interface Icones { suportes: Desenho[]; habilidades: Desenho[] }
 
@@ -24,7 +24,7 @@ const LINHA = 0.7, NA_LINHA = 0.45, PASSO = 148;
 const DENTRO = Array.from({ length: N * N }, (_, i) => Math.hypot((i % N) - (N - 1) / 2, Math.floor(i / N) - (N - 1) / 2) < N * 0.48);
 
 /** Metade da comparação é claro e escuro, metade é cor. Tirar a média e o tamanho faz o ícone apagado valer igual ao aceso. */
-function vetor(rgb: ArrayLike<number>, redondo: boolean): Vetor {
+export function vetor(rgb: ArrayLike<number>, redondo: boolean): Vetor {
   const v = new Float32Array(N * N * 4), m = [0, 0, 0, 0];
   let q = 0;
   for (let i = 0; i < N * N; i++) {
@@ -42,7 +42,7 @@ function vetor(rgb: ArrayLike<number>, redondo: boolean): Vetor {
   for (let i = 0; i < v.length; i++) v[i] *= i % 4 ? b : a;
   return v;
 }
-const parecido = (a: Vetor, b: Vetor): number => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+export const parecido = (a: Vetor, b: Vetor): number => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
 export function abreIcones(dados: string): Icones {
   const d = JSON.parse(readFileSync(path.join(dados, 'icones-gemas.json'), 'utf8')) as Record<'suportes' | 'habilidades', [string[], string][]>;
@@ -53,7 +53,7 @@ export function abreIcones(dados: string): Icones {
 /** Cada ponto é uma média em volta do lugar dele, com o mesmo desfoque da amostra guardada: é o que perdoa um ícone fora do lugar por um pixel. */
 const VOLTA = [-1.2, -0.6, 0, 0.6, 1.2].flatMap((x) => [-1.2, -0.6, 0, 0.6, 1.2].map((y) => ({ x, y, peso: Math.exp(-(x * x + y * y) / 0.72) }))), PESO = VOLTA.reduce((t, v) => t + v.peso, 0);
 /** Um quadrado da foto em N por N pontos. */
-function amostra(f: Foto, cx: number, cy: number, meia: number): Float32Array {
+export function amostra(f: Foto, cx: number, cy: number, meia: number): Float32Array {
   const o = new Float32Array(N * N * 3), p = (2 * meia) / N;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) for (const w of VOLTA) {
     const x = cx - meia + (i + 0.5 + w.x) * p - 0.5, y = cy - meia + (j + 0.5 + w.y) * p - 0.5, m = w.peso / PESO;
@@ -65,7 +65,7 @@ function amostra(f: Foto, cx: number, cy: number, meia: number): Float32Array {
   }
   return o;
 }
-function desvio(o: Float32Array): number {
+export function desvio(o: Float32Array): number {
   let s = 0, q = 0, n = 0;
   for (let i = 0; i < N * N; i++) if (DENTRO[i]) { const l = (o[i * 3] + o[i * 3 + 1] + o[i * 3 + 2]) / 3; s += l; q += l * l; n++; }
   return Math.sqrt(Math.max(0, q / n - (s / n) ** 2));

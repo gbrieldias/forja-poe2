@@ -8,7 +8,7 @@ A sua build de Path of Exile 2 por cima do jogo, com as contas do Path of Buildi
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Estado:** em desenvolvimento, versão 0.9.2. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
+> **Estado:** em desenvolvimento, versão 0.11.0. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
 
 ![Resumo da build](docs/imagens/resumo.png)
 
@@ -21,7 +21,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 - **Currency:** o preço de tudo o que se troca em pilha, direto das trocas publicadas pela GGG.
 - **Preços:** moedas, únicos, runas, essências e gemas pelo poe.ninja, e a busca do site oficial já preenchida para qualquer item.
 - **No jogo:** painéis e a árvore passiva por cima da tela, com atalhos.
-- **Vaal Temple:** onde pôr cada sala, com o tabuleiro por cima do jogo.
+- **Vaal Temple:** abra o console, aperte Alt+V, e a Forja põe o número de cada carta em cima da casa certa. Também lê um print colado.
 - **Objetivos:** dano, sobrevivência, resistências, velocidade, raridade de itens e outros, ou o seu, com pesos e mínimos.
 - **Resistências protegidas:** fogo, frio e raio não caem abaixo de 75%, e o caos pode ter o próprio mínimo. Vale para as recomendações e para a pesquisa no site.
 

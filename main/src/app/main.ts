@@ -11,11 +11,13 @@ import * as copia from '../clipboard/item';
 import { recorte } from '../game/foto-janela';
 import { juntaSkills } from '../game/habilidades-tela';
 import { abreIcones, type Icones } from '../game/icones-tela';
+import { abreIconesTemplo, leTemplo, tapado, type IconeSala } from '../game/templo-tela';
 import { apertada, jogo, mouse } from '../game/janela-jogo';
 import { abreDiario, anota } from '../database/registro';
 import { Imagens } from '../imagens/servico';
 import { liga } from '../ipc/ipc';
 import { ArvoreNoJogo } from '../overlay/arvore';
+import { TemploNoJogo } from '../overlay/templo';
 import { devolve, pega } from '../overlay/foco';
 import { Painel } from '../overlay/painel';
 import { Mapas } from '../mapas/mapas';
@@ -90,9 +92,9 @@ function inicia(): void {
 
   let janela: BrowserWindow | null = null;
   const painel = new Painel(() => forja.aj, (lugar) => forja.mudaAjustes({ lugar }, true));
-  const arvore = new ArvoreNoJogo(() => forja.aj);
+  const arvore = new ArvoreNoJogo(() => forja.aj), temploJogo = new TemploNoJogo();
   let v: ReturnType<typeof pob.vigia>;
-  const espalha = (evento: string, v: unknown) => [janela, painel.janela, arvore.janela].forEach((w) => manda(w, evento, v));
+  const espalha = (evento: string, v: unknown) => [janela, painel.janela, arvore.janela, temploJogo.janela].forEach((w) => manda(w, evento, v));
   // o vidro do Windows tem versão clara e escura; a Forja é sempre escura
   nativeTheme.themeSource = 'dark';
   forja.vidro = temVidro();
@@ -157,10 +159,38 @@ function inicia(): void {
     clearTimeout(t);
     if (n === vez) await painel.mostra(c);
   };
-  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros', mapa: 'mapa', templo: 'templo' } as const;
+  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros', mapa: 'mapa' } as const;
+  /** Com o console aberto, uma foto por toque: a Forja lê as cartas e as salas e põe os números por cima dele. Sem console na tela, abre o tabuleiro no painel. */
+  let salas: IconeSala[] | null = null, lendoTemplo = false;
+  const temploTecla = async (): Promise<void> => {
+    if (temploJogo.aberta) return temploJogo.fecha();
+    if (painel.aberto && painel.cena?.tipo === 'build' && painel.cena.aba === 'templo') { vez++; return painel.esconde(); }
+    if (lendoTemplo) return;
+    lendoTemplo = true;
+    const n = ++vez;
+    try {
+      // o próprio painel taparia o console
+      if (painel.aberto) { painel.esconde(); await new Promise((r) => setTimeout(r, 120)); }
+      await solta();
+      const q = jogo.quadro(), a = jogo.area(), m = mouse();
+      if (!jogo.naFrente || !q || !a) return;
+      const f = await olho.pede<{ l: number; a: number; px: string }>('foto', { janela: jogo.janela, area: [a.x - q.x, a.y - q.y, a.l, a.a] }, 20_000);
+      const lido = leTemplo({ l: f.l, a: f.a, px: Buffer.from(f.px, 'base64') }, (salas ??= abreIconesTemplo(dados)));
+      if (n !== vez) return;
+      if (!lido) return void painel.mostra({ tipo: 'build', aba: 'templo' });
+      // com o mouse em cima de uma carta ou de uma sala, a descrição dela tapa parte do console
+      if (tapado(lido, ((m.x - a.x) * f.l) / a.l, ((m.y - a.y) * f.a) / a.a)) return void painel.mostra(aviso('Vaal Temple', 'Tire o mouse de cima das cartas e das salas e aperte de novo: a descrição tapa o tabuleiro.', 'alerta'));
+      espalha('templo', templo.leu(lido));
+      if (!lido.cartas.length) return void painel.mostra(aviso('Vaal Temple', 'Li o tabuleiro, mas não vi nenhuma carta. Quando o console der as cartas, aperte de novo.', 'alerta'));
+      await temploJogo.abre(templo.marcas(lido, f.l, f.a));
+    } catch (e) { if (n === vez) await painel.mostra(aviso('Vaal Temple', (e as Error).message, 'alerta')); }
+    finally { lendoTemplo = false; }
+  };
   const aperta = (a: Acao): void => {
     // o teclado estava num campo do painel: volta para o jogo antes, para a cópia e a foto valerem
     if (devolve()) return void setTimeout(() => aperta(a), 80);
+    if (a === 'templo') return void temploTecla();
+    temploJogo.fecha();
     if (a in ABAS) {
       const aba = ABAS[a as keyof typeof ABAS], c = painel.cena;
       vez++;
@@ -283,16 +313,17 @@ function inicia(): void {
       teclas.solta();
       registro.desliga();
       // sem o jogo aberto, o painel não ocupa memória
-      if (!jogo.janela) soltar = setTimeout(() => { if (jogo.janela) return; arvore.fecha(); if (!painel.teste) painel.destroi(); }, 5000);
+      if (!jogo.janela) soltar = setTimeout(() => { if (jogo.janela) return; arvore.fecha(); temploJogo.fecha(); if (!painel.teste) painel.destroi(); }, 5000);
     }
     painel.frente(sim);
     arvore.frente(sim);
+    if (!sim) temploJogo.fecha();
     if (!sim && !painel.aberto) jogo.segue(false);
     espalha('estado', { jogo: forja.jogoEstado, teclasRuins: forja.teclasRuins });
   };
   jogo.on('frente', frente);
-  jogo.on('andou', () => { painel.acompanha(); arvore.acompanha(); });
-  const escuta = () => { if (forja.aj.painel) jogo.liga(); else { jogo.desliga(); painel.destroi(); arvore.fecha(); } };
+  jogo.on('andou', () => { painel.acompanha(); arvore.acompanha(); temploJogo.acompanha(); });
+  const escuta = () => { if (forja.aj.painel) jogo.liga(); else { jogo.desliga(); painel.destroi(); arvore.fecha(); temploJogo.fecha(); } };
   forja.on('ajustes', () => {
     ociosa();
     escuta();
@@ -438,6 +469,16 @@ function inicia(): void {
     'genesis.muda': ({ foco, no, fonte }) => { if (foco) mapas.genesis.foco(foco); if (no) mapas.genesis.marcaNo(no); if (fonte) mapas.genesis.marcaFonte(fonte); espalha('mapas', estadoMapas()); },
     'templo.abre': () => templo.abre(),
     'templo.guarda': (e) => { templo.guarda(e); espalha('templo', e); },
+    'templo.print': async () => {
+      const f = await copia.imagem();
+      if (!f) throw new Error('Não há um print copiado. No jogo, com o console aberto, aperte Windows + Shift + S, marque a tela e cole aqui.');
+      const lido = leTemplo(f, (salas ??= abreIconesTemplo(dados)));
+      if (!lido) throw new Error('Não achei o console do Vaal Temple nesta imagem. O print precisa mostrar o tabuleiro inteiro, até a Atziri, e a coluna das cartas à esquerda.');
+      const e = templo.leu(lido);
+      espalha('templo', e);
+      return { salas: Object.keys(e.casas).length, cartas: e.cartas.length, duvidas: lido.duvidas };
+    },
+    'templo.marcas': () => temploJogo.marcas,
     'moedas.estado': () => moedas.estado(),
     'moedas.atualiza': () => moedas.atualiza(),
     'moedas.favorita': ({ nome, sim }) => moedas.favorita(nome, sim),
