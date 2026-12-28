@@ -40,7 +40,7 @@ const dobra = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').
               <section class="quadro lista"><header><h2>O que cabe no encaixe {{ i() + 1 }}</h2><button class="bt" [disabled]="r.runas[i()] === vazio" (click)="escolhe(vazio)">Deixar vazio</button></header>
                 <input class="busca" placeholder="Procurar runa ou atributo" aria-label="Procurar runa ou atributo" [value]="busca()" (input)="busca.set($any($event.target).value)">
                 <p class="aux">@if (medindo()) { Medindo cada runa na sua build. } @else { Ganho contra o encaixe vazio, no objetivo {{ objetivo() }}. As que você já tem no limite ficam no fim. }</p>
-                <div class="rolagem">@for (x of vistas(); track x.r.nome) { <button class="runa" [attr.aria-pressed]="x.r.nome === r.runas[i()]" (click)="escolhe(x.r.nome)"><f-arte class="caixinha" [peca]="{ nome: x.r.nome }" [t]="36" /><span><b>{{ x.r.pt }}</b>@for (l of x.r.linhas; track $index) { <small [class.fraco]="l.laco">{{ l.pt }}@if (l.laco) { (só com Bonded liberado) }</small> }
+                <div class="rolagem">@for (x of vistas(); track x.r.nome) { <button class="runa" [attr.aria-pressed]="x.r.nome === r.runas[i()]" (click)="escolhe(x.r.nome)"><f-arte class="caixinha" [peca]="{ nome: x.r.nome }" [t]="36" /><span><b>{{ x.r.pt }}</b>@for (l of x.linhas; track $index) { <small>@if (l.laco) { Bonded: }{{ l.pt }}</small> }
                     <small class="fraco">{{ diz(x.r) }}</small>@if (x.ja) { <small class="perda">{{ x.ja }}</small> }</span>
                     <span class="ganhos num">@if (x.v; as v) { <b [class]="tom(x.g)">{{ x.g | pct }}</b><small class="fraco">DPS {{ v.dps ?? 0 | pct }}</small><small class="fraco">EHP {{ v.ehp ?? 0 | pct }}</small> } @else if (!medindo()) { <small class="fraco">sem conta</small> }</span></button> } @empty { <p class="fraco">{{ busca() ? 'Nenhuma runa com esse nome ou atributo.' : 'Nenhuma runa muda a conta nesta peça.' }}</p> }
                 @if (escondidas(); as n) { <button class="bt" (click)="todas.set(true)">Mostrar também as {{ n }} que não mudam a conta</button> }</div>
@@ -72,8 +72,8 @@ export class TelaRunas {
   protected readonly medindo = computed(() => !!this.deQuem() && this.medidas()?.de !== this.deQuem());
   private readonly lista = computed(() => {
     const m = this.medindo() ? null : this.medidas()?.m, o = this.loja.objetivo(), q = dobra(this.busca().trim());
-    return (this.r()?.l ?? []).filter((r) => !q || dobra([r.nome, r.pt, ...r.linhas.flatMap((l) => [l.t, l.pt])].join(' ')).includes(q))
-      .map((r) => { const v = m?.get(r.nome) ?? null; return { r, v, g: v ? pontos(v, o) : 0, ja: this.repete(r, this.i()) }; }).sort((a, b) => Number(!!a.ja) - Number(!!b.ja) || Number(!!b.v) - Number(!!a.v) || b.g - a.g || (b.v?.dps ?? 0) - (a.v?.dps ?? 0) || (b.v?.ehp ?? 0) - (a.v?.ehp ?? 0));
+    return (this.r()?.l ?? []).map((r) => ({ r, linhas: this.valem(r) })).filter(({ r, linhas }) => !q || dobra([r.nome, r.pt, ...linhas.flatMap((l) => [l.t, l.pt])].join(' ')).includes(q))
+      .map(({ r, linhas }) => { const v = m?.get(r.nome) ?? null; return { r, linhas, v, g: v ? pontos(v, o) : 0, ja: this.repete(r, this.i()) }; }).sort((a, b) => Number(!!a.ja) - Number(!!b.ja) || Number(!!b.v) - Number(!!a.v) || b.g - a.g || (b.v?.dps ?? 0) - (a.v?.dps ?? 0) || (b.v?.ehp ?? 0) - (a.v?.ehp ?? 0));
   });
   /** Sem busca, ficam de fora as que não mudam número nenhum; a que está no encaixe aparece sempre. */
   protected readonly vistas = computed(() => { const l = this.lista(), em = this.r()?.runas[this.i()]; return this.medindo() || this.todas() || this.busca().trim() ? l : l.filter((x) => (x.v && Object.keys(x.v).length) || x.r.nome === em); });
@@ -92,6 +92,11 @@ export class TelaRunas {
   protected nomeRuna(n: string): string { return n === VAZIO ? 'Vazio' : (this.r()?.l.find((x) => x.nome === n)?.pt ?? n); }
   protected diz(x: RunaPeca): string {
     return [TIPO[x.tipo] ?? x.tipo, x.nivel > 1 ? `nível ${x.nivel}` : '', x.limite ? `no máximo ${x.limite} no personagem` : '', x.presa ? 'fica presa na peça' : '', this.r()?.corrompido && !x.naCorrompida ? 'não entra em peça corrompida' : ''].filter(Boolean).join(', ');
+  }
+  /** As linhas que contam nesta build. As Bonded só valem com a passiva delas ou, num Idol, com outro Idol da peça que as libera. */
+  private valem(x: RunaPeca): RunaPeca['linhas'] {
+    const r = this.r()!, solta = r.bonded || (x.tipo === 'Idol' && !x.libera && r.runas.some((n, k) => k !== this.i() && r.l.find((y) => y.nome === n)?.libera));
+    return solta ? x.linhas : x.linhas.filter((l) => !l.laco);
   }
   /** Por que esta runa não vale no encaixe `i`: o personagem já tem o máximo do tipo dela, nesta peça ou em outra. */
   private repete(x: RunaPeca, i: number): string {

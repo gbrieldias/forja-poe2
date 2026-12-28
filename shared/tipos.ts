@@ -28,7 +28,9 @@ export interface Referencia {
 export interface Faixa { de: number; tier: number; tipo: 'Prefix' | 'Suffix'; r: number[][]; nivel?: number; marcas?: string[] }
 export interface LinhaPeca { k: 'explicito' | 'implicito' | 'runa' | 'encanto'; t: string; pt: string; faixa?: Faixa;
   /** só em único: até onde este valor pode variar */
-  varia?: number[][] }
+  varia?: number[][];
+  /** linha Bonded que não vale nesta build */
+  parada?: boolean }
 export interface Peca {
   nome: string; nomePt: string; base: string; basePt: string; rar: string; tipo: string; categoria: string | null; classe?: string; ilvl: number; q: number; nivelReq: number;
   corrompido: boolean; linhas: LinhaPeca[]; naoLidas: string[]; concede: string[];
@@ -78,11 +80,11 @@ export interface Comparacao {
   raw: string; item: Peca; antes: Conta; op: OpcaoTroca[]; nivelPersonagem: number; naoCalculado: string[]; preco: [number, string, string] | null; idioma: string | null;
 }
 export interface Efeito { t: string; pt: string; v: Medidas }
-/** Uma runa, soul core ou idol que cabe na peça. `presa`: o jogo não deixa trocar depois. `limite`: quantas o personagem pode ter. `laco`: linha que só vale com uma passiva que libera os Bonded. */
-export interface RunaPeca { nome: string; pt: string; tipo: string; nivel: number; limite?: number; familia?: string; presa?: boolean; naCorrompida?: boolean; linhas: { t: string; pt: string; laco?: boolean }[] }
-/** Os encaixes da peça em uso, "None" quando vazio, e a peça com as runas escolhidas contra ela. `semNome`: linhas de runa que o Path of Building não soube dizer de qual são. */
+/** Uma runa, soul core ou idol que cabe na peça. `presa`: o jogo não deixa trocar depois. `limite`: quantas o personagem pode ter. `laco`: linha Bonded. `libera`: faz valer as linhas Bonded dos outros Idols da peça. */
+export interface RunaPeca { nome: string; pt: string; tipo: string; nivel: number; limite?: number; familia?: string; presa?: boolean; naCorrompida?: boolean; libera?: boolean; linhas: { t: string; pt: string; laco?: boolean }[] }
+/** Os encaixes da peça em uso, "None" quando vazio, e a peça com as runas escolhidas contra ela. `semNome`: linhas de runa que o Path of Building não soube dizer de qual são. `bonded`: a build tem a passiva que libera as linhas Bonded. */
 export interface Runas {
-  slot: string; lugares: string[]; atuais: string[]; runas: string[]; semNome: string[]; teto: number; corrompido: boolean; l: RunaPeca[];
+  slot: string; lugares: string[]; atuais: string[]; runas: string[]; semNome: string[]; teto: number; corrompido: boolean; bonded: boolean; l: RunaPeca[];
   /** runas com limite que o personagem já tem em outras peças; `familia` diz quais dividem o mesmo limite */
   fora: { nome: string; slot: string; familia: string }[]; comp: Comparacao | null;
 }
