@@ -119,7 +119,9 @@ export interface Craft {
 // ---------- leitura do jogo ----------
 export interface Duvida { lido: string; texto: string }
 export interface OrigemItem { de: 'copiado' | 'foto'; duvidas: Duvida[] }
-export interface SkillLida { nome: string; en: string; suporte: boolean; certeza: number; valores: Record<string, number>; suportes: string[] }
+export interface SkillLida { nome: string; en: string; suporte: boolean; certeza: number; valores: Record<string, number>; suportes: string[]; encaixes?: EncaixeLido[] }
+/** Um suporte reconhecido pelo desenho. `op`: os que têm esse desenho ou parecem com ele; `usa`: o escolhido, vazio enquanto a pessoa não diz; `img`: o recorte da foto, quando há dúvida. */
+export interface EncaixeLido { op: string[]; certo: boolean; usa: string; img?: string }
 
 // ---------- o personagem, no modelo da própria Forja ----------
 /** De onde veio cada dado do personagem. */
@@ -360,13 +362,13 @@ export interface OficinaCraft {
 }
 // ---------- mapas ----------
 /** Um mapa aberto pela pessoa. `t` e `desde`: segundos; `desde` nulo: o tempo não corre (fora dele, ou AFK). `vale`: entra nas médias. */
-export interface MapaFeito { id: string; nome: string; tier: number; t: number; tempo: number; vezes: number; mortes: number; /** a parada da Rota que este mapa é; vazio nos outros */ parada: string; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
+export interface MapaFeito { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; tier: number; t: number; tempo: number; vezes: number; mortes: number; /** a parada da Rota que este mapa é; vazio nos outros */ parada: string; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
 /** `t`: 0 comum, 1 notável, 2 chave; `g`: posição na folha de ícones */
 export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: number; grupo: string; inicio: boolean; nome: string; e: string[]; op: string[] }
 /** `fios`: [de, para] em linha reta, ou [de, para, cx, cy] em arco */
 export interface ArvoreAtlas { nos: NoAtlas[]; fios: number[][] }
-export interface RumoAtlas { lado: 1 | 2; no: number; nome: string; opcao: string; porque: string; requisito: string; nos: number[] }
-export interface ParadaRota { id: string; nome: string; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
+export interface RumoAtlas { lado: 1 | 2; no: number; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** já dá para pegar: nada no caminho espera uma parada da Rota */ aberto: boolean; /** o primeiro ponto do caminho, o que se clica agora */ clica: string; opcao: string; porque: string; requisito: string; nos: number[] }
+export interface ParadaRota { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** o registro não mostra: só a pessoa marca */ mao: boolean; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
 export type WombGenesis = 'Currency' | 'Ring' | 'Amulet' | 'Belt';
 /** Ponto da Genesis Tree. `t`: 0 comum, 1 notável, 2 womb; `g`: um ponto com o mesmo desenho, para buscar cada imagem uma vez */
 export interface NoGenesis { i: number; x: number; y: number; t: 0 | 1 | 2; womb: WombGenesis | 'Breachstone'; nome: string; e: string[]; op: string[]; g: number }
@@ -474,6 +476,7 @@ export interface Api {
   'historico.apaga': { a: { id: string | null }; r: null };
   'leitura.skills': { a: { skills: SkillLida[] }; r: { texto: string } };
   'leitura.nivel': { a: { nivel: number }; r: null };
+  'leitura.atributos': { a: { str: number; dex: number; int: number }; r: { texto: string } };
   'ajustes.muda': { a: Partial<Ajustes>; r: null };
   'ajustes.registro': { a: null; r: { arquivo: string } };
   'ajustes.pastaPob': { a: null; r: { pasta: string } };

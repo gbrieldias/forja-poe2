@@ -71,6 +71,38 @@ test('entrar na Origin Tower antes dos Halls não conta como feita, nem os Halls
   vai('MapMothersoul_Female_Quest', 9); vai('MapUberBoss_Divinity', 10); vai('MapA', 11); assert.equal((await j.ve()).rota.proxima, '');
   j.fim();
 });
+test('Atlas: só recomenda agora o que já abre, a ordem é a da pesquisa, e o resto diz o que espera', async () => {
+  const j = jogo(); let e = await j.ve(); const no = (n: string) => e.atlas.rumo.find((x) => x.lado === 1 && x.nome === n)!, nos = (j.m as unknown as { nos: { id: string; nome: string }[] }).nos;
+  assert.equal(e.atlas.rumo[0].nome, 'Scattered Relics'); assert.ok(e.atlas.rumo[0].aberto);
+  assert.ok(!no('Adaptive Biology').aberto && no('Adaptive Biology').requisito); assert.ok(!no('Grass Mastery').aberto);
+  // nenhum aberto passa por dentro de um que ainda espera
+  const preso = new Set(e.atlas.rumo.filter((x) => x.lado === 1 && !x.aberto).map((x) => x.no));
+  for (const x of e.atlas.rumo) if (x.aberto) assert.ok(!x.nos.some((n) => preso.has(n)), x.nome);
+  for (const p of ['torre', 'entrada', 'gw']) if (!e.rota.paradas.find((x) => x.id === p)!.feita) { j.m.marca(p); e = j.m.estado(j.r, ''); }
+  assert.ok(no('Adaptive Biology').aberto); assert.ok(!no("Overlord's Domain").aberto);
+  // o que só abre depois do Arbiter of Ash prova que ele foi feito
+  j.log(1, `Successfully allocated passive skill id: ${nos.find((n) => n.nome === 'Healing the Land')!.id}, name: x`); e = await j.ve();
+  assert.match(e.rota.paradas.find((x) => x.id === 'ash')!.como, /Atlas/); assert.ok(no('Grass Mastery').aberto);
+  j.fim();
+});
+test('toda recomendação do Atlas existe na árvore, com a escolha escrita como no jogo', () => {
+  const j = jogo(), nos = j.m.arvore().nos.filter((n) => n.grupo === 'Main'), a = JSON.parse(readFileSync(path.join(DADOS, 'mapas', 'atlas.json'), 'utf8')) as { fases: { abre: string[]; nos: { nome: string; ordem: number; opcao?: string; abre?: string[] }[] }[] }, l = a.fases.flatMap((f) => f.nos), ps = j.m.estado(j.r, '').rota.paradas.map((p) => p.id);
+  assert.equal(new Set(l.map((x) => x.ordem)).size, l.length);
+  for (const x of l) { const n = nos.find((y) => y.nome === x.nome); assert.ok(n, x.nome); if (x.opcao) assert.ok(n.op.length, `${x.nome} não tem escolha`); }
+  for (const f of a.fases) for (const id of [...f.abre, ...f.nos.flatMap((x) => x.abre ?? [])]) assert.ok(ps.includes(id), id);
+  j.fim();
+});
+test('nomes em português só com o jogo em português, e todo mapa e ponto tem o seu', async () => {
+  const j = jogo(); j.log(0, 'Connected to a.login.b.com in 1ms.'); j.log(5, ': Eu (Monk) is now level 85'); let e = await j.ve();
+  assert.equal(e.rota.paradas[0].pt, ''); j.log(5, ': Eu (Monge) chegou ao nível 86'); e = await j.ve();
+  assert.equal(e.rota.paradas[0].pt, 'Torre Precursora'); assert.ok(e.rota.paradas.filter((p) => !p.mao).every((p) => p.pt), JSON.stringify(e.rota.paradas.filter((p) => !p.pt).map((p) => p.nome)));
+  assert.ok(e.atlas.rumo.filter((x) => x.lado === 1).every((x) => x.pt)); j.fim();
+});
+test('Conquerors e Masters: só a pessoa marca, e nunca viram a próxima parada', async () => {
+  const j = jogo(); let e = await j.ve(); for (const p of e.rota.paradas) if (!p.mao) j.m.marca(p.id);
+  e = j.m.estado(j.r, ''); assert.equal(e.rota.proxima, ''); assert.deepEqual(e.rota.paradas.filter((p) => !p.feita).map((p) => p.id), ['conq', 'mestres']);
+  j.m.marca('conq'); assert.ok(j.m.estado(j.r, '').rota.paradas.find((p) => p.id === 'conq')!.feita); j.fim();
+});
 test('o Atlas conta os pontos da liga, liga os soltos e sugere o caminho', async () => {
   const j = jogo(), a = j.m.arvore(), main = a.nos.filter((n) => n.grupo === 'Main' && !n.inicio);
   assert.ok(a.nos.length > 250 && a.fios.every((f) => f[0] < a.nos.length && f[1] < a.nos.length));

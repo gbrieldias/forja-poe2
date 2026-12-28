@@ -32,6 +32,8 @@ export class RegistroMapas {
   aqui: Visita | null = null;
   /** desde quando o tempo corre; nulo fora de um mapa ou em AFK */
   desde: number | null = null;
+  /** o jogo está em português? Vale a última linha que muda com o idioma */
+  pt = false;
   /** quando o jogo abriu pela última vez */
   abriu = 0;
   private arquivo = '';
@@ -57,8 +59,8 @@ export class RegistroMapas {
     let m: RegExpExecArray | null;
     if ((m = PASSIVA.exec(c))) { this.atlas.set(m[2], { id: m[2], t, pego: !m[1] }); return /^(Atlas|Brequel)/.test(m[2]); }
     const s = c.startsWith(': ') ? linhaNivel(l) : null;
-    if (s) { this.viu(s.personagem); return false; }
-    if ((m = MORTE.exec(c))) { this.viu(m[1]); const b = this.breach.at(-1); if (b && !b.saiu) { b.mortes.push(m[1]); return true; } const a = this.aqui; if (!a) return false; a.agora.set(m[1], (a.agora.get(m[1]) ?? 0) + 1); a.total.set(m[1], (a.total.get(m[1]) ?? 0) + 1); return true; }
+    if (s) { this.viu(s.personagem); this.pt = / chegou ao nível \d+/.test(c); return false; }
+    if ((m = MORTE.exec(c))) { this.viu(m[1]); this.pt = c.endsWith(' morreu.'); const b = this.breach.at(-1); if (b && !b.saiu) { b.mortes.push(m[1]); return true; } const a = this.aqui; if (!a) return false; a.agora.set(m[1], (a.agora.get(m[1]) ?? 0) + 1); a.total.set(m[1], (a.total.get(m[1]) ?? 0) + 1); return true; }
     if (FALA.test(c)) { if (this.aqui) this.aqui.falou = true; return !!this.aqui; }
     if ((m = AREA.exec(c))) {
       const b = this.breach.at(-1), saiu = !!this.aqui || (!!b && !b.saiu);
@@ -73,7 +75,7 @@ export class RegistroMapas {
       this.desde = t;
       return true;
     }
-    if ((m = AFK.exec(c))) { if (!this.aqui) return false; if (m[1] || m[2]) this.para(t); else this.desde ??= t; return true; }
+    if ((m = AFK.exec(c))) { this.pt = c.startsWith(': Modo LDT'); if (!this.aqui) return false; if (m[1] || m[2]) this.para(t); else this.desde ??= t; return true; }
     if (c === 'Closing game gracefully') { this.para(t); this.aqui = null; return true; }
     if (LOGIN.test(c)) { this.para(t); this.aqui = null; const d = this.dono(); if (d) { this.donos.add(d); this.anterior = d; } this.sessao.clear(); return true; }
     return false;

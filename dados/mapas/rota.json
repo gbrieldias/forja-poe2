@@ -1,6 +1,6 @@
 {
  "formato": 1,
- "revisao": 1,
+ "revisao": 2,
  "patch": "1.0.1",
  "missao": "Legacy of the Precursors",
  "pontos_total": 75,
@@ -136,6 +136,28 @@
     "mh"
    ],
    "texto": "Junte Spark e Cradle no Origin Core e mate o Arbiter of Divinity: 3 pontos. Também libera Divine Power, o último nó."
+  },
+  {
+   "id": "conq",
+   "ordem": 11,
+   "nome": "Conquerors of the Atlas",
+   "areas": [],
+   "tier_minimo": 0,
+   "depende_de": [
+    "div"
+   ],
+   "texto": "Uma vez basta: conquiste três castelos e vença o chefe vampiro. Cada castelo da sua facção passa a dar 1% de raridade em todos os mapas."
+  },
+  {
+   "id": "mestres",
+   "ordem": 12,
+   "nome": "Masters of the Atlas",
+   "areas": [],
+   "tier_minimo": 0,
+   "depende_de": [
+    "div"
+   ],
+   "texto": "Hilda, Doryani e Jado. São os que mais demoram e os que menos mudam os seus mapas, por isso ficam por último."
   }
  ],
  "prioridades": [
@@ -148,5 +170,10 @@
   "Clique com o botão direito nos Crystalline Cores of Knowledge: 5 pontos cada",
   "Não gaste T15 em mapa de ícone",
   "Uma morte nos Halls perde o mapa"
+ ],
+ "fontes": [
+  "https://www.youtube.com/watch?v=GahO1wpslg8",
+  "https://www.youtube.com/watch?v=bWgTECplAQQ",
+  "https://maxroll.gg/poe2/resources/atlas-of-worlds-and-mapping"
  ]
 }

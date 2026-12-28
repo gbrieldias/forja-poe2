@@ -222,6 +222,7 @@ test('a pesquisa exige a resistência que a peça em uso segura, inclusive a do 
   };
   let caos = 0, elemento = 0;
   for (const [slot, x] of Object.entries(f.estado().resumo!.pecas).filter(([s, y]) => !s.startsWith('Weapon') && y.categoria).slice(0, 7)) {
+    for (const r of ['Fire', 'Cold', 'Lightning', 'Chaos']) assert.ok(ficha[`${r}ResistTotal`] >= ficha[`${r}Resist`], `${r}: a soma sem o máximo nunca é menor que a resistência que vale`);
     f.filtros({ ...base, resist: { fire: 75, cold: 75, lightning: 75, chaos: Math.round(ficha['ChaosResist'] ?? 0) } });
     const com = await pede(slot, x.categoria!);
     caos += com['chaos'] ?? 0; elemento += (com['fire'] ?? 0) + (com['cold'] ?? 0) + (com['lightning'] ?? 0);

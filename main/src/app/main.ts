@@ -8,6 +8,9 @@ import * as pob from '../builds/pasta-pob';
 import { reserva, rotulo } from '../../../shared/constantes';
 import { acha, nomeValido, RegistroJogo } from '../client-log/registro-jogo';
 import * as copia from '../clipboard/item';
+import { fotoDaJanela, recorte } from '../game/foto-janela';
+import { juntaSkills } from '../game/habilidades-tela';
+import { abreIcones, type Icones } from '../game/icones-tela';
 import { apertada, jogo, mouse } from '../game/janela-jogo';
 import { abreDiario, anota } from '../database/registro';
 import { Imagens } from '../imagens/servico';
@@ -19,7 +22,7 @@ import { Mapas } from '../mapas/mapas';
 import { Moedas } from '../prices/moedas';
 import { RegistroMapas } from '../mapas/registro';
 import { Ajudante } from '../pob/ajudante';
-import { abreGemas, textoDaGema } from '../pob/gemas';
+import { abreGemas, nomesDeHabilidade, textoDaGema } from '../pob/gemas';
 import { abreAtributos } from '../trade/atributos';
 import { abreCategorias } from '../trade/categorias';
 import { projeto, Versao } from '../services/versao';
@@ -116,6 +119,15 @@ function inicia(): void {
     if (t.idioma) forja.b.ultimoIdioma = t.idioma;
     return t;
   };
+  let icones: Icones | null = null;
+  /** Os suportes só aparecem como desenho no painel de Habilidades, então a imagem completa o que o texto trouxe. */
+  const comSuportes = async (t: TelaLida): Promise<SkillLida[]> => {
+    const q = jogo.quadro(), a = jogo.area(), habilidades = nomesDeHabilidade(), f = q && a ? await fotoDaJanela(jogo.janela, q, a).catch((e: Error) => { console.error('foto dos suportes', e.message); return null; }) : null;
+    const so = juntaSkills(t.skills, { linhas: t.linhas, habilidades, foto: null, icones: { suportes: [], habilidades: [] }, serve: () => null, atuais: () => [] });
+    if (!f) return so;
+    const serve = new Map(await Promise.all(so.filter((s) => !s.suporte).map(async (s) => [s.en, new Set(await forja.suportes(s.en).catch(() => []))] as const)));
+    return juntaSkills(so, { linhas: [], habilidades, foto: f, recorta: recorte(f), icones: (icones ??= abreIcones(dados)), serve: (en) => serve.get(en) ?? null, atuais: (en) => forja.suportesDe(en) });
+  };
   const duvidas = (t: TelaLida): Duvida[] => (t.item?.campos ?? []).filter((c) => c.certeza <= 1).map((c) => ({ lido: c.lido, texto: c.texto }));
   /** O item: primeiro o que a pessoa copiou, que é exato; sem cópia nova, uma foto. */
   type Achado = { texto: string; origem: OrigemItem; ms: number };
@@ -195,7 +207,8 @@ function inicia(): void {
         if (t.painel === 'item' && t.item) return { tipo: 'comparar', comp: await forja.compara({ texto: t.item.texto }), origem: { de: 'foto', duvidas: duvidas(t) }, ms: t.total_ms };
         const precos = forja.precosDaTela(t.linhas);
         if (precos) return { tipo: 'mercado', precos };
-        if (t.skills.length) return { tipo: 'skills', skills: t.skills, rage: await forja.identifica(t.skills).catch((e: Error) => { console.error('rage', e.message); return null; }) };
+        const skills = t.painel === 'skills' ? await comSuportes(t) : t.skills;
+        if (skills.length) return { tipo: 'skills', skills, rage: await forja.identifica(t.skills).catch((e: Error) => { console.error('rage', e.message); return null; }) };
         if (Object.keys(t.ficha).length) return { tipo: 'ficha', ficha: t.ficha };
         throw new Error('Não reconheci item, habilidades nem a ficha do personagem nesta tela. Abra um deles e aperte de novo.');
       });
@@ -364,6 +377,7 @@ function inicia(): void {
     'historico.apaga': ({ id }) => forja.apagaHistorico(id),
     'leitura.skills': ({ skills }) => forja.aplicaSkills(skills),
     'leitura.nivel': ({ nivel }) => forja.ajusta({ nivel }),
+    'leitura.atributos': (a) => forja.descobreAtributos(a),
     'ajustes.muda': (a) => forja.mudaAjustes(a),
     'ajustes.registro': async () => {
       const r = await dialog.showOpenDialog(janela!, { title: 'Escolha o Client.txt do jogo', properties: ['openFile'], filters: [{ name: 'Registro do jogo', extensions: ['txt'] }] });

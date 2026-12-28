@@ -5,7 +5,7 @@ import { LojaMapas } from '../core/mapas';
 import { SemRegistro } from './tempos';
 
 /** Onde cada parada fica no desenho: a missão sobe do primeiro mapa até a Origin Tower, com um lado oeste e um leste. */
-const POS: Record<string, [number, number]> = { torre: [200, 520], entrada: [200, 440], gw: [85, 385], ge: [315, 385], cw: [85, 280], ce: [315, 280], ash: [200, 225], ph: [100, 140], mh: [300, 140], div: [200, 60] };
+const POS: Record<string, [number, number]> = { torre: [200, 520], entrada: [200, 440], gw: [85, 385], ge: [315, 385], cw: [85, 280], ce: [315, 280], ash: [200, 225], ph: [100, 140], mh: [300, 140], div: [200, 60], mestres: [78, 60], conq: [322, 60] };
 @Component({
   selector: 'f-rota', changeDetection: ChangeDetectionStrategy.OnPush, imports: [SemRegistro, RouterLink],
   template: `<div class="pag"><div class="topo"><div><h1>Rota do Atlas</h1><p>As paradas da missão, na ordem que rende mais pontos. O registro do jogo marca sozinho, e um clique corrige.</p></div></div>
@@ -19,8 +19,8 @@ const POS: Record<string, [number, number]> = { torre: [200, 520], entrada: [200
               <circle [attr.cx]="c[0]" [attr.cy]="c[1]" r="19" /><text [attr.x]="c[0]" [attr.y]="c[1] + 5" class="n">{{ p.feita ? '✓' : $index + 1 }}</text><text [attr.x]="c[0]" [attr.y]="c[1] + 36">{{ p.nome }}</text></g> } }
           </svg></section>
         <div class="dir">
-          @if (parada(); as p) { <section class="quadro" [class.destaque]="p.id === r.proxima"><header><h2>{{ p.nome }}</h2>@if (p.id === r.proxima) { <span class="chip">Próxima parada</span> }<button class="bt" [class.prim]="!p.feita" (click)="marca(p.id)">{{ p.feita ? 'Ainda não fiz' : 'Marcar como feita' }}</button></header>
-            <p>{{ p.texto }}</p><p class="fraco">{{ p.tier ? 'Waystone T' + p.tier + ' ou maior.' : 'Não precisa de Waystone.' }}</p>@if (p.como) { <p class="ganho">{{ p.como }}.</p> }@else if (falta().length) { <p class="alerta">Antes desta: {{ falta().join(' e ') }}.</p> }</section> }
+          @if (parada(); as p) { <section class="quadro" [class.destaque]="p.id === r.proxima"><header><h2>{{ p.nome }}</h2>@if (p.pt && p.pt !== p.nome) { <span class="aux">{{ p.pt }}</span> }@if (p.id === r.proxima) { <span class="chip">Próxima parada</span> }<button class="bt" [class.prim]="!p.feita" (click)="marca(p.id)">{{ p.feita ? 'Ainda não fiz' : 'Marcar como feita' }}</button></header>
+            <p>{{ p.texto }}</p><p class="fraco">{{ p.mao ? 'O registro do jogo não mostra esta: marque quando fizer.' : p.tier ? 'Waystone T' + p.tier + ' ou maior.' : 'Não precisa de Waystone.' }}</p>@if (p.como) { <p class="ganho">{{ p.como }}.</p> }@else if (falta().length) { <p class="alerta">Antes desta: {{ falta().join(' e ') }}.</p> }</section> }
           <section class="quadro"><header><h2>O que fazer primeiro</h2></header><ol class="linhas">@for (t of r.prioridades; track $index) { <li><b class="ouro num">{{ $index + 1 }}</b><span>{{ t }}</span></li> }</ol></section>
           @if (r.avisos.length) { <section class="quadro"><header><h2>Cuidados</h2></header><ul class="linhas">@for (t of r.avisos; track $index) { <li>{{ t }}</li> }</ul></section> }
           <section class="quadro"><header><h2>Pontos das ligas</h2><span class="aux">cada uma tem a árvore dela</span></header><ul class="linhas ligas">@for (l of r.ligas; track l.nome) { <li><strong>{{ l.nome }}</strong><span class="num" [class.ganho]="l.tem === l.de">{{ l.tem }} de {{ l.de }}</span><i><b [style.width.%]="l.tem / l.de * 100"></b></i><p class="fraco">{{ l.texto }}</p></li> }</ul></section>
