@@ -4,7 +4,9 @@ import { createHash } from 'node:crypto';
 import type { ParteSkill, Resumo } from '../../../shared/tipos';
 import { PARADO, type Ajudante } from './ajudante';
 
-export interface SkillSalva { en: string; nivel: number | null; base: number | null; qualidade: number | null; suportes: string[]; dentro?: { en: string; nivel: number; qualidade: number }[]; parte?: ParteSkill }
+export interface SkillSalva { en: string; nivel: number | null; base: number | null; qualidade: number | null; suportes: string[]; dentro?: { en: string; nivel: number; qualidade: number }[]; parte?: ParteSkill;
+  /** troca de suportes feita na Forja, para uma habilidade só ("Nome#1"): a gema continua com o nível e a qualidade que tem */
+  id?: string }
 export interface Sessao {
   codigo: string; pecas: Record<string, string>; nivel: number | null; skills: SkillSalva[]; cenario: string; proprio: Record<string, unknown>; combate?: Record<string, number>; manual: string | null;
 }

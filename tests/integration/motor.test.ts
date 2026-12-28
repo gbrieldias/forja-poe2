@@ -9,6 +9,7 @@ import { Forja } from '../../main/src/builds/forja';
 import { Ajudante } from '../../main/src/pob/ajudante';
 import { decodifica, leBuild } from '../../main/src/pob/build-xml';
 import { abreGemas } from '../../main/src/pob/gemas';
+import { paraJogo } from '../personagem';
 import { reserva } from '../../shared/constantes';
 import { diferencas } from '../../shared/diferencas';
 import { OBJETIVO, pontos } from '../../shared/objetivos';
@@ -137,6 +138,45 @@ test('runa que não entra na peça e encaixe demais são recusados', async () =>
   const r = await f.runas('', null);
   await assert.rejects(f.runas(r.slot, ['Runa Inventada']), /não entra/);
   await assert.rejects(f.runas(r.slot, Array.from({ length: r.teto + 1 }, () => 'None')), /encaixes/);
+});
+/** Espera a conta que já tem a mudança: o primeiro aviso ainda pode trazer a de antes. */
+const parada = async (g: Forja, quer: () => boolean) => { for (let i = 0; i < 400 && (g.estado().calculando || !quer()); i++) await new Promise((ok) => setTimeout(ok, 50)); assert.ok(quer()); };
+test('trocar os suportes dá a mesma conta que usá-los, e o teste não mexe na build', async () => {
+  const alvo = f.estado().resumo!.usar!, dps = () => f.estado().resumo!.conta!.dps, antes = dps(), r = await f.trocaSuportes(alvo, null, '');
+  assert.ok(r.atuais.length > 1 && r.l.length > 50 && r.troca === null && r.de === alvo);
+  assert.equal((await f.trocaSuportes(alvo, [...r.atuais].reverse(), '')).troca, null, 'os mesmos suportes não são uma troca');
+  const l = await f.rendeSuportes(alvo, r.atuais, 0, ''), fora = new Set(r.fora.map((x) => x.nome)), melhor = l.filter((x) => x.v.dps && !fora.has(x.nome) && !r.atuais.includes(x.nome)).sort((x, y) => y.v.dps! - x.v.dps!)[0];
+  const vazio = (await f.trocaSuportes(alvo, r.atuais.slice(1), '')).troca!, novos = [melhor.nome, ...r.atuais.slice(1)], com = (await f.trocaSuportes(alvo, novos, '')).troca!;
+  assert.ok(Math.abs((com.novo.dps / vazio.novo.dps - 1) * 100 - melhor.v.dps!) < 0.01, 'a lista e a troca têm de dar o mesmo ganho');
+  assert.ok(Math.abs(com.antes.dps / antes - 1) < 1e-9 && dps() === antes);
+  await f.usaSuportes(alvo, novos);
+  await parada(f, () => Math.abs(dps() / com.novo.dps - 1) < 1e-6);
+  assert.deepEqual([...(await f.trocaSuportes(alvo, null, '')).atuais].sort(), [...novos].sort());
+  assert.ok(f.estado().minha!.grupos.some((g) => g.gemas.some((x) => x.nome === melhor.nome)), 'a aba Habilidades mostra o suporte novo');
+  f.desfaz();
+  await parada(f, () => Math.abs(dps() / antes - 1) < 1e-6);
+  await assert.rejects(f.trocaSuportes(alvo, ['Suporte Inventado'], ''), /não conhece/);
+  await assert.rejects(f.trocaSuportes(alvo, [melhor.nome, melhor.nome], ''), /duas vezes/);
+});
+test('no personagem montado na Forja, a habilidade que vem de peça ou passiva aparece e aceita suportes', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'forja-')), m = [0, 1].map(() => new Ajudante(exe, '--motor', dados, path.join(dir, 'log'), 60_000)), g = new Forja({ dados, usuario: dir, documentos: dir, versao: 'teste' }, m[0], m[1]);
+  try {
+    const j = paraJogo(decodifica((JSON.parse(readFileSync('dados/builds.json', 'utf8')) as Record<string, string>)['b13']));
+    j.skills = j.skills.filter((s) => !s.dada);
+    await g.criaMao({ nome: 'Teste', classe: j.classe, asc: j.asc, nivel: j.nivel });
+    g.perfil!.jogo = j;
+    await g.poeSkills(j.skills);
+    await parada(g, () => !!g.estado().resumo?.skills.length);
+    const dadas = () => g.estado().minha!.grupos.filter((x) => x.fonte), s = g.estado().resumo!.skills.find((x) => x.fonte && x.dps > 0)!, acha = () => g.estado().resumo!.skills.find((x) => x.id === s.id)!;
+    assert.deepEqual(dadas().map((x) => x.gemas[0].nome).sort(), [...new Set(g.estado().resumo!.skills.filter((x) => x.fonte && x.gema).map((x) => x.gema))].sort());
+    const r = await g.trocaSuportes(s.id, null, ''), novo = (await g.rendeSuportes(s.id, r.atuais, r.atuais.length, '')).filter((x) => (x.v.dps ?? 0) > 0).sort((x, y) => y.v.dps! - x.v.dps!)[0].nome;
+    assert.equal(r.de, s.id, 'ela causa dano: a conta é dela');
+    const t = (await g.trocaSuportes(s.id, [...r.atuais, novo], '')).troca!;
+    await g.usaSuportes(s.id, [...r.atuais, novo]);
+    await parada(g, () => Math.abs(acha().dps / t.novo.dps - 1) < 1e-6);
+    assert.ok(dadas().find((x) => x.gemas[0].nome === s.gema)!.gemas.some((x) => x.nome === novo));
+    assert.equal(g.perfil!.jogo!.skills.find((x) => x.en === s.gema)?.dada, true);
+  } finally { m.forEach((x) => x.desliga()); g.fecha(); rmSync(dir, { recursive: true, force: true }); }
 });
 test('melhorar monta uma busca que o site lê, só com o que rende', async () => {
   const { link } = await f.busca({ slot: 'Weapon 1', categoria: 'weapon.twosword', teto: 5, moeda: 'divine', nivel: 88, objetivo: { id: 'dano', pesos: { dps: 1 }, minimos: {} }, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 });

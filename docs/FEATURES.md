@@ -15,6 +15,7 @@
 - **Resistências protegidas:** mínimo próprio para fogo, frio, raio e caos em cada build, nas recomendações e na busca do site.
 - **O que cada atributo rende**, em qualquer espaço, e a rara que valeria procurar.
 - **Runas:** troca as runas de uma peça em uso só para ver a conta, com o ganho de cada uma por encaixe, e o que se ganha, se perde e fica igual em dano, defesas e resistências. As runas que já estão na peça copiada são reconhecidas pelas linhas dela, só quando os números fecham. As linhas Bonded só aparecem quando valem na build. O que cabe, o efeito e os limites vêm do Path of Building; a build só muda quando a pessoa manda.
+- **Testar suportes:** em Habilidades, troca os suportes de qualquer habilidade, também das que vêm de peça ou passiva, só para ver a conta. O que combina, as famílias e o limite dos suportes de linhagem vêm do Path of Building. Quantos encaixes a gema tem no jogo a Forja não sabe: aceita até cinco e diz quando o teste usa mais do que a pessoa tem.
 - **Modo simples e avançado**, no alto das telas de itens e em Ajustes.
 - **Currency:** o preço de tudo o que se troca em pilha, por grupo, em Exalted, Chaos e Divine, com a mudança em 7 dias, o que cada item faz e favoritas. Atualizar agora usa as trocas publicadas pela GGG.
 - **Genesis Tree:** a árvore da Breach desenhada como no jogo, em Mapas. A pessoa escolhe o que buscar (Exalted Orb, Catalysts, anéis, amuletos, cintos), e a tela numera os pontos e diz aonde ir para ganhar o próximo. O registro do jogo marca sozinho; um clique corrige.

@@ -76,6 +76,16 @@ export interface Veredito { selo: Selo; nome: string; pontos: number; medidas: M
   /** a peça derruba alguma resistência abaixo do mínimo pedido */
   resist?: boolean }
 export interface OpcaoTroca { slot: string; atual: Peca | null; novo: Conta; perde: string[]; veredito: Veredito }
+/** Um suporte que combina com a habilidade. `familias`: dois da mesma não valem juntos. `linhagem`: só um de cada por personagem. */
+export interface SuporteCabe { nome: string; pt: string; cor: Atributo; linhagem?: boolean; familias: string[] }
+/**
+ * Os suportes de uma habilidade (`alvo`) e a troca escolhida contra eles. `de`: a habilidade de quem a conta mostra o dano. `fora`: os de linhagem
+ * ligados em outras habilidades, e `limite`, quantos de cada a build aceita. `semEfeito`: escolhidos que não chegam a nenhuma habilidade.
+ */
+export interface Suportes {
+  alvo: string; de: string; atuais: string[]; suportes: string[]; teto: number; limite: number; l: SuporteCabe[]; fora: { nome: string; onde: string }[]; semEfeito: string[];
+  troca: { antes: Conta; novo: Conta; veredito: Veredito } | null;
+}
 export interface Comparacao {
   raw: string; item: Peca; antes: Conta; op: OpcaoTroca[]; nivelPersonagem: number; naoCalculado: string[]; preco: [number, string, string] | null; idioma: string | null;
 }
@@ -427,6 +437,11 @@ export interface Api {
   'runas.ve': { a: { slot: string; runas: string[] | null }; r: Runas };
   /** quanto cada runa rende no encaixe `i`, a partir de 0, contra ele vazio */
   'runas.mede': { a: { slot: string; runas: string[]; i: number }; r: { nome: string; v: Medidas }[] };
+  /** `suportes` nulo: os de agora. `de` vazio: a própria habilidade quando ela causa dano, senão a principal */
+  'suportes.ve': { a: { alvo: string; suportes: string[] | null; de: string }; r: Suportes };
+  /** quanto cada suporte rende no encaixe `i`, contra ele vazio; `i` igual ao tamanho da lista é um encaixe a mais */
+  'suportes.mede': { a: { alvo: string; suportes: string[]; i: number; de: string }; r: { nome: string; v: Medidas }[] };
+  'suportes.usa': { a: { alvo: string; suportes: string[] }; r: null };
   'item.craft': { a: { raw: string }; r: Craft };
   /** o que melhoraria mais a build num espaço livre da peça */
   'item.cabe': { a: { slot: string; raw: string; tipo: 'Prefix' | 'Suffix'; nivel: number }; r: Rende[] };

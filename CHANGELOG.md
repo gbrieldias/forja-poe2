@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Não lançado
+
+- **Testar suportes**, em Habilidades: troque os suportes de qualquer habilidade e veja o que você ganha, o que perde e o que fica igual de dano, defesas e resistências. A lista mostra quanto cada suporte que combina rende naquele encaixe, no seu objetivo, e avisa quando dois são da mesma família ou quando o de linhagem já está em outra habilidade. Se a habilidade não causa dano, os números são os da principal. A build só muda em "Usar na build".
+- Corrigido: as habilidades que vêm da arma, de outra peça ou de uma passiva entravam na conta e não apareciam em Habilidades no personagem montado na Forja. Agora aparecem e aceitam suportes.
+
 ## 0.7.2 (27/12/2026)
 
 - **Runas sem as linhas Bonded de quem não pode usá-las.** Elas só valem com a passiva que as libera (Wisdom of the Maji, da Shaman) ou, num Idol, com outro Idol que as libera na mesma peça. Já não entravam na conta; agora também não aparecem na lista nem na peça simulada.
