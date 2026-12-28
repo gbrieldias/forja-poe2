@@ -16,8 +16,13 @@ const MAX = 12_000_000, PRAZO = 20_000;
 /** Só a consulta que sabe que a resposta é grande pede mais. */
 export interface Folga { max?: number; ms?: number }
 
-/** `codigo`: a resposta do site; 1 quando a rede falhou antes dela. */
-export class ErroSite extends Error { constructor(m: string, readonly codigo = 0) { super(m); } }
+/** `codigo`: a resposta do site; 1 quando a rede falhou antes dela. `volta`: quando o site disse que aceita consultas de novo. */
+export class ErroSite extends Error { constructor(m: string, readonly codigo = 0, readonly volta = 0) { super(m); } }
+/** O GitHub conta as consultas por endereço de internet e, no limite, diz a hora em que volta. Hora sem sentido não vale. */
+function limite(r: Response): number {
+  const t = Number(r.headers.get('x-ratelimit-reset')) * 1000, falta = t - Date.now();
+  return [403, 429].includes(r.status) && r.headers.get('x-ratelimit-remaining') === '0' && falta > 0 && falta < 2 * 3600_000 ? t : 0;
+}
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** `oque` entra nas mensagens de erro. Uma queda rápida da rede, ou o site reiniciando, é tentada de novo uma vez; recusa do site, nunca. */
@@ -38,6 +43,8 @@ async function umaVez(url: string, oque: string, { max = MAX, ms = PRAZO }: Folg
     const para = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
     if (para) { u = new URL(para, u); continue; }
     if (r.status === 404) throw new ErroSite(`${u.hostname} não tem ${oque}.${oque === 'essa build' ? ' Confira o link.' : ''}`, 404);
+    const volta = limite(r);
+    if (volta) throw new ErroSite(`O GitHub só aceita um número de consultas por hora de cada internet, e a sua chegou ao limite. Volta às ${new Date(volta + 60_000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`, r.status, volta);
     if (r.status === 429) throw new ErroSite(`${u.hostname} pediu uma pausa: foram muitos pedidos seguidos. Espere alguns minutos.`, 429);
     if (!r.ok) throw new ErroSite(`${u.hostname} recusou o pedido (erro ${r.status}). Tente mais tarde${oque === 'essa build' ? ', ou copie o código da build e cole aqui' : ''}.`, r.status);
     const partes: Uint8Array[] = [];

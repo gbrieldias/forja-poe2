@@ -214,8 +214,21 @@ test('versão: sem endereço do projeto não consulta nada; com ele, avisa só o
   site(lanca('v0.1.0')); assert.equal((await versao().v.procura()).etapa, 'emdia');
   site(diz(404)); assert.equal((await versao().v.procura()).etapa, 'emdia');
   site(diz(403)); assert.equal((await versao().v.procura()).etapa, 'erro'); assert.equal((await versao().v.procura(true)).etapa, '');
-  // sozinha, de 2 em 2 horas, ela não pisca "Verificando" e guarda o que já sabia quando a internet falha
+  // sozinha, de 10 em 10 minutos, ela não pisca "Verificando" e guarda o que já sabia quando a internet falha
   const vistas: string[] = [], c = versao({ avisa: (x) => void vistas.push(x.etapa) }).v; site(lanca('v0.2.0')); await c.procura(true); assert.deepEqual(vistas, ['tem']); site(diz(403)); assert.equal((await c.procura(true)).etapa, 'tem');
+});
+test('versão: no limite do GitHub, diz a hora, anota, não insiste e deixa o link', async () => {
+  const volta = Math.floor(Date.now() / 1000) + 1800, h = { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(volta) }, notas: string[] = [];
+  const hora = new Date(volta * 1000 + 60_000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  site(diz(403, '{}', h)); const { v } = versao({ anota: (t) => void notas.push(t) });
+  for (let i = 0; i < 3; i++) { const e = await v.procura(); assert.equal(e.etapa, 'erro'); assert.ok(e.texto.includes(`Volta às ${hora}`) && e.texto.includes('sozinha'), e.texto); assert.equal(e.link, 'https://github.com/a/b/releases/latest'); }
+  await v.procura(true); await v.instala(); assert.equal(pedidos.length, 1); assert.equal(notas.length, 1);
+  // já sabia da versão nova: o limite não apaga isso
+  site(lanca('v0.2.0'), diz(403, '{}', h)); const c = versao().v; await c.procura(true); assert.equal((await c.procura(true)).etapa, 'tem'); const e = await c.procura(); assert.deepEqual([e.etapa, e.nova], ['erro', '0.2.0']);
+  // sem internet por muito tempo: uma linha só no registro, e outra se cair de novo depois de voltar
+  notas.length = 0; const d = versao({ anota: (t) => void notas.push(t) }).v; site(diz(500)); await d.procura(true); await d.procura(true); assert.equal(notas.length, 1); site(lanca('v0.1.0')); await d.procura(true); site(diz(500)); await d.procura(true); assert.equal(notas.length, 2);
+  // hora sem sentido: vale a mensagem de sempre
+  site(diz(403, '{}', { ...h, 'x-ratelimit-reset': '1' })); assert.match((await versao().v.procura()).texto, /erro 403/);
 });
 test('versão: arquivo trocado, sem conferência ou de outro site é recusado, e nada fica no disco', async () => {
   const bom = Buffer.from('conteudo'), sha = createHash('sha256').update(bom).digest('hex'), a = (p: object) => ({ name: 'ForjaPoE2-0.2.0-portatil.zip', size: bom.length, digest: 'sha256:' + sha, browser_download_url: 'https://github.com/a/b/x.zip', ...p });

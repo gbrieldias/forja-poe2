@@ -28,7 +28,7 @@ import { Aparencia } from './aparencia';
                 @case ('erro') { <p class="perda" role="alert">{{ v.texto }}</p> }
                 @case ('emdia') { <p class="aux" role="status">Você está na versão mais nova.</p> }
               }
-              <label class="lin"><input type="checkbox" [checked]="a.versaoNova" (change)="muda({ versaoNova: !a.versaoNova })">Procurar versão nova ao abrir e a cada 2 horas</label>
+              <label class="lin"><input type="checkbox" [checked]="a.versaoNova" (change)="muda({ versaoNova: !a.versaoNova })">Procurar versão nova ao abrir e a cada 10 minutos</label>
               <div class="fila">@if (v.etapa === 'tem' || (v.etapa === 'erro' && v.nova)) { <button class="bt prim" [disabled]="v.tipo === 'dev'" (click)="versao.instala()">Atualizar agora</button> }<button class="bt" [disabled]="versao.ocupada()" (click)="versao.procura()">Procurar agora</button>@if (v.link) { <button class="leve" (click)="loja.tenta('abre', { url: v.link })">Ver no GitHub</button> }</div>
             }
           }</section>

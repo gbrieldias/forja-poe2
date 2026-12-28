@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.11.1 (28/12/2026)
+
+- A Forja procura versão nova a cada 10 minutos, e não mais a cada 2 horas.
+- Corrigido: quando o GitHub recusa a procura por excesso de consultas na mesma internet, a Forja mostrava só "erro 403". Agora diz a que horas volta, procura de novo sozinha e deixa o link da página. O motivo também vai para o registro.
+
 ## 0.11.0 (28/12/2026)
 
 - **Vaal Temple lido por foto.** Abra o console e aperte Alt+V. A Forja reconhece as cartas e as salas e põe, por cima do console, o número de cada carta na casa em que ela vai.
