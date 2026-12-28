@@ -7,6 +7,7 @@ As imagens de itens, habilidades, moedas, passivas e classes são da Grinding Ge
 - **O programa não leva nenhuma imagem do jogo.** Leva só a lista de nomes e endereços (`dados/imagens.json`).
 - Cada imagem é baixada quando aparece na tela pela primeira vez e fica guardada só no PC de quem usa. Dá para desligar e para apagar em Ajustes.
 - Para reconhecer os suportes na foto do painel de habilidades, ele leva `dados/icones-gemas.json`: uma amostra borrada de 12 por 12 pontos de cada ícone, feita por `ferramentas/icones-gemas.py`. Serve só para comparar e nunca aparece na tela.
+- Para reconhecer as salas e as cartas na foto do console do Vaal Temple, leva `dados/icones-templo.json`, com amostras iguais (`ferramentas/icones-templo.py`). Os ícones que aparecem na tela são baixados do poe2db, um a um, como os outros.
 - Nada é tirado dos arquivos do jogo instalado, nada é desenhado por inteligência artificial e nada é inventado.
 - Se a GGG ou um dos sites pedir, basta tirar o endereço de `FONTES`, em `main/src/imagens/catalogo.ts`.
 

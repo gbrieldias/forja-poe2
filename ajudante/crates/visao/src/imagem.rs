@@ -36,6 +36,18 @@ impl Imagem {
         let px = (r.y..r.y + r.a).flat_map(|y| self.px[(y * self.l + r.x) * 4..][..r.l * 4].iter().copied()).collect();
         Self { l: r.l, a: r.a, px }
     }
+    /// Metade do tamanho, com a média de cada quatro pontos: uma tela 4K não precisa ir inteira de um processo para o outro.
+    pub fn metade(self) -> Self {
+        let (l, a, px) = (self.l / 2, self.a / 2, &self.px);
+        let ponto = |x: usize, y: usize, c: usize| u32::from(px[(y * self.l + x) * 4 + c]);
+        let px = (0..l * a * 4)
+            .map(|i| {
+                let (x, y, c) = (i / 4 % l * 2, i / 4 / l * 2, i % 4);
+                ((ponto(x, y, c) + ponto(x + 1, y, c) + ponto(x, y + 1, c) + ponto(x + 1, y + 1, c) + 2) / 4) as u8
+            })
+            .collect();
+        Self { l, a, px }
+    }
     /// Área com margem, sem sair da imagem.
     pub fn area(&self, x: f32, y: f32, l: f32, a: f32, margem: f32) -> Area {
         let p = |v: f32, m: usize| (v.max(0.0) as usize).min(m);

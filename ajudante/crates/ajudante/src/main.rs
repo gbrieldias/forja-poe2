@@ -38,7 +38,7 @@ fn motor(dados: &Path) {
     })
 }
 
-/// Uma foto por pedido, e só quando pedem. A imagem é descartada assim que o texto (ou a posição da árvore) sai dela. Do painel de Habilidades, a parte dele vai junto com o texto.
+/// Uma foto por pedido, e só quando pedem. A imagem é descartada assim que o texto (ou a posição da árvore) sai dela. Do painel de Habilidades, a parte dele vai junto com o texto; do console do Vaal Temple, vai a foto.
 fn olho(dados: &Path) {
     use nucleo::idioma::acha;
     use visao::{captura, Leitor, Lido};
@@ -53,6 +53,17 @@ fn olho(dados: &Path) {
             let foto = foto.recorta(area);
             let e = visao::encaixe::Desenho::abre(&dados.join("arvore.json"))?.acha(&foto);
             return Ok(json!({ "achou": e.map(|e| json!({ "escala": e.escala, "x": e.x, "y": e.y, "cobre": e.cobre })), "ms": t0.elapsed().as_millis() as u64 }));
+        }
+        // o console do Vaal Temple não tem texto para ler: a foto vai inteira para quem compara os desenhos
+        if op == "foto" {
+            let foto = captura::janela(a["janela"].as_i64().unwrap_or(0) as isize)?;
+            let n = |i: usize| a["area"][i].as_f64().unwrap_or(0.0) as f32;
+            let area = foto.area(n(0), n(1), n(2), n(3), 0.0);
+            let mut f = foto.recorta(area);
+            if f.a >= 2000 {
+                f = f.metade();
+            }
+            return Ok(json!({ "l": f.l, "a": f.a, "px": BASE64_STANDARD.encode(&f.px) }));
         }
         let (dic, leitor) = tudo.as_mut().map_err(|e| e.clone())?;
         leitor.fala.fixo = a["idioma"].as_str().and_then(acha);

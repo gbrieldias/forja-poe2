@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.11.0 (28/12/2026)
+
+- **Vaal Temple lido por foto.** Abra o console e aperte Alt+V. A Forja reconhece as cartas e as salas e põe, por cima do console, o número de cada carta na casa em que ela vai.
+- **Colar print.** Em Mapas, Vaal Temple: tire um print do console com Windows + Shift + S e cole com Ctrl+V. O tabuleiro e as cartas entram sozinhos.
+- **Tabuleiro com os ícones do jogo.** As salas aparecem com a imagem delas, e os Paths, com o formato de cada um. Marcar à mão continua disponível, mas não é mais preciso.
+- **Formato dos Paths.** A sugestão não olhava para que lados cada carta Path abre e podia indicar uma casa que o console recusa. Agora respeita o formato.
+
 ## 0.10.0 (28/12/2026)
 
 - Suporte em dúvida na leitura das habilidades agora se escolhe digitando o nome, em português ou inglês, dentro do próprio painel. A lista antiga abria em outra janela e podia fechar o painel. Ler de novo com a lista rolada mantém o que você já escolheu.
@@ -12,6 +19,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - O painel continua na frente do jogo enquanto você usa um campo dele.
 - **O que há de novo? agora ensina a usar.** Cada novidade traz um guia passo a passo. Para quem contribui: sem o guia nos itens de Novo, os testes falham.
 - Quem vê os nomes em inglês também pode procurar gema em português ao montar a build.
+
+## 0.9.2 (28/12/2026)
+
+- Corrigido: em "O que há de novo?", clicar em "Ainda não conferido" não abria a lista.
 
 ## 0.9.1 (28/12/2026)
 

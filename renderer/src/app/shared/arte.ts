@@ -7,6 +7,7 @@ import { Loja } from '../core/loja';
 const url = (tipo: string, q: Record<string, string>): string => `forja://app/arte-jogo/${tipo}?${new URLSearchParams(Object.entries(q).filter(([, v]) => v))}`;
 export const urlPeca = (p: Identidade): string => url('item', { n: p.nome, b: p.base ?? '', r: p.rar ?? '', d: dica(p) });
 export const urlPassiva = (id: number): string => url('passiva', { n: String(id) });
+export const urlSala = (id: string): string => url('sala', { n: id });
 
 /** Uma imagem do jogo numa caixa fixa, sempre inteira e na proporção dela. Sem imagem, fica só o contorno da caixa. */
 @Component({
@@ -24,14 +25,16 @@ export class Arte {
   readonly gema = input<Pick<Gema, 'nome' | 'suporte'> | null>(null);
   readonly passiva = input<number | null>(null);
   readonly classe = input('');
+  /** sala do Vaal Temple, pelo id de dados/mapas/templo.json */
+  readonly sala = input('');
   /** texto dentro da caixa quando não há imagem, para onde o nome não aparece ao lado */
   readonly diz = input('');
   /** lado da caixa; `l` e `a` para caixa que não é quadrada */
   readonly t = input(32); readonly l = input(0); readonly a = input(0);
   private readonly endereco = computed((): string => {
-    const p = this.peca(), g = this.gema(), n = this.passiva(), c = this.classe();
+    const p = this.peca(), g = this.gema(), n = this.passiva(), c = this.classe(), s = this.sala();
     if (!this.loja.aj().imagens) return '';
-    return p ? urlPeca(p) : g ? url('gema', { n: g.nome, s: g.suporte ? '1' : '' }) : n != null ? urlPassiva(n) : c ? url('classe', { n: c }) : '';
+    return p ? urlPeca(p) : g ? url('gema', { n: g.nome, s: g.suporte ? '1' : '' }) : n != null ? urlPassiva(n) : c ? url('classe', { n: c }) : s ? urlSala(s) : '';
   });
   protected readonly estado = linkedSignal((): 'indo' | 'veio' | 'falta' => (this.endereco() ? 'indo' : 'falta'));
   protected readonly certa = computed(() => (this.endereco() ? [this.endereco()] : []));

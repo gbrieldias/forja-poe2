@@ -61,6 +61,7 @@ const tecla: V<string> = (x) => (x === '' ? '' : (arrumaTecla(texto(30)(x)) ?? e
 const idBusca = (x: unknown) => (/^[a-z]{2,12}\.stat_\d{1,12}$/.test(texto(40, 1)(x)) ? (x as string) : erro('atributo'));
 const stat = (x: unknown) => (/^\d{1,12}$/.test(texto(12, 1)(x)) ? (x as string) : erro('atributo'));
 const statTipo = (x: unknown) => (/^(explicit|implicit|fractured|enchant|rune|desecrated|crafted|sanctum)\.stat_\d{1,12}$/.test(texto(40, 1)(x)) ? (x as string) : erro('atributo'));
+const carta = (x: unknown) => (/^([a-z]{1,20}|path([1-9]|1[0-5]))$/.test(texto(20, 1)(x)) ? (x as string) : erro('carta'));
 const sala = (x: unknown) => (/^[a-z]{1,20}$/.test(texto(20, 1)(x)) ? (x as string) : erro('sala'));
 const rota = (x: unknown) => (/^[a-z/-]{1,40}$/.test(texto(40, 1)(x)) ? (x as string) : erro('tela'));
 
@@ -190,7 +191,9 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'genesis.arvore': nada,
   'genesis.muda': obj({ foco: id, no, fonte: id }, ['foco', 'no', 'fonte']),
   'templo.abre': nada,
-  'templo.guarda': obj({ casas: mapa(obj({ s: sala, n: inteiro(1, 4) }, ['n']), 81, /^[A-I][1-9]$/), cartas: lista(sala, 12), objetivo: id, nivel4: sim, nao: lista((x) => (/^[a-z]{1,20}@[A-I][1-9]$/.test(texto(23, 1)(x)) ? (x as string) : erro('casa')), 200) }),
+  'templo.guarda': obj({ casas: mapa(obj({ s: sala, n: inteiro(1, 4), p: inteiro(0, 15) }, ['n', 'p']), 81, /^[A-I][1-9]$/), cartas: lista(carta, 12), objetivo: id, nivel4: sim, nao: lista((x) => (/^[a-z]{1,20}\d{0,2}@[A-I][1-9]$/.test(texto(23, 1)(x)) ? (x as string) : erro('casa')), 200) }),
+  'templo.print': nada,
+  'templo.marcas': nada,
   'moedas.estado': nada,
   'moedas.atualiza': nada,
   'moedas.favorita': obj({ nome: texto(80, 1), sim }),

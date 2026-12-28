@@ -6,7 +6,7 @@ import { NotasVersao } from '../shared/notas';
 /** Janela "O que há de novo?": versões de um lado, notas da escolhida do outro. */
 @Component({
   selector: 'f-novidades', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone, NotasVersao],
-  template: `<dialog #d aria-labelledby="novidades-t" (close)="t.fecha()" (click)="$event.target === d && d.close()">
+  template: `<dialog #d aria-labelledby="novidades-t" (close)="t.fecha()" (click)="fora($event, d)">
     @if (t.aberta() && nota(); as n) {
       <header><h2 id="novidades-t">O que há de novo?</h2><button class="leve so" aria-label="Fechar as novidades" (click)="d.close()"><f-icone n="fecha" [t]="15" /></button></header>
       <nav aria-label="Versões">@for (v of t.l()!.versoes; track v.versao) { <button class="num" [attr.aria-pressed]="v.versao === n.versao" [attr.aria-label]="'Versão ' + v.versao + ', ' + v.data + (v.nova ? ', nova' : '')" (click)="escolhida.set(v.versao); corpo.scrollTop = 0"><b>{{ v.versao }}</b><span>{{ v.data }}</span>@if (v.nova) { <i class="nova" title="Você ainda não viu"></i> }</button> }</nav>
@@ -25,6 +25,8 @@ export class NovidadesJanela {
   protected readonly t = inject(NovidadesTela);
   protected readonly escolhida = signal('');
   protected readonly nota = computed(() => { const l = this.t.l()?.versoes; return l?.find((v) => v.versao === this.escolhida()) ?? l?.[0]; });
+  /** Clique fora da janela fecha. Não devolve nada: no Angular, devolver false cancela o clique, e o que abre e fecha ali dentro para de funcionar. */
+  protected fora(e: MouseEvent, d: HTMLDialogElement): void { if (e.target === d) d.close(); }
   private readonly d = viewChild.required<ElementRef<HTMLDialogElement>>('d');
   constructor() { effect(() => { const d = this.d().nativeElement; if (this.t.aberta() && !d.open) { this.escolhida.set(''); queueMicrotask(() => { if (!d.open) d.showModal(); }); } }); }
 }

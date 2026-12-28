@@ -3,8 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import type { Foto } from '../../main/src/game/icones-tela';
+import { abreIconesTemplo, leTemplo, naTela, tapado, type TemploLido } from '../../main/src/game/templo-tela';
 import { TemploSalvo } from '../../main/src/mapas/templo';
-import { indice, LADO, nomeCasa, tabuleiro, Templo, vazio } from '../../shared/templo';
+import { daCarta, indice, LADO, nomeCasa, tabuleiro, Templo, vazio } from '../../shared/templo';
 import type { DadosTemplo } from '../../shared/tipos';
 import { valida } from '../../shared/validadores';
 
@@ -94,4 +96,65 @@ test('templo: o tabuleiro fica guardado, e lixo não entra', () => {
   writeFileSync(path.join(u, 'mapas', 'templo.json'), '{"casas":{"Z9":{"s":"path"}}}'); assert.deepEqual(new TemploSalvo(path.resolve('dados'), u).abre().estado, vazio());
   assert.throws(() => valida('templo.guarda', { ...e, casas: { E10: { s: 'path' } } })); assert.throws(() => valida('templo.guarda', { ...e, cartas: ['<b>'] }));
   rmSync(u, { recursive: true, force: true });
+});
+
+test('templo: carta Path só entra onde uma saída dela encosta em outro Path', () => {
+  const casas = monta('E9 path'), c = T.conta(casas, O), onde = (carta: string) => T.lugares(casas, carta, c).map(nomeCasa).sort();
+  assert.deepEqual(daCarta('path6'), { s: 'path', p: 6 }); assert.deepEqual(daCarta('garrison'), { s: 'garrison' });
+  // 1 em cima à direita, 2 embaixo à direita, 4 embaixo à esquerda, 8 em cima à esquerda
+  assert.deepEqual([onde('path1'), onde('path2'), onde('path4'), onde('path8'), onde('path')], [[], ['D9'], ['E8'], ['F9'], ['D9', 'E8', 'F9']]);
+  // na entrada, só com saída para ela; sala entra sem depender de formato
+  const nada = monta('A1 architect'), v = T.conta(nada, O);
+  assert.deepEqual([T.lugares(nada, 'path3', v), T.lugares(nada, 'path5', v).map(nomeCasa)], [[], ['E9']]);
+  // entre dois Paths basta um deles abrir; nenhum dos dois, não liga
+  const liga = (a: number, b: number) => { const x = monta('E9 path,E8 path'); x[indice('E9')] = { s: 'path', p: a }; x[indice('E8')] = { s: 'path', p: b }; return T.conta(x, O).ligada[indice('E8')]; };
+  assert.deepEqual([liga(5, 10), liga(6, 4), liga(6, 10)], [true, true, false]);
+});
+
+const ICONES = abreIconesTemplo('dados'), CRUS = new Map((JSON.parse(readFileSync('dados/icones-templo.json', 'utf8')) as { salas: [string, string][] }).salas.map(([id, b]) => [id, Buffer.from(b, 'base64')]));
+/** Um console de mentira, desenhado com as amostras: as medidas são as do jogo, a arte não. O chão dos Paths é ladrilhado, como no jogo. */
+function console1080(casas: Record<string, string>, cartas: string[], l = 1920, a = 1080): Foto {
+  const k = a / 1080, px = new Uint8Array(l * a * 4).fill(12), f = { l, a, px };
+  const ponto = (x: number, y: number, r: number, g: number, b: number) => { const p = (Math.round(y) * l + Math.round(x)) * 4; px[p] = b; px[p + 1] = g; px[p + 2] = r; };
+  const icone = (id: string, cx: number, cy: number) => { const v = CRUS.get(id)!, m = 19.6 * k; for (let y = -m; y < m; y++) for (let x = -m; x < m; x++) { const q = (Math.floor(((y + m) / (2 * m)) * 12) * 12 + Math.floor(((x + m) / (2 * m)) * 12)) * 3; ponto(cx + x, cy + y, v[q], v[q + 1], v[q + 2]); } };
+  const path = (p: number, cx: number, cy: number, mx: number, my: number) => [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(([sx, sy], i) => { if (!(p & (1 << i))) return; for (let t = 0; t <= 1; t += 0.01) for (let e = -7 * k; e <= 7 * k; e++) for (let d = -7 * k; d <= 7 * k; d++) { const x = cx + sx * mx * t + e, y = cy + sy * my * t + d, z = (Math.floor(x / (6 * k)) + Math.floor(y / (6 * k))) % 2 ? 1 : 0.55; ponto(x, y, 60 * z, 46 * z, 24 * z); } });
+  const poe = (id: string, cx: number, cy: number, mx: number, my: number) => { const m = /^path(\d+)$/.exec(id); if (m) path(+m[1], cx, cy, mx, my); else icone(id, cx, cy); };
+  for (const [c, id] of Object.entries({ ...casas })) { const i = indice(c), q = i % LADO, r = Math.floor(i / LADO); poe(id, l / 2 - 0.5 * k + (q - r) * 52 * k, (162.4 + (q + r) * 44.52) * k, 26 * k, 22.2 * k); }
+  icone('atziri', l / 2 - 0.5 * k + 5 * 52 * k, (162.4 + 3 * 44.52) * k);
+  cartas.forEach((id, i) => {
+    const cx = 281.5 * k, cy = (521.5 + (i - (cartas.length - 1) / 2) * 108) * k;
+    for (const [sx, sy] of [[1, -1], [1, 1], [-1, 1], [-1, -1]]) for (let t = 0; t <= 57; t += 0.2) for (const e of [-1, 0, 1]) ponto(cx + sx * t * k, cy + sy * (49 - t * 0.86) * k + e, 150, 120, 70);
+    poe(id, cx, cy, 20 * k, 17 * k);
+  });
+  return f;
+}
+const TAB = { E9: 'path15', D9: 'path3', E8: 'path7', F9: 'garrison', D8: 'armoury', E7: 'spymaster', G3: 'architect' }, MAO = ['alchemy', 'path6', 'smithy', 'garrison', 'path15'];
+test('templo: lê o console numa foto da janela, num print recortado e em telas de outro tamanho', () => {
+  const lidas = (t: TemploLido | null) => t && [Object.fromEntries(Object.entries(t.casas).map(([c, x]) => [c, x.p ? `path${x.p}` : x.s])), t.cartas.map((c) => c.id), t.duvidas];
+  const f = console1080(TAB, MAO), t = leTemplo(f, ICONES)!;
+  assert.deepEqual(lidas(t), [TAB, MAO, []]);
+  assert.deepEqual(lidas(leTemplo(console1080(TAB, MAO.slice(0, 2), 2560, 1440), ICONES)), [TAB, MAO.slice(0, 2), []]);
+  // o recorte tira 90 pontos de cima e 60 da direita
+  const l = f.l - 60, a = f.a - 90, px = new Uint8Array(l * a * 4);
+  for (let y = 0; y < a; y++) px.set(f.px.subarray(((y + 90) * f.l) * 4, ((y + 90) * f.l + l) * 4), y * l * 4);
+  assert.deepEqual(lidas(leTemplo({ l, a, px }, ICONES)), [TAB, MAO, []]);
+  assert.equal(leTemplo({ l: 800, a: 600, px: new Uint8Array(800 * 600 * 4).fill(30) }, ICONES), null);
+  // mouse em cima de carta ou de sala abre a descrição, que tapa o tabuleiro
+  const [x, y] = naTela(t.lugar, indice('E8'));
+  assert.deepEqual([tapado(t, x, y), tapado(t, 281, t.cartas[0].y), tapado(t, 1700, 900), tapado(t, ...naTela(t.lugar, indice('A1')))], [true, true, false, false]);
+});
+test('templo: o que a foto mostrou vira o tabuleiro, e os números caem nas casas certas', () => {
+  const p = mkdtempSync(path.join(tmpdir(), 'templo-'));
+  try {
+    const s = new TemploSalvo('dados', p), f = console1080(TAB, MAO), t = leTemplo(f, ICONES)!;
+    s.guarda({ ...vazio(), objetivo: 'atziri', casas: { A1: { s: 'garrison' } }, cartas: ['vault'], nao: ['vault@A2'] });
+    const e = s.leu(t);
+    assert.deepEqual([e.objetivo, e.cartas, e.nao, e.casas['A1']], ['atziri', MAO, [], undefined]);
+    s.guarda({ ...e, nao: ['smithy@F8'] });
+    // a mesma foto de novo não esquece a casa recusada
+    assert.deepEqual(s.leu(t).nao, ['smithy@F8']);
+    const m = s.marcas(t, f.l, f.a);
+    assert.equal(m.passos.length + m.sobram.length, MAO.length);
+    for (const q of m.passos) { assert.deepEqual([q.x, q.y], naTela(t.lugar, indice(q.casa))); assert.equal(MAO[t.cartas.findIndex((c) => c.y === q.carta)], q.id); }
+  } finally { rmSync(p, { recursive: true, force: true }); }
 });

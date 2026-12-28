@@ -29,6 +29,12 @@ export interface Cru {
 }
 // embrulho, item escondido e sorteio de vendedor repetem nome e não são item de ninguém
 const FORA = new Set(['Microtransaction', 'HiddenItem', 'GiftBox', 'ConventionTreasure', 'InstanceLocalItem']);
+/** Os ícones das salas do Vaal Temple, pelo id de dados/mapas/templo.json. São os mesmos do console. */
+const SALAS: Record<string, string> = {
+  garrison: 'Garrison', commander: 'Commander', armoury: 'Armoury', smithy: 'Smithy', generator: 'Generator', spymaster: 'ViperSpymaster',
+  legion: 'ViperLegionBarracks', synthflesh: 'Synthflesh', surgeon: 'FleshSurgeon', transcendent: 'TranscendentBarracks', alchemy: 'AlchemyLab', thaumaturge: 'Thaumaturge',
+  golem: 'GolemWorks', corruption: 'Corruption', sacrificial: 'SacrificialChamber', vault: 'Vault', architect: 'Architect', atziri: 'Atziri',
+};
 const SEM_USO = /DNT|UNUSED/, semFim = (p: string) => p.replace(/\.(dds|png|webp)$/i, '');
 export const chave = (n: string): string => n.toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ').trim();
 
@@ -97,6 +103,7 @@ export function resolve(c: Catalogo, q: Pergunta): string | null {
     case 'gema': return gema(n);
     case 'passiva': return f(c.passivas[q.nome]);
     case 'classe': return f(c.classes[n]);
+    case 'sala': return Object.hasOwn(SALAS, n) ? `pArt/2DArt/UIImages/InGame/Incursion2/RoomIcons/Icon${SALAS[n]}` : null;
     case 'item': {
       if (q.rar === 'UNIQUE' || q.rar === 'RELIC') return um(c.unicos[n]);
       // raro e mágico têm nome sorteado: o que identifica é a base; moeda, runa e waystone só têm o nome
