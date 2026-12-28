@@ -43,6 +43,7 @@ const item = texto(20_000, 1);
 /** uma página inteira de anúncios copiada */
 const pagina = texto(PAGINA_MAX, 1);
 const runas = lista(texto(100, 1), 8);
+const suportes = lista(texto(100, 1), 8);
 const PROPS = ['dps', 'pdps', 'edps', 'aps', 'crit', 'ar', 'ev', 'es', 'ward', 'block', 'spirit', 'pseudo_total_life', 'pseudo_total_elemental_resistance', 'pseudo_total_chaos_resistance', 'map_iir', 'map_packsize', 'map_rare_monsters', 'map_magic_monsters', 'map_bonus', 'map_revives'] as const;
 const preco: V<[number, string, string] | null> = (x) => {
   if (x == null) return null;
@@ -109,6 +110,9 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'item.linhas': obj({ slot, raw: item }),
   'item.copiado': nada,
   'runas.ve': obj({ slot: um(['', ...ESP] as const), runas: ou(runas) }),
+  'suportes.ve': obj({ alvo: texto(120, 1), suportes: ou(suportes), de: texto(120) }),
+  'suportes.mede': obj({ alvo: texto(120, 1), suportes, i: inteiro(0, 8), de: texto(120) }),
+  'suportes.usa': obj({ alvo: texto(120, 1), suportes }),
   'runas.mede': obj({ slot, runas, i: inteiro(0, 7) }),
   'item.craft': obj({ raw: item }),
   'item.cabe': obj({ slot, raw: item, tipo: um(['Prefix', 'Suffix'] as const), nivel: num(1, 100) }),

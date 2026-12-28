@@ -2,7 +2,7 @@
 import { abre, espera } from './dirige.mjs';
 const [pasta, parte = '1/1'] = process.argv.slice(2), [qual, quantas] = parte.split('/').map(Number);
 const TELAS = [[1366, 768], [1920, 1080], [2560, 1440], [3440, 1440], [3840, 2160]], ESCALAS = [1, 1.25, 1.5, 1.75, 2];
-const ROTAS = ['resumo', 'montar?passo=quem', 'montar?passo=pecas', 'montar?passo=skills', 'montar?passo=passivas', 'montar?passo=bonus', 'montar?passo=pronto', 'importar', 'equipamento', 'gemas', 'arvore', 'numeros', 'builds', 'referencia', 'diferencas', 'progressao', 'comparar', 'melhorar', 'runas', 'precos', 'historico', 'craft', 'currency', 'tempos', 'atlas', 'rota', 'overlay', 'ajustes', 'sobre'];
+const ROTAS = ['resumo', 'montar?passo=quem', 'montar?passo=pecas', 'montar?passo=skills', 'montar?passo=passivas', 'montar?passo=bonus', 'montar?passo=pronto', 'importar', 'equipamento', 'gemas', 'gemas?testar=principal', 'arvore', 'numeros', 'builds', 'referencia', 'diferencas', 'progressao', 'comparar', 'melhorar', 'runas', 'precos', 'historico', 'craft', 'currency', 'tempos', 'atlas', 'rota', 'overlay', 'ajustes', 'sobre'];
 const FOTO = new Set(['craft', 'runas', 'currency', 'tempos', 'atlas', 'rota', 'resumo', 'melhorar', 'equipamento', 'gemas']);
 // vazou: passa da largura da tela sem ser dentro de uma área que rola. cortado: texto maior que a caixa sem reticências.
 const MEDE = `(() => { const l = innerWidth, z = +document.documentElement.style.zoom || 1, ruim = []; const m = document.querySelector('main');

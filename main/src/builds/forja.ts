@@ -7,7 +7,7 @@ import path from 'node:path';
 import { AJUSTES, reserva } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type { AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
+import type { AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, Suportes, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
@@ -48,6 +48,8 @@ interface Banco { formato: 1; perfis: PerfilSalvo[]; ativo: string | null; refs:
 
 const NOVO = (): Banco => ({ formato: 1, perfis: [], ativo: null, refs: [], refAtiva: null, ajustes: structuredClone(AJUSTES), historico: [], mercado: null, ultimoIdioma: '', revisao: 4 });
 const DEZ_MIN = 600_000;
+/** O jogo abre até cinco encaixes de suporte numa habilidade. */
+const MAX_SUPORTES = 5;
 
 const seguro = (id: string) => /^[a-z0-9-]{8,60}$/.test(id);
 
@@ -185,10 +187,22 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       const xml = decodifica(p.codigo), m = leBuild(xml).ativa;
       this.sets = conjuntos(xml);
       for (const s of this.porCima(p)) {
+        if (s.id) {
+          const g = m.grupos.filter((x) => x.ligado && x.gemas[0]?.nome === s.en)[Number(s.id.split('#').pop()) - 1];
+          if (g) g.gemas = [...g.gemas.filter((x, i) => !i || !x.suporte), ...s.suportes.map((x) => g.gemas.find((y) => y.nome === x) ?? gemaDe(x, true))];
+          continue;
+        }
         const g = m.grupos.find((x) => x.gemas[0]?.nome === s.en);
         const n = { ...(g?.gemas[0] ?? gemaDe(s.en)), ...(s.base != null ? { nivel: s.base } : {}) };
         const sup = s.suportes.length ? s.suportes.map((x) => gemaDe(x, true)) : (g?.gemas.slice(1) ?? []);
         if (g) g.gemas = [n, ...sup]; else m.grupos.push({ rotulo: '', ligado: true, espaco: '', fonte: '', conjuntos: [1, 2, 3], gemas: [n, ...sup] });
+      }
+      // o que uma peça ou passiva concede só existe na conta: a build guardada não traz
+      for (const s of this.resumo?.skills ?? []) {
+        if (!s.fonte || !s.gema) continue;
+        const gemas = [{ ...gemaDe(s.gema), nivel: s.nivelGema || null, qualidade: s.qualidade }, ...lista<string>(s.suportes).map((x) => gemaDe(x, true))], conj = (s as { conjunto?: number }).conjunto;
+        const g = m.grupos.find((x) => x.gemas[0]?.nome === s.gema && (x.fonte || p.jogo?.skills.some((y) => y.dada && y.en === s.gema)));
+        if (g) { g.fonte ||= s.fonte; g.ligado = true; if (p.jogo) g.gemas = gemas; } else m.grupos.push({ rotulo: '', ligado: true, espaco: '', fonte: s.fonte, conjuntos: conj ? [conj] : [1, 2, 3], gemas });
       }
       this.minha = m;
     } catch (e) { this.erro = (e as Error).message; }
@@ -243,10 +257,10 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     return r;
   }
   /** Habilidade da conta. Vazia numa build sem dano, como suporte ou personagem novo: aí só as defesas contam. */
-  private async alvo(todas = this.perfil?.objetivo.pesos.outras, v = this.agora()): Promise<{ skill: string; outras: string[]; ambush: boolean }> {
+  private async alvo(todas = this.perfil?.objetivo.pesos.outras, v = this.agora(), de?: string): Promise<{ skill: string; outras: string[]; ambush: boolean }> {
     // o resumo na tela pode ser o de antes da última escolha; este é o desta build, e quase sempre já está guardado
-    const r = await this.pergunta<ResumoBruto>('abrir', {}, v), usar = r.usar ?? '';
-    return { skill: usar, ambush: !!v.p.objetivo.pesos.ambush, outras: todas ? lista<Resumo['skills'][number]>(r.skills).filter((s) => s.dps > 0 && s.id !== usar).sort((a, b) => b.dps - a.dps).slice(0, 3).map((s) => s.id) : [] };
+    const r = await this.pergunta<ResumoBruto>('abrir', {}, v), usar = de ?? r.usar ?? '';
+    return { skill: usar, ambush: !!v.p.objetivo.pesos.ambush, outras: todas ? lista<Resumo['skills'][number]>(r.skills).filter((s) => s.dps > 0 && s.id !== usar).sort((a, b) => Number(b.id === r.usar) - Number(a.id === r.usar) || b.dps - a.dps).slice(0, 3).map((s) => s.id) : [] };
   }
   private async traduz(fs: Pick<Fase, 'pecas' | 'passivas'>[], em = this.aj.itensEm): Promise<void> {
     const pecas = fs.flatMap((f) => f.pecas), joias = fs.flatMap((f) => f.passivas?.joias ?? []);
@@ -617,7 +631,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const v = l.filter((s) => !s.suporte && s.certeza >= 2);
     if (!v.length) throw new Error('Nenhuma habilidade lida com certeza.');
     await this.muda(`${v.length} habilidades lidas`, (p) => {
-      p.skills = [...p.skills.filter((x) => !v.some((s) => s.en === x.en)), ...v.map((s) => ({ en: s.en, nivel: s.valores['nivel'] ?? null, base: null, qualidade: s.valores['qualidade'] ?? null, suportes: s.suportes }))];
+      p.skills = [...p.skills.filter((x) => !v.some((s) => s.en === x.en && (!x.id || s.suportes.length))), ...v.map((s) => ({ en: s.en, nivel: s.valores['nivel'] ?? null, base: null, qualidade: s.valores['qualidade'] ?? null, suportes: s.suportes }))];
     });
     const g = await this.identifica(l).catch((e: Error) => { console.error('rage', e.message); return null; });
     return { texto: (v.length === 1 ? '1 habilidade aplicada na build.' : `${v.length} habilidades aplicadas na build.`) + (g?.rage != null ? ` Rage identificada: ${g.rage} de ${g.max}.` : '') };
@@ -757,6 +771,46 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (i >= runas.length) throw new Error('Esse encaixe não existe.');
     const v = this.agora(), r = await this.pergunta<Medidos<{ nome: string }>>('rendeRunas', { ...(await this.alvo(undefined, v)), slot, runas, i: i + 1 }, v);
     return lista<Medido<{ nome: string }>>(r.l).map(({ muda, ...x }) => ({ ...x, v: variacoes(r.antes, com(r.antes, muda)) }));
+  }
+  /** De quem é o dano da conta: a habilidade testada, quando ela causa dano; senão, a principal, que é quem recebe o efeito dela. */
+  private async paraSuportes(alvo: string, de: string, v: Vez): Promise<string> {
+    const r = await this.pergunta<ResumoBruto>('abrir', {}, v), l = lista<Resumo['skills'][number]>(r.skills), s = l.find((x) => x.id === alvo);
+    if (!s) throw new Error('Essa habilidade não está mais na build. Escolha outra.');
+    return l.find((x) => x.id === de)?.id ?? (s.dps > 0 ? alvo : (r.usar ?? ''));
+  }
+  /** Os suportes de uma habilidade e a troca que a pessoa quer ver. Nada entra na build: isso é `usaSuportes`. */
+  async trocaSuportes(alvo: string, suportes: string[] | null, de: string): Promise<Suportes> {
+    type R = Omit<Suportes, 'alvo' | 'de' | 'suportes' | 'teto' | 'troca'> & { antes?: Conta; novo?: Conta; perde?: string[] | object; nivelPersonagem?: number };
+    if (suportes && new Set(suportes).size !== suportes.length) throw new Error('O mesmo suporte não entra duas vezes na mesma habilidade.');
+    const v = this.agora(), skill = await this.paraSuportes(alvo, de, v), r = await this.pergunta<R>('trocaSuportes', { ...(await this.alvo(1, v, skill)), alvo, ...(suportes ? { suportes } : {}) }, v);
+    const atuais = lista<string>(r.atuais), teto = Math.max(MAX_SUPORTES, atuais.length), { antes, novo } = r;
+    if (suportes && suportes.length > teto) throw new Error(`Uma habilidade aceita no máximo ${teto} suportes.`);
+    const muda = !!suportes && JSON.stringify([...suportes].sort()) !== JSON.stringify([...atuais].sort());
+    return {
+      alvo, de: skill, atuais, suportes: suportes ?? atuais, teto, limite: r.limite, fora: lista(r.fora), semEfeito: lista(r.semEfeito),
+      l: lista<Suportes['l'][number]>(r.l).map((x) => { const g = gemaDe(x.nome, true); return { ...x, pt: g.pt, cor: g.cor, familias: lista(x.familias) }; }),
+      // tirar um suporte não é um suporte que parou de funcionar: esses a tela diz pelo nome
+      troca: muda && antes && novo ? { antes, novo, veredito: julga(antes, { ...novo, suportes: antes.suportes }, { nivelItem: 0, nivelPersonagem: r.nivelPersonagem ?? 0, perde: lista<string>(r.perde).map((x) => gemaDe(x).pt), regua: this.aj.regua, objetivo: v.p.objetivo, resist: v.p.filtros?.resist }) } : null,
+    };
+  }
+  async rendeSuportes(alvo: string, suportes: string[], i: number, de: string): Promise<Api['suportes.mede']['r']> {
+    if (i > suportes.length) throw new Error('Esse encaixe não existe.');
+    const v = this.agora(), skill = await this.paraSuportes(alvo, de, v), r = await this.pergunta<Medidos<{ nome: string }>>('rendeSuportes', { ...(await this.alvo(undefined, v, skill)), alvo, suportes, i: i + 1 }, v);
+    return lista<Medido<{ nome: string }>>(r.l).map(({ muda, ...x }) => ({ ...x, v: variacoes(r.antes, com(r.antes, muda)) }));
+  }
+  /** A troca passa a valer na build. Dá para desfazer. */
+  async usaSuportes(alvo: string, suportes: string[]): Promise<void> {
+    await this.trocaSuportes(alvo, suportes, '');
+    const { p } = this.agora(), s = this.resumo?.skills.find((x) => x.id === alvo);
+    if (!s) throw new Error('Essa habilidade não está mais na build. Escolha outra.');
+    const en = s.gema, texto = `suportes de ${gemaDe(en).pt}`;
+    if (!p.jogo) return void this.muda(texto, (q) => { q.skills = [...q.skills.filter((x) => x.id !== alvo), { en, id: alvo, nivel: null, base: null, qualidade: null, suportes }]; });
+    // a mesma habilidade montada duas vezes: vale a da vez certa
+    const vez = Number(alvo.split('#').pop()) - 1, tem = p.jogo.skills.flatMap((x, k) => (x.en === en && !!x.dada === !!s.fonte ? [k] : [])), k = tem[s.fonte ? 0 : vez] ?? tem[0];
+    void this.mudaJogo(texto, (j) => {
+      if (k != null) j.skills[k].suportes = suportes;
+      else if (s.fonte) j.skills.push({ en, nivel: 1, qualidade: 0, suportes, conjunto: 0, de: 'mao', dada: true });
+    });
   }
   /** Todos os atributos que cabem na peça, mesmo os que não mudam nada na build de agora. */
   private async rendeTudo(slot: string, nivel: number, sobre?: { raw: string; tipo: 'Prefix' | 'Suffix' }, v = this.agora()): Promise<Rende[]> {

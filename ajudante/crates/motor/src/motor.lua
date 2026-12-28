@@ -512,13 +512,41 @@ end
 local function gemaDe(nome)
   for _, g in pairs(data.gems) do if g.name == nome or (g.grantedEffect and g.grantedEffect.name == nome) then return g end end
 end
+local function gemaNova(d) return { nameSpec = d.name, level = 1, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true, statSet = {}, skillMinionSkillStatSetIndexLookup = {} } end
+local function ehSuporte(x) return x.gemData and x.gemData.grantedEffect and x.gemData.grantedEffect.support or false end
+local function nomeGema(x) return x.gemData and x.gemData.name or x.nameSpec end
+-- Os suportes ligados no grupo, na ordem dele.
+local function suportesDe(g)
+  local l = {}
+  for i = 2, #g.gemList do local x = g.gemList[i]; if x.enabled ~= false and ehSuporte(x) then l[#l + 1] = nomeGema(x) end end
+  return l
+end
+-- A lista de gemas do grupo com outros suportes. O que não é suporte fica, e o suporte que já estava mantém o nível e a qualidade dele.
+local function listaCom(g, nomes)
+  local l, tinha = {}, {}
+  for i, x in ipairs(g.gemList) do
+    if i > 1 and ehSuporte(x) then tinha[nomeGema(x)] = tinha[nomeGema(x)] or x else l[#l + 1] = copyTable(x, true) end
+  end
+  for _, nome in ipairs(nomes) do
+    local x, d = tinha[nome], nil
+    if x then x = copyTable(x, true); x.enabled = true else d = gemaDe(nome); x = d and d.grantedEffect and d.grantedEffect.support and gemaNova(d) or nil end
+    if not x then error("SUPORTE", 0) end
+    l[#l + 1] = x
+  end
+  return l
+end
 -- Skills lidas do jogo. O nível da tela já soma os bônus das peças; aqui se acha o nível da gema que dá esse total.
 local function aplicaSkills(l)
   local notas, st, bases = {}, build.skillsTab, {}
-  local function nova(g, d) g.gemList[#g.gemList + 1] = { nameSpec = d.name, level = 1, quality = 0, count = 1, enabled = true, enableGlobal1 = true, enableGlobal2 = true, statSet = {}, skillMinionSkillStatSetIndexLookup = {} } end
+  local function nova(g, d) g.gemList[#g.gemList + 1] = gemaNova(d) end
   local alvo, confirma = {}, {}
   for _, s in ipairs(l) do
-    local g
+    local g = s.id and select(2, grupoDe(s.id)) or nil
+    if s.id then
+      -- troca de suportes feita na Forja: vale para aquela habilidade, e só mexe nos suportes dela
+      if g then g.gemList = listaCom(g, s.suportes); st:ProcessSocketGroup(g) else notas[#notas + 1] = "Habilidade que não está mais na build: " .. s.en end
+      goto proxima
+    end
     for _, x in ipairs(st.socketGroupList) do local p = x.gemList[1]; if p and (p.nameSpec == s.en or (p.gemData and p.gemData.name == s.en)) then g = x; break end end
     if not g then
       local d = gemaDe(s.en)
@@ -542,6 +570,7 @@ local function aplicaSkills(l)
         if s.nivel and daBuild ~= s.base then confirma[#confirma + 1] = { g = g, n = s.nivel, nome = s.en, build = daBuild, base = s.base } end
       elseif s.nivel then alvo[#alvo + 1] = { g = g, n = s.nivel, nome = s.en } end
     end
+    ::proxima::
   end
   atualiza()
   local function efetivo(g)
@@ -1427,6 +1456,128 @@ function F.suportes(a)
   for k in pairs(l) do r[#r + 1] = k end
   table.sort(r)
   return { l = r }
+end
+
+-- ---------- trocar suportes ----------
+-- Faz uma conta com outros suportes na habilidade e devolve o grupo como estava. A memória das contas também é outra durante a troca.
+local function comSuportes(g, nomes, f)
+  local era, eraCache = g.gemList, cache
+  local ok, r = pcall(function()
+    g.gemList, cache = listaCom(g, nomes), {}
+    build.skillsTab:ProcessSocketGroup(g)
+    return f()
+  end)
+  g.gemList, cache = era, eraCache
+  if not ok then error(r, 0) end
+  return r
+end
+-- As habilidades deste grupo como o Path of Building as monta agora, sem fazer a conta.
+local function ativasDe(g, gi)
+  local l = {}
+  for _, s in ipairs(calcs().initEnv(build, "CALCULATOR", { mainSocketGroup = gi }).player.activeSkillList or {}) do if s.socketGroup == g then l[#l + 1] = s end end
+  return l
+end
+local function familiasDe(ge)
+  local l = {}
+  for _, x in ipairs(ge.gemFamily or {}) do l[#l + 1] = x end
+  return l
+end
+-- Tudo que combina com o grupo do jeito que ele está.
+local function combinam(g, gi)
+  local l, vi, ativas = {}, {}, ativasDe(g, gi)
+  for _, d in pairs(data.gems) do
+    local ge = d.grantedEffect
+    if ge and ge.support and not ge.hidden and not vi[d.name] then
+      for _, s in ipairs(ativas) do
+        if calcLib.canGrantedEffectSupportActiveSkill(ge, s) then vi[d.name] = true; l[#l + 1] = d; break end
+      end
+    end
+  end
+  table.sort(l, function(x, y) return x.name < y.name end)
+  return l
+end
+-- Os suportes escolhidos que não chegam a nenhuma habilidade do grupo.
+local function semEfeito(g, gi)
+  local vale, l = {}, {}
+  for _, s in ipairs(ativasDe(g, gi)) do for _, e in ipairs(s.effectList or {}) do if e.srcInstance then vale[e.srcInstance] = true end end end
+  for i = 2, #g.gemList do local x = g.gemList[i]; if ehSuporte(x) and not vale[x] then l[#l + 1] = nomeGema(x) end end
+  return l
+end
+-- a.alvo: a habilidade que recebe os suportes. a.skill: a habilidade de quem a conta mostra o dano.
+-- a.suportes: a troca; sem isso, os suportes de agora.
+function F.trocaSuportes(a)
+  local ga, g = grupoDe(a.alvo)
+  local gi = grupoDe(a.skill)
+  if not g or not gi then error("SKILL", 0) end
+  local atuais = suportesDe(g)
+  local fora, linhagem = {}, {}
+  for _, d in pairs(data.gems) do if d.grantedEffect and d.grantedEffect.support and d.grantedEffect.isLineage then linhagem[d.name] = true end end
+  for _, q in ipairs(build.skillsTab.socketGroupList) do
+    if q ~= g and q.enabled and q.gemList[1] and not q.gemList[1].errMsg then for _, x in ipairs(suportesDe(q)) do if linhagem[x] then fora[#fora + 1] = { nome = x, onde = nomeGema(q.gemList[1]) } end end end
+  end
+  local r = { atuais = atuais, fora = fora, limite = math.max(1, n(build.calcsTab.mainEnv.modDB:Sum("BASE", nil, "MaxLineageCount"))), l = {} }
+  local nomes = a.suportes or atuais
+  comSuportes(g, nomes, function()
+    local tem = {}
+    local function por(d) if not tem[d.name] then tem[d.name] = true; r.l[#r.l + 1] = { nome = d.name, linhagem = linhagem[d.name], familias = familiasDe(d.grantedEffect) } end end
+    for _, d in ipairs(combinam(g, ga)) do por(d) end
+    for i = 2, #g.gemList do local x = g.gemList[i]; if ehSuporte(x) then por(x.gemData) end end
+    r.semEfeito = semEfeito(g, ga)
+  end)
+  if not a.suportes then return r end
+  local function conta()
+    local c = antes(gi)
+    local q = limpo(c)
+    q.outras = outrasCom(a.outras, antes)
+    q.jogo = noJogo(gi, a.modo)
+    q.ambush = ambushDe(gi)
+    return { q = q, c = c }
+  end
+  a.modo = antes(gi).modo
+  local A = conta()
+  local N = comSuportes(g, a.suportes, function()
+    -- a habilidade é medida do mesmo jeito dos dois lados: por segundo, por uso ou só o dano contínuo
+    cache["A" .. gi] = passa({ mainSocketGroup = gi }, false, a.modo)
+    return conta()
+  end)
+  r.antes, r.novo, r.perde, r.nivelPersonagem = A.q, N.q, perdas(A.c, N.c), n(build.characterLevel)
+  if A.c.dps > 0 and N.c.dps <= 0 and not N.q.desligada then N.q.desligada = (A.c.skill or "a habilidade") .. " fica sem dano com estes suportes" end
+  return r
+end
+-- Quanto rende cada suporte num encaixe, com os outros como a pessoa deixou. A conta de base é a do encaixe vazio.
+function F.rendeSuportes(a)
+  local ga, g = grupoDe(a.alvo)
+  local gi = grupoDe(a.skill)
+  if not g or not gi then error("SKILL", 0) end
+  local vazio = {}
+  for i, x in ipairs(a.suportes) do if i ~= a.i then vazio[#vazio + 1] = x end end
+  local ja = {}
+  for _, x in ipairs(vazio) do ja[x] = true end
+  local modo = antes(gi).modo
+  local function mede(m) return passa({ mainSocketGroup = gi }, false, m) end
+  local A, la, serve
+  comSuportes(g, vazio, function()
+    A = mede(modo); la = limpo(A)
+    la.outras = outrasCom(a.outras, antes)
+    la.ambush = ambushSe(a, gi)
+    serve = combinam(g, ga)
+  end)
+  local out = {}
+  for _, d in ipairs(serve) do
+    if not ja[d.name] then
+      local l = {}
+      for i, x in ipairs(a.suportes) do l[i] = i == a.i and d.name or x end
+      if a.i > #l then l[#l + 1] = d.name end
+      local bom, m = pcall(comSuportes, g, l, function()
+        local m = mudou(A, mede(modo))
+        m.outras = outrasCom(a.outras, antes)
+        m.ambush = ambushSe(a, gi)
+        return m
+      end)
+      if bom then out[#out + 1] = { nome = d.name, muda = m } end
+    end
+  end
+  return { antes = la, l = out }
 end
 
 -- Troca de verdade (a pessoa equipou a peça).
