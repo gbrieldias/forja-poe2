@@ -28,6 +28,8 @@ pub struct Skill {
     pub desligada: Option<String>,
     pub aviso: Option<String>,
     pub lacaio: bool,
+    /// o dano sai em parte de conta da Forja: não disputa com o que o Path of Building calcula
+    pub estimativa: bool,
     pub dano: HashMap<String, f64>,
     pub dot: f64,
     pub conjunto: u8,
@@ -113,8 +115,11 @@ pub fn papel(s: &Skill) -> Papel {
 
 /// `invest` = quantas vezes a árvore multiplica o DPS de cada skill (medido pelo motor).
 pub fn detecta(skills: &[Skill], invest: &HashMap<String, f64>) -> Deteccao {
+    let certa = |s: &Skill| s.dps > 0.0 && s.desligada.is_none() && !s.estimativa;
+    let so_certas = skills.iter().any(certa);
+    let skills: Vec<&Skill> = skills.iter().filter(|s| !so_certas || !s.estimativa).collect();
     let forca = |s: &Skill| if s.modo == "uso" && s.ritmo > 0.0 { s.ritmo } else { s.dps };
-    let maxi = |f: &dyn Fn(&Skill) -> f64| skills.iter().map(f).fold(0.0, f64::max).max(1e-9);
+    let maxi = |f: &dyn Fn(&Skill) -> f64| skills.iter().map(|s| f(s)).fold(0.0, f64::max).max(1e-9);
     let (md, mn, ms) = (maxi(&forca).max(1.0), maxi(&|s| s.nivel_gema), maxi(&|s| s.aplicados as f64));
     let mi = invest.values().copied().fold(1e-9, f64::max);
     let mut c: Vec<Candidata> = skills
@@ -208,6 +213,14 @@ mod t {
             dano: [("Fire".to_string(), 1.0)].into(),
             ..Default::default()
         }
+    }
+    #[test]
+    fn estimativa_nao_disputa() {
+        let mut t = s("Tornado", 9000.0, 5, &["Attack"]);
+        t.estimativa = true;
+        let d = detecta(&[t.clone(), s("Golpe", 700.0, 1, &["Attack"])], &HashMap::new());
+        assert_eq!((d.principal.as_deref(), d.candidatas.len()), (Some("Golpe"), 1));
+        assert_eq!(detecta(&[t], &HashMap::new()).principal.as_deref(), Some("Tornado"));
     }
     #[test]
     fn aura_com_mais_dps_nao_vira_principal() {

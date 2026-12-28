@@ -78,7 +78,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'build.renomeia': obj({ id, nome: texto(60, 1) }),
   'build.atualiza': nada,
   'build.desfaz': nada,
-  'build.ajusta': obj({ skill: ou(texto(120)), cenario: um(['build', 'mapa', 'raro', 'boss', 'pinaculo', 'proprio'] as const), proprio: mapa((x) => (typeof x === 'boolean' ? x : num(-1e6, 1e6)(x)), 40), combate: obj({ rage: num(0, 1000), power: num(0, 100), frenzy: num(0, 100), endurance: num(0, 100), chamas: num(0, 10), ambush: num(0, 1), darkness: num(0, 1000) }, ['rage', 'power', 'frenzy', 'endurance', 'chamas', 'ambush', 'darkness']), nivel: ou(num(1, 100)), objetivo }, ['skill', 'cenario', 'proprio', 'combate', 'nivel', 'objetivo']),
+  'build.ajusta': obj({ skill: ou(texto(120)), cenario: um(['build', 'mapa', 'raro', 'boss', 'pinaculo', 'proprio'] as const), proprio: mapa((x) => (typeof x === 'boolean' ? x : num(-1e6, 1e6)(x)), 40), combate: obj({ rage: num(0, 1000), power: num(0, 100), frenzy: num(0, 100), endurance: num(0, 100), chamas: num(0, 10), ambush: num(0, 1), darkness: num(0, 1000), acertos: num(0, 100), archon: num(0, 1) }, ['rage', 'power', 'frenzy', 'endurance', 'chamas', 'ambush', 'darkness', 'acertos', 'archon']), nivel: ou(num(1, 100)), objetivo }, ['skill', 'cenario', 'proprio', 'combate', 'nivel', 'objetivo']),
   'build.conjunto': obj({ tipo: um(['gemas', 'pecas', 'arvore'] as const), i: inteiro(0, 200) }),
   'build.veste': obj({ slot: lugar, raw: item }),
   'build.larga': obj({ slot: lugar }),
