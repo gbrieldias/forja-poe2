@@ -1,6 +1,6 @@
 # Contas
 
-Vêm do Path of Building 0.28.1, fora as poucas que ele ainda não faz, descritas aqui e marcadas na tela como da Forja.
+Vêm do Path of Building 0.28.1. As poucas que são da Forja estão em [O que a Forja acrescenta](#o-que-a-forja-acrescenta).
 
 ## O número principal
 
@@ -71,14 +71,34 @@ As 29 medidas de `shared/objetivos.ts` são números do Path of Building, sem co
 
 O Path of Building não lê parte dos efeitos da 1.0. Estas contas são da Forja, por cima dele (`suplemento.lua`, `ambushDe` e `poeChayula`, em `motor.lua`):
 
-- **Ambush:** ataque que sai do Stealth. Com a opção ligada em Resumo, valem os aumentos "with Ambushing Skills" e 2% mais dano por ponto de Darkness (30 de base, mais "Maximum Darkness").
-- **Ambush completo:** o golpe (o próprio de Ambush ou o Final Strike), mais o Corrupted Blood que ele deixa, mais a explosão do Engulf in Darkness. "With this Weapon" vale só para a parte do golpe que sai daquela arma. É dano de uma vez, não DPS.
+- **Ambush:** ataque que sai do Stealth. Com a opção ligada em Resumo, valem dano, chance de crítico, dano crítico e imobilização "with Ambushing Skills" e 2% mais dano por ponto de Darkness (30 de base, mais "Maximum Darkness").
+- **Peso de cada ponto de Darkness:** "count as consuming N% increased amount of Darkness" (passivas e Grim Bargain) somam entre si e aumentam os 2%. Os 30% a menos do Dark Torture multiplicam à parte.
+- **Efeitos que só valem em Ambush:** dano Lucky, Bleeding, Poison, Wither de adaga e Lunaris Boost dos Strikes (todo o físico vira frio e 100% mais acúmulo de Freeze). "With this weapon" vale só para a mão daquela arma. Para o Lucky, a Forja troca na memória uma consulta do Path of Building que não separava as mãos.
+- **Joia de raio** que concede qualquer uma dessas linhas às passivas em volta.
+- **Ambush completo:** o golpe (o próprio de Ambush ou o Final Strike), mais o Corrupted Blood que ele deixa, mais a explosão do Engulf in Darkness. O Corrupted Blood conta de qualquer peça e das passivas, como Weapon Mastery: Malice, com o valor em que o atributo saiu, e só do conjunto de armas em uso. "With this Weapon" vale só para a parte do golpe que sai daquela arma. É dano de uma vez, não DPS.
 - **Herald of Chayula (estimativa):** o jogo diz "Deals 1 Chaos damage per Decay Consumed". O dano base da explosão é acertos × Decay por acerto (4 no nível 1, 108 no 20, 121 no 21) × "Decay inflicted" da build. O resto, de crítico a resistência do inimigo, é a conta do Path of Building. São dez acertos até a pessoa mudar: é o ponto em que o jogo mostra o inimigo cheio de Decay. É o dano de uma explosão, não DPS. Não entram: o Decay que outras habilidades deixam, quanto dele já tinha acabado, e as explosões em cadeia.
 - **Archon of Chayula (estimativa):** 20% mais dano físico e de caos, mais o da qualidade. No tornado vale sempre; nas outras habilidades, só com "Archon of Chayula ativo" ligado em Resumo. O dano de um acerto do tornado é do Path of Building; a Forja mostra o DPS de um tornado que acerta a cada 0,2 s sem parar. Não entram: dois tornados juntos, o tempo sem Archon e o Withered que ele pode deixar.
 - **Estimativa não escolhe a principal:** na detecção automática, essas duas só contam se nenhuma outra habilidade causar dano. A regressão, que compara com os números puros do Path of Building, roda sem elas.
 - **Suportes de habilidade dada por passiva ou peça:** o Path of Building cria o grupo dela sem suportes; os que a pessoa montou vão para lá.
 - **Maldição que não alcança o inimigo:** pelo nível da gema, ela sai da conta.
 - **Ficou fora da conta:** linhas que ninguém calcula, suportes sem efeito e contas que falharam aparecem no Resumo. As que falam de dano vêm antes.
+
+As regras de Ambush, Darkness e Lunaris Boost vêm dos textos do próprio jogo que o Path of Building traz. O Exilewright chega à mesma regra para dano, crítico e Darkness (lido em 27/12/2026), e a troca do Lucky é a mesma de uma mudança aberta no projeto do Path of Building (PathOfBuildingCommunity/PathOfBuilding-PoE2#2770). Falta conferir com números vistos no jogo.
+
+### Linhas e gemas que o Path of Building não lê
+
+Cada regra sai do texto do jogo e usa os números do Path of Building; não há valor inventado. Se ele passar a ler uma delas, a gema dele vale sozinha e a linha nossa sai de `suplemento.lua`.
+
+- **Valem sempre:** Fragment Skills (dano, área, projéteis, Freeze); habilidades que criam Fissures (dano, duração); dano de Chaos contínuo por Chaos Resistance; dano de magia por Spirit livre e regeneração de Mana por Spirit reservado; fogo de maça convertido em frio; projétil extra de arco; resistência sem penalidade de área; e os suportes Combo Finisher, Meginord's Pride e Multithrow. O Long Fuse vale só na parte da habilidade que detona, não no impacto.
+- **Dependem da luta:** Boost, Empowered, Frenzy ou Power Charge gasta, Pinned, Immobilised, High Alert, chão Ignited, Chilled, Shocked e Jagged, inimigo Undead ou Demon, Blood Boil, Parry, Infusion guardada, corpo consumido, Detonator, planta Overgrown, lacaio renascido, Glory gasta, magias, ataques, Warcries e recargas diferentes, e outras. Ficam em zero até você marcar em Resumo, no modo avançado, e só aparece a opção que alguma linha da build usa.
+- **O que a quantidade quer dizer:** "for each different", "per" e "up to" seguem a linha: o valor vezes a quantidade que você pôs, parando no limite escrito nela.
+- **Withered que enfraquece o inimigo** usa os acúmulos de Withered do cenário.
+
+Cada linha tem um teste em `casos.rs`: ou dá o mesmo resultado de uma linha equivalente que o Path of Building lê, ou o dano sobe o que o texto promete. Nenhuma foi conferida com números vistos no jogo.
+
+`node ferramentas/falta.mjs <saída.json>` lista tudo o que continua sem leitura, e em quantas builds públicas aparece.
+
+**Ainda sem conta:** Impale; ecos do Ancestral Boost; tempo que o inimigo passa em Heavy Stun; dano "unlucky" do inimigo; quebra de armadura no Ambush; ecos das Shades; Final Strike usado duas vezes; Necrotic Poison do Lethal Venom; dano que vem da arma arremessada, do Master at Arms. Quando a build tem um deles, a linha aparece entre as que ficaram de fora.
 
 O Engulf pede que o alvo morra, fique imobilizado ou que o efeito seja consumido: o total supõe que ele explode.
 

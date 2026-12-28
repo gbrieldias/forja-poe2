@@ -26,6 +26,12 @@ const obj = (campos: Record<string, V<unknown>>, falta: string[] = []): V<Record
   }
   return r;
 };
+/** Os estados de sempre, cada um com o seu limite, mais as situações `s_…` do motor. */
+const SIT = /^s_[a-z]{1,30}$/;
+const combate = (campos: Record<string, V<number>>): V<Record<string, unknown>> => (x) => {
+  const e = x && typeof x === 'object' && !Array.isArray(x) ? Object.entries(x) : erro('objeto'), sit = e.filter(([k]) => SIT.test(k));
+  return { ...obj(campos, Object.keys(campos))(x), ...mapa(num(0, 100), 80, SIT)(Object.fromEntries(sit)) };
+};
 const nada: V<null> = () => null;
 const inteiro = (a: number, b: number): V<number> => (x) => (Number.isInteger(x) ? num(a, b)(x) : erro('número'));
 /** Uma medida e um número: pesos e mínimos do objetivo. */
@@ -78,7 +84,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'build.renomeia': obj({ id, nome: texto(60, 1) }),
   'build.atualiza': nada,
   'build.desfaz': nada,
-  'build.ajusta': obj({ skill: ou(texto(120)), cenario: um(['build', 'mapa', 'raro', 'boss', 'pinaculo', 'proprio'] as const), proprio: mapa((x) => (typeof x === 'boolean' ? x : num(-1e6, 1e6)(x)), 40), combate: obj({ rage: num(0, 1000), power: num(0, 100), frenzy: num(0, 100), endurance: num(0, 100), chamas: num(0, 10), ambush: num(0, 1), darkness: num(0, 1000), acertos: num(0, 100), archon: num(0, 1) }, ['rage', 'power', 'frenzy', 'endurance', 'chamas', 'ambush', 'darkness', 'acertos', 'archon']), nivel: ou(num(1, 100)), objetivo }, ['skill', 'cenario', 'proprio', 'combate', 'nivel', 'objetivo']),
+  'build.ajusta': obj({ skill: ou(texto(120)), cenario: um(['build', 'mapa', 'raro', 'boss', 'pinaculo', 'proprio'] as const), proprio: mapa((x) => (typeof x === 'boolean' ? x : num(-1e6, 1e6)(x)), 40), combate: combate({ rage: num(0, 1000), power: num(0, 100), frenzy: num(0, 100), endurance: num(0, 100), chamas: num(0, 10), ambush: num(0, 1), darkness: num(0, 1000), acertos: num(0, 100), archon: num(0, 1) }), nivel: ou(num(1, 100)), objetivo }, ['skill', 'cenario', 'proprio', 'combate', 'nivel', 'objetivo']),
   'build.conjunto': obj({ tipo: um(['gemas', 'pecas', 'arvore'] as const), i: inteiro(0, 200) }),
   'build.veste': obj({ slot: lugar, raw: item }),
   'build.larga': obj({ slot: lugar }),

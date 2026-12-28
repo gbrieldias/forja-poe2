@@ -2,7 +2,7 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## Ainda não lançado
+## 0.9.0 (28/12/2026)
 
 - **O que fazer agora** segue a ordem do endgame que o Fubgun publicou para a 1.0: missão da Fortress, Conquerors of the Atlas uma vez, Atlas cheio, uma liga e, por último, os Masters. No alto, uma barra mostra em que etapa você está.
 - Cada passo diz como fazer. Falta Waystone? Ela explica como subir o tier. Vai aos Halls? Mostra quantas vezes você morreu nos últimos T15. Faltam pontos no Atlas? Diz de onde tirar e estima quantos mapas e horas faltam, pelo seu ritmo.
@@ -13,6 +13,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Pontos de atributo descobertos pela ficha.** Com as suas peças já na build, leia a ficha do personagem com a mesma tecla e clique em Descobrir meus pontos de atributo. A divisão só fica se a conta refeita der os mesmos números do jogo.
 - O Resumo mostra quanto sobra de cada resistência: 75% (105%) quer dizer que dá para perder 30 numa troca de peça.
 - A Rota ganhou Conquerors of the Atlas e Masters of the Atlas. O registro do jogo não mostra os dois: você marca quando fizer.
+- **Ambush mais completo:** entram na conta a chance de crítico em Ambush, dano Lucky, Bleeding, Poison, Lunaris Boost e o que faz cada ponto de Darkness valer mais (passivas, Grim Bargain e Dark Torture).
+- **Corrupted Blood do Ambush** agora conta de qualquer peça e da passiva Weapon Mastery: Malice, não só das armas. Antes ele também sumia quando a peça vinha com a faixa do atributo no lugar do valor.
+- **Joias de raio** com atributos de Ambush agora contam.
+- A opção de Ambush no Resumo aparece também para quem só tem passivas ou peças de Ambush.
+- **Mais linhas da 1.0 na conta:** cerca de 55 tipos de linha de peças e passivas e 17 efeitos de gemas que o Path of Building ainda não lê, como Fissures, Fragment Skills, Combo Finisher, Meginord's Pride, Infusion Inhibition e Long Fuse.
+- **Situação da luta**, no Resumo do modo avançado: marque o que vale na sua, como inimigo Pinned, Boost, Glory gasta ou Infusion guardada. Só aparece o que a sua build usa.
+- **Corrigido: mapa T16 que você nunca fez.** Tempo por mapa mostrava o tier a partir do nível da área, mas Irradiated e corrupção somam nível: um T15 irradiado aparecia como T16. O registro do jogo não diz o tier, então a tela agora mostra o nível. "O que fazer agora" segue a mesma regra.
+- **Corrigido:** se o jogo fechava dentro de um mapa sem avisar, o tempo dele continuava correndo, até por dias, e "O que fazer agora" mandava terminá-lo.
+- **Corrigido:** o acampamento da Hilda e os dos mercadores contavam como mapa, e viravam o seu mapa mais rápido.
+- **Corrigido:** para ler os suportes, a Forja fotografava todas as janelas abertas. Agora usa só a foto da janela do jogo, a mesma que lê o texto.
 
 ## 0.8.1 (28/12/2026)
 

@@ -23,9 +23,10 @@ local OFENSA = { "TotalDPS", "AverageDamage", "AverageBurstDamage", "Speed", "Cr
   "BleedDPS", "PoisonDPS", "IgniteDPS", "Cooldown", "Duration", "ManaCost", "ManaPerSecondCost", "LifePerSecondCost" }
 local TIPOS = { "Physical", "Fire", "Cold", "Lightning", "Chaos" }
 
+SUPLEMENTO_GEMAS()
 -- O que é nosso, por cima do Path of Building: Ambush, Darkness, maldição que não alcança o inimigo, e a estimativa de Herald e Archon of Chayula.
 local ACERTOS = 10 -- com dez acertos o jogo já mostra o inimigo cheio de Decay (skill_show_decay_indicator_when_enemies_have_X_decay)
-local nosso = { ambush = false, darkness = nil, curtas = {}, acertos = ACERTOS, archon = false, cru = false }
+local nosso = { ambush = false, darkness = nil, curtas = {}, acertos = ACERTOS, archon = false, cru = false, sit = {} }
 local falhas = {}                    -- contas que o Path of Building não conseguiu fazer desde que a build mudou
 local MOTIVO = { ["This skill requires a Shield"] = "pede escudo", ["Main Hand weapon is not usable with this skill"] = "não funciona com a arma primária",
   ["Off Hand weapon is not usable with this skill"] = "não funciona com a arma da mão secundária", ["No usable weapon equipped"] = "não funciona com nenhuma das suas armas",
@@ -207,6 +208,12 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
   local d = lac and o.Minion or o
   r.lacaio = lac or false
   r.conjunto = env.weaponSet or 1
+  -- as passivas que valem nesta conta, com as que um item concede
+  for _, no in pairs(nosso.ambush and env.allocNodes or {}) do
+    if (no.allocMode or 0) == 0 or no.allocMode == r.conjunto then for _, l in ipairs(no.sd or {}) do
+      r.sanguePassivas = (r.sanguePassivas or 0) + (tonumber(l:match("^Ambushing Hits inflict Corrupted Blood equal to ([%d%.]+)%% of Damage$")) or 0)
+    end end
+  end
   local ms = m
   if lac and env.minion and env.minion.mainSkill then ms = env.minion.mainSkill end
   metrica(r, d, ms and ms.skillData and ms.skillData.showAverage, modo)
@@ -275,10 +282,35 @@ end
 -- Ambush completo: o golpe que sai do Stealth, o Corrupted Blood que ele deixa e a explosão do Engulf in Darkness. O Path of Building
 -- não lê o segundo e trata a terceira como outra habilidade.
 local function golpeAmbush(ge) for i, s in ipairs(ge and ge.statSets or {}) do if s.label == "Ambushing" then return i end end end
+-- As linhas da peça com os valores dela, e não a faixa: "(30-50)%" vira o número da posição em que rolou.
+local function linhasDe(it)
+  local l = {}
+  for _, k in ipairs(it and { "enchantModLines", "runeModLines", "implicitModLines", "explicitModLines" } or {}) do for _, m in ipairs(it[k] or {}) do
+    if not m.disabled and it:CheckModLineVariant(m) then l[#l + 1] = itemLib.applyRange(m.line, m.range or main.defaultItemAffixQuality or 1, m.valueScalar or 1, m.corruptedRange) end
+  end end
+  return (table.concat(l, " "):gsub("{[^}]*}", ""):gsub("%s+", " "))
+end
+-- "Ambushing Hits inflict Corrupted Blood": quanto cada mão deixa, em %, e se a explosão do Engulf entra.
+local function marcasAmbush(fim, slot, novo, vazio, passivas)
+  local r = { mao = { 0, 0 }, todas = 0, engulf = false }
+  local function le(t, mao)
+    for v in t:gmatch("Ambushing Hits with this [Ww]eapon inflict Corrupted Blood on Hit equal to ([%d%.]+)%%") do if mao then r.mao[mao] = r.mao[mao] + tonumber(v) end end
+    for v in t:gmatch("Ambushing Hits inflict Corrupted Blood equal to ([%d%.]+)%%") do r.todas = r.todas + tonumber(v) end
+    if t:match("Trigger Engulf [Ii]n Darkness") then r.engulf = true end
+  end
+  for s, sl in pairs(build.itemsTab.slots) do
+    local mao = s == "Weapon 1" .. fim and 1 or s == "Weapon 2" .. fim and 2 or nil
+    local vale = mao or not (s:match("^Weapon") or s:match("^Flask") or s:match("^Charm")) and not (sl.nodeId and not build.spec.allocNodes[sl.nodeId])
+    local it = build.itemsTab.items[sl.selItemId]
+    if s == slot then it = novo elseif s == vazio then it = nil end
+    if vale and it then le(linhasDe(it), mao) end
+  end
+  r.todas = r.todas + (passivas or 0)
+  return r
+end
 local function linhaNossa(l) return nosso.ambush and (l:match("^Ambushing Hits.* inflict Corrupted Blood") or l:match("^Hit equal to .* of Damage dealt") or l:match("^Trigger Engulf [Ii]n Darkness on Hit")) and true or false end
-local function textoDe(it) return it and (it.raw or it:BuildRaw()):gsub("\r", ""):gsub("{[^}\n]*}", ""):gsub("%(%-?[%d%.]+%-%-?[%d%.]+%)", ""):gsub("%s+", " ") or "" end
 local function ambushDe(gi, slot, novo)
-  local st, tab = build.skillsTab, build.itemsTab
+  local st = build.skillsTab
   local g = st.socketGroupList[gi]
   local x = g and g.gemList[1]
   local ge = x and x.gemData and x.gemData.grantedEffect
@@ -296,16 +328,10 @@ local function ambushDe(gi, slot, novo)
   if dano <= 0 then return nil end
   local fim = p.conjunto == 2 and " Swap" or p.conjunto == 3 and " Set 3" or ""
   local soma, r = p.maos[1] + p.maos[2], { golpe = dano, sangue = 0, engulf = 0 }
-  local tem = false
-  for i, s in ipairs({ "Weapon 1" .. fim, "Weapon 2" .. fim }) do
-    local it = tab.slots[s] and tab.items[tab.slots[s].selItemId]
-    if s == slot then it = novo elseif s == p.vazio then it = nil end
-    local t = textoDe(it)
-    local desta, todas = tonumber(t:match("Ambushing Hits with this Weapon inflict Corrupted Blood on Hit equal to ([%d%.]+)%%")) or 0, tonumber(t:match("Ambushing Hits inflict Corrupted Blood equal to ([%d%.]+)%%")) or 0
-    r.sangue = r.sangue + (soma > 0 and dano / soma * p.maos[i] * desta / 100 or 0) + dano * todas / 100
-    if t:match("Trigger Engulf [Ii]n Darkness") then tem = true end
-  end
-  if tem then
+  local q = marcasAmbush(fim, slot, novo, p.vazio, p.sanguePassivas)
+  r.sangue = dano * q.todas / 100
+  for i = 1, 2 do r.sangue = r.sangue + (soma > 0 and dano / soma * p.maos[i] * q.mao[i] / 100 or 0) end
+  if q.engulf then
     local function explosao()
       for i, q in ipairs(st.socketGroupList) do
         local y = q.gemList[1]
@@ -344,7 +370,7 @@ local function maldicoesCurtas()
   return r
 end
 -- Escreve a situação nos modificadores próprios da build. Devolve se mudou alguma coisa.
-local TITULO = { ["Forja: Ambush"] = true, ["Forja: maldição"] = true }
+local TITULO = { ["Forja: Ambush"] = true, ["Forja: maldição"] = true, ["Forja: situação"] = true, ["Forja: penalidade"] = true }
 local function poeNosso()
   local ct, sim = build.configTab, nosso.ambush
   local set = ct.configSets and ct.configSets[ct.activeConfigSetId]
@@ -354,6 +380,9 @@ local function poeNosso()
   for i = #l, 1, -1 do if TITULO[l[i].title] then table.insert(velho, 1, l[i].text); table.remove(l, i) end end
   for _, c in ipairs(nosso.curtas) do novos[#novos + 1] = { "Forja: maldição", c.nome .. " does not reach this enemy" } end
   if sim then novos[#novos + 1] = { "Forja: Ambush", "You are Ambushing\n+30 to Maximum Darkness\nAmbushing Attacks deal 2% more Damage per Darkness, up to " .. math.floor(nosso.darkness or 999) } end
+  for _, s in ipairs(SITUACOES) do local v = nosso.sit[s.id]; if v and v > 0 and not s.cfg then novos[#novos + 1] = { "Forja: situação", ("Forja: %s %d"):format(s.id, math.min(v, s.max)) } end end
+  local pena = 60 + (tonumber(ct.input.resistancePenalty) or -60)
+  if pena > 0 then novos[#novos + 1] = { "Forja: penalidade", "Area penalty lower by " .. pena } end
   local mudou = #velho ~= #novos
   for i, x in ipairs(novos) do if velho[i] ~= x[2] then mudou = true end; l[#l + 1] = { title = x[1], enabled = true, text = x[2] } end
   -- habilidades com um golpe próprio de Ambush
@@ -734,6 +763,10 @@ function F.cenario(a)
   nosso.ambush, nosso.darkness = v.forjaAmbush == true, type(v.forjaDarkness) == "number" and v.forjaDarkness or nil
   nosso.acertos, nosso.archon = type(v.forjaAcertos) == "number" and v.forjaAcertos or ACERTOS, v.forjaArchon == true
   v.forjaAmbush, v.forjaDarkness, v.forjaAcertos, v.forjaArchon = nil, nil, nil, nil
+  nosso.sit = {}
+  for _, s in ipairs(SITUACOES) do local k = "forja:" .. s.id; local q = v[k]; v[k] = nil
+    if type(q) == "number" then if s.cfg then inp[s.cfg] = q > 0 else nosso.sit[s.id] = q end end
+  end
   if nosso.ambush then inp.conditionInStealth = true end
   for k, v in pairs(v) do if v == false and k:match("^override") then inp[k] = nil else inp[k] = v end end
   atualiza()
@@ -756,11 +789,20 @@ local function estados(r)
     if g.enabled and x.nameSpec == "Herald of Chayula" then herald = true end
     if g.enabled and x.nameSpec == "Archon of Chayula" then archon = true end
   end end
+  -- passiva ou peça que só vale em Ambush também mostra a opção, mesmo sem habilidade com golpe próprio
+  local env = build.calcsTab.mainEnv
+  if env and env.conditionsUsed and env.conditionsUsed.Ambushing then tem = true end
   if chamas then l[#l + 1] = { id = "chamas", nome = "Chamas roxas", max = 10, atual = math.min(10, n(inp.purpleFlameStacks)) } end
   if tem then l[#l + 1] = { id = "ambush", nome = "Ataques em Ambush, saindo do Stealth", max = 1, atual = nosso.ambush and 1 or 0 } end
   if herald then l[#l + 1] = { id = "acertos", nome = "Seus acertos no inimigo antes da explosão do Herald of Chayula", max = 100, atual = nosso.acertos } end
   if archon then l[#l + 1] = { id = "archon", nome = "Archon of Chayula ativo", max = 1, atual = nosso.archon and 1 or 0 } end
   if nosso.ambush then local d = darkness(); l[#l + 1] = { id = "darkness", nome = "Darkness gasta no Ambush", max = d, atual = math.min(d, nosso.darkness or d) } end
+  -- só o que alguma linha desta build usa
+  if env then for _, s in ipairs(SITUACOES) do
+    local ligada = s.cfg and (inp[s.cfg] and 1 or 0) or nosso.sit[s.id] or 0
+    local usa = s.m and env.multipliersUsed["Forja" .. s.m] or s.e and env.enemyConditionsUsed[s.e] or s.c and env.conditionsUsed[s.c] or s.v and env.conditionsUsed["Forja" .. s.v]
+    if usa or ligada > 0 and not s.cfg then l[#l + 1] = { id = s.id, nome = s.nome, max = s.max, atual = math.min(ligada, s.max) } end
+  end end
   return l
 end
 -- O que não entrou na conta: linhas de peças e passivas que o Path of Building não lê, suportes sem efeito e contas que falharam.
@@ -971,7 +1013,7 @@ local function perdas(x, y)
   table.sort(l)
   return l
 end
-local function limpo(r) local c = {}; for k, v in pairs(r) do if k ~= "ligadas" and k ~= "rage" and k ~= "cargas" and k ~= "vazio" and k ~= "maos" then c[k] = v end end return c end
+local function limpo(r) local c = {}; for k, v in pairs(r) do if k ~= "ligadas" and k ~= "rage" and k ~= "cargas" and k ~= "vazio" and k ~= "maos" and k ~= "sanguePassivas" then c[k] = v end end return c end
 
 -- DPS das outras habilidades de dano com a mesma troca. ov vazio = a build como está.
 local function outrasCom(ids, f)
@@ -1988,6 +2030,27 @@ function F.oficina(a)
   end
   local l = Oficina.linhas()
   return { l = l, nivel = Oficina.nivel() }
+end
+
+-- Tudo que ninguém calcula, na árvore, nas peças, nos únicos e nas gemas. Só para quem desenvolve: `ferramentas/falta.mjs`.
+function F.falta()
+  local r = { passiva = {}, unico = {}, atributo = {}, gema = {} }
+  local function por(k, t, onde) t = t:gsub("%s+", " "); r[k][t] = r[k][t] or {}; r[k][t][#r[k][t] + 1] = onde or "" end
+  for _, no in pairs(build.spec.tree.nodes) do for i, m in ipairs(no.mods or {}) do if (m.extra or not m.list) and no.sd and no.sd[i] then por("passiva", no.sd[i], no.dn) end end end
+  for _, u in pairs(__mainObject__.main.uniqueDB.list) do
+    for _, g in ipairs({ u.implicitModLines or {}, u.explicitModLines or {} }) do for _, m in ipairs(g) do if m.extra then por("unico", m.line, u.title) end end end
+  end
+  for _, lista in pairs(data.itemMods) do for id, m in pairs(type(lista) == "table" and lista or {}) do for _, l in ipairs(type(m) == "table" and m or {}) do
+    if type(l) == "string" then local ls, x = modLib.parseMod((l:gsub("%((%-?[%d%.]+)%-%-?[%d%.]+%)", "%1"))); if not ls or x then por("atributo", molde(l), tostring(id)) end end
+  end end end
+  for _, g in pairs(data.skills) do for _, s in ipairs(g.statSets or {}) do
+    local nome = g.name .. (g.support and " [suporte]" or "")
+    local function ve(k) if k and not (s.statMap and rawget(s.statMap, k)) and not data.skillStatMap[k] then por("gema", k, nome) end end
+    for _, k in ipairs(s.stats or {}) do ve(k) end
+    for _, k in ipairs(s.constantStats or {}) do ve(k[1]) end
+    for _, k in ipairs(g.qualityStats or {}) do for _, q in ipairs(type(k[1]) == "table" and k or { k }) do ve(q[1]) end end
+  end end
+  return r
 end
 
 function CHAMA(op, args)

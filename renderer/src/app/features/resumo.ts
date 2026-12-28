@@ -15,6 +15,8 @@ type Linha = [string, string, string];
 /** Valor que quer dizer "o máximo que a build puder". */
 const SEMPRE = ['rage', 'chamas', 'ambush', 'darkness', 'acertos', 'archon'];
 const CHEIO = { rage: 999, power: 99, frenzy: 99, endurance: 99, chamas: 10, ambush: 1, darkness: 999, acertos: 100, archon: 1 } as const;
+/** Situação da luta que só a Forja conta. O limite dela é do campo, não do jogo: por isso não há "usar o máximo". */
+const situacao = (id: string): boolean => id.startsWith('s_');
 /** `75% (105%)`: o que vale e, entre parênteses, a soma das peças quando ela passa do máximo. */
 export const resist = (f: Record<string, number>, k: string): string => { const v = f[k], t = f[k + 'Total']; return v == null ? num(v) : `${num(v)}%${t != null && Math.round(t) > Math.round(v) ? ` (${num(t)}%)` : ''}`; };
 /** Os números que respondem "como está a build": usados no resumo e no painel do jogo. */
@@ -40,7 +42,8 @@ export class DanoSkills {
 /** Rage e cargas valendo na conta. O Path of Building começa com elas em zero; no jogo o número muda conforme você tem. */
 @Component({
   selector: 'f-combate', changeDetection: ChangeDetectionStrategy.OnPush, imports: [NumPipe, QuandoPipe],
-  template: `@for (x of l(); track x.id) { @if (x.id === 'ambush' || x.id === 'archon') { <label class="liga"><input type="checkbox" [checked]="!!x.atual" [disabled]="!!loja.e().calculando" (change)="vale(x, x.atual ? 0 : 1)"><span>{{ x.nome }}</span></label> } @else { <label [class.zero]="!x.atual"><span>{{ x.nome }}</span><input type="number" min="0" [max]="x.max" [value]="x.atual" [disabled]="!!loja.e().calculando" (change)="poe(x, $any($event.target))">@if (x.id !== 'acertos') { <span class="num">de {{ x.max }}</span> }@if (x.id !== 'acertos' && x.atual < x.max) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="vale(x, x.max)">Usar o máximo</button> }</label> } }
+  template: `@for (x of l(); track x.id) { @if (x.max === 1) { <label class="liga"><input type="checkbox" [checked]="!!x.atual" [disabled]="!!loja.e().calculando" (change)="vale(x, x.atual ? 0 : 1)"><span>{{ x.nome }}</span></label> } @else { <label [class.zero]="!x.atual"><span>{{ x.nome }}</span><input type="number" min="0" [max]="x.max" [value]="x.atual" [disabled]="!!loja.e().calculando" (change)="poe(x, $any($event.target))">@if (comMax(x)) { <span class="num">de {{ x.max }}</span> }@if (comMax(x) && x.atual < x.max) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="vale(x, x.max)">Usar o máximo</button> }</label> } }
+    @if (temSituacao()) { <p class="aux">Marque o que vale na sua luta. Só aparece o que alguma linha desta build usa, e o que está em zero ou desmarcado não conta. Parte dessas linhas o Path of Building não lê: a conta delas é da Forja.</p> }
     @if (loja.rage(); as g) { @if (loja.conta()?.jogo?.comRage; as cheia) { <p class="num">Sem Rage <b>{{ loja.conta()!.jogo!.semRage ?? 0 | num }}</b>, com ela cheia <b>{{ cheia | num }}</b> de DPS no jogo.</p> }
       @if (lida(); as x) { <p class="aux">Rage identificada pela tela do jogo {{ x.quando | quando }}.</p> } @else { <p class="aux" [class.alerta]="!g.atual">{{ g.atual ? '' : 'A conta está sem Rage. ' }}Para a Forja identificar a sua, abra a tela de habilidades no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela, que você escolhe em Sobreposição' }}.</p> } }`,
   styles: `:host { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; &:empty { display: none; } } label { display: flex; align-items: center; gap: 7px; font-size: 13px; } label > span:first-child { color: var(--fraco); } input { width: 58px; min-height: 26px; } .liga input { width: 17px; min-height: 0; } p { flex-basis: 100%; margin: 0; } b { color: var(--titulo); }`,
@@ -49,11 +52,13 @@ export class Combate {
   protected readonly loja = inject(Loja);
   /** Carga em zero só aparece no modo avançado: a maioria das builds não junta nenhuma. */
   protected readonly l = computed(() => (this.loja.conta()?.dps ? (this.loja.resumo()?.estados ?? []) : []).filter((x) => SEMPRE.includes(x.id) || x.atual > 0 || !this.loja.simples()));
+  protected readonly temSituacao = computed(() => this.l().some((x) => situacao(x.id)));
+  protected comMax(x: EstadoCombate): boolean { return x.id !== 'acertos' && !situacao(x.id); }
   /** A leitura só vale enquanto a conta usa o que ela achou. */
   protected readonly lida = computed(() => { const x = this.loja.e().perfil?.rageLida, g = this.loja.rage(); return x && g && Math.min(x.rage, g.max) === g.atual ? x : null; });
   protected poe(x: EstadoCombate, c: HTMLInputElement): void { const v = entre(c.value, 0, x.max, x.atual); c.value = String(v); this.vale(x, Math.round(v)); }
   /** No máximo, segue o máximo da build mesmo que ele mude com uma peça. */
-  protected vale(x: EstadoCombate, v: number): void { if (v !== x.atual) void this.loja.tenta('build.ajusta', { combate: { ...this.loja.e().perfil?.combate, [x.id]: v >= x.max ? CHEIO[x.id] : v } }); }
+  protected vale(x: EstadoCombate, v: number): void { if (v !== x.atual) void this.loja.tenta('build.ajusta', { combate: { ...this.loja.e().perfil?.combate, [x.id]: v >= x.max ? (CHEIO[x.id as keyof typeof CHEIO] ?? x.max) : v } }); }
 }
 /** O golpe que sai do Stealth e o que ele deixa. Só aparece com o Ambush ligado na conta. */
 @Component({

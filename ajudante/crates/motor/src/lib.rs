@@ -9,9 +9,16 @@ u.next=function(s,i,n) i=i+(n or 1) if i<1 or i>#s+1 then return nil end return 
 package.preload["lua-utf8"]=function() return u end
 local function rd(f) local h=io.open(f,"rb") if not h then return nil end local s=h:read("*a") h:close() if s:sub(1,1)=="#" then s="--"..s end return s end
 function loadfile(f) local s=rd(f) if not s then return nil,"cannot open "..f end
+ -- a linha de dentro de uma joia de raio ("Small Passive Skills in Radius also grant ...") não passa pela porta de fora, e chega em minúsculas
+ if f:match("ModParser%.lua$") then s=s:gsub("local function parseMod%(line, order%)","%0 local nossa=SUPLEMENTO(line,true) if nossa then return nossa end",1) end
  local b,e=loadstring(s,"@"..f) if not b or not f:match("ModParser%.lua$") then return b,e end
  return function(...) local ler,guarda=b(...) return function(l,j) local x=type(l)=="string" and SUPLEMENTO(l) if x then return x end return ler(l,j) end,guarda end end
 function dofile(f) return assert(loadfile(f))() end
+-- Lucky "with this weapon": o Path of Building pergunta sem dizer qual das mãos bate. Troca só essa pergunta, na memória; o arquivo não muda
+package.preload["Modules.CalcOffence"]=function(...) local s=rd("Modules/CalcOffence.lua")
+ local a='skillModList:Sum("BASE", skillCfg, damageType.."LuckyHitsChance"' local i,j=s:find(a,1,true)
+ if i and not s:find(a,j,true) then local n=a:gsub("skillCfg","cfg") s=s:sub(1,i-1)..n..s:sub(j+1) end
+ return assert(loadstring(s,"@Modules/CalcOffence.lua"))(...) end
 print=function() end
 -- o Path of Building manda o lixo crescer 4x; aqui isso prenderia o triplo da memória que ele usa
 local lixo=collectgarbage lixo("setpause",110)

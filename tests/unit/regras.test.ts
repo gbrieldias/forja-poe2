@@ -324,3 +324,9 @@ test('objetivo que vem da tela é conferido', () => {
 test('atalho vira o código que o filtro de teclas espera', () => {
   assert.deepEqual(['Ctrl+D', 'Ctrl+Shift+C', 'Alt+T', 'F8', 'F11', 'Ctrl+1'].map(codigo), [[1, 68], [5, 67], [2, 84], [0, 0x77], [0, 0x7a], [1, 49]]);
 });
+test('situações da luta passam com o nome certo e dentro do limite', () => {
+  const v = (combate: unknown) => valida('build.ajusta', { combate } as never);
+  assert.deepEqual(v({ rage: 999, s_pinned: 1, s_glory: 40 }), { combate: { rage: 999, s_pinned: 1, s_glory: 40 } });
+  assert.throws(() => v({ s_pinned: 101 })); assert.throws(() => v({ s_pinned: 'sim' }));
+  assert.deepEqual(v({ 's_A;x': 1, outra: 3 }), { combate: {} });
+});

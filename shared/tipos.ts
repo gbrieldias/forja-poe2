@@ -61,7 +61,8 @@ export interface SkillCalc {
   estimativa?: boolean;
 }
 /** Rage e cargas: quanto a build pode ter e quanto está valendo na conta */
-export interface EstadoCombate { id: 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness' | 'acertos' | 'archon'; nome: string; max: number; atual: number }
+/** `s_…` são as situações da luta que a Forja conta (SITUACOES em suplemento.lua): só vêm quando a build tem uma linha que depende delas. */
+export interface EstadoCombate { id: `s_${string}` | 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness' | 'acertos' | 'archon'; nome: string; max: number; atual: number }
 export type Combate = Partial<Record<EstadoCombate['id'], number>>;
 /** O DPS lido na tela do jogo e a Rage que o explica. Sem `rage`, nenhuma quantidade dá esse número. */
 export interface LeituraRage { en: string; lido: number; sem: number; cheia: number; max: number; rage?: number; conta?: number }
@@ -362,7 +363,7 @@ export interface OficinaCraft {
 }
 // ---------- mapas ----------
 /** Um mapa aberto pela pessoa. `t` e `desde`: segundos; `desde` nulo: o tempo não corre (fora dele, ou AFK). `vale`: entra nas médias. */
-export interface MapaFeito { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; tier: number; t: number; tempo: number; vezes: number; mortes: number; /** a parada da Rota que este mapa é; vazio nos outros */ parada: string; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
+export interface MapaFeito { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** o nível da área, que é o que o registro mostra. O tier não vem: ver `tierMaximo` em agora.ts */ nivel: number; t: number; tempo: number; vezes: number; mortes: number; /** a parada da Rota que este mapa é; vazio nos outros */ parada: string; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
 /** `t`: 0 comum, 1 notável, 2 chave; `g`: posição na folha de ícones */
 export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: number; grupo: string; inicio: boolean; nome: string; e: string[]; op: string[] }
 /** `fios`: [de, para] em linha reta, ou [de, para, cx, cy] em arco */

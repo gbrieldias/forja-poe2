@@ -80,6 +80,8 @@ export class RegistroMapas {
     if (LOGIN.test(c)) { this.para(t); this.aqui = null; const d = this.dono(); if (d) { this.donos.add(d); this.anterior = d; } this.sessao.clear(); return true; }
     return false;
   }
+  /** A hora da última linha escrita: com o jogo fechado sem avisar, o mapa parou aí. */
+  get visto(): number { return seg(this.ultima) || (this.desde ?? 0); }
   /** Devolve se algo mudou. */
   async segue(arquivo: string): Promise<boolean> {
     const { size } = await fs.stat(arquivo);

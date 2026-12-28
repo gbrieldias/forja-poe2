@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod teclas;
 mod troca;
+use base64::prelude::*;
 use serde_json::{json, Value};
 use std::{
     io::{BufRead, Write},
@@ -37,7 +38,7 @@ fn motor(dados: &Path) {
     })
 }
 
-/// Uma foto por pedido, e só quando pedem. A imagem é descartada assim que o texto (ou a posição da árvore) sai dela.
+/// Uma foto por pedido, e só quando pedem. A imagem é descartada assim que o texto (ou a posição da árvore) sai dela. Do painel de Habilidades, a parte dele vai junto com o texto.
 fn olho(dados: &Path) {
     use nucleo::idioma::acha;
     use visao::{captura, Leitor, Lido};
@@ -58,7 +59,7 @@ fn olho(dados: &Path) {
         leitor.fala.ultimo = leitor.fala.ultimo.or(a["ultimo"].as_str().and_then(acha));
         let quer = a["quer"].as_str().unwrap_or("");
         let t0 = Instant::now();
-        let mut captura_ms = 0;
+        let (mut captura_ms, mut parte) = (0, None);
         let t = match op {
             "ler" => {
                 let img = captura::janela(a["janela"].as_i64().unwrap_or(0) as isize)?;
@@ -66,6 +67,13 @@ fn olho(dados: &Path) {
                 let m = a["mouse"][0].as_f64().zip(a["mouse"][1].as_f64()).map(|(x, y)| (x as f32, y as f32));
                 let (l, t) = leitor.analisa(&img, m, dic, quer)?;
                 lido = l;
+                // os suportes só aparecem como desenho: o painel de Habilidades, à esquerda, volta para quem os compara
+                if t.painel == "skills" && a["area"][3].is_number() {
+                    let n = |i: usize| a["area"][i].as_f64().unwrap_or(0.0) as f32;
+                    let area = img.area(n(0), n(1), n(2).min(n(3) * 0.56), n(3), 0.0);
+                    let f = img.recorta(area);
+                    parte = Some(json!({ "l": f.l, "a": f.a, "px": BASE64_STANDARD.encode(&f.px) }));
+                }
                 t
             }
             // a pessoa disse que painel era: vale a mesma foto
@@ -76,6 +84,9 @@ fn olho(dados: &Path) {
         r["linhas"] = lido.toda.iter().map(|l| l.t.as_str()).collect::<Vec<_>>().into();
         r["limite"] = leitor.limite().into();
         r["captura_ms"] = captura_ms.into();
+        if let Some(p) = parte {
+            r["foto"] = p;
+        }
         r["total_ms"] = (t0.elapsed().as_millis() as u64).into();
         Ok(r)
     })

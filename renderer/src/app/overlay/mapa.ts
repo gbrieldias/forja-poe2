@@ -9,9 +9,9 @@ import { SemRegistro } from '../features/tempos';
   selector: 'f-vista-mapa', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Passos, SemRegistro],
   template: `<f-sem-registro />
     @if (m.e()) {
-      @if (m.aqui(); as a) { <div class="linha"><div><strong>{{ a.nome }}</strong><p class="fraco num">T{{ a.tier }}{{ a.mortes ? ', ' + a.mortes + (a.mortes === 1 ? ' morte' : ' mortes') : '' }}{{ a.desde == null ? ', parado em AFK' : '' }}</p></div><b class="num" [class.ganho]="media() && m.tempo(a) <= media()">{{ r(m.tempo(a)) }}</b></div>
-        @if (media()) { <p class="aux num">Sua média no T{{ a.tier }}: {{ r(media()) }}</p> } }
-      @else { <div class="linha"><p class="fraco">Fora de mapa.@if (ultimo(); as u) { Último: {{ u.nome }} T{{ u.tier }}. }</p>@if (ultimo(); as u) { <b class="num">{{ r(u.tempo) }}</b> }</div> }
+      @if (m.aqui(); as a) { <div class="linha"><div><strong>{{ a.nome }}</strong><p class="fraco num">Nível {{ a.nivel }}{{ a.mortes ? ', ' + a.mortes + (a.mortes === 1 ? ' morte' : ' mortes') : '' }}{{ a.desde == null ? ', parado em AFK' : '' }}</p></div><b class="num" [class.ganho]="media() && m.tempo(a) <= media()">{{ r(m.tempo(a)) }}</b></div>
+        @if (media()) { <p class="aux num">Sua média em mapas de nível {{ a.nivel }}: {{ r(media()) }}</p> } }
+      @else { <div class="linha"><p class="fraco">Fora de mapa.@if (ultimo(); as u) { Último: {{ u.nome }}, nível {{ u.nivel }}. }</p>@if (ultimo(); as u) { <b class="num">{{ r(u.tempo) }}</b> }</div> }
       <div class="prox"><p class="aux">O que fazer agora</p><f-passos [max]="3" [curto]="true" /></div>
       <button class="bt" (click)="loja.tenta('janela.abre', { rota: 'tempos' })">Ver todos os tempos</button>
     }`,
@@ -22,5 +22,5 @@ export class VistaMapa {
   protected readonly m = inject(LojaMapas);
   protected readonly r = relogio;
   protected readonly ultimo = computed(() => this.m.e()?.lista.at(-1) ?? null);
-  protected readonly media = computed(() => { const t = this.m.aqui()?.tier, v = (this.m.e()?.lista ?? []).filter((x) => x.tier === t && x.vale); return v.length ? v.reduce((s, x) => s + x.tempo, 0) / v.length : 0; });
+  protected readonly media = computed(() => { const t = this.m.aqui()?.nivel, v = (this.m.e()?.lista ?? []).filter((x) => x.nivel === t && x.vale); return v.length ? v.reduce((s, x) => s + x.tempo, 0) / v.length : 0; });
 }

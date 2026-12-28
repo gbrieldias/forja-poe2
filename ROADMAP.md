@@ -15,9 +15,12 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Entrar no mercado, fechar a Forja e conferir depois de alguns dias se continua logado.
 - [ ] Com o jogo aberto: mexer nos campos e listas do Alt+B, Ctrl+D com o personagem parado, F8 com a Rage pela metade, filtros do painel ao voltar do site, nome inteiro do item mágico, árvore acompanhando o arrasto.
 - [ ] Comparar o DPS com o jogo em mais builds: hoje foi uma.
+- [ ] Ambush contra o jogo: o número da habilidade dentro e fora do Stealth, com a Darkness anotada.
 
 ## Depois
 
+- [ ] Impale (Infiltrator, Weapon Mastery: Malice e gemas): o Path of Building ainda não calcula. É a maior falta do Shadow.
+- [ ] Master at Arms: dano que vem da arma arremessada.
 - [ ] Registro do jogo com o cliente em outros idiomas: mortes, AFK e a fala do Gateway só são lidos em inglês e português.
 - [ ] Runas e unção na comparação: como veio, como as minhas, ou sem.
 - [ ] Comparar joias da árvore e patuás.

@@ -29,13 +29,18 @@ export interface Etapa { id: 'missao' | 'conq' | 'atlas' | 'liga' | 'mestres'; n
 /** Quantos dos últimos mapas contam, e com quantas mortes a Forja sugere baixar o tier. */
 export const ULTIMOS = 5, MORTES = 2;
 const TOPO = 15;
-/** O tier em que a pessoa está morrendo: `n` dos últimos mapas dele tiveram morte. Nulo quando há poucos mapas ou poucas mortes. */
-export function morrendo(l: MapaFeito[]): { tier: number; n: number } | null {
-  const fora = l.filter((m) => !m.dentro), tier = fora.at(-1)?.tier ?? 0, v = fora.filter((m) => m.tier === tier).slice(-ULTIMOS), n = v.filter((m) => m.mortes).length;
-  return v.length === ULTIMOS && n >= MORTES && tier > 1 ? { tier, n } : null;
+/**
+ * O maior tier que um mapa deste nível pode ter tido. O registro do jogo só mostra o nível da área: sem bônus ele é 64 + tier, e o T15 abre no 79.
+ * Irradiated e corrupção somam nível sem mudar a Waystone (um T15 irradiado abre no 80), então o tier de verdade pode ser menor, nunca maior.
+ */
+export const tierMaximo = (nivel: number): number => Math.max(0, nivel - 64);
+/** O nível de área em que a pessoa está morrendo: `n` dos últimos mapas dele tiveram morte. Nulo quando há poucos mapas ou poucas mortes. */
+export function morrendo(l: MapaFeito[]): { nivel: number; n: number } | null {
+  const fora = l.filter((m) => !m.dentro), nivel = fora.at(-1)?.nivel ?? 0, v = fora.filter((m) => m.nivel === nivel).slice(-ULTIMOS), n = v.filter((m) => m.mortes).length;
+  return v.length === ULTIMOS && n >= MORTES && nivel > 65 ? { nivel, n } : null;
 }
-/** O maior tier terminado. T16 não conta: só vem de corrupção. */
-export const teto = (l: MapaFeito[]): number => Math.min(TOPO, l.reduce((s, m) => (m.vale ? Math.max(s, m.tier) : s), 0));
+/** Até que tier os mapas terminados podem ter ido. Para em T15: acima dele só há corrupção. */
+export const teto = (l: MapaFeito[]): number => Math.min(TOPO, l.reduce((s, m) => (m.vale ? Math.max(s, tierMaximo(m.nivel)) : s), 0));
 /** Segundos de um mapa ao outro, com hideout: a metade dos últimos doze. Pausa longa e mapa sem par não entram. Nulo com menos de quatro. */
 export function ciclo(l: MapaFeito[]): number | null {
   const v = l.slice(1).flatMap((m, i) => { const d = m.t - l[i].t; return l[i].vale && d >= 60 && d <= 1500 ? [d] : []; }).slice(-12).sort((a, b) => a - b);
@@ -67,7 +72,7 @@ export function agora(d: DadosAgora): PassoAgora[] {
   if (!m.ligado) return [{ id: 'registro', titulo: 'Ligue a leitura do registro do jogo', porque: 'É dele que saem os mapas, as mortes e os pontos do Atlas.', faz: [m.texto === 'desligado' ? 'Fica em Ajustes. A Forja só lê o arquivo que o próprio jogo grava.' : m.texto], vai: ['ajustes', 'Abrir Ajustes'] }];
   const passos: PassoAgora[] = [], r = m.rota, l = m.lista, aqui = l.find((x) => x.dentro), parada = r.paradas.find((p) => p.id === r.proxima), alto = teto(l), et = etapas(m);
   const falta = (id: Etapa['id']): boolean => et.some((x) => x.id === id && x.tem < x.de), mo = morrendo(l), naParada = !!aqui && !!parada && aqui.parada === parada.id, lg = ligaDe(m);
-  const doryani = alto > 1 ? `Doryani vende Waystone até T${alto - 1} por ouro. O estoque renova quando você sobe de nível.` : 'Doryani vende Waystone T1 por ouro.';
+  const doryani = alto > 1 ? 'Doryani vende Waystones por ouro, até um tier abaixo da mais alta que você terminou. O estoque renova quando você sobe de nível.' : 'Doryani vende Waystone T1 por ouro.';
   if (!l.length && d.nivel < 65 && !r.paradas.some((p) => p.feita)) {
     passos.push({ id: 'campanha', titulo: 'Termine a campanha', porque: 'O Atlas abre depois dela.', faz: ['Guarde as Waystones que caírem: três iguais no Reforging Bench viram uma do tier seguinte, e você começa os mapas mais alto.'], vai: null });
     return guia(passos, d);
@@ -78,16 +83,16 @@ export function agora(d: DadosAgora): PassoAgora[] {
     else if (falta('missao') || falta('atlas')) f.push('Vá direto ao chefe, sem limpar o mapa inteiro. No caminho, pegue os Shrines: eles deixam você mais forte.', 'Tem um Precursor Relay no fim? Ative: é 1 ponto do Atlas.');
     else if (lg) f.push(`Faça primeiro ${lg.nome}, se o mapa tiver. O chefe fica por último.`);
     if (falta('missao')) f.push('Mecânica de liga: faça uma de cada tipo só na primeira vez, porque abre a missão dela. As outras rendem mais com o Atlas cheio.');
-    if (aqui.mortes) f.push(aqui.tier > 1 ? `Você já morreu aqui. Se acontecer de novo, saia e faça T${aqui.tier - 1}.` : 'Você já morreu aqui. Olhe as resistências antes de voltar.');
+    if (aqui.mortes) f.push(aqui.nivel > 65 ? 'Você já morreu aqui. Se acontecer de novo, saia e use uma Waystone de um tier abaixo.' : 'Você já morreu aqui. Olhe as resistências antes de voltar.');
     passos.push({ id: 'mapa', titulo: `Termine ${nome(aqui)}`, porque: conhecidos.length ? `Você já fez este mapa ${conhecidos.length === 1 ? 'uma vez' : conhecidos.length + ' vezes'}, em ${tempo(conhecidos.reduce((s, x) => s + x.tempo, 0) / conhecidos.length)} na média.` : '', faz: f, vai: null });
   }
   if (naParada) passos.push({ id: 'parada', titulo: `Você está na parada: ${nome(parada!)}`, porque: parada!.texto, faz: riscos(parada!, l), vai: ['rota', 'Ver a Rota'] });
   if (d.resist?.length) passos.push({ id: 'resist', titulo: `Suba a resistência a ${E(d.resist.map((x) => x.nome))}`, porque: `Está abaixo do mínimo que você marcou: ${E(d.resist.map((x) => `${x.nome} ${Math.round(x.tem)}% de ${x.min}%`))}.`, faz: ['Troque a peça que menos rende por uma com essa resistência.'], vai: ['melhorar', 'Melhorar uma peça'] });
   // nos dois Arbiters a tentativa é livre: morrer nos mapas não é motivo para adiar
-  if (mo && !(parada && !parada.tier)) passos.push({ id: 'mortes', titulo: `Faça alguns mapas T${mo.tier - 1}`, porque: `Você morreu em ${mo.n} dos últimos ${ULTIMOS} mapas T${mo.tier}.`, faz: ['Sugestão da Forja, pelas mortes do registro. Volte ao tier quando parar de morrer.'], vai: ['tempos', 'Ver os mapas'] });
+  if (mo && !(parada && !parada.tier)) passos.push({ id: 'mortes', titulo: 'Use Waystones de um tier abaixo por alguns mapas', porque: `Você morreu em ${mo.n} dos últimos ${ULTIMOS} mapas de nível ${mo.nivel}.`, faz: ['Sugestão da Forja, pelas mortes do registro. Volte quando parar de morrer.'], vai: ['tempos', 'Ver os mapas'] });
   if (parada && !naParada) {
-    if (parada.tier > alto) passos.push({ id: 'tier', titulo: `Suba a Waystone até T${parada.tier}`, porque: alto ? `${nome(parada)} pede T${parada.tier}, e o seu maior mapa terminado é T${alto}.` : `${nome(parada)} pede T${parada.tier}.`, faz: ['Só o Powerful Map Boss solta Waystone um tier acima. Ponha nele a sua mais alta, e escolha o caminho que passa por mais deles.', `${doryani} Três iguais no Reforging Bench viram uma do tier seguinte.`, 'Achou uma mais alta barata para comprar, e aguenta? Também vale.'], vai: ['tempos', 'Ver os mapas'] });
-    passos.push({ id: 'parada', titulo: `Próxima parada: ${nome(parada)}`, porque: parada.texto, faz: [parada.tier ? `Precisa de Waystone T${parada.tier} ou maior.` : 'Não precisa de Waystone, e a tentativa é livre: abriu, entre.', ...riscos(parada, l), ...(parada.tier > alto ? [] : [`Até lá, o caminho com menos mapas.${alto >= TOPO ? ' Os de passagem podem ir com as T14 que o Doryani vende por ouro.' : ' Com dois caminhos iguais, o que tem mais Powerful Map Bosses.'}`])], vai: ['rota', 'Ver a Rota'] });
+    if (parada.tier > alto) passos.push({ id: 'tier', titulo: `Suba a Waystone até T${parada.tier}`, porque: alto ? `${nome(parada)} pede T${parada.tier}. O mapa de nível mais alto que você terminou foi, no máximo, T${alto}.` : `${nome(parada)} pede T${parada.tier}.`, faz: ['Só o Powerful Map Boss solta Waystone um tier acima. Ponha nele a sua mais alta, e escolha o caminho que passa por mais deles.', `${doryani} Três iguais no Reforging Bench viram uma do tier seguinte.`, 'Achou uma mais alta barata para comprar, e aguenta? Também vale.'], vai: ['tempos', 'Ver os mapas'] });
+    passos.push({ id: 'parada', titulo: `Próxima parada: ${nome(parada)}`, porque: parada.texto, faz: [parada.tier ? `Precisa de Waystone T${parada.tier} ou maior.` : 'Não precisa de Waystone, e a tentativa é livre: abriu, entre.', ...riscos(parada, l), ...(parada.tier > alto ? [] : [`Até lá, o caminho com menos mapas.${alto >= TOPO ? ' Os de passagem podem ir com as Waystones que o Doryani vende por ouro.' : ' Com dois caminhos iguais, o que tem mais Powerful Map Bosses.'}`])], vai: ['rota', 'Ver a Rota'] });
   } else if (!parada) {
     const conq = r.paradas.find((p) => p.id === 'conq'), mestres = r.paradas.find((p) => p.id === 'mestres'), pr = m.atlas.principal, n = pr.de - pr.tem, c = ciclo(l);
     if (conq && !conq.feita) passos.push({ id: 'conq', titulo: 'Faça Conquerors of the Atlas uma vez', porque: 'Dá raridade permanente em todos os mapas: 1% por castelo da sua facção. Vem antes de investir em Tablets.', faz: ['Escolha a facção no Last Bastion, perto do começo do Atlas. Conquiste três castelos e vença o chefe vampiro.', 'Nos mapas de passagem da guerra, use Waystone T1: gasta bem menos War Supplies. Nos que dão War Supplies, use T15.', 'Acabaram os War Supplies? Siga com o próximo passo e volte depois.'], vai: null, marca: 'conq' });
@@ -105,8 +110,8 @@ export function agora(d: DadosAgora): PassoAgora[] {
 /** O que pode dar errado na parada, com os números da própria pessoa. */
 function riscos(p: ParadaRota, l: MapaFeito[]): string[] {
   if (p.tier < TOPO) return [];
-  const v = l.filter((m) => !m.dentro && m.tier >= TOPO).slice(-10), n = v.filter((m) => m.mortes).length;
-  return ['Sugestão da Forja: use uma T15 sem modificador. O prêmio da missão é fixo, e modificador só aumenta o risco.', ...(v.length < 5 ? [] : [n ? `Nos seus últimos ${v.length} mapas T15, você morreu em ${n}. Aqui, uma morte perde a tentativa.` : `Você fez os últimos ${v.length} mapas T15 sem morrer: bom sinal.`])];
+  const v = l.filter((m) => !m.dentro && tierMaximo(m.nivel) >= TOPO).slice(-10), n = v.filter((m) => m.mortes).length;
+  return ['Sugestão da Forja: use uma T15 sem modificador. O prêmio da missão é fixo, e modificador só aumenta o risco.', ...(v.length < 5 ? [] : [n ? `Nos seus últimos ${v.length} mapas de nível 79 ou mais, você morreu em ${n}. Aqui, uma morte perde a tentativa.` : `Você fez os últimos ${v.length} mapas de nível 79 ou mais sem morrer: bom sinal.`])];
 }
 function guia(passos: PassoAgora[], d: DadosAgora): PassoAgora[] {
   if (d.guia) passos.push({ id: 'guia', titulo: d.guia, porque: 'É o que mais falta para a sua build chegar no guia que você segue.', faz: [], vai: ['diferencas', 'Ver as diferenças'] });
