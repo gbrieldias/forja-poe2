@@ -9,6 +9,7 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Vidro no Windows 10 e no 11 anterior ao 22H2. Só o modo sem desfoque foi simulado.
 - [ ] Tempo por mapa, Atlas, Rota e Alt+M com o registro de uma partida de verdade.
 - [ ] Vaal Temple com o console aberto: se as casas sugeridas acendem em verde, a energia do Generator, as aberturas dos Paths e os níveis de um templo grande.
+- [ ] Atlas das ligas: conferir no jogo o que abre cada ponto preso, e achar os nomes em português dos pontos de liga.
 - [ ] Atualizar pelo GitHub a versão instalada. A portátil já foi conferida.
 - [ ] Trazer a lista de anúncios do site de verdade ("Trazer para a Forja") e conferir se todos são lidos. Até aqui o formato só foi testado com exemplos.
 - [ ] Entrar na conta na janela do mercado e pesquisar.

@@ -111,7 +111,7 @@ export class Casca {
     window.forja.ouve('rota', (v) => void r.navigateByUrl('/' + v));
     const largura = signal(innerWidth);
     addEventListener('resize', () => largura.set(innerWidth));
-    effect(() => { if (this.loja.pronto()) document.documentElement.style.zoom = String(this.loja.aj().zoom || escalaTela(largura())); });
+    effect(() => { if (!this.loja.pronto()) return; const s = document.documentElement.style, z = String(this.loja.aj().zoom || escalaTela(largura())); s.zoom = z; s.setProperty('--zoom', z); });
   }
   protected traz(m: MudouPob): void { void (m.certa ? this.loja.tenta('build.atualiza', null, 'Atualizando a build', (r) => r.texto) : this.loja.tenta('build.liga', { caminho: m.caminho }, 'Atualizando a build', (r) => r.texto)); }
   protected ajusta(a: { skill?: string | null; cenario?: Cenario }): void { void this.loja.tenta('build.ajusta', a); }

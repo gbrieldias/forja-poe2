@@ -41,6 +41,15 @@
 - Os pesos de cada objetivo são escolha da Forja. Valem só para ordenar os planos: a tela mostra os efeitos do jogo, não a nota.
 - A busca é em feixe (40 tabuleiros por carta). Em 24 mãos sorteadas, com 300, nenhuma teve plano melhor.
 
+## Atlas das ligas: de onde vem a ordem
+
+- Ordem, motivo, opção e requisito dos pontos de Abyss, Breach, Delirium, Expedition, Temple e Ritual: `dados/mapas/atlas-ligas.json`, escrito à mão. O teste confere que cada árvore está inteira, que a opção é igual à do jogo e que nenhum ponto passa por outro que ainda não veio.
+- Critério: primeiro o que rende sem deixar os monstros mais fortes; depois o que pede build forte; por último o que serve só a um jeito de jogar. Ponto gasto não volta, e a opção de um ponto troca de graça.
+- Guias lidos em 28/12/2026, da 1.0 e da 1.0.1: Conquest Capped ([Atlas](https://conquestcapped.com/guides/path-of-exile-2/atlas-tree/), [Abyss](https://conquestcapped.com/guides/path-of-exile-2/abyss-farming/), [Breach](https://conquestcapped.com/guides/path-of-exile-2/breach-farming/), [Delirium](https://conquestcapped.com/guides/path-of-exile-2/delirium-farming/), [Expedition](https://conquestcapped.com/guides/path-of-exile-2/expedition-farming-atlas/), [Temple](https://conquestcapped.com/guides/path-of-exile-2/temple-farming/), [Ritual](https://conquestcapped.com/guides/path-of-exile-2/ritual-farming/)), [MetaBot](https://metabot.gg/en/path-of-exile-2/atlas-tree/choices) (opções, e em [cada mecânica](https://metabot.gg/en/path-of-exile-2/mechanics/ritual) a ordem e o que abre cada ponto), [All Things How](https://allthings.how/path-of-exile-2-ritual-atlas-tree-farming/) (Ritual) e [Guides Factory](https://guides-factory.com/guides/poe2-temple-guide) (Temple).
+- **Os guias discordam** em I know your childhood fears... (um manda pular, outro põe entre os primeiros: aqui é o último), em Lord of the Pit e na ordem do Temple. O que abre cada ponto preso vem só do MetaBot, menos Invigorated Sacrifices, que dois guias confirmam.
+- Secrets of the Ancients: parte do efeito [desligada pela GGG](https://pathofexile.gg/1-0-1-hotfix-5) na 1.0.1 Hotfix 5. Quando voltar, rever o lugar dela.
+- Um `atlas.json` na pasta da pessoa troca a árvore principal; a liga de `liga_arvore` usa a opção e o motivo dele, na ordem daqui.
+
 ## Genesis Tree: de onde vem cada parte
 
 - Pontos, ligações e textos: `dados/mapas/genesis.json`, por `node ferramentas/gera-genesis.mjs <clone do exile.sh>`.

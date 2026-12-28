@@ -368,7 +368,7 @@ export interface MapaFeito { id: string; nome: string; /** o nome no jogo em por
 export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: number; grupo: string; inicio: boolean; nome: string; e: string[]; op: string[] }
 /** `fios`: [de, para] em linha reta, ou [de, para, cx, cy] em arco */
 export interface ArvoreAtlas { nos: NoAtlas[]; fios: number[][] }
-export interface RumoAtlas { lado: 1 | 2; no: number; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** já dá para pegar: nada no caminho espera uma parada da Rota */ aberto: boolean; /** o primeiro ponto do caminho, o que se clica agora */ clica: string; opcao: string; porque: string; requisito: string; nos: number[] }
+export interface RumoAtlas { lado: 1 | 2; /** a árvore de liga; vazio na principal */ liga: string; no: number; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** já dá para pegar: nada no caminho espera uma parada da Rota */ aberto: boolean; /** o primeiro ponto do caminho, o que se clica agora */ clica: string; opcao: string; porque: string; requisito: string; nos: number[] }
 export interface ParadaRota { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** o registro não mostra: só a pessoa marca */ mao: boolean; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
 export type WombGenesis = 'Currency' | 'Ring' | 'Amulet' | 'Belt';
 /** Ponto da Genesis Tree. `t`: 0 comum, 1 notável, 2 womb; `g`: um ponto com o mesmo desenho, para buscar cada imagem uma vez */

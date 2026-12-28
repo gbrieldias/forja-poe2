@@ -175,3 +175,23 @@ test('Genesis Tree: cada foco é um caminho inteiro, e o registro marca pontos e
   const antes = j.m.estado(j.r, '').genesis.pontos.Ring.ganhos; j.m.genesis.marcaFonte('xesht'); assert.equal(j.m.estado(j.r, '').genesis.pontos.Ring.ganhos, antes - 2);
   j.fim();
 });
+test('Atlas: as seis árvores de liga têm a ordem inteira, com escolha do jogo e sem pular ponto', async () => {
+  const j = jogo(), a = j.m.arvore(), at = (await j.ve()).atlas;
+  for (const g of ['Abyss', 'Breach', 'Delirium', 'Expedition', 'Incursion', 'Ritual']) {
+    const liga = g === 'Incursion' ? 'Temple' : g, l = at.rumo.filter((x) => x.liga === liga), notas = a.nos.filter((n) => n.grupo === g && !n.inicio && n.t);
+    assert.deepEqual(l.map((x) => x.nome).sort(), notas.map((n) => n.nome).sort(), liga);
+    const vistos = new Set<number>();
+    for (const x of l) {
+      const n = a.nos[x.no]; assert.ok(x.porque, x.nome); assert.equal(n.op.length ? n.op.includes(x.opcao) : !x.opcao, true, `${x.nome}: ${x.opcao}`);
+      for (const i of x.nos) if (i !== x.no && a.nos[i].t) assert.ok(vistos.has(i), `${x.nome} passa antes por ${a.nos[i].nome}`);
+      vistos.add(x.no);
+    }
+  }
+  j.fim();
+});
+test('Atlas: num caminho próprio, a escolha vale na liga dele e as outras continuam', async () => {
+  const j = jogo(); mkdirSync(path.join(j.pasta, 'mapas'));
+  writeFileSync(path.join(j.pasta, 'mapas', 'atlas.json'), JSON.stringify({ revisao: 999, fases: [], liga_arvore: { nome: 'Breach', primeiros: [{ nome: 'Breeding Program', opcao: 'Signet Wombgifts' }] } })); j.m.carrega();
+  const at = (await j.ve()).atlas, b = at.rumo.find((x) => x.nome === 'Breeding Program')!;
+  assert.equal(b.opcao, 'Signet Wombgifts'); assert.ok(b.porque); assert.ok(at.rumo.some((x) => x.liga === 'Ritual')); j.fim();
+});
