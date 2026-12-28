@@ -46,6 +46,29 @@ local function numeroDaGema(s, conjunto, nome)
   local e = s.activeEffect
   return n(calcLib.buildSkillInstanceStats({ level = e.level or 1, quality = e.quality or 0 }, e.grantedEffect, e.grantedEffect.statSets[conjunto])[nome])
 end
+-- As linhas da peça com os valores dela, e não a faixa: "(30-50)%" vira o número da posição em que rolou.
+local function linhasDe(it)
+  local l = {}
+  for _, k in ipairs(it and { "enchantModLines", "runeModLines", "implicitModLines", "explicitModLines" } or {}) do for _, m in ipairs(it[k] or {}) do
+    if not m.disabled and it:CheckModLineVariant(m) then l[#l + 1] = itemLib.applyRange(m.line, m.range or main.defaultItemAffixQuality or 1, m.valueScalar or 1, m.corruptedRange) end
+  end end
+  return (table.concat(l, " "):gsub("{[^}]*}", ""):gsub("%s+", " "))
+end
+-- O Engulf que vem de um suffix de arma conta só com ela: a outra mão sai do golpe (escolha do usuário, 28/12/2026; a tela do jogo faz a média das duas).
+-- O que vem de uma gema, como Blade of Night, tem outro id e fica com as duas.
+local ENGULF_DA_ARMA = "EngulfedInDarknessFromHitWithChaosSkillsPlayer"
+local function soArmaDoEngulf(env, s, parte)
+  local m = parte and parte.skillFlags or marcas(s)
+  if not m.bothWeaponAttack then return end
+  local tem = {}
+  for i = 1, 2 do
+    local it = env.player.itemList["Weapon " .. i]
+    tem[i] = it and linhasDe(it):match("Trigger Engulf [Ii]n Darkness") and it or false
+  end
+  if not tem[1] == not tem[2] then return end
+  m["weapon" .. (tem[1] and 2 or 1) .. "Attack"], m.bothWeaponAttack = nil, nil
+  s.soArma = (tem[1] or tem[2]).title or (tem[1] or tem[2]).baseName
+end
 local function poeChayula(env, s)
   local id, l = idDe(s), s.skillModList
   -- na lista de base: quando o mesmo dado aparece duas vezes, vale o último, e ela é lida depois
@@ -64,6 +87,7 @@ local function poeChayula(env, s)
   elseif (id or ""):match("^EngulfedInDarkness") then
     -- explode quando o efeito é consumido, e não a cada ataque: vale o dano de uma explosão, como na tela do jogo
     dado("showAverage", true)
+    if id == ENGULF_DA_ARMA then soArmaDoEngulf(env, s, parte) end
   end
   if id ~= TORNADO and not nosso.archon then return end
   for _, x in ipairs(env.player.activeSkillList or {}) do
@@ -232,7 +256,7 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
     r.suportes = m.supportList and #m.supportList or 0
     r.desligada = marcas(m).disable and r.skill .. " " .. (MOTIVO[m.disableReason] or m.disableReason and "foi desligada pelo Path of Building: " .. tostring(m.disableReason) or "fica desligada") or nil
     r.aviso = m.infoMessage and tostring(m.infoMessage) or nil
-    r.estimativa = m.estimativa
+    r.estimativa, r.soArma = m.estimativa, m.soArma
   end
   r.rage = { max = n(o.MaximumRage), atual = n(o.Rage) }
   r.cargas = { power = { max = n(o.PowerChargesMax) }, frenzy = { max = n(o.FrenzyChargesMax) }, endurance = { max = n(o.EnduranceChargesMax) } }
@@ -285,14 +309,6 @@ end
 -- Ambush completo: o golpe que sai do Stealth, o Corrupted Blood que ele deixa e a explosão do Engulf in Darkness. O Path of Building
 -- não lê o segundo e trata a terceira como outra habilidade.
 local function golpeAmbush(ge) for i, s in ipairs(ge and ge.statSets or {}) do if s.label == "Ambushing" then return i end end end
--- As linhas da peça com os valores dela, e não a faixa: "(30-50)%" vira o número da posição em que rolou.
-local function linhasDe(it)
-  local l = {}
-  for _, k in ipairs(it and { "enchantModLines", "runeModLines", "implicitModLines", "explicitModLines" } or {}) do for _, m in ipairs(it[k] or {}) do
-    if not m.disabled and it:CheckModLineVariant(m) then l[#l + 1] = itemLib.applyRange(m.line, m.range or main.defaultItemAffixQuality or 1, m.valueScalar or 1, m.corruptedRange) end
-  end end
-  return (table.concat(l, " "):gsub("{[^}]*}", ""):gsub("%s+", " "))
-end
 -- "Ambushing Hits inflict Corrupted Blood": quanto cada mão deixa, em %, e se a explosão do Engulf entra.
 local function marcasAmbush(fim, slot, novo, vazio, passivas)
   local r = { mao = { 0, 0 }, todas = 0, engulf = false }
