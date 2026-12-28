@@ -61,6 +61,9 @@ local function poeChayula(env, s)
     -- acerta a cada 0,2 s; o Path of Building só mostra o dano de um acerto
     dado("showAverage", false)
     s.estimativa = { tipo = "tornado" }
+  elseif (id or ""):match("^EngulfedInDarkness") then
+    -- explode quando o efeito é consumido, e não a cada ataque: vale o dano de uma explosão, como na tela do jogo
+    dado("showAverage", true)
   end
   if id ~= TORNADO and not nosso.archon then return end
   for _, x in ipairs(env.player.activeSkillList or {}) do

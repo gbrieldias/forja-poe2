@@ -332,6 +332,19 @@ fn chayula(t: &mut T) {
     assert!((a - b).abs() < a * 1e-9, "{a} {b}");
 }
 
+/// O Engulf in Darkness explode quando o efeito é consumido: o número é o de uma explosão, a média das duas mãos, e não por segundo.
+fn engulf(t: &mut T) {
+    t.abre("b43");
+    let raw = "Rarity: RARE\nX\nSpectral Kris\nItem Level: 80\nImplicits: 0\nGrants Skill: Level 18 Grasp of Darkness\nTrigger Engulf In Darkness on Hit with Chaos Skills\nAdds 40 to 60 Physical Damage";
+    let r = t.c("vestir", json!({ "slot": "Weapon 1", "raw": raw }));
+    let id = r["skills"].as_array().unwrap().iter().find(|s| s["gema"] == "Engulf in Darkness").unwrap()["id"].clone();
+    let c = t.c("resumo", json!({ "manual": id }))["conta"].clone();
+    let f = |v: &Value| v.as_f64().unwrap();
+    assert_eq!(c["modo"], "uso");
+    assert!(f(&c["of"]["Speed"]) > 1.0 && (f(&c["dps"]) / f(&c["of"]["AverageDamage"]) - 1.0).abs() < 0.001, "{c}");
+    assert!((f(&c["jogo"]["dps"]) / f(&c["jogo"]["medio"]) - 1.0).abs() < 0.001, "{}", c["jogo"]);
+}
+
 /// Ambush ligado na conta: o golpe, o Corrupted Blood da arma e as linhas que o Path of Building não lê. Desligar volta tudo.
 fn ambush(t: &mut T) {
     let r = t.abre("b13");
@@ -714,6 +727,7 @@ const G: &[Grupo] = &[
     ("combate", combate),
     ("ambush", ambush),
     ("chayula", chayula),
+    ("engulf", engulf),
     ("atributos", atributos),
     ("permissao", permissao),
     ("modos", modos),

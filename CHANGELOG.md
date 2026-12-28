@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Não lançado
+
+- Corrigido: o Engulf in Darkness aparecia em DPS, como se explodisse a cada ataque. Agora mostra o dano de uma explosão, que é o número que a tela do jogo mostra.
+
 ## 0.9.0 (28/12/2026)
 
 - **O que fazer agora** segue a ordem do endgame que o Fubgun publicou para a 1.0: missão da Fortress, Conquerors of the Atlas uma vez, Atlas cheio, uma liga e, por último, os Masters. No alto, uma barra mostra em que etapa você está.
