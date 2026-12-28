@@ -19,6 +19,8 @@ export class Loja {
   readonly conta = computed(() => this.e().resumo?.conta ?? null);
   /** O número que a tela do jogo mostra; sem ele, o da conta contra o inimigo escolhido. */
   readonly dps = computed(() => { const c = this.conta(); return c ? (c.jogo?.dps ?? c.dps) : 0; });
+  /** A explosão do Herald of Chayula é dano de uma vez, e a estimativa não pode passar por DPS. */
+  readonly unidade = computed(() => (this.conta()?.estimativa?.tipo === 'herald' ? 'por explosão' : 'DPS'));
   readonly rage = computed(() => (this.conta()?.dps ? this.resumo()?.estados?.find((x) => x.id === 'rage') : undefined) ?? null);
   readonly fase = computed(() => this.e().referencia?.fases[this.e().fase] ?? null);
   readonly aj = computed(() => this.e().ajustes);

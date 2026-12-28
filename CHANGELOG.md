@@ -2,11 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## Ainda não lançado
+## Não lançado
 
 - **O que fazer agora**, primeira tela do menu e também no painel de mapa do jogo: a Forja junta numa ordem só a próxima parada da Rota, o ponto do Atlas, a resistência abaixo do mínimo, o tier em que você está morrendo e o que mais falta para o seu guia. O que ela não consegue ver, não supõe.
 - **Registro do jogo em português:** mortes, AFK, nível e a fala que encerra um Gateway passam a ser lidos com o jogo em português. Antes, Tempo por mapa mostrava 0 mortes e o tempo em AFK contava como mapa.
 - Corrigido, na Rota: entrar no Burning Monolith ou na Origin Tower antes da hora marcava a parada, e as anteriores, como feitas.
+- **Herald of Chayula e Archon of Chayula entram na conta, como estimativa.** O Path of Building não calcula o dano do Decay nem o bônus do Archon. Agora a Forja calcula a explosão do Herald pelos acertos que você deu antes dela (dez, até você mudar), o DPS de um tornado do Archon e, com "Archon of Chayula ativo" ligado, o bônus dele nas outras habilidades. A tela diz sempre que é uma estimativa, e ela não muda qual habilidade é a principal.
 
 ## 0.7.3 (28/12/2026)
 

@@ -40,6 +40,14 @@ pub fn cenario(nome: &str, proprio: &Value, combate: &Value) -> Value {
                 o["forjaDarkness"] = json!(q);
                 continue;
             }
+            "acertos" => {
+                o["forjaAcertos"] = json!(q.clamp(0.0, 100.0));
+                continue;
+            }
+            "archon" => {
+                o["forjaArchon"] = json!(q > 0.0);
+                continue;
+            }
             "power" => "Power",
             "frenzy" => "Frenzy",
             "endurance" => "Endurance",
@@ -185,7 +193,7 @@ impl Servico {
     fn resumo(&self, manual: Option<&str>) -> R {
         let mut r = self.lua("resumo", &json!({}))?;
         let sk: Vec<deteccao::Skill> = serde_json::from_value(r["skills"].clone()).unwrap_or_default();
-        let mut top: Vec<&deteccao::Skill> = sk.iter().filter(|s| s.dps > 0.0).collect();
+        let mut top: Vec<&deteccao::Skill> = sk.iter().filter(|s| s.dps > 0.0 && !s.estimativa).collect();
         top.sort_by(|a, b| b.dps.total_cmp(&a.dps));
         let ids: Vec<&str> = top.iter().take(4).map(|s| s.id.as_str()).collect();
         let inv: HashMap<String, f64> =
