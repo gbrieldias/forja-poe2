@@ -2,7 +2,7 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## Não lançado
+## 0.10.1 (28/12/2026)
 
 - Com duas armas, o Engulf in Darkness que vem de um suffix conta só com a arma que tem esse suffix, em qualquer mão, e a tela diz qual é. A tela do jogo mostra a média das duas. O Ambush completo segue a mesma conta.
 
