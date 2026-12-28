@@ -195,3 +195,22 @@ test('Atlas: num caminho próprio, a escolha vale na liga dele e as outras conti
   const at = (await j.ve()).atlas, b = at.rumo.find((x) => x.nome === 'Breeding Program')!;
   assert.equal(b.opcao, 'Signet Wombgifts'); assert.ok(b.porque); assert.ok(at.rumo.some((x) => x.liga === 'Ritual')); j.fim();
 });
+test('Atlas: cada árvore diz o ponto que se pega agora, e a pessoa corrige o que o registro não viu', async () => {
+  const j = jogo(); let at = (await j.ve()).atlas;
+  const nos = j.m.arvore().nos, prim = (l: string) => at.rumo.find((x) => x.liga === l)!;
+  // o que se clica agora encosta no que já está pego, em todas as árvores
+  const vizinho = (i: number) => j.m.arvore().fios.some((f) => (f[0] === i && at.pegos.includes(f[1])) || (f[1] === i && at.pegos.includes(f[0])));
+  for (const l of ['', 'Abyss', 'Breach', 'Delirium', 'Expedition', 'Temple', 'Ritual']) { const r = prim(l); assert.ok(vizinho(r.agora), l); assert.equal(nos[r.agora].nome, r.clica); assert.equal(r.nos[0], r.agora); }
+  const era = prim('Abyss');
+  j.m.ponto([era.agora], true); at = (await j.ve()).atlas;
+  assert.deepEqual([at.grupos['Abyss'].tem, at.meus], [1, [era.agora]]); assert.notEqual(prim('Abyss').agora, era.agora);
+  // fica gravado, e desmarcar volta
+  assert.deepEqual(new Mapas(DADOS, j.pasta).estado(null, '').atlas.meus, [era.agora]);
+  j.m.ponto([era.agora], false); at = (await j.ve()).atlas; assert.deepEqual([at.grupos['Abyss'].tem, prim('Abyss').agora], [0, era.agora]);
+  // o que o jogo escreveu depois do clique vale mais
+  const id = (j.m as unknown as { nos: { id: string }[] }).nos[era.agora].id;
+  writeFileSync(path.join(j.pasta, 'mapas', 'atlas-marcado.json'), JSON.stringify({ [id]: { tem: true, quando: j.agora() } }));
+  j.log(60, `Successfully unallocated passive skill id: ${id}, name: x`); await j.ve();
+  assert.equal(new Mapas(DADOS, j.pasta).estado(j.r, '').atlas.grupos['Abyss'].tem, 0);
+  j.m.ponto([-1], true); j.fim();
+});

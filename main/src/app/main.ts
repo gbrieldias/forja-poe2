@@ -468,6 +468,7 @@ function inicia(): void {
     'craft.caminhos': async (a) => { await forja.mercadoVelho(); return forja.caminhos(a); },
     'mapas.estado': async () => { await olhaMapas(); return estadoMapas(); },
     'mapas.arvore': () => mapas.arvore(),
+    'mapas.ponto': ({ nos, tem }) => { mapas.ponto(nos, tem); espalha('mapas', estadoMapas()); },
     'mapas.marca': ({ id }) => { mapas.marca(id); espalha('mapas', estadoMapas()); },
     'genesis.arvore': () => mapas.genesis.arvore(),
     'genesis.muda': ({ foco, no, fonte }) => { if (foco) mapas.genesis.foco(foco); if (no) mapas.genesis.marcaNo(no); if (fonte) mapas.genesis.marcaFonte(fonte); espalha('mapas', estadoMapas()); },

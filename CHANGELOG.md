@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.12.0 (28/12/2026)
+
+- **Atlas: o ponto de agora em cada árvore.** Na árvore principal e em Abyss, Breach, Delirium, Expedition, Temple e Ritual, a tela diz qual ponto pegar agora, o que ele faz e até onde leva. No desenho ele aparece com um anel e a palavra "Agora".
+- **Atlas: o que você já tem.** Cada árvore mostra quantos pontos estão pegos e o nome deles.
+- **Atlas: Já tenho.** Ponto que o registro do jogo não mostra pode ser marcado à mão, e a ordem segue dali. Dá para desfazer.
+
 ## 0.11.1 (28/12/2026)
 
 - A Forja procura versão nova a cada 10 minutos, e não mais a cada 2 horas.
