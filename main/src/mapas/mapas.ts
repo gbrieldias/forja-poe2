@@ -1,8 +1,9 @@
 // Tempo por mapa, Atlas e Rota do Atlas, a partir do registro do jogo. A Rota e o caminho do Atlas vêm de dados/mapas, ou da pasta do usuário quando lá houver um mais novo.
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { ArvoreAtlas, EstadoMapas, MapaFeito, NoAtlas, RumoAtlas } from '../../../shared/tipos';
+import type { ArvoreAtlas, EstadoMapas, RegrasFarm, MapaFeito, NoAtlas, RumoAtlas } from '../../../shared/tipos';
 import { Genesis } from './genesis';
+import { PASTA, vale } from './regras';
 import type { PontoAtlas, RegistroMapas, Visita } from './registro';
 
 /** começo da liga; o que veio antes é de outra */
@@ -22,6 +23,8 @@ const LIGAS: [string, string][] = [
   ['Delirium', 'The Withered Willow, a sudoeste. Termine os mapas em volta com o Mirror ativo e depois vença o Simulacrum e Tangmazu. Mapa dá 1 ponto, Tangmazu 3.'],
   ['Incursion', 'Lira Vaal, a nordeste. Faça os mapas da região e vença Atziri no templo.'],
 ];
+/** Quantas passivas da ordem de uma liga a Forja pede antes de chamar de farm. É critério da Forja. */
+const NUCLEO = 5;
 const json = <T>(p: string): T | null => { try { return JSON.parse(readFileSync(p, 'utf8')) as T; } catch { return null; } };
 const novo = <T extends { revisao?: number }>(a: T | null, b: T | null): T | null => (b && (!a || (b.revisao ?? 0) >= (a.revisao ?? 0)) ? b : a);
 /** Arquivo de fora sem a lista principal não troca o que veio no programa. */
@@ -47,7 +50,8 @@ export class Mapas {
   private rota: Rota = { paradas: [] };
   private rec: Rec | null = null;
   /** a ordem de cada árvore de liga. Fica fora do atlas.json para valer também com um caminho próprio na pasta do usuário */
-  private readonly ligas: Record<string, NoRec[]>;
+  private ligas: Record<string, NoRec[]> = {};
+  private farm!: RegrasFarm;
   private lidos = '';
   readonly genesis: Genesis;
   private manual: Record<string, { feita: boolean; quando: number }> = {};
@@ -55,7 +59,6 @@ export class Mapas {
   constructor(private readonly dados: string, private readonly usuario: string) {
     this.genesis = new Genesis(dados, usuario);
     this.nomes = json(path.join(dados, 'mapas', 'nomes.json')) ?? {};
-    this.ligas = json<{ ligas: Record<string, NoRec[]> }>(path.join(dados, 'mapas', 'atlas-ligas.json'))?.ligas ?? {};
     this.emPt = json(path.join(dados, 'mapas', 'nomes-pt.json')) ?? {};
     for (const l of readFileSync(path.join(dados, 'mapas', 'atlas_arvore.txt'), 'utf8').split(/\r?\n/)) {
       const c = l.split('\t');
@@ -71,12 +74,17 @@ export class Mapas {
   private meu(n: string): string { return path.join(this.usuario, 'mapas', n); }
   /** Pode haver um arquivo mais novo na pasta do usuário: ele vale sem abrir a Forja de novo. */
   carrega(): boolean {
-    const de = (n: string): string[] => [this.meu(n)];
-    const m = [...de('atlas.json'), ...de('rota.json')].map((a) => { try { return statSync(a).mtimeMs; } catch { return 0; } }).join();
+    const baixado = (n: string): string => path.join(this.usuario, 'mapas', PASTA, n), de = (n: string): string[] => [baixado(n), this.meu(n)];
+    const m = [...de('atlas.json'), ...de('rota.json'), baixado('atlas-ligas.json'), baixado('farm.json')].map((a) => { try { return statSync(a).mtimeMs; } catch { return 0; } }).join();
     if (this.lidos === m) return false;
     this.lidos = m;
     this.rec = de('atlas.json').reduce((a, x) => novo(a, valeAtlas(json<Rec>(x))), json<Rec>(path.join(this.dados, 'mapas', 'atlas.json')));
     this.rota = de('rota.json').reduce((a, x) => novo(a, valeRota(json<Rota>(x))), json<Rota>(path.join(this.dados, 'mapas', 'rota.json'))) ?? this.rota;
+    // estes dois não se trocam à mão: só pelo programa ou pela revisão baixada
+    const maisNovo = <T extends { revisao?: number }>(n: 'atlas-ligas.json' | 'farm.json'): T => { const b = json<T>(baixado(n)); return novo(json<T>(path.join(this.dados, 'mapas', n)), vale(n, b) ? b : null)!; };
+    this.ligas = maisNovo<{ revisao?: number; ligas: Record<string, NoRec[]> }>('atlas-ligas.json').ligas;
+    const f = maisNovo<RegrasFarm & { revisao?: number; pesquisado_em: string }>('farm.json');
+    this.farm = { patch: f.patch, data: f.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), raridade: f.raridade, rende: f.rende, comeco: f.comeco, ligas: f.ligas, outros: f.outros };
     this.rota.paradas.sort((a, b) => a.ordem - b.ordem);
     return true;
   }
@@ -107,7 +115,7 @@ export class Mapas {
   estado(r: RegistroMapas | null, texto: string, aberto = true): EstadoMapas {
     this.pt = r?.pt ?? false;
     const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), { pontos, meus } = this.comMeus(r?.atlas ?? new Map<string, PontoAtlas>()), prox = this.acha(v, r, pontos), a = this.atlas(pontos, meus);
-    return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
+    return { farm: this.farm, ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
       genesis: this.genesis.estado(r, new Set(a.pegos.flatMap((i) => (this.nos[i].grupo === 'Breach' && !this.nos[i].inicio ? [this.nos[i].nome] : []))), INICIO) };
   }
   /** Se o jogo caiu ou o PC desligou, o registro termina dentro do mapa. Sem o jogo aberto, a pessoa não está mais nele. */
@@ -165,6 +173,8 @@ export class Mapas {
     for (const n of vistos) if (!ok.has(n)) { for (const p of caminho(ok, n) ?? []) if (!tem.has(p)) { tem.add(p); soltos.push(p.i); } espalha([...ok]); }
     const grupos: Record<string, { tem: number; de: number }> = {};
     for (const n of this.nos) if (!n.inicio) { const g = (grupos[n.grupo] ??= { tem: 0, de: 0 }); g.de++; if (tem.has(n)) g.tem++; }
+    // antes do rumo: ele vai somando em `tem` o que ainda falta pegar
+    const notaveis = [...tem].filter((n) => n.grupo === 'Main' && !n.inicio && n.t > 0).map((n) => n.nome);
     const pegos = [...tem].map((n) => n.i), rumo: RumoAtlas[] = [], dicas: Record<number, string> = {}, rec = this.rec;
     const poe = (lado: 1 | 2, x: NoRec, n: No, c: No[], requisito: string, aberto: boolean): void => {
       c.forEach((p) => tem.add(p));
@@ -193,8 +203,13 @@ export class Mapas {
       const meus = new Map((nome === lg ? (rec?.liga_arvore?.primeiros ?? []) : []).map((x) => [x.nome, x]));
       segue(l.map((x) => ({ ...x, ...meus.get(x.nome) })), nome === 'Temple' ? 'Incursion' : nome);
     }
-    const m = rec?.mestre;
+    const m = rec?.mestre, nucleo: Record<string, { falta: number; nomes: string[] }> = {};
+    for (const [nome, l] of Object.entries(this.ligas)) {
+      const nomes = l.filter((x) => !x.requisito).slice(0, NUCLEO).map((x) => x.nome);
+      nucleo[nome] = { nomes, falta: rumo.filter((r) => r.lado === 2 && r.liga === nome && nomes.includes(r.nome)).reduce((s, r) => s + r.nos.length, 0) };
+    }
     return {
+      notaveis, nucleo,
       data: (rec?.pesquisado_em ?? '').replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), patch: rec?.patch ?? '', pegos, soltos, meus: meus.map((id) => this.porId.get(id)!.i), rumo, dicas, grupos,
       principal: { tem: grupos['Main']?.tem ?? 0, de: rec?.regras?.pontos_nucleo ?? grupos['Main']?.de ?? 0 }, liga: { nome: lg, tem: grupos[g]?.tem ?? 0, de: grupos[g]?.de ?? 0 },
       mestre: m ? { nome: m.nome, texto: `${m.opcao}. ${m.porque}${m.enquanto_nao_abre ? `. Até abrir: ${m.enquanto_nao_abre.nome}, ${m.enquanto_nao_abre.opcao}` : ''}` } : null,

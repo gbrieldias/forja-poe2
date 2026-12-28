@@ -411,10 +411,13 @@ export interface EstadoTemplo { casas: Record<string, CasaTemplo>; cartas: strin
 export interface LeituraTemplo { salas: number; cartas: number; duvidas: string[] }
 /** Onde desenhar por cima do console. Medidas em pixels da área do jogo; `k`: 1 numa tela de 1080 de altura. `id`: a carta, como `garrison` ou `path6`; `carta`: a altura dela na coluna; `mexeu`: já houve clique no tabuleiro, e as cartas podem ter mudado de lugar na coluna */
 export interface MarcasTemplo { l: number; a: number; k: number; mexeu?: boolean; passos: { n: number; id: string; nome: string; casa: string; x: number; y: number; carta: number; porque: string }[]; sobram: { nome: string; carta: number }[]; duvidas: string[]; objetivo: string }
+/** O que a Forja sabe de cada mecânica: vem de dados/mapas/farm.json, ou de uma revisão mais nova baixada do repositório */
+export interface RegrasFarm { patch: string; data: string; raridade: number; rende: Record<string, string>; comeco: string; ligas: Record<string, { solto: 'faz' | 'caminho' | 'passa'; porque: string }>; outros: { nome: string; porque: string } }
 export interface EstadoMapas {
+  farm: RegrasFarm;
   ligado: boolean; texto: string; abriu: number; lista: MapaFeito[];
   atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; /** os que a pessoa marcou, por não estarem no registro */ meus: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
-    principal: { tem: number; de: number }; liga: { nome: string; tem: number; de: number }; mestre: { nome: string; texto: string } | null };
+    principal: { tem: number; de: number }; liga: { nome: string; tem: number; de: number }; mestre: { nome: string; texto: string } | null; /** as passivas da árvore principal que a pessoa tem, pelo nome em inglês */ notaveis: string[]; /** o começo da ordem de cada liga: com ele o farm já rende */ nucleo: Record<string, { falta: number; nomes: string[] }> };
   genesis: EstadoGenesis;
   rota: { patch: string; total: number; gastos: number; proxima: string; paradas: ParadaRota[]; prioridades: string[]; avisos: string[]; ligas: { nome: string; tem: number; de: number; texto: string }[] };
 }

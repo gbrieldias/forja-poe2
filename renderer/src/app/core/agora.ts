@@ -3,6 +3,7 @@ import { agora } from '../../../../shared/agora';
 import { avisos } from '../../../../shared/avisos';
 import { atributosIncertos, niveisVelhos } from '../../../../shared/completude';
 import { ACOES, rotulo } from '../../../../shared/constantes';
+import { decisoes, type BuildFarm } from '../../../../shared/farm';
 import { quebrado } from '../../../../shared/desliga';
 import type { EstadoMoedas } from '../../../../shared/tipos';
 import { minimosResist } from '../../../../shared/veredito';
@@ -33,9 +34,18 @@ export class LojaAgora {
     const min = minimosResist(this.loja.aj().regua, e.perfil.filtros?.resist);
     return RES.flatMap(([k, c, nome]) => (f[c] == null ? [] : [{ nome, tem: f[c], min: min[k] }]));
   });
+  /** defesa e raridade, só quando a conta é mesmo a da pessoa */
+  private readonly build = computed<BuildFarm | null>(() => {
+    const f = this.loja.conta()?.ficha;
+    if (!f || !this.resist()) return null;
+    const n = (k: string): number => f[k] ?? 0;
+    return { raridade: Math.max(0, (n('EffectiveLootRarityMod') || 1) * 100 - 100), caos: n('ChaosResist'), golpe: { fisico: n('PhysicalMaximumHitTaken'), caos: n('ChaosMaximumHitTaken'), elemental: Math.min(n('FireMaximumHitTaken'), n('ColdMaximumHitTaken'), n('LightningMaximumHitTaken')) },
+      sobra: RES.slice(0, 3).flatMap(([, c, nome]) => { const x = Math.round(n(c + 'Total') - n(c)); return x >= 10 ? [{ nome, n: x }] : []; }) };
+  });
+  readonly decisoes = computed(() => { const e = this.m.e(); return e?.ligado && (e.lista.length || e.rota.paradas.some((p) => p.feita)) ? decisoes(e) : []; });
   readonly passos = computed(() => {
     const g = this.loja.dif()?.prioridades[0], resist = this.resist()?.flatMap((x) => (x.min != null && x.tem < x.min ? [{ nome: x.nome, tem: x.tem, min: x.min }] : [])) ?? null;
-    return agora({ mapas: this.m.e(), nivel: this.loja.nivel(), resist, entrada: this.entrada(), guia: g ? g.texto.replace(/ em (Weapon \d(?: Swap)?|Helmet|Body Armour|Gloves|Boots|Belt|Amulet|Ring \d)$/, (_, s: string) => ' em ' + rotulo(s)) : '' });
+    return agora({ mapas: this.m.e(), nivel: this.loja.nivel(), resist, entrada: this.entrada(), build: this.build(), guia: g ? g.texto.replace(/ em (Weapon \d(?: Swap)?|Helmet|Body Armour|Gloves|Boots|Belt|Amulet|Ring \d)$/, (_, s: string) => ' em ' + rotulo(s)) : '' });
   });
   readonly avisos = computed(() => {
     const e = this.loja.e(), c = this.loja.conta(), t = this.loja.aj().teclas, minha = !!e.perfil && e.perfil.origem.tipo !== 'guia', certa = minha && !this.falta().length;

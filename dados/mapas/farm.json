@@ -1,0 +1,56 @@
+{
+ "formato": 1,
+ "revisao": 1,
+ "patch": "1.0.1",
+ "pesquisado_em": "2026-12-28",
+ "raridade": 100,
+ "rende": {
+  "fonte": "Farm of Exile, 28/12/2026",
+  "Essence": "9",
+  "Abyss": "19 a 25",
+  "Expedition": "48",
+  "Ritual": "38 a 45",
+  "Breach": "27"
+ },
+ "comeco": "Abyss",
+ "ligas": {
+  "Abyss": {
+   "solto": "caminho",
+   "porque": "Só o que está na rota. Se o último Pit abrir as Abyssal Depths, entre: é onde está a melhor recompensa."
+  },
+  "Ritual": {
+   "solto": "passa",
+   "porque": "O Tribute não passa de um mapa para o outro. Sem Tempting Offers e Patient Devotion, há menos trocas e adiar um Omen custa o dobro."
+  },
+  "Breach": {
+   "solto": "passa",
+   "porque": "O ganho vem dos Wombgifts e da Genesis Tree, que ainda não estão montados."
+  },
+  "Expedition": {
+   "solto": "passa",
+   "porque": "O dinheiro está na Grand Expedition, não na pequena. Caiu Logbook? Guarde: só os baús de currency renderam ao Fubgun mais de 20 Divine Orbs em 3 a 4 horas, no segundo dia da liga."
+  },
+  "Delirium": {
+   "solto": "passa",
+   "porque": "Deixa o mapa mais perigoso e, sem a árvore, paga pouco. O Fubgun não recomenda no começo."
+  },
+  "Temple": {
+   "solto": "passa",
+   "porque": "Pede horas de construção antes de render. Segundo o Fubgun, passou a render uns 40% menos no 1.0.1."
+  }
+ },
+ "outros": {
+  "nome": "Rogue Exiles, Azmeri Spirits e Summoning Circles",
+  "porque": "O Fubgun deixa os três por último: arriscam o mapa e pagam pouco sem as passivas deles."
+ },
+ "fontes": [
+  "https://www.youtube.com/watch?v=bWgTECplAQQ",
+  "https://www.youtube.com/watch?v=GahO1wpslg8",
+  "https://exilesbase.com/blog/poe2-atlas-progression-1-0",
+  "https://exile-watch.com/en/articles/2026-12-12-atlas-premieres-maps-fubgun",
+  "https://exile-watch.com/en/articles/2026-12-26-quel-farm-apres-1-0-1-temple-breach-abyss-ritual",
+  "https://maxroll.gg/poe2/resources/abyss",
+  "https://maxroll.gg/poe2/resources/ritual",
+  "https://farmofexile.com/poe2/strategies"
+ ]
+}

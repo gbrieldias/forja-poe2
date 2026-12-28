@@ -8,7 +8,7 @@ import { pipeline } from 'node:stream/promises';
 declare const __GITHUB_TESTE__: string;
 const TESTE = typeof __GITHUB_TESTE__ === 'string' ? __GITHUB_TESTE__ : '';
 export const GITHUB = TESTE || 'https://api.github.com';
-const LIBERADOS = new Set(['poe.ninja', 'pobb.in', 'pastebin.com', 'poe2db.tw', 'maxroll.gg', 'planners.maxroll.gg', 'api.github.com', 'web.poecdn.com']);
+const LIBERADOS = new Set(['poe.ninja', 'pobb.in', 'pastebin.com', 'poe2db.tw', 'maxroll.gg', 'planners.maxroll.gg', 'api.github.com', 'web.poecdn.com', 'raw.githubusercontent.com']);
 /** De onde o GitHub entrega os arquivos de um lançamento. */
 const ENTREGA = new Set(['github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com']);
 const liberado = (u: URL, l: Set<string>): boolean => (u.protocol === 'https:' && !u.port && l.has(u.hostname)) || (!!TESTE && u.origin === TESTE);

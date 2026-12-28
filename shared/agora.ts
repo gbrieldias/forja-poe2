@@ -2,10 +2,11 @@
 // A ordem do endgame é a do Fubgun na 1.0, e o Maxroll concorda com o começo: missão da Fortress, Conquerors of the Atlas uma vez,
 // Atlas cheio, uma liga, Masters por último. As fontes estão em dados/mapas/rota.json. O que é conta ou sugestão da Forja é dito como tal.
 // Nada aqui depende de classe, habilidade ou build.
+import { custoDaParada, decisoes, faseFarm, gargalo, ligaFarm, planoLiga, relogioCurto, type BuildFarm } from './farm';
 import type { EstadoMapas, MapaFeito, ParadaRota } from './tipos';
 
 export interface PassoAgora {
-  id: 'registro' | 'campanha' | 'mapa' | 'resist' | 'mortes' | 'tier' | 'parada' | 'conq' | 'encher' | 'liga' | 'mestres' | 'atlas' | 'guia';
+  id: 'registro' | 'campanha' | 'mapa' | 'resist' | 'mortes' | 'tier' | 'parada' | 'conq' | 'encher' | 'build' | 'liga' | 'mestres' | 'atlas' | 'guia';
   titulo: string; porque: string;
   /** como fazer, uma coisa por linha */
   faz: string[];
@@ -21,6 +22,8 @@ export interface DadosAgora {
   resist: { nome: string; tem: number; min: number }[] | null;
   /** o que mais falta para chegar no guia escolhido */
   guia: string;
+  /** defesa e raridade pela conta; nulo quando a build não é a da pessoa ou está incompleta */
+  build?: BuildFarm | null;
   /** quanto custam hoje as duas chaves do Arbiter of Divinity, já escrito; vazio sem preço */
   entrada?: string;
 }
@@ -60,10 +63,10 @@ export function etapas(m: EstadoMapas): Etapa[] {
   const i = e.findIndex((x) => x.tem < x.de);
   return e.map((x, k) => ({ ...x, estado: x.tem >= x.de ? 'feita' : k === i ? 'agora' : 'depois' }));
 }
-/** A liga que a Rota recomenda, ou a que a pessoa mais adiantou. Nenhuma das duas: ela escolhe. */
+/** A liga do farm; completa, a próxima que a pessoa mais adiantou. */
 function ligaDe(m: EstadoMapas): EstadoMapas['rota']['ligas'][number] | undefined {
-  const l = m.rota.ligas, falta = l.filter((x) => x.tem < x.de);
-  return falta.find((x) => x.nome === m.atlas.liga.nome) ?? falta.filter((x) => x.tem).sort((a, b) => b.tem - a.tem)[0] ?? l.filter((x) => x.tem >= x.de && x.de)[0];
+  const l = ligaFarm(m);
+  return l && l.tem >= l.de ? (m.rota.ligas.filter((x) => x.tem && x.tem < x.de).sort((a, b) => b.tem - a.tem)[0] ?? l) : l;
 }
 
 export function agora(d: DadosAgora): PassoAgora[] {
@@ -78,13 +81,7 @@ export function agora(d: DadosAgora): PassoAgora[] {
     return guia(passos, d);
   }
   if (aqui && !naParada) {
-    const torre = /^MapPrecursorTower|^MapUniqueInitialTower/.test(aqui.id), conhecidos = l.filter((x) => x.id === aqui.id && x.vale), f: string[] = [];
-    if (torre) f.push('Suba direto, mate o chefe e ative o Precursor Beacon. Torre dentro da Fortress dá 2 pontos do Atlas.');
-    else if (falta('missao') || falta('atlas')) f.push('Vá direto ao chefe, sem limpar o mapa inteiro. No caminho, pegue os Shrines: eles deixam você mais forte.', 'Tem um Precursor Relay no fim? Ative: é 1 ponto do Atlas.');
-    else if (lg) f.push(`Faça primeiro ${lg.nome}, se o mapa tiver. O chefe fica por último.`);
-    if (falta('missao')) f.push('Mecânica de liga: faça uma de cada tipo só na primeira vez, porque abre a missão dela. As outras rendem mais com o Atlas cheio.');
-    if (aqui.mortes) f.push(aqui.nivel > 65 ? 'Você já morreu aqui. Se acontecer de novo, saia e use uma Waystone de um tier abaixo.' : 'Você já morreu aqui. Olhe as resistências antes de voltar.');
-    passos.push({ id: 'mapa', titulo: `Termine ${nome(aqui)}`, porque: conhecidos.length ? `Você já fez este mapa ${conhecidos.length === 1 ? 'uma vez' : conhecidos.length + ' vezes'}, em ${tempo(conhecidos.reduce((s, x) => s + x.tempo, 0) / conhecidos.length)} na média.` : '', faz: f, vai: null });
+    passos.push(noMapa(m, aqui, ciclo(l)));
   }
   if (naParada) passos.push({ id: 'parada', titulo: `Você está na parada: ${nome(parada!)}`, porque: parada!.texto, faz: riscos(parada!, l), vai: ['rota', 'Ver a Rota'] });
   if (d.resist?.length) passos.push({ id: 'resist', titulo: `Suba a resistência a ${E(d.resist.map((x) => x.nome))}`, porque: `Está abaixo do mínimo que você marcou: ${E(d.resist.map((x) => `${x.nome} ${Math.round(x.tem)}% de ${x.min}%`))}.`, faz: ['Troque a peça que menos rende por uma com essa resistência.'], vai: ['melhorar', 'Melhorar uma peça'] });
@@ -96,16 +93,52 @@ export function agora(d: DadosAgora): PassoAgora[] {
   } else if (!parada) {
     const conq = r.paradas.find((p) => p.id === 'conq'), mestres = r.paradas.find((p) => p.id === 'mestres'), pr = m.atlas.principal, n = pr.de - pr.tem, c = ciclo(l);
     if (conq && !conq.feita) passos.push({ id: 'conq', titulo: 'Faça Conquerors of the Atlas uma vez', porque: 'Dá raridade permanente em todos os mapas: 1% por castelo da sua facção. Vem antes de investir em Tablets.', faz: ['Escolha a facção no Last Bastion, perto do começo do Atlas. Conquiste três castelos e vença o chefe vampiro.', 'Nos mapas de passagem da guerra, use Waystone T1: gasta bem menos War Supplies. Nos que dão War Supplies, use T15.', 'Acabaram os War Supplies? Siga com o próximo passo e volte depois.'], vai: null, marca: 'conq' });
-    if (n > 0) passos.push({ id: 'encher', titulo: `Encha o Atlas: ${n === 1 ? 'falta 1 ponto' : `faltam ${n} pontos`}`, porque: `O registro viu ${pr.tem} de ${pr.de} pontos gastos.${c ? ` No seu ritmo, ${tempo(c)} por mapa com o hideout, são até ${n} mapas e ${tempo(c * n)}. É uma estimativa: torres e chefe encurtam.` : ''}`, faz: ['Mapa com ícone dentro da Fortress: 1 ponto. Ative o Precursor Relay no fim.', 'Precursor Tower dentro da Fortress: 2 pontos.', `Arbiter of Divinity de novo: 3 pontos por vitória. As chaves saem dos Halls de fora da Fortress ou da Currency Exchange${d.entrada ? `, e as duas custam ${d.entrada} hoje` : ''}.`, 'Pule o mapa com modificador que a sua build não aguenta: sobram outros.'], vai: ['atlas', 'Ver o Atlas'] });
-    if (falta('liga')) {
-      if (lg && lg.tem < lg.de) passos.push({ id: 'liga', titulo: `${n > 0 ? 'Depois, junte' : 'Junte'} os pontos de ${lg.nome}`, porque: `Nesta árvore você tem ${lg.tem} de ${lg.de}.`, faz: [lg.texto, ...m.atlas.rumo.filter((x) => x.liga === lg.nome).slice(0, 1).map((x) => `Ganhou ponto? O próximo é ${nome(x)}. A ordem inteira está no Atlas.`)], vai: ['atlas', 'Ver o Atlas'] });
-      else passos.push({ id: 'liga', titulo: n > 0 ? 'Depois, escolha uma liga' : 'Escolha uma liga para farmar', porque: 'Uma só: cada liga tem a árvore dela, e os pontos se somam no mesmo farm.', faz: ['Mais fáceis no começo: Abyss, Expedition e Ritual. Breach pede um pouco mais de prática.', 'Deixe para depois: Delirium, que é difícil, e Temple, que é complicado.'], vai: ['rota', 'Ver as ligas'] });
-    }
+    if (n > 0) passos.push({ id: 'encher', titulo: `Encha o Atlas: ${n === 1 ? 'falta 1 ponto' : `faltam ${n} pontos`}`, porque: `O registro viu ${pr.tem} de ${pr.de} pontos gastos.${c ? ` No seu ritmo, ${relogioCurto(c)} de um mapa ao outro, são até ${n} mapas e ${tempo(c * n)}. Torres e Arbiter encurtam.` : ''}`, faz: comoEncher(m, c, alto, d.entrada ?? ''), vai: ['atlas', 'Ver o Atlas'] });
+    const seg = segura(l, d.build ?? null, m.farm.raridade);
+    if (seg) passos.push(seg);
+    const pl = planoLiga(m);
+    if (falta('liga') && lg && pl) passos.push({ id: 'liga', titulo: pl.falta ? `${n > 0 ? 'Depois do Atlas, abra' : 'Abra'} ${pl.nome}: rende a partir de ${pl.falta} pontos` : `Farme ${pl.nome} e feche a árvore`, porque: `Você tem ${lg.tem} de ${lg.de} pontos nela.${pl.rende ? ` Rende ${pl.rende} Div por hora com build muito forte (${m.farm.rende['fonte']}).` : ''}`,
+      faz: [...(pl.falta ? [`O mínimo, pela conta da Forja: ${E(pl.nomes)}.`] : []), lg.texto, ...(pl.nome === m.farm.comeco && !lg.tem ? [`Expedition (${m.farm.rende['Expedition']}) e Ritual (${m.farm.rende['Ritual']}) rendem mais, mas pedem Logbooks, vários Tablets e uma build que não morre em T15 carregado. Uma liga só: os pontos se somam.`] : [])], vai: ['atlas', 'Ver o Atlas'] });
     if (mestres && !mestres.feita) passos.push({ id: 'mestres', titulo: 'Por último, os Masters of the Atlas', porque: 'São os que mais demoram e os que menos mudam os seus mapas.', faz: ['Comece pela Hilda, que é a mais rápida: três chefes que ela marca no mapa.', 'Doryani: três Corrupted Nexus e o chefe. Jado: os mapas de anomalia, a partir do Sealed Vault.'], vai: null, marca: 'mestres' });
   }
-  const a = m.atlas.rumo.find((x) => x.lado === 1 && x.aberto);
-  if (a) passos.push({ id: 'atlas', titulo: `Ponto do Atlas: ${nome(a)}`, porque: [a.porque, a.opcao && `Escolha: ${a.opcao}`].filter(Boolean).join('. ') + '.', faz: [`O registro não mostra se você tem ponto livre. Se tiver, é este${a.nos.length > 1 ? `, a ${a.nos.length} pontos: comece por ${a.clica}` : ''}.`], vai: ['atlas', 'Ver o Atlas'] });
+  const rumo = m.atlas.rumo.filter((x) => x.lado === 1 && x.aberto), a = rumo[0];
+  if (a) passos.push({ id: 'atlas', titulo: `Ponto do Atlas: ${nome(a)}`, porque: [a.porque, a.opcao && `Escolha: ${a.opcao}`].filter(Boolean).join('. ') + '.', faz: [`O registro não mostra se você tem ponto livre. Se tiver, é este${a.nos.length > 1 ? `, a ${a.nos.length} pontos: comece por ${a.clica}` : ''}.`, ...(rumo.length > 1 ? [`Na sequência: ${E(rumo.slice(1, 4).map(nome))}.`] : [])], vai: ['atlas', 'Ver o Atlas'] });
   return guia(passos, d);
+}
+/** Dentro do mapa, só decisão: em que parar, o que passar reto e quando isso muda. Quem joga já sabe andar até o chefe. */
+function noMapa(m: EstadoMapas, aqui: MapaFeito, c: number | null): PassoAgora {
+  const f = faseFarm(m), ds = decisoes(m), tem = new Set(m.atlas.notaveis), pl = planoLiga(m), pr = m.atlas.principal, n = pr.de - pr.tem, faz = ds.filter((x) => x.v === 'faz'), passa = ds.filter((x) => x.v === 'passa' && x.id !== 'Outros'), rota = ds.filter((x) => x.v === 'caminho'), l: string[] = [];
+  if (/^MapPrecursorTower|^MapUniqueInitialTower/.test(aqui.id)) l.push(`Dentro da Fortress, a torre vale 2 pontos.${tem.has('Spires of the Precursors') ? ' Faça antes dos mapas em volta: Spires of the Precursors põe Ancient Modifiers em 3 deles.' : ''}`);
+  if (faz.length) l.push(`Pare em ${E(faz.map((x) => (x.curto ? `${x.nome} (${x.curto})` : x.nome)))}.`);
+  if (passa.length) l.push(`Passe reto: ${E(passa.map((x) => x.nome))}.${c && f !== 'farm' ? ` Parar 3 min em cada mapa tira ${custoDaParada(c)} mapas por hora do seu ritmo.` : ''}`);
+  if (f !== 'farm' && pl) l.push(f === 'liga' ? `Faltam ${pl.falta} pontos de ${pl.nome} para o farm render.` : `Muda com ${f === 'missao' ? 'a missão da Fortress feita e o Atlas cheio' : `o Atlas em ${pr.de}`}: aí entra ${pl.nome}${pl.falta ? `, a partir de ${pl.falta} pontos` : ''}.`);
+  if (rota.length) l.push(`Só se estiver na rota: ${E(rota.map((x) => x.nome))}.`);
+  if (aqui.mortes) l.push(aqui.nivel > 65 ? 'Você já morreu aqui. Se acontecer de novo, saia e use uma Waystone de um tier abaixo.' : 'Você já morreu aqui. Olhe as resistências antes de voltar.');
+  const t = f === 'missao' ? 'missão primeiro' : f === 'encher' ? 'pontos primeiro' : `${pl?.nome ?? 'liga'} antes do chefe`;
+  return { id: 'mapa', titulo: `${nome(aqui)}: ${t}`, porque: f === 'encher' ? `${n === 1 ? 'Falta 1 ponto' : `Faltam ${n} pontos`} do Atlas${c ? `, até ${tempo(c * n)} no seu ritmo` : ''}.` : f === 'missao' ? 'Cada parada da Fortress abre passivas do Atlas. Farmar antes disso rende menos no mesmo tempo.' : '', faz: l, vai: ['agora', 'Vale parar?'] };
+}
+/** De onde vêm os pontos mais rápidos, com as passivas e os tempos da própria pessoa. */
+function comoEncher(m: EstadoMapas, c: number | null, alto: number, entrada: string): string[] {
+  const tem = new Set(m.atlas.notaveis), l: string[] = [], v = m.lista.filter((x) => x.id === 'MapUberBoss_Divinity' && !x.dentro), u = v.at(-1), so = ["Overlord's Domain", "Overlord's Influence"].filter((x) => tem.has(x));
+  if (u && c) { const t = u.tempo, melhor = t < 3 * c; l.push(`Arbiter of Divinity de novo dá 3 pontos. Você levou ${relogioCurto(t)}${u.mortes ? ` e morreu ${u.mortes === 1 ? 'uma vez' : u.mortes + ' vezes'}` : ''}; três mapas de ícone levam ${relogioCurto(3 * c)}. ${melhor ? `Compensa em tempo${entrada ? `, se ${entrada} de entrada couber` : ', fora o preço da entrada'}.` : 'Por enquanto, os mapas são mais rápidos.'}`); }
+  else l.push(`Arbiter of Divinity de novo dá 3 pontos por vitória${entrada ? `. A entrada custa ${entrada} hoje` : ''}.`);
+  l.push(`Torre dentro da Fortress dá 2 pontos, mapa com ícone dá 1.${tem.has('Spires of the Precursors') ? ' Torre primeiro: Spires of the Precursors põe Ancient Modifiers em 3 mapas em volta.' : ''}`);
+  if (so.length) l.push(`Dois caminhos iguais? Vá no do Powerful Map Boss: ${E(so)} só ${so.length > 1 ? 'valem' : 'vale'} nele.`);
+  if (alto >= TOPO) l.push('O ponto é fixo: use as T14 que o Doryani vende por ouro, com Orb of Alchemy, e guarde as T15 para o farm. Nelas, até 5 modificadores: com 6, uma morte perde o mapa.');
+  return l;
+}
+/** O que segura a build nos mapas altos: o registro diz se é dano ou defesa, e a conta diz onde. */
+function segura(l: MapaFeito[], b: BuildFarm | null, meta: number): PassoAgora | null {
+  const g = gargalo(l, b, meta), N = (x: number): string => Math.round(x).toLocaleString('pt-BR');
+  if (!g || g.id === 'nada') return null;
+  const faz: string[] = [], base = `Nos seus últimos ${g.n} mapas de nível 78 ou mais, metade levou até ${relogioCurto(g.tempo)}${g.mortes ? `, com morte em ${g.mortes}` : ', sem nenhuma morte'}.`;
+  if (b) {
+    const [t, x] = b.golpe.caos < b.golpe.fisico ? ['caos', b.golpe.caos] as const : ['dano físico', b.golpe.fisico] as const;
+    if (x > 0 && x * 2 < b.golpe.elemental) faz.push(`Seu ponto fraco é ${t}: aguenta um golpe de ${N(x)}, contra ${N(b.golpe.elemental)} de elemental.${t === 'caos' && b.caos >= 0 && b.caos < 30 ? ` Com 30% de resistência a caos, vai a ${N(x * (100 - b.caos) / 70)}.` : ''}`);
+    if (b.sobra.length) faz.push(`Sobra resistência: ${E(b.sobra.map((y) => `${y.nome} ${y.n}%`))} acima do máximo. É o lugar de encaixar ${g.id === 'raridade' ? 'raridade' : g.id === 'defesa' ? 'vida ou resistência a caos' : 'dano'} sem perder defesa.`);
+  }
+  const titulo = g.id === 'defesa' ? 'O que segura o seu farm é a defesa' : g.id === 'dano' ? 'O que segura o seu farm é o dano' : `Dano e defesa dão conta. Falta raridade: ${Math.round(b!.raridade)}% de ${meta}%`;
+  return { id: 'build', titulo, porque: base + (g.id === 'raridade' ? ` A meta de ${meta}% para farmar é do Fubgun.` : ' O critério é da Forja.'), faz, vai: ['melhorar', 'Melhorar uma peça'] };
 }
 /** O que pode dar errado na parada, com os números da própria pessoa. */
 function riscos(p: ParadaRota, l: MapaFeito[]): string[] {
