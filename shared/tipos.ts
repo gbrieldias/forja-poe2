@@ -199,7 +199,7 @@ export interface FiltrosLugar { ilvl: number; semCorrompido: boolean; exige: str
 export interface Conjuntos { gemas: { nome: string; ativo: boolean }[]; pecas: { nome: string; ativo: boolean }[]; arvore: { nome: string; ativo: boolean }[] }
 export type Cenario = 'build' | 'mapa' | 'raro' | 'boss' | 'pinaculo' | 'proprio';
 export interface Regua { excelente: number; significativo: number; upgrade: number; marginal: number; res_min: number }
-export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout' | 'mapa';
+export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout' | 'mapa' | 'templo';
 export interface AjustesArvore { x: number; y: number; escala: number; opacidade: number; acompanha: boolean; oculta?: FiltroArvore[] }
 /** O que a pessoa pode ligar e desligar na árvore por cima do jogo */
 export type FiltroArvore = 'falta' | 'igual' | 'sobra' | 'futura' | 'outra' | 'especial'
@@ -266,7 +266,7 @@ export interface Estado {
   /** só no personagem montado na Forja: o que está completo e o que falta */
   falta: Falta[] | null;
 }
-export type AbaPainel = 'geral' | 'gemas' | 'pecas' | 'passivas' | 'numeros' | 'fases' | 'notas' | 'diferencas' | 'mapa';
+export type AbaPainel = 'geral' | 'gemas' | 'pecas' | 'passivas' | 'numeros' | 'fases' | 'notas' | 'diferencas' | 'mapa' | 'templo';
 export type Cena =
   | { tipo: 'build'; aba: AbaPainel }
   | { tipo: 'espera'; titulo: string; texto: string }
@@ -368,7 +368,7 @@ export interface MapaFeito { id: string; nome: string; /** o nome no jogo em por
 export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: number; grupo: string; inicio: boolean; nome: string; e: string[]; op: string[] }
 /** `fios`: [de, para] em linha reta, ou [de, para, cx, cy] em arco */
 export interface ArvoreAtlas { nos: NoAtlas[]; fios: number[][] }
-export interface RumoAtlas { lado: 1 | 2; no: number; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** já dá para pegar: nada no caminho espera uma parada da Rota */ aberto: boolean; /** o primeiro ponto do caminho, o que se clica agora */ clica: string; opcao: string; porque: string; requisito: string; nos: number[] }
+export interface RumoAtlas { lado: 1 | 2; /** a árvore de liga; vazio na principal */ liga: string; no: number; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** já dá para pegar: nada no caminho espera uma parada da Rota */ aberto: boolean; /** o primeiro ponto do caminho, o que se clica agora */ clica: string; opcao: string; porque: string; requisito: string; nos: number[] }
 export interface ParadaRota { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** o registro não mostra: só a pessoa marca */ mao: boolean; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
 export type WombGenesis = 'Currency' | 'Ring' | 'Amulet' | 'Belt';
 /** Ponto da Genesis Tree. `t`: 0 comum, 1 notável, 2 womb; `g`: um ponto com o mesmo desenho, para buscar cada imagem uma vez */
@@ -379,6 +379,20 @@ export interface ArvoreGenesis { nos: NoGenesis[]; fios: [number, number, string
 /** `womb` nulo: vale para as quatro. `marcou`: quem marcou como feita */
 export interface FonteGenesis { id: string; nome: string; onde: string; como: string; ganha: number; womb: WombGenesis | null; feita: boolean; marcou: string }
 export interface EstadoGenesis { foco: string; pegos: number[]; pontos: Record<WombGenesis, { usados: number; ganhos: number }>; fontes: FonteGenesis[] }
+/** Uma sala do Vaal Temple. `nomes`: por nível; `abre`: com quais ela se liga; `da`: o que rende, por nível */
+export interface SalaTemplo {
+  id: string; curto: string; nomes: string[]; abre: string[]; da: Record<string, number[]>;
+  /** `cada`: um nível por tipo de vizinha; `conta`: um por vizinha, da segunda em diante; `soma`: um por vizinha; `copia`: o nível da vizinha; `energia`: até quantos Generators contam; `jogo`: só o jogo sabe */
+  sobe: { cada?: string[]; conta?: string[]; soma?: string; copia?: string; energia?: number; jogo?: string };
+  reforca?: { salas: string[]; v: number[] }; alcance?: number[]; vira?: { de: string; com: string }; max?: number;
+}
+/** `pesos`: quanto cada efeito vale; `atziri`: quanto vale andar até o Architect e a Atziri */
+export interface ObjetivoTemplo { id: string; nome: string; diz: string; pesos: Record<string, number>; atziri: number }
+export interface DadosTemplo { patch: string; data: string; lado: number; entrada: string; atziri: string; cartas: number; repetida: number[]; efeitos: Record<string, string>; objetivos: ObjetivoTemplo[]; salas: SalaTemplo[] }
+/** `n`: o nível que a pessoa viu no jogo, quando é maior que o da conta */
+export interface CasaTemplo { s: string; n?: number }
+/** `casas`: por nome, como E9; `nao`: colocações que o jogo recusou, como `armoury@E8`; `nivel4`: tem a passiva Transcendent Progress */
+export interface EstadoTemplo { casas: Record<string, CasaTemplo>; cartas: string[]; objetivo: string; nivel4: boolean; nao: string[] }
 export interface EstadoMapas {
   ligado: boolean; texto: string; abriu: number; lista: MapaFeito[];
   atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
@@ -521,6 +535,9 @@ export interface Api {
   'genesis.arvore': { a: null; r: ArvoreGenesis };
   /** `foco`: o que buscar na Genesis Tree; `no` e `fonte`: marca ou desmarca */
   'genesis.muda': { a: { foco?: string; no?: number; fonte?: string }; r: null };
+  /** o Vaal Temple: as regras das salas e o tabuleiro que a pessoa marcou */
+  'templo.abre': { a: null; r: { dados: DadosTemplo; estado: EstadoTemplo } };
+  'templo.guarda': { a: EstadoTemplo; r: null };
   'moedas.estado': { a: null; r: EstadoMoedas };
   'moedas.atualiza': { a: null; r: { texto: string } };
   'moedas.favorita': { a: { nome: string; sim: boolean }; r: null };
@@ -529,6 +546,8 @@ export interface Api {
 }
 export type Nome = keyof Api;
 export interface Eventos {
+  /** o tabuleiro do templo mudou na outra janela */
+  templo: EstadoTemplo;
   mapas: EstadoMapas;
   /** horas já baixadas da troca oficial, de quantas */
   moedas: { feitas: number; total: number };

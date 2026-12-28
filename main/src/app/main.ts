@@ -21,6 +21,7 @@ import { Painel } from '../overlay/painel';
 import { Mapas } from '../mapas/mapas';
 import { Moedas } from '../prices/moedas';
 import { RegistroMapas } from '../mapas/registro';
+import { TemploSalvo } from '../mapas/templo';
 import { Ajudante } from '../pob/ajudante';
 import { abreGemas, nomesDeHabilidade, textoDaGema } from '../pob/gemas';
 import { abreAtributos } from '../trade/atributos';
@@ -154,7 +155,7 @@ function inicia(): void {
     clearTimeout(t);
     if (n === vez) await painel.mostra(c);
   };
-  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros', mapa: 'mapa' } as const;
+  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros', mapa: 'mapa', templo: 'templo' } as const;
   const aperta = (a: Acao): void => {
     // o teclado estava num campo do painel: volta para o jogo antes, para a cópia e a foto valerem
     if (devolve()) return void setTimeout(() => aperta(a), 80);
@@ -244,7 +245,7 @@ function inicia(): void {
   };
   const moedas = new Moedas(dados, usuario, () => forja.aj.liga || forja.b.mercado?.liga || '', (feitas, total) => espalha('moedas', { feitas, total }));
   // ---------- mapas ----------
-  const mapas = new Mapas(dados, usuario), regMapas = new RegistroMapas();
+  const mapas = new Mapas(dados, usuario), regMapas = new RegistroMapas(), templo = new TemploSalvo(dados, usuario);
   let lendoMapas: Promise<void> | null = null, textoMapas = '';
   // a janela do jogo só é vista quando passa pela frente: até lá, registro escrito há pouco também diz que ele está aberto
   let vista = false, estava = false;
@@ -431,6 +432,8 @@ function inicia(): void {
     'mapas.marca': ({ id }) => { mapas.marca(id); espalha('mapas', estadoMapas()); },
     'genesis.arvore': () => mapas.genesis.arvore(),
     'genesis.muda': ({ foco, no, fonte }) => { if (foco) mapas.genesis.foco(foco); if (no) mapas.genesis.marcaNo(no); if (fonte) mapas.genesis.marcaFonte(fonte); espalha('mapas', estadoMapas()); },
+    'templo.abre': () => templo.abre(),
+    'templo.guarda': (e) => { templo.guarda(e); espalha('templo', e); },
     'moedas.estado': () => moedas.estado(),
     'moedas.atualiza': () => moedas.atualiza(),
     'moedas.favorita': ({ nome, sim }) => moedas.favorita(nome, sim),

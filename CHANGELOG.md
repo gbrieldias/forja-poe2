@@ -2,8 +2,15 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## Não lançado
+## 0.10.0 (28/12/2026)
 
+- **Vaal Temple**, em Mapas e no painel do jogo (Alt+V): marque as cartas que o console mostrou, e a Forja numera no tabuleiro a melhor casa para cada uma, na ordem certa, com o motivo. O tabuleiro tem a mesma posição do jogo.
+- Escolha o que quer do templo: mais itens, Smithy no nível III, experiência, Flesh Surgeon no nível III ou o caminho até a Atziri.
+- O templo fica guardado. Na volta, marque o que caiu: sala que ligava outras vira Path, como no jogo. Se o console não deixar pôr numa casa, o X procura outra.
+- A tela também diz em que sala usar os Medallions que protegem e que sobem um nível, e quanto o templo rende antes e depois das cartas.
+- A Forja não lê nem clica no console: as cartas são marcadas pela pessoa.
+- **Atlas: a prioridade das seis árvores de liga.** Abra Abyss, Breach, Delirium, Expedition, Temple ou Ritual no alto da tela: cada uma mostra a ordem inteira dos pontos, numerada também no desenho, com o motivo, a opção sugerida quando há escolha e o que é preciso vencer para abrir. Ao lado, onde ganhar os pontos dela.
+- Na árvore principal, um quadro resume as seis: quantos pontos você já tem e qual é o próximo. O que fazer agora também diz o próximo ponto da liga que você está fazendo.
 - Corrigido: o Engulf in Darkness aparecia em DPS, como se explodisse a cada ataque. Agora mostra o dano de uma explosão, que é o número que a tela do jogo mostra.
 
 ## 0.9.0 (28/12/2026)

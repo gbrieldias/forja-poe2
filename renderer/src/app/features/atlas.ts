@@ -17,21 +17,24 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
     <div class="ferro"><input placeholder="Procurar no Atlas" aria-label="Procurar no Atlas" [value]="busca()" (input)="busca.set($any($event.target).value)">@if (busca().length > 1) { <span class="aux num">{{ acha().size }} encontradas</span> }
       <div class="grupo" role="group" aria-label="Parte do Atlas">@for (g of partes(); track g[0]) { <button [attr.aria-pressed]="parte() === g[0]" (click)="vai(g[0])">{{ g[1] }}</button> }</div>
       <button class="bt so" title="Afastar" aria-label="Afastar" (click)="zoom(1 / 1.3)"><f-icone n="minimiza" [t]="14" /></button><button class="bt so" title="Aproximar" aria-label="Aproximar" (click)="zoom(1.3)"><f-icone n="mais" [t]="14" /></button>
-      <ul class="legenda"><li><i [style.background]="cores[0]"></i>já pegou</li><li><i [style.background]="cores[1]"></i>pegar a seguir</li><li><i [style.background]="cores[2]"></i>a seguir na liga</li></ul></div>
+      <ul class="legenda"><li><i [style.background]="cores[0]"></i>já pegou</li><li><i [style.background]="cores[1]"></i>pegar a seguir</li><li><i [style.background]="cores[2]"></i>prioridade na liga</li></ul></div>
     <div class="corpo">
       <div class="tela" #caixa><canvas #cv (pointerdown)="pega($event)" (pointermove)="move($event)" (pointerup)="arrasto = null" (pointercancel)="arrasto = null" (pointerleave)="sobre.set(null)" (wheel)="roda($event)"></canvas>
         @if (!arv()) { <p class="fraco meio">Abrindo o Atlas…</p> }
         @if (sobre(); as n) { <div class="dica" [style.left.px]="dica().x" [style.top.px]="dica().y"><strong [class]="n.t === 2 ? 'especial' : 'ouro'">{{ n.nome }}</strong>@for (l of n.e; track $index) { <p>{{ l }}</p> }@if (n.op.length) { <p class="fraco">Escolha uma:</p>@for (l of n.op; track $index) { <p>• {{ l }}</p> } }@if (e()?.dicas?.[n.i]; as d) { <p class="ganho">{{ d }}</p> }<p class="aux">{{ diz(n) }}</p></div> }
       </div>
       @if (e(); as a) { <aside>
-        <section class="quadro"><header><h2>Próximos pontos</h2><span class="aux num">{{ a.principal.tem }} de {{ a.principal.de }}</span></header><ol class="linhas">@for (r of lado(1); track r.no) { <li><button (click)="foca(r.no)"><b class="num" [style.background]="cores[1]">{{ $index + 1 }}</b><span><strong>{{ r.nome }}</strong>@if (r.pt && r.pt !== r.nome) { <small>{{ r.pt }}</small> }@if (r.opcao) { <small>Escolha: {{ r.opcao }}</small> }<small class="fraco">{{ r.nos.length > 1 ? r.nos.length + ' pontos até ela. ' : '' }}{{ r.porque }}</small>@if (r.requisito) { <small class="alerta">Abre com: {{ r.requisito }}</small> }</span></button></li> } @empty { <li class="ganho">Tudo o que foi recomendado já está pego.</li> }</ol></section>
-        @if (a.liga.nome) { <section class="quadro"><header><h2>{{ a.liga.nome }}</h2><span class="aux num">{{ a.liga.tem }} de {{ a.liga.de }}</span></header><ol class="linhas">@for (r of lado(2); track r.no) { <li><button (click)="foca(r.no)"><b class="num" [style.background]="cores[2]">{{ $index + 1 }}</b><span><strong>{{ r.nome }}</strong>@if (r.pt && r.pt !== r.nome) { <small>{{ r.pt }}</small> }<small class="fraco">{{ r.nos.length > 1 ? r.nos.length + ' pontos até ela. ' : '' }}{{ r.porque }}</small></span></button></li> } @empty { <li class="ganho">Os primeiros desta árvore já estão pegos.</li> }</ol></section> }
-        @if (a.mestre; as s) { <section class="quadro"><header><h2>Mestre: {{ s.nome }}</h2></header><p>{{ s.texto }}.</p></section> }
+        <section class="quadro"><header><h2>{{ liga() ? 'Prioridade em ' + liga() : 'Próximos pontos' }}</h2><span class="aux num">{{ conta().tem }} de {{ conta().de }}</span></header>
+          @if (liga()) { <p class="aux">Pegue nesta ordem. Se um ponto ainda estiver fechado no jogo, siga para o próximo.</p> }
+          <ol class="linhas">@for (r of lista(); track r.no) { <li><button (click)="foca(r.no)"><b class="num" [style.background]="cores[r.lado]">{{ $index + 1 }}</b><span><strong>{{ r.nome }}</strong>@if (r.pt && r.pt !== r.nome) { <small>{{ r.pt }}</small> }@if (r.opcao) { <small>Escolha: {{ r.opcao }}</small> }<small class="fraco">{{ r.nos.length > 1 ? r.nos.length + ' pontos até ela. ' : '' }}{{ r.porque }}</small>@if (r.requisito) { <small class="alerta">Abre com: {{ r.requisito }}</small> }</span></button></li> } @empty { <li class="ganho">Tudo o que foi recomendado já está pego.</li> }</ol></section>
+        @if (liga()) { @if (onde(); as o) { <section class="quadro"><header><h2>Onde ganhar pontos</h2></header><p>{{ o }}</p></section> } }
+        @else { <section class="quadro"><header><h2>Árvores das ligas</h2></header><ul class="linhas">@for (l of ligas(); track l.grupo) { <li><button (click)="vai(l.grupo)"><span class="todo"><strong>{{ l.nome }}</strong><small class="fraco">{{ l.prox ? 'A seguir: ' + l.prox : 'Tudo pego' }}</small></span><span class="aux num">{{ l.tem }} de {{ l.de }}</span></button></li> }</ul></section> }
+        @if (!liga() && a.mestre; as s) { <section class="quadro"><header><h2>Mestre: {{ s.nome }}</h2></header><p>{{ s.texto }}.</p></section> }
         @if (a.soltos.length) { <p class="aux">{{ a.soltos.length }} pontos não aparecem no registro, mas precisam estar pegos para os outros ligarem.</p> }
         <p class="aux">Pesquisado em {{ a.data }}, patch {{ a.patch }}.</p></aside> }
     </div></div>`,
   styles: `:host { display: block; height: 100%; } .pag { height: 100%; padding-bottom: 14px; } .ferro { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; font-size: 13px; color: var(--fraco); li { display: flex; gap: 6px; align-items: center; } i { width: 10px; height: 10px; border-radius: 50%; } }
-    .corpo { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; } aside { overflow: auto; display: grid; gap: 12px; align-content: start; button { display: flex; gap: 10px; width: 100%; padding: 4px; border: 0; border-radius: 4px; background: none; text-align: left; &:hover { background: var(--passa); } > b { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #121418; display: grid; place-items: center; font-size: 12px; } } small { display: block; } }
+    .corpo { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; } aside { .todo { flex: 1; } overflow: auto; display: grid; gap: 12px; align-content: start; button { display: flex; gap: 10px; width: 100%; padding: 4px; border: 0; border-radius: 4px; background: none; text-align: left; &:hover { background: var(--passa); } > b { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #121418; display: grid; place-items: center; font-size: 12px; } } small { display: block; } }
     .tela { position: relative; min-height: 260px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo-0); overflow: hidden; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; &:active { cursor: grabbing; } } .meio { position: absolute; inset: 45% 0 auto; text-align: center; }
     .dica { position: absolute; width: 320px; pointer-events: none; padding: 8px 12px; background: var(--elevado); border: 1px solid var(--linha-2); border-radius: var(--raio); display: grid; gap: 3px; }`,
 })
@@ -57,7 +60,14 @@ export class Atlas implements OnDestroy {
   protected readonly acha = computed(() => { const q = dobra(this.busca().trim()); return new Set(q.length < 2 ? [] : (this.arv()?.nos ?? []).filter((n) => !n.inicio && dobra([n.nome, ...n.e, ...n.op].join(' ')).includes(q)).map((n) => n.i)); });
   private readonly pegos = computed(() => new Set(this.e()?.pegos ?? []));
   /** o que vem a seguir: de cada nó, o lado, e nos recomendados o número da lista */
-  private readonly rumo = computed(() => { const r = new Map<number, { lado: 1 | 2; n: number }>(); for (const l of [1, 2] as const) this.lado(l).forEach((x, i) => x.nos.forEach((k) => r.set(k, { lado: l, n: k === x.no ? i + 1 : 0 }))); return r; });
+  private readonly rumo = computed(() => { const r = new Map<number, { lado: 1 | 2; n: number }>(); this.lista().forEach((x, i) => x.nos.forEach((k) => r.set(k, { lado: x.lado, n: k === x.no ? i + 1 : 0 }))); return r; });
+  /** a árvore de liga aberta, com o nome que aparece na tela; vazio na principal */
+  protected readonly liga = computed(() => { const p = this.parte(); return !p || p === 'Main' ? '' : (NOMES[p] ?? p); });
+  /** na principal, só os próximos; numa liga, a ordem inteira */
+  protected readonly lista = computed((): RumoAtlas[] => { const l = this.liga(), r = (this.e()?.rumo ?? []).filter((x) => x.liga === l); return l ? r : r.slice(0, 6); });
+  protected readonly conta = computed(() => { const a = this.e(); return (this.liga() ? a?.grupos[this.parte()] : a?.principal) ?? { tem: 0, de: 0 }; });
+  protected readonly onde = computed(() => this.m.e()?.rota.ligas.find((x) => x.nome === this.liga())?.texto ?? '');
+  protected readonly ligas = computed(() => this.partes().filter(([g]) => g && g !== 'Main').map(([grupo, nome]) => ({ grupo, nome, ...(this.e()?.grupos[grupo] ?? { tem: 0, de: 0 }), prox: this.e()?.rumo.find((x) => x.liga === nome)?.nome ?? '' })));
   constructor() {
     void this.loja.pede('mapas.arvore', null).then((a) => this.arv.set(a), (x: Error) => this.loja.diz(x.message, 'perda'));
     effect(() => { this.ro.observe(this.caixa().nativeElement); });
@@ -65,7 +75,6 @@ export class Atlas implements OnDestroy {
     effect(() => { const a = this.arv(), v = this.vista(), t = this.tam(), p = this.pegos(), r = this.rumo(), acha = this.acha(), s = this.sobre()?.i; if (!a || !v || !t.l) return; cancelAnimationFrame(this.quadro); this.quadro = requestAnimationFrame(() => this.pinta(a, v, t, p, r, acha, s)); });
   }
   ngOnDestroy(): void { this.ro.disconnect(); cancelAnimationFrame(this.quadro); }
-  protected lado(l: 1 | 2): RumoAtlas[] { return (this.e()?.rumo ?? []).filter((r) => r.lado === l).slice(0, l === 1 ? 6 : 4); }
   private pinta(a: ArvoreAtlas, v: Vista, t: { l: number; a: number }, pegos: Set<number>, rumo: Map<number, { lado: 1 | 2; n: number }>, acha: Set<number>, sobre?: number): void {
     const k = this.cv().nativeElement, d = devicePixelRatio, l = Math.round(t.l * d), h = Math.round(t.a * d), x = k.getContext('2d')!;
     if (k.width !== l || k.height !== h) { k.width = l; k.height = h; }
@@ -84,12 +93,16 @@ export class Atlas implements OnDestroy {
       if (n.inicio) { x.beginPath(); x.arc(n.x, n.y, 110, 0, 7); x.fillStyle = '#1a1c21'; x.fill(); x.lineWidth = 12; x.strokeStyle = PEGO; x.stroke(); x.fillStyle = '#f2f0ec'; x.font = '600 60px Forja, sans-serif'; x.fillText(n.nome, n.x, n.y + 160); continue; }
       x.save(); x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.fillStyle = livre ? '#121418' : '#2a2822'; x.fill(); x.restore();
       x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.strokeStyle = acha.has(n.i) ? '#fff0cc' : n.i === sobre ? '#faf9f6' : c; x.lineWidth = acha.has(n.i) ? 26 : livre ? 9 : 15; x.stroke();
-      const o = rumo.get(n.i)?.n;
-      if (o) { x.beginPath(); x.arc(n.x + r * 0.8, n.y - r * 0.8, 44, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#121418'; x.font = '700 58px Forja, sans-serif'; x.fillText(String(o), n.x + r * 0.8, n.y - r * 0.8 + 4); }
+    }
+    // os números por cima de todos os pontos: há vizinhos encostados
+    for (const [i, { n: o }] of rumo) {
+      if (!o) continue;
+      const n = a.nos[i], q = RAIO[n.t] * 0.8;
+      x.beginPath(); x.arc(n.x + q, n.y - q, 44, 0, 7); x.fillStyle = cor(i); x.fill(); x.fillStyle = '#121418'; x.font = '700 58px Forja, sans-serif'; x.fillText(String(o), n.x + q, n.y - q + 4);
     }
   }
   protected vai(g: string): void {
-    this.parte.set(g);
+    this.parte.set(g); this.caixa().nativeElement.nextElementSibling?.scrollTo(0, 0);
     const l = (this.arv()?.nos ?? []).filter((n) => !g || n.grupo === g), t = this.tam();
     if (!l.length || !t.l) return;
     const xs = l.map((n) => n.x), ys = l.map((n) => n.y), x0 = Math.min(...xs) - 200, x1 = Math.max(...xs) + 200, y0 = Math.min(...ys) - 200, y1 = Math.max(...ys) + 240, u = Math.min(t.l / (x1 - x0), t.a / (y1 - y0));
