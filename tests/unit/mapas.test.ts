@@ -31,6 +31,20 @@ test('voltas somam; hideout, AFK e jogo fechado não contam; quem morreu e não 
   assert.equal(e.lista[3].tempo, 30, 'o jogo caiu: vale a última linha escrita'); assert.equal(e.abriu, j.agora());
   j.fim();
 });
+test('com o jogo em português: morte, AFK, nível e a fala do Gateway são lidos', async () => {
+  const j = jogo();
+  j.log(0, 'Connected to a.login.b.com in 1ms.'); j.log(5, ': Eu (Monge) chegou ao nível 85'); j.log(1, ': Outro (Bruxa) chegou ao nível 20');
+  j.mapa(5, 79, 'MapA', 1); j.log(50, ': Eu morreu.'); j.log(1, ': Outro morreu.'); j.log(1, '#Outro: Eu morreu.'); j.mapa(8, 65, 'HideoutX', 1);
+  j.mapa(10, 79, 'MapB', 2); j.log(60, ': Modo LDT ativado. Resposta automática: "Este jogador não está presente."'); j.log(600, ': Modo LDT desativado.'); j.log(1, ': Eu (Monge) chegou ao nível 86'); j.mapa(139, 65, 'HideoutX', 1);
+  for (const p of ['torre', 'entrada']) j.m.marca(p);
+  let e = await j.ve(); for (const p of ['torre', 'entrada']) if (!e.rota.paradas.find((x) => x.id === p)!.feita) j.m.marca(p);
+  assert.deepEqual(e.lista.map((x) => [x.id, x.tempo, x.mortes, x.morreu]), [['MapA', 60, 1, true], ['MapB', 200, 0, false]]);
+  j.mapa(5, 70, 'MapUniqueReactor_01', 9); j.log(60, 'Doryani: <<set:F>><<set:S>><<set:FS>>Vamos rápido.'); e = await j.ve();
+  assert.equal(e.rota.proxima, 'gw'); assert.equal(e.lista.at(-1)!.parada, 'gw');
+  j.log(60, 'Doryani: <<set:F>><<set:S>><<set:FS>>Até a próxima.'); e = await j.ve();
+  assert.equal(e.rota.proxima, 'ge', 'a fala marca o Gateway sem precisar sair do mapa');
+  j.fim();
+});
 test('a Rota anda sozinha, e o clique da pessoa vale mais', async () => {
   const j = jogo();
   j.log(0, 'Connected to a.login.b.com in 1ms.'); j.log(5, ': Eu (Monk) is now level 85');
@@ -44,6 +58,17 @@ test('a Rota anda sozinha, e o clique da pessoa vale mais', async () => {
   assert.equal(e.rota.proxima, 'ge');
   j.m.marca('gw'); e = j.m.estado(j.r, ''); assert.equal(e.rota.proxima, 'gw');
   assert.equal(new Mapas(DADOS, j.pasta).estado(j.r, '').rota.proxima, 'gw', 'fica guardado');
+  j.fim();
+});
+test('entrar na Origin Tower antes dos Halls não conta como feita, nem os Halls', async () => {
+  const j = jogo();
+  j.log(0, 'Connected to a.login.b.com in 1ms.'); j.log(5, ': Eu (Monk) is now level 85');
+  const vai = (id: string, seed: number) => { j.mapa(5, 79, id, seed); j.mapa(100, 65, 'HideoutX', 1); };
+  vai('MapUberBoss_Monolith', 1); vai('MapUberBoss_IronCitadel_Quest', 2); vai('MapUberBoss_StoneCitadel_Quest', 3);
+  vai('MapA', 4); assert.equal((await j.ve()).rota.proxima, 'ash', 'a primeira ida ao Monolith foi antes dos Enigmas');
+  vai('MapUberBoss_Monolith', 5); vai('MapUberBoss_Divinity', 6); vai('MapMothersoul_Male_Quest', 7); vai('MapA', 8);
+  const r = (await j.ve()).rota; assert.equal(r.proxima, 'mh'); assert.ok(!r.paradas.find((p) => p.id === 'div')!.feita);
+  vai('MapMothersoul_Female_Quest', 9); vai('MapUberBoss_Divinity', 10); vai('MapA', 11); assert.equal((await j.ve()).rota.proxima, '');
   j.fim();
 });
 test('o Atlas conta os pontos da liga, liga os soltos e sugere o caminho', async () => {

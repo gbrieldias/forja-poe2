@@ -90,7 +90,7 @@ export class Mapas {
     let mortes = 0, morreu = false;
     for (const [n, q] of m.total) if (r.meu(n)) { mortes += q; morreu ||= (m.agora.get(n) ?? 0) > 0; }
     const dentro = m === r.aqui;
-    return { id: m.id, nome: this.nomes[m.id] ?? m.id, tier: m.nivel - 64, t: m.t, tempo: m.tempo, vezes: m.vezes, mortes, dentro, desde: dentro ? r.desde : null, morreu: morreu && !dentro, vale: !dentro && !morreu };
+    return { id: m.id, nome: this.nomes[m.id] ?? m.id, tier: m.nivel - 64, t: m.t, tempo: m.tempo, vezes: m.vezes, mortes, parada: this.rota.paradas.find((p) => p.areas.includes(m.id))?.id ?? '', dentro, desde: dentro ? r.desde : null, morreu: morreu && !dentro, vale: !dentro && !morreu };
   }
 
   // ---------- rota ----------
@@ -98,9 +98,14 @@ export class Mapas {
   private anda(v: Visita[], r: RegistroMapas | null, a: EstadoMapas['atlas']): EstadoMapas['rota'] {
     const ps = this.rota.paradas, por = new Map(ps.map((p) => [p.id, p])), deArea = new Map(ps.flatMap((p) => p.areas.map((x) => [x, p] as const))), feitas = (this.feitas = new Map<string, string>()), quando = new Map<string, number>();
     for (const id of this.rota.progresso?.feito ?? []) feitas.set(id, 'O registro do jogo mostra que você já fez');
+    // a última vez na versão de missão de cada parada: ela só existe enquanto a missão não foi feita
+    const missao = new Map<string, number>();
+    for (const m of v) if (m.id.endsWith('_Quest')) { const p = deArea.get(m.id); if (p) missao.set(p.id, m.t); }
     v.forEach((m, i) => {
       const p = deArea.get(m.id);
       if (!p) return;
+      // dá para entrar no Monolith ou na Origin Tower só para olhar: se a parada anterior ainda foi feita depois, esta não terminou
+      if (p.depende_de?.some((d) => (missao.get(d) ?? 0) > m.t)) return;
       quando.set(p.id, m.t);
       const morreu = [...m.agora].some(([n, q]) => q > 0 && r!.meu(n));
       if (m.falou || (i < v.length - 1 && !morreu)) feitas.set(p.id, 'Marcada pelo registro: você saiu sem morrer e foi para outro mapa');

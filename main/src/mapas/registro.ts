@@ -1,7 +1,9 @@
 // O que o Client.txt conta sobre os mapas: qual foi aberto, quando, quanto tempo a pessoa ficou dentro, quem morreu, e os pontos do Atlas.
 // Só linhas escritas pelo próprio jogo são olhadas. O bate-papo passa pelo arquivo e é ignorado.
+// Morte, AFK e a fala do Gateway são lidas com o jogo em inglês e em português; subir de nível, nos idiomas de registro-jogo.ts.
 import { createReadStream, promises as fs } from 'node:fs';
 import { StringDecoder } from 'node:string_decoder';
+import { linhaNivel } from '../client-log/registro-jogo';
 
 export interface Visita {
   id: string; nivel: number; seed: string; t: number;
@@ -15,9 +17,11 @@ export interface Visita {
 /** Uma entrada na Hive Fortress, na Hive Colony ou no Twisted Domain. `mortes`: nomes de quem morreu lá */
 export interface EntradaBreach { id: string; t: number; saiu: boolean; mortes: string[] }
 export interface PontoAtlas { id: string; t: number; pego: boolean }
-const PASSIVA = /^Successfully (un)?allocated passive skill id: (\S+), name:/, NIVEL = /^: (\S+) \(.*?\) is now level (\d+)$/, MORTE = /^: (\S+) has been slain\.$/;
-const AREA = /^Generating level (\d+) area "(.*?)" with seed (\d+)/, AFK = /^: AFK mode is now (ON|OFF)\./, LOGIN = /^Connected to \S*login\S* in/, ABRIU = /^\S+ \S+ \*+ LOG FILE OPENING/;
-const INTERESSA = ['allocated passive skill', 'is now level', 'has been slain', 'Generating level', 'Doryani: Until next time.', 'Connected to', 'AFK mode is now', 'Closing game gracefully', 'LOG FILE OPENING'];
+const PASSIVA = /^Successfully (un)?allocated passive skill id: (\S+), name:/, MORTE = /^: (\S+) (?:has been slain|morreu)\.$/;
+const AREA = /^Generating level (\d+) area "(.*?)" with seed (\d+)/, AFK = /^: (?:AFK mode is now (?:(ON)|OFF)|Modo LDT (?:(ativado)|desativado))\./, LOGIN = /^Connected to \S*login\S* in/, ABRIU = /^\S+ \S+ \*+ LOG FILE OPENING/;
+const INTERESSA = ['allocated passive skill', '] : ', 'Generating level', 'Doryani: ', 'Connected to', 'Closing game gracefully', 'LOG FILE OPENING'];
+/** O fim de um Gateway, na fala do Doryani. O jogo em português põe marcas de estilo antes do texto. */
+const FALA = /^Doryani: (?:<<set:\w+>>)*(?:Until next time|Até a próxima)\.$/;
 const seg = (l: string): number => { const m = /^(\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+) /.exec(l); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime() / 1000 : 0; };
 
 /** Lê só o que chegou desde a última vez. */
@@ -52,9 +56,10 @@ export class RegistroMapas {
     const t = seg(l);
     let m: RegExpExecArray | null;
     if ((m = PASSIVA.exec(c))) { this.atlas.set(m[2], { id: m[2], t, pego: !m[1] }); return /^(Atlas|Brequel)/.test(m[2]); }
-    if ((m = NIVEL.exec(c))) { this.viu(m[1]); return false; }
+    const s = c.startsWith(': ') ? linhaNivel(l) : null;
+    if (s) { this.viu(s.personagem); return false; }
     if ((m = MORTE.exec(c))) { this.viu(m[1]); const b = this.breach.at(-1); if (b && !b.saiu) { b.mortes.push(m[1]); return true; } const a = this.aqui; if (!a) return false; a.agora.set(m[1], (a.agora.get(m[1]) ?? 0) + 1); a.total.set(m[1], (a.total.get(m[1]) ?? 0) + 1); return true; }
-    if (c === 'Doryani: Until next time.') { if (this.aqui) this.aqui.falou = true; return !!this.aqui; }
+    if (FALA.test(c)) { if (this.aqui) this.aqui.falou = true; return !!this.aqui; }
     if ((m = AREA.exec(c))) {
       const b = this.breach.at(-1), saiu = !!this.aqui || (!!b && !b.saiu);
       if (b) b.saiu = true;
@@ -68,7 +73,7 @@ export class RegistroMapas {
       this.desde = t;
       return true;
     }
-    if ((m = AFK.exec(c))) { if (!this.aqui) return false; if (m[1] === 'ON') this.para(t); else this.desde ??= t; return true; }
+    if ((m = AFK.exec(c))) { if (!this.aqui) return false; if (m[1] || m[2]) this.para(t); else this.desde ??= t; return true; }
     if (c === 'Closing game gracefully') { this.para(t); this.aqui = null; return true; }
     if (LOGIN.test(c)) { this.para(t); this.aqui = null; const d = this.dono(); if (d) { this.donos.add(d); this.anterior = d; } this.sessao.clear(); return true; }
     return false;

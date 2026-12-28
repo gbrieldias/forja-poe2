@@ -11,7 +11,6 @@ export class LojaMapas {
   readonly e = signal<EstadoMapas | null>(null);
   readonly agora = signal(Date.now() / 1000);
   readonly aqui = computed(() => this.e()?.lista.find((m) => m.dentro) ?? null);
-  readonly proxima = computed(() => { const r = this.e()?.rota; return r?.paradas.find((p) => p.id === r.proxima) ?? null; });
   constructor() {
     window.forja.ouve('mapas', (m) => this.e.set(m));
     void this.loja.pede('mapas.estado', null).then((m) => this.e.set(m), (x: Error) => this.loja.diz(x.message, 'perda'));
