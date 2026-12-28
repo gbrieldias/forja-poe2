@@ -2,7 +2,7 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## Não lançado
+## 0.8.1 (28/12/2026)
 
 - Corrigido: a habilidade que uma peça ou passiva concede e que você também copiou do jogo aparecia duas vezes em Habilidades. Agora é uma só, com os seus suportes, e "Usar na build" muda os dela.
 
