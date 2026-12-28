@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { juntaSkills, puladas } from '../../main/src/game/habilidades-tela';
+import { procuraNome } from '../../shared/procura';
 import { abreIcones, leSuportes, type Foto } from '../../main/src/game/icones-tela';
 import { confere, divideAtributos, perto, valor } from '../../shared/atributos-ficha';
 import type { SkillLida } from '../../shared/tipos';
@@ -63,4 +64,15 @@ test('pontos de atributo pela ficha', () => {
   const vale = valor(igual, conta, p, { str: 60 + (p.str - 4) * 5, dex: Math.floor(100 + (p.dex - 4) * 5.5), int: 70 + (p.int - 4) * 5 });
   assert.deepEqual(divideAtributos(12, igual, conta, lida, vale), { str: 2, dex: 8, int: 2 });
   assert.ok(confere(conta, { str: 61, dex: 99, int: 70 }) && !confere(conta, { str: 62, dex: 100, int: 70 }));
+});
+
+test('digitar o nome do suporte acha em português e em inglês, sem acento', () => {
+  const l = [{ en: 'Heavy Projectiles II', pt: 'Projéteis Pesados II' }, { en: 'Magnified Area I', pt: 'Área Amplificada I' }, { en: 'Magnified Area II', pt: 'Área Amplificada II' }];
+  const acha = (b: string) => procuraNome(l, b).map((g) => g.en);
+  assert.deepEqual(acha('magni'), ['Magnified Area I', 'Magnified Area II']);
+  assert.deepEqual(acha('area amplificada ii'), ['Magnified Area II']);
+  assert.deepEqual(acha('ii magnified'), ['Magnified Area II']);
+  assert.deepEqual(acha('projet'), ['Heavy Projectiles II']);
+  assert.deepEqual(acha('xyz'), []);
+  assert.equal(acha(' ').length, 3);
 });

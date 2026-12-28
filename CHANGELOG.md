@@ -10,6 +10,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - O Atlas só recomenda ponto que já abre para você. O que espera uma parada da Rota aparece depois, com o nome dela.
 - Com o jogo em português, os nomes de mapas, paradas e pontos do Atlas aparecem também em português.
 - **Suas habilidades por uma foto.** Abra o painel de habilidades no jogo e aperte a tecla de ler a tela: a Forja reconhece cada habilidade, o nível e agora também os suportes, pelo desenho. O que ela não tem certeza, ela mostra e pergunta. Graus I, II e III têm o mesmo desenho, então esses você confere.
+- Suporte em dúvida na leitura das habilidades agora se escolhe digitando o nome, em português ou inglês, dentro do próprio painel. A lista antiga abria em outra janela e podia fechar o painel. Ler de novo com a lista rolada mantém o que você já escolheu.
+- Quem vê os nomes em inglês também pode procurar gema em português ao montar a build.
 - **Pontos de atributo descobertos pela ficha.** Com as suas peças já na build, leia a ficha do personagem com a mesma tecla e clique em Descobrir meus pontos de atributo. A divisão só fica se a conta refeita der os mesmos números do jogo.
 - O Resumo mostra quanto sobra de cada resistência: 75% (105%) quer dizer que dá para perder 30 numa troca de peça.
 - A Rota ganhou Conquerors of the Atlas e Masters of the Atlas. O registro do jogo não mostra os dois: você marca quando fizer.

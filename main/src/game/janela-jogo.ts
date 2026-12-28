@@ -49,6 +49,8 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
   naFrente = false;
   /** painel da Forja com o teclado, por escolha da pessoa: enquanto isso o jogo continua valendo como o da frente */
   nossa = 0;
+  /** Se a janela é um pedaço de um painel no jogo, como a lista que se abre dele. Quem sabe é o foco.ts. */
+  pedaco: (j: number) => boolean = () => false;
   pasta = '';
   private ganchos: number[] = [];
   private cb: unknown = null;
@@ -79,6 +81,8 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
     const j = Number(Frente());
     // o painel no jogo está com o teclado: nada mudou
     if (j && j === this.nossa && this.naFrente && Existe(this.janela)) return;
+    // a lista de um campo é outra janela da Forja: escolher nela não é sair do jogo, e esconder o painel perderia a escolha
+    if (j && j !== this.janela && this.naFrente && Existe(this.janela) && this.minha(j) && this.pedaco(j)) return;
     const p = j && j !== this.janela ? programa(j) : null;
     const sim = j !== 0 && (j === this.janela || ehJogo(p!.nome));
     if (sim && p) { this.janela = j; this.pasta = p.caminho.replace(/\\[^\\]*$/, ''); }
@@ -87,6 +91,7 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
     // fechado por trás de outra janela também conta: sem isto a Forja seguia achando que ele estava aberto
     if (sim !== this.naFrente || fechou) { this.naFrente = sim; this.emit('frente', sim); }
   }
+  private minha(j: number): boolean { const pid = [0]; Dono(j, pid); return pid[0] === process.pid; }
   /** Com um painel aberto, acompanha a janela do jogo quando ela anda. O aviso é só do processo dele. */
   segue(sim: boolean): void {
     if (!sim) { if (this.passos) SoltaGancho(this.passos); this.passos = 0; return; }

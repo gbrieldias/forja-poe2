@@ -163,7 +163,7 @@ export interface ExtrasJogo { bonus: PontoExtra[]; escolhas: PontoExtra[]; atrib
 export interface Falta { id: 'quem' | 'pecas' | 'skills' | 'passivas' | 'bonus' | 'atributos'; nome: string; estado: 'completo' | 'parcial' | 'pendente' | 'conferir'; diz: string; efeito: string }
 /** Um personagem achado no registro do jogo. `perfil`: a build da Forja que já é dele. */
 export interface AchadoLog { nome: string; classe: string; asc: string; nivel: number; desde: number; pontos: number; quando: number; perfil: string }
-export interface GemaLista { en: string; pt: string; sup: boolean; cor: Atributo; marcas: string }
+export interface GemaLista { en: string; pt: string; /** o nome em português, mesmo quando a pessoa prefere ver os nomes em inglês */ jogo: string; sup: boolean; cor: Atributo; marcas: string }
 /** O que aconteceu com um texto colado: virou peça, virou habilidade, ou serve em mais de um lugar e falta escolher. */
 export type Registrado = { tipo: 'peca'; slot: string; nome: string; antes: string } | { tipo: 'gema'; en: string; nome: string; suporte: boolean } | { tipo: 'escolhe'; nome: string; raw: string; lugares: { slot: string; atual: string; perto?: string }[] };
 /** Um arquivo do Path of Building mais novo que a build aberta. `certa`: é o arquivo dela; senão é só um palpite, da mesma classe. */
