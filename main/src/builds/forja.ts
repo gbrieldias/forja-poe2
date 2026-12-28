@@ -15,7 +15,7 @@ import { PARADO, type Ajudante } from '../pob/ajudante';
 import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild } from '../pob/build-xml';
 import { atributosIncertos, completude } from '../../../shared/completude';
 import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
-import { gemaDe, gemasEmIngles, listaGemas } from '../pob/gemas';
+import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
 import { Motor, type ResumoBruto, type Sessao, type SkillSalva } from '../pob/motor';
 import { mercado, precosDaTela, precoTroca, precoUnico, todasAsTrocas, unicosDaLiga } from '../prices/mercado';
 import { leOficina } from './oficina';
@@ -233,7 +233,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       if (r.bases) for (const s of p.skills) s.base = r.bases[s.en] ?? s.base;
       // habilidades lidas da tela: com o nível da gema descoberto, passam a ser do personagem
       if (p.jogo && p.skills.length) {
-        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? s.nivel ?? 1, de: 'foto', ...(!p.jogo.skills.some((x) => x.en === s.en && !x.dada) && this.minha?.grupos.some((g) => g.fonte && g.gemas[0]?.nome === s.en) ? { dada: true } : {}), ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
+        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? s.nivel ?? 1, de: 'foto', ...(s.base != null ? { exato: true } : {}), ...(!p.jogo.skills.some((x) => x.en === s.en && !x.dada) && this.minha?.grupos.some((g) => g.fonte && g.gemas[0]?.nome === s.en) ? { dada: true } : {}), ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
         p.skills = [];
         this.refaz(p);
       }
@@ -548,7 +548,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (g && en) {
       const x = gemaDe(en);
       if (x.suporte) return { tipo: 'gema', en, nome: x.pt, suporte: true };
-      await this.mudaJogo(`habilidade ${x.pt}`, (n) => eu.poeSkill(n, { en, nivel: Math.min(40, Math.max(1, g.lido?.extras['gem_level'] ?? 1)), qualidade: g.info.q || 0, de, ...(g.info.corrompido ? { corr: true } : {}) }));
+      await this.mudaJogo(`habilidade ${x.pt}`, (n) => eu.poeSkill(n, { en, nivel: Math.min(40, Math.max(1, nivelDaGema(texto) ?? g.lido?.extras['gem_level'] ?? 1)), exato: true, qualidade: g.info.q || 0, de, ...(g.info.corrompido ? { corr: true } : {}) }));
       return { tipo: 'gema', en, nome: x.pt, suporte: false };
     }
     const r = await this.pergunta<{ raw: string; slots: string[] | object; info: Peca }>('ler', { texto, todos: true }), l = lista<string>(r.slots), nome = r.info.nomePt;
@@ -976,7 +976,9 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const r = await this.motor.solto<Lido>('procuraveis', /^-{8}/m.test(texto) ? { texto } : { raw: texto }).catch((e: Error) => e);
     // coisa nova que o catálogo ainda não tem, mas o poe.ninja já lista
     if (r instanceof Error) { const t = await precoTroca(this.ligaAtual(), ls.slice(0, 5)).catch((e: Error) => { throw new Error(`${r.message} Também não consegui procurar o nome nos preços: ${e.message}`); }); if (!t) throw r; return { ...base, nome: t.nome, moeda: t, classe: 'Troca' }; }
-    const p: Peca = { ...r.info, linhas: lista(r.info.linhas) }, c = categoria(p.classe), extras = r.lido?.extras ?? {}, identificado = r.lido?.identificado ?? true;
+    const p: Peca = { ...r.info, linhas: lista(r.info.linhas) }, c = categoria(p.classe), extras = { ...r.lido?.extras }, identificado = r.lido?.identificado ?? true;
+    // o mercado procura pelo nível da gema, sem o que as peças de quem copiou somam
+    if (extras['gem_level']) extras['gem_level'] = nivelDaGema(texto) ?? extras['gem_level'];
     let moeda: Preco['moeda'] = null;
     if (['troca', 'gema', 'mapa', 'outro'].includes(c.grupo) && p.rar !== 'UNIQUE') {
       moeda = cotada([p.base]);

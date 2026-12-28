@@ -12,7 +12,7 @@ import { limpaAjustes, valida } from '../../shared/validadores';
 
 const mapa = (x: Partial<MapaFeito> = {}): MapaFeito => ({ id: 'MapA', nome: 'A', pt: '', nivel: 79, t: 1, tempo: 60, vezes: 1, mortes: 0, parada: '', dentro: false, desde: null, morreu: false, vale: true, ...x });
 const com = (...l: MapaFeito[]): EstadoMapas => ({ ...new Mapas(path.resolve('dados'), path.join(tmpdir(), 'forja-avisos-nada')).estado(null, ''), ligado: true, lista: l });
-const d = (x: Partial<DadosAvisos> = {}): DadosAvisos => ({ mapas: com(), nivel: 85, resist: [], quebrado: [], incerto: false, desligada: '', falta: [], temBuild: true, teclas: { melhorar: 'Alt+U', ler: 'F8' }, teclasRuins: [], ...x });
+const d = (x: Partial<DadosAvisos> = {}): DadosAvisos => ({ mapas: com(), nivel: 85, resist: [], quebrado: [], incerto: false, reler: false, desligada: '', falta: [], temBuild: true, teclas: { melhorar: 'Alt+U', ler: 'F8' }, teclasRuins: [], ...x });
 const ids = (x: Partial<DadosAvisos>): string[] => avisos(d(x)).map((a) => a.id);
 
 test('nada errado, nenhum aviso; build que não é da pessoa não vira conselho', () => {
@@ -34,7 +34,11 @@ test('o mais grave vem primeiro, e o aviso dispensado só volta se mudar', () =>
   assert.deepEqual(l.map((a) => a.tom), ['grave', 'alerta', 'info']);
   const c = (mortes: number) => avisos(d({ mapas: com(mapa({ dentro: true, mortes })) }))[0].chave;
   assert.equal(c(1), c(1)); assert.notEqual(c(1), c(2));
-  assert.equal(avisos(d({ quebrado: ['Botas desligam'], incerto: true }))[0].tom, 'alerta', 'sem os pontos conferidos é só uma dúvida');
+  const talvez = avisos(d({ quebrado: ['Herald of Ice desliga: pede 80'], incerto: true }));
+  assert.deepEqual(talvez.map((a) => [a.id, a.tom]), [['atributos', 'info']]);
+  assert.doesNotMatch(talvez[0].titulo + talvez[0].texto, /80|desliga:/, 'sem os pontos conferidos, nenhum número é afirmado');
+  assert.deepEqual(ids({ quebrado: ['Botas desligam'], reler: true, incerto: true }), ['reler'], 'nível de leitura antiga: nada de requisito');
+  assert.deepEqual(ids({ incerto: true }), [], 'nada falta nem no palpite: não incomoda');
 });
 test('parada T15 avisa que uma morte perde a tentativa', () => {
   const e = com(), p = e.rota.paradas.find((x) => x.tier >= 15 && !x.feita)!;

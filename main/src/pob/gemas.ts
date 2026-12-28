@@ -28,3 +28,17 @@ export function listaGemas(dados: string): GemaLista[] {
 /** Toda habilidade com nome, inclusive a que vem de peça ou passiva: o painel do jogo mostra as duas do mesmo jeito. */
 export const nomesDeHabilidade = (): { en: string; pt: string }[] => Object.entries(tab).filter(([n, g]) => !g.sup && !n.includes('{')).map(([en, g]) => ({ en, pt: g.pt }));
 export const nomePorId = (id: string): string | null => porId.get(id.split('/').pop() ?? '') ?? null;
+/**
+ * O nível da gema num texto copiado do jogo. Com peça que dá nível, "Nível: 19" já é a soma, e as linhas de baixo dizem quanto é da gema e
+ * quanto vem de fora. Vale em qualquer idioma: só aceita quando as partes somam o total. Nulo quando não há o que separar.
+ */
+export function nivelDaGema(texto: string): number | null {
+  const l = texto.split(/\r?\n/).map((x) => x.trim());
+  for (let i = 0; i < l.length; i++) {
+    const total = Number(/^[^:\d]+:\s*(\d+)\s*\(augmented\)$/i.exec(l[i])?.[1] ?? 0), partes: number[] = [];
+    if (!total) continue;
+    for (let k = i + 1; k < l.length && !/:|^-{3,}/.test(l[k]); k++) { const n = /[+-]?\d+/.exec(l[k]); if (n) partes.push(Number(n[0])); }
+    if (partes.length > 1 && partes[0] > 0 && partes.reduce((a, b) => a + b, 0) === total) return partes[0];
+  }
+  return null;
+}

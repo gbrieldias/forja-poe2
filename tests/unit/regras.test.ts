@@ -7,7 +7,7 @@ import { passivas } from '../../main/src/builds/maxroll';
 import { linhaNivel, nomeValido } from '../../main/src/client-log/registro-jogo';
 import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild } from '../../main/src/pob/build-xml';
 import { entre, escalaTela, num, pct, sinal, tom } from '../../renderer/src/app/core/formato';
-import { abreGemas } from '../../main/src/pob/gemas';
+import { abreGemas, nivelDaGema } from '../../main/src/pob/gemas';
 import { gunzipSync } from 'node:zlib';
 import { cotacoes, escolheUnico, precosDaTela } from '../../main/src/prices/mercado';
 import { noPainelDoJogo } from '../../main/src/overlay/arvore';
@@ -363,4 +363,10 @@ test('situações da luta passam com o nome certo e dentro do limite', () => {
   assert.deepEqual(v({ rage: 999, s_pinned: 1, s_glory: 40 }), { combate: { rage: 999, s_pinned: 1, s_glory: 40 } });
   assert.throws(() => v({ s_pinned: 101 })); assert.throws(() => v({ s_pinned: 'sim' }));
   assert.deepEqual(v({ 's_A;x': 1, outra: 3 }), { combate: {} });
+});
+test('nível da gema copiada: o que as peças somam fica de fora', () => {
+  const pt = 'Classe do Item: Gemas de Habilidade\r\nRaridade: Gema\r\nArauto Glacial\r\n--------\r\nBônus, Ataque\r\nNível: 19 (augmented)\r\n17 Níveis da Gema\r\nModificadores globais aumentam em 2 níveis (augmented)\r\nReserva: 30Espírito\r\nQualidade: +20% (augmented)\r\n--------\r\nRequer: Nível 72, 70 Des, 70 Int';
+  assert.equal(nivelDaGema(pt), 17);
+  assert.equal(nivelDaGema(pt.replace('aumentam em 2', 'aumentam em 3')), null, 'as partes não fecham: não adivinha');
+  assert.equal(nivelDaGema('Raridade: Gema\nX\n--------\nNível: 19\nReserva: 30Espírito\nQualidade: +20% (augmented)\n--------'), null);
 });

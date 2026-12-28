@@ -19,6 +19,8 @@ export interface DadosAvisos {
   resist: { nome: string; tem: number; min: number | null }[] | null;
   /** o que está desligado na build, já escrito; `incerto`: os pontos de atributo não foram conferidos */
   quebrado: string[]; incerto: boolean;
+  /** os níveis das gemas são de uma leitura antiga, que podia somar os bônus duas vezes */
+  reler: boolean;
   /** por que a habilidade principal não funciona */
   desligada: string;
   /** o que falta registrar do personagem; `temBuild` falso: nenhuma build aberta */
@@ -44,7 +46,11 @@ export function avisos(d: DadosAvisos): Aviso[] {
   const l: Aviso[] = [], poe = (id: string, tom: TomAviso, titulo: string, texto: string, faz: string, chave = titulo + texto): void => { l.push({ id, tom, titulo, texto, faz, chave: `${id}|${chave}` }); };
   const m = d.mapas?.ligado ? d.mapas : null, aqui = m?.lista.find((x) => x.dentro), endgame = (d.nivel ?? 0) >= ENDGAME || !!aqui;
   if (d.desligada) poe('desligada', 'grave', 'A habilidade principal está desligada', d.desligada, 'Confira a arma e os requisitos dela.');
-  for (const [i, x] of d.quebrado.entries()) poe(`quebrado${i}`, d.incerto ? 'alerta' : 'grave', d.incerto ? 'Confira seus pontos de atributo' : 'Tem coisa desligada na sua build', `${d.incerto ? 'Pela conta, ' : ''}${x}.`, d.incerto ? `Funciona no jogo? Abra a ficha do personagem${d.teclas.ler ? ` e aperte ${d.teclas.ler}` : ''}, que a Forja acerta a conta.` : '');
+  const ler = d.teclas.ler ? `aperte ${d.teclas.ler}` : 'use a tecla de ler a tela';
+  // sem os níveis certos ou sem os pontos de atributo, dizer que algo desliga seria um palpite
+  if (d.reler) poe('reler', 'info', 'Leia suas habilidades de novo', 'Uma versão anterior podia somar duas vezes o nível que as peças dão. O dano aparece maior que o real.', `Abra o painel de habilidades no jogo e ${ler}.`);
+  else if (d.incerto && d.quebrado.length) poe('atributos', 'info', 'Seus atributos não foram conferidos', 'A Forja não sabe para onde foram seus pontos de atributo, e por isso não dá para dizer se algo está desligado.', `Abra a ficha do personagem no jogo e ${ler}.`);
+  else for (const [i, x] of d.quebrado.entries()) poe(`quebrado${i}`, 'grave', 'Tem coisa desligada na sua build', `${x}.`, '');
   for (const r of d.resist ?? []) {
     const n = Math.round(r.tem), nome = `Resistência a ${r.nome}`, faz = `Troque uma peça por outra com essa resistência.${tecla(d.teclas.melhorar, 'Com o mouse numa peça sua, % mostra o que buscar.')}`;
     if (n < 0) poe(`res-${r.nome}`, r.min == null ? 'alerta' : 'grave', `${nome} negativa: ${n}%`, `Você recebe mais dano de ${r.nome} do que o normal.`, faz);

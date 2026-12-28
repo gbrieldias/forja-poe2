@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.13.1 (28/12/2026)
+
+- Corrigido: ler as habilidades duas vezes seguidas, ou colar uma gema copiada, somava de novo o nível que as peças dão. O dano e os requisitos apareciam maiores. A Forja avisa quem precisa ler as habilidades de novo.
+- Corrigido: sem os pontos de atributo conferidos, o aviso de peça ou gema desligada mostrava números que eram um palpite. Agora só pede para conferir.
+- Corrigido: o preço de gema era procurado pelo nível já somado com o das peças.
+
 ## 0.13.0 (28/12/2026)
 
 - **O que fazer agora, por cima do jogo.** Um quadro pequeno no canto abre sozinho com o jogo: o passo do momento, o que vem depois, o tempo do mapa e como foi o último. O clique passa por ele. Dá para arrastar, deixar em uma linha, tirar no X e chamar com Alt+N.

@@ -45,6 +45,8 @@ export class Motor {
       return this.aj.pede<T>(op, a, prazo);
     });
   }
+  /** Os níveis de gema que a build aberta descobriu a partir dos lidos no jogo. Só vêm ao abrir, e quem perguntar depois precisa deles. */
+  private bases: Record<string, number> | undefined;
   conta<T>(s: Sessao, op: string, a: Record<string, unknown> = {}): Promise<T> {
     const chave = createHash('sha1').update(JSON.stringify([s, op, a, this.ingles])).digest('base64');
     const ja = this.guardado.get(chave) as T | undefined;
@@ -52,6 +54,7 @@ export class Motor {
     return this.emFila(async () => {
       const r = await this.ajusta(s);
       const v = op === 'abrir' ? (r ?? (await this.aj.pede('resumo', { manual: s.manual }))) : await this.aj.pede(op, a);
+      if (op === 'abrir' && this.bases && v && typeof v === 'object' && !('bases' in v)) Object.assign(v, { bases: this.bases });
       this.guardado.set(chave, v);
       if (this.guardado.size > GUARDA) this.guardado.delete(this.guardado.keys().next().value!);
       return v as T;
@@ -70,7 +73,9 @@ export class Motor {
     let r: unknown = null;
     if (t.codigo !== s.codigo || !igual(t.skills, s.skills) || t.nivel !== s.nivel || Object.keys(velhas).some((k) => !(k in s.pecas)) || (s.skills.some((x) => x.nivel) && !igual(velhas, s.pecas))) {
       this.tem = {}; // se falhar no meio, a próxima tentativa recarrega
+      this.bases = undefined;
       r = await this.aj.pede('abrir', s, 90_000);
+      this.bases = (r as { bases?: Record<string, number> } | null)?.bases;
     } else {
       this.tem = {};
       if (t.cenario !== s.cenario || !igual(t.proprio, s.proprio) || !igual(t.combate, s.combate)) r = await this.aj.pede('cenario', { nome: s.cenario, proprio: s.proprio, combate: s.combate, manual: s.manual });

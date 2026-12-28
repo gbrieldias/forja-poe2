@@ -148,9 +148,10 @@ export type Conjunto = 0 | 1 | 2 | 3;
 export interface ParteSkill { i: number; id: string; s: number; nome: string }
 /**
  * `conjunto`: 0 é qualquer conjunto de armas. `dada`: vem de uma peça ou passiva, e aqui só entram os suportes dela.
+ * `exato`: o nível é o da gema, já sem o que as peças somam; leitura de antes da 0.13.1 não tem, e pode estar com os bônus dentro.
  * `corr`: gema corrompida, que algumas peças e passivas melhoram. `dentro`: habilidades ligadas numa gema de ativação, como Cast on Shock. `parte` vazia: a primeira do Path of Building que causa dano.
  */
-export interface HabilidadeJogo { en: string; nivel: number; qualidade: number; suportes: string[]; conjunto: Conjunto; de: DeOnde; dada?: boolean; corr?: boolean; dentro?: { en: string; nivel: number; qualidade: number }[]; parte?: ParteSkill; parteDe?: 'mao' }
+export interface HabilidadeJogo { en: string; nivel: number; qualidade: number; suportes: string[]; conjunto: Conjunto; de: DeOnde; dada?: boolean; corr?: boolean; exato?: boolean; dentro?: { en: string; nivel: number; qualidade: number }[]; parte?: ParteSkill; parteDe?: 'mao' }
 /** O personagem real de quem joga. Não depende do Path of Building: o código dele é feito a partir daqui (main/src/pob/build-nova.ts). */
 export interface Personagem {
   nome: string; classe: string; asc: string; nivel: number;
