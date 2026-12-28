@@ -52,6 +52,9 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
   /** Se a janela é um pedaço de um painel no jogo, como a lista que se abre dele. Quem sabe é o foco.ts. */
   pedaco: (j: number) => boolean = () => false;
   pasta = '';
+  /** até quando a Forja ainda está devolvendo o teclado para o jogo */
+  private voltando = 0;
+  private vazias = 0;
   private ganchos: number[] = [];
   private cb: unknown = null;
   private passos = 0;
@@ -81,6 +84,12 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
     const j = Number(Frente());
     // o painel no jogo está com o teclado: nada mudou
     if (j && j === this.nossa && this.naFrente && Existe(this.janela)) return;
+    // no meio da troca o Windows diz que não há janela na frente, ou põe outra da Forja: insiste no jogo antes de concluir que a pessoa saiu
+    if (this.naFrente && Existe(this.janela)) {
+      const devolvendo = Date.now() < this.voltando && (j === 0 || (j !== this.janela && this.minha(j)));
+      if (devolvendo || (j === 0 && this.vazias++ < 3)) { if (devolvendo) this.poe(); setTimeout(() => this.confere(), 100); return; }
+    }
+    if (j) this.vazias = 0;
     // a lista de um campo é outra janela da Forja: escolher nela não é sair do jogo, e esconder o painel perderia a escolha
     if (j && j !== this.janela && this.naFrente && Existe(this.janela) && this.minha(j) && this.pedaco(j)) return;
     const p = j && j !== this.janela ? programa(j) : null;
@@ -101,7 +110,9 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
     this.passos = Number(Gancho(0x800b, 0x800b, 0, this.cb as never, pid[0], 0, 0));
   }
   /** Devolve o teclado para o jogo. Só funciona quando quem está na frente é a própria Forja. */
-  volta(): void { if (this.janela && Existe(this.janela) && !Icone(this.janela)) PoeFrente(this.janela); }
+  volta(): void { this.voltando = Date.now() + 700; this.poe(); }
+  devolveuAgora(): boolean { return this.nossa !== 0 || Date.now() < this.voltando + 2000; }
+  private poe(): void { if (this.janela && Existe(this.janela) && !Icone(this.janela)) PoeFrente(this.janela); }
   /** O teclado está mesmo no jogo, e não num painel da Forja. */
   get comTeclado(): boolean { return this.janela !== 0 && Number(Frente()) === this.janela; }
   private mexeu(): void { this.pausa ??= setTimeout(() => { this.pausa = null; this.emit('andou'); }, 60); }

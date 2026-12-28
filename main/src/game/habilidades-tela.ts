@@ -1,6 +1,6 @@
 // Junta o que a leitura do texto achou no painel de Habilidades com o que só a imagem mostra: os suportes, e a habilidade que o texto pulou.
 import type { SkillLida } from '../../../shared/tipos';
-import { type Encaixe, type Foto, type Icones, leSuportes } from './icones-tela';
+import { type Aprendido, type Encaixe, type Foto, type Icones, leSuportes } from './icones-tela';
 
 const dobra = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const NIVEL = /^\p{L}+\s*[:;]\s*(\d{1,2})$/u;
@@ -18,18 +18,18 @@ export function puladas(linhas: string[], lidas: SkillLida[], habilidades: Nome[
   return r;
 }
 
-export interface Junta { linhas: string[]; habilidades: Nome[]; foto: Foto | null; icones: Icones; serve: (en: string) => ReadonlySet<string> | null; atuais: (en: string) => string[]; recorta?: (onde: Encaixe['onde']) => string }
+export interface Junta { linhas: string[]; habilidades: Nome[]; foto: Foto | null; icones: Icones; serve: (en: string) => ReadonlySet<string> | null; atuais: (en: string) => string[]; aprendidos?: Aprendido[]; recorta?: (onde: Encaixe['onde']) => string }
 /** O de número mais alto. Algumas famílias têm uma versão de nome próprio com o mesmo desenho, bem mais rara: ela só entra se a pessoa disser. */
 const maior = (op: string[]): string => op.filter((n) => / [IV]+$/.test(n)).pop() ?? op[op.length - 1];
 /** Quando o desenho serve para mais de um grau, vale o que já está na build e, sem ele, o maior. Desenho em dúvida fica sem escolha, para a pessoa dizer. */
 export function juntaSkills(lidas: SkillLida[], x: Junta): SkillLida[] {
   const l = [...lidas, ...puladas(x.linhas, lidas, x.habilidades)].map((s) => ({ ...s })), minhas = l.filter((s) => !s.suporte);
   if (!x.foto) return l;
-  const achou = leSuportes(x.foto, x.icones, minhas.map((s) => s.en), x.serve);
+  const achou = leSuportes(x.foto, x.icones, minhas.map((s) => s.en), x.serve, x.aprendidos);
   for (const s of minhas) {
     const e = achou.get(s.en), usa = x.atuais(s.en);
     if (!e) continue;
-    s.encaixes = e.map((z) => ({ op: z.op, certo: z.certo, ...(z.certo ? {} : { img: x.recorta?.(z.onde) }), usa: z.op.find((n) => usa.includes(n)) ?? (z.certo ? maior(z.op) : '') }));
+    s.encaixes = e.map((z) => ({ op: z.op, certo: z.certo, igual: z.igual, ...(z.sabe ? { sabe: true } : {}), ...(z.certo && !z.sabe ? {} : { img: x.recorta?.(z.onde), amostra: z.amostra }), usa: z.op.find((n) => usa.includes(n)) ?? z.sabe ?? (z.certo ? maior(z.op) : '') }));
     s.suportes = [...new Set(s.encaixes.map((z) => z.usa).filter(Boolean))];
   }
   return l;

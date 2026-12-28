@@ -11,6 +11,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Com o jogo em português, os nomes de mapas, paradas e pontos do Atlas aparecem também em português.
 - **Suas habilidades por uma foto.** Abra o painel de habilidades no jogo e aperte a tecla de ler a tela: a Forja reconhece cada habilidade, o nível e agora também os suportes, pelo desenho. O que ela não tem certeza, ela mostra e pergunta. Graus I, II e III têm o mesmo desenho, então esses você confere.
 - Suporte em dúvida na leitura das habilidades agora se escolhe digitando o nome, em português ou inglês, dentro do próprio painel. A lista antiga abria em outra janela e podia fechar o painel. Ler de novo com a lista rolada mantém o que você já escolheu.
+- **A Forja aprende os desenhos.** Diga uma vez qual é o suporte: ela marca os iguais nas outras habilidades e reconhece sozinha nas próximas leituras. Errou? Escolha de novo, e vale a última resposta. O desenho guardado fica só no seu computador.
+- O painel continua na frente do jogo enquanto você usa um campo dele.
 - Quem vê os nomes em inglês também pode procurar gema em português ao montar a build.
 - **Pontos de atributo descobertos pela ficha.** Com as suas peças já na build, leia a ficha do personagem com a mesma tecla e clique em Descobrir meus pontos de atributo. A divisão só fica se a conta refeita der os mesmos números do jogo.
 - O Resumo mostra quanto sobra de cada resistência: 75% (105%) quer dizer que dá para perder 30 numa troca de peça.

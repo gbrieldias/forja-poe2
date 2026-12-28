@@ -7,8 +7,10 @@ import path from 'node:path';
 /** Pontos em BGRA, linha por linha, como o Windows entrega. */
 export interface Foto { l: number; a: number; px: Uint8Array }
 /** Um encaixe com suporte. `op`: os que podem ser, do mais parecido em diante; `certo`: o desenho é um só, e se sobra dúvida é entre os graus dele. */
-export interface Encaixe { op: string[]; certo: boolean; /** onde está na foto: canto e lado do quadrado */ onde: [number, number, number] }
+export interface Encaixe { op: string[]; certo: boolean; /** onde está na foto: canto e lado do quadrado */ onde: [number, number, number]; /** o que a foto mostra ali, para a Forja aprender com a resposta da pessoa */ amostra: string; /** encaixes com o mesmo número têm o mesmo desenho */ igual: number; /** a pessoa já disse qual é este desenho */ sabe?: string }
 type Vetor = Float32Array;
+/** Um desenho que a pessoa já disse qual é. */
+export interface Aprendido { en: string; v: Vetor }
 interface Desenho { nomes: string[]; v: Vetor }
 export interface Icones { suportes: Desenho[]; habilidades: Desenho[] }
 
@@ -44,6 +46,14 @@ function vetor(rgb: ArrayLike<number>, redondo: boolean): Vetor {
 }
 const parecido = (a: Vetor, b: Vetor): number => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
+/**
+ * Dois encaixes da foto com o mesmo desenho dão quase 1, porque são a mesma imagem do jogo. Na foto usada para medir, o par diferente mais parecido deu 0,78.
+ */
+const MESMO = 0.92;
+export const mesmoDesenho = (a: Vetor, b: Vetor): boolean => parecido(a, b) >= MESMO;
+const emTexto = (o: Float32Array): string => Buffer.from(Uint8Array.from(o, (x) => Math.max(0, Math.min(255, Math.round(x))))).toString('base64');
+export function vetorDe(amostra: string): Vetor | null { const b = Buffer.from(amostra, 'base64'); return b.length === N * N * 3 ? vetor(b, true) : null; }
+
 export function abreIcones(dados: string): Icones {
   const d = JSON.parse(readFileSync(path.join(dados, 'icones-gemas.json'), 'utf8')) as Record<'suportes' | 'habilidades', [string[], string][]>;
   const f = (l: [string[], string][], redondo: boolean): Desenho[] => l.map(([nomes, b]) => ({ nomes, v: vetor(Buffer.from(b, 'base64'), redondo) }));
@@ -75,12 +85,12 @@ function desvio(o: Float32Array): number {
  * `nomes`: as habilidades que a leitura do texto achou na tela. `serve`: se um suporte combina com ela, quando se sabe.
  * Habilidade que não foi achada no painel, ou cuja linha de suportes está cortada pela rolagem, fica fora do resultado.
  */
-export function leSuportes(f: Foto, ic: Icones, nomes: string[], serve: (en: string) => ReadonlySet<string> | null = () => null): Map<string, Encaixe[]> {
+export function leSuportes(f: Foto, ic: Icones, nomes: string[], serve: (en: string) => ReadonlySet<string> | null = () => null, aprendidos: Aprendido[] = []): Map<string, Encaixe[]> {
   const q = f.a / BASE, r = new Map<string, Encaixe[]>(), linhas: { y: number; v: Vetor }[] = [];
   for (let y = SKILL.de * q; y < SKILL.ate * q; y++) linhas.push({ y, v: vetor(amostra(f, SKILL.x * q, y, SKILL.meia * q), false) });
   // a habilidade mais fácil de reconhecer diz onde as linhas estão; as outras só podem estar a um número inteiro de linhas dela
   const notas = nomes.flatMap((en) => { const d = ic.habilidades.find((x) => x.nomes.includes(en)); return d ? linhas.map((l) => ({ en, y: l.y, n: parecido(l.v, d.v) })) : []; }).sort((a, b) => b.n - a.n);
-  const guia = notas[0], passo = PASSO * q, usadas: number[] = [];
+  const guia = notas[0], passo = PASSO * q, usadas: number[] = [], vistos: Vetor[] = [];
   if (!guia || guia.n < LINHA) return r;
   for (const { en, y, n } of notas) {
     const k = Math.round((y - guia.y) / passo);
@@ -92,11 +102,18 @@ export function leSuportes(f: Foto, ic: Icones, nomes: string[], serve: (en: str
       if (desvio(amostra(f, x * q, y + SUP.desce * q, SUP.meia * q)) < LISO) continue;
       const v: Vetor[] = [];
       for (const dx of [-1, 0, 1]) for (const dy of [-2, -1, 0, 1, 2]) v.push(vetor(amostra(f, (x + dx) * q, y + (SUP.desce + dy) * q, SUP.meia * q), true));
+      const centro = amostra(f, x * q, y + SUP.desce * q, SUP.meia * q), onde: Encaixe['onde'] = [Math.round((x - 16) * q), Math.round(y + (SUP.desce - 16) * q), Math.round(32 * q)];
+      let igual = vistos.findIndex((z) => v.some((w) => mesmoDesenho(w, z)));
+      if (igual < 0) igual = vistos.push(vetor(centro, true)) - 1;
+      const foto = { onde, amostra: emTexto(centro), igual };
+      // o que a pessoa já respondeu vale mais do que a comparação com a arte
+      const sei = aprendidos.map((z) => ({ en: z.en, n: Math.max(...v.map((w) => parecido(w, z.v))) })).sort((a, b) => b.n - a.n)[0];
+      if (sei?.n >= MESMO) { l.push({ op: ic.suportes.find((z) => z.nomes.includes(sei.en))?.nomes ?? [sei.en], certo: true, sabe: sei.en, ...foto }); continue; }
       const todos = ic.suportes.map((z) => ({ nomes: z.nomes, n: Math.max(...v.map((w) => parecido(w, z.v))) })).sort((a, b) => b.n - a.n);
       // o que não combina com a habilidade só fica na frente quando não há nenhum que combine
       const bons = cabe?.size ? todos.map((z) => ({ ...z, nomes: z.nomes.filter((k) => cabe.has(k)) })).filter((z) => z.nomes.length) : todos, l1 = bons.length ? bons : todos;
       const certo = l1[0].n >= PARECE && l1[0].n - (l1[1]?.n ?? 0) >= FOLGA;
-      l.push({ op: certo ? l1[0].nomes : l1.filter((z) => z.n >= l1[0].n - PERTO).slice(0, 6).flatMap((z) => z.nomes), certo, onde: [Math.round((x - 16) * q), Math.round(y + (SUP.desce - 16) * q), Math.round(32 * q)] });
+      l.push({ op: certo ? l1[0].nomes : l1.filter((z) => z.n >= l1[0].n - PERTO).slice(0, 6).flatMap((z) => z.nomes), certo, ...foto });
     }
     r.set(en, l);
   }

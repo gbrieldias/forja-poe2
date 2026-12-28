@@ -121,7 +121,7 @@ export interface Duvida { lido: string; texto: string }
 export interface OrigemItem { de: 'copiado' | 'foto'; duvidas: Duvida[] }
 export interface SkillLida { nome: string; en: string; suporte: boolean; certeza: number; valores: Record<string, number>; suportes: string[]; encaixes?: EncaixeLido[] }
 /** Um suporte reconhecido pelo desenho. `op`: os que têm esse desenho ou parecem com ele; `usa`: o escolhido, vazio enquanto a pessoa não diz; `img`: o recorte da foto, quando há dúvida. */
-export interface EncaixeLido { op: string[]; certo: boolean; usa: string; img?: string }
+export interface EncaixeLido { op: string[]; certo: boolean; usa: string; img?: string; /** o desenho na foto, para a Forja guardar a resposta */ amostra?: string; /** mesmo número, mesmo desenho */ igual?: number; /** reconhecido porque a pessoa já disse qual era */ sabe?: boolean }
 
 // ---------- o personagem, no modelo da própria Forja ----------
 /** De onde veio cada dado do personagem. */
@@ -474,6 +474,7 @@ export interface Api {
   'historico.guarda': { a: { raw: string; slot: string; preco?: [number, string, string] | null }; r: null };
   'historico.favorita': { a: { id: string }; r: null };
   'historico.apaga': { a: { id: string | null }; r: null };
+  'leitura.aprende': { a: { en: string; amostra: string }; r: void };
   'leitura.skills': { a: { skills: SkillLida[] }; r: { texto: string } };
   'leitura.nivel': { a: { nivel: number }; r: null };
   'leitura.atributos': { a: { str: number; dex: number; int: number }; r: { texto: string } };

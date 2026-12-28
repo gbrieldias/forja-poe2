@@ -10,6 +10,7 @@ import { acha, nomeValido, RegistroJogo } from '../client-log/registro-jogo';
 import * as copia from '../clipboard/item';
 import { fotoDaJanela, recorte } from '../game/foto-janela';
 import { juntaSkills } from '../game/habilidades-tela';
+import { IconesAprendidos } from '../game/icones-aprendidos';
 import { abreIcones, type Icones } from '../game/icones-tela';
 import { apertada, jogo, mouse } from '../game/janela-jogo';
 import { abreDiario, anota } from '../database/registro';
@@ -22,7 +23,7 @@ import { Mapas } from '../mapas/mapas';
 import { Moedas } from '../prices/moedas';
 import { RegistroMapas } from '../mapas/registro';
 import { Ajudante } from '../pob/ajudante';
-import { abreGemas, nomesDeHabilidade, textoDaGema } from '../pob/gemas';
+import { abreGemas, gemaDe, nomesDeHabilidade, textoDaGema } from '../pob/gemas';
 import { abreAtributos } from '../trade/atributos';
 import { abreCategorias } from '../trade/categorias';
 import { projeto, Versao } from '../services/versao';
@@ -120,13 +121,14 @@ function inicia(): void {
     return t;
   };
   let icones: Icones | null = null;
+  const aprendidos = new IconesAprendidos(path.join(usuario, 'icones-aprendidos.json'));
   /** Os suportes só aparecem como desenho no painel de Habilidades, então a imagem completa o que o texto trouxe. */
   const comSuportes = async (t: TelaLida): Promise<SkillLida[]> => {
     const q = jogo.quadro(), a = jogo.area(), habilidades = nomesDeHabilidade(), f = q && a ? await fotoDaJanela(jogo.janela, q, a).catch((e: Error) => { console.error('foto dos suportes', e.message); return null; }) : null;
     const so = juntaSkills(t.skills, { linhas: t.linhas, habilidades, foto: null, icones: { suportes: [], habilidades: [] }, serve: () => null, atuais: () => [] });
     if (!f) return so;
     const serve = new Map(await Promise.all(so.filter((s) => !s.suporte).map(async (s) => [s.en, new Set(await forja.suportes(s.en).catch(() => []))] as const)));
-    return juntaSkills(so, { linhas: [], habilidades, foto: f, recorta: recorte(f), icones: (icones ??= abreIcones(dados)), serve: (en) => serve.get(en) ?? null, atuais: (en) => forja.suportesDe(en) });
+    return juntaSkills(so, { linhas: [], habilidades, foto: f, recorta: recorte(f), aprendidos: aprendidos.lista(), icones: (icones ??= abreIcones(dados)), serve: (en) => serve.get(en) ?? null, atuais: (en) => forja.suportesDe(en) });
   };
   const duvidas = (t: TelaLida): Duvida[] => (t.item?.campos ?? []).filter((c) => c.certeza <= 1).map((c) => ({ lido: c.lido, texto: c.texto }));
   /** O item: primeiro o que a pessoa copiou, que é exato; sem cópia nova, uma foto. */
@@ -275,6 +277,7 @@ function inicia(): void {
       // sem o jogo aberto, o painel não ocupa memória
       if (!jogo.janela) soltar = setTimeout(() => { if (jogo.janela) return; arvore.fecha(); if (!painel.teste) painel.destroi(); }, 5000);
     }
+    if (!sim && painel.aberto && jogo.devolveuAgora()) anota('o painel saiu da frente logo depois de usado');
     painel.frente(sim);
     arvore.frente(sim);
     if (!sim && !painel.aberto) jogo.segue(false);
@@ -375,6 +378,7 @@ function inicia(): void {
     'historico.guarda': ({ raw, slot, preco }) => forja.guarda(raw, slot, preco),
     'historico.favorita': ({ id }) => forja.favorita(id),
     'historico.apaga': ({ id }) => forja.apagaHistorico(id),
+    'leitura.aprende': ({ en, amostra }) => { if (!gemaDe(en).suporte) throw new Error('Isto não é um suporte.'); aprendidos.aprende(en, amostra); },
     'leitura.skills': ({ skills }) => forja.aplicaSkills(skills),
     'leitura.nivel': ({ nivel }) => forja.ajusta({ nivel }),
     'leitura.atributos': (a) => forja.descobreAtributos(a),

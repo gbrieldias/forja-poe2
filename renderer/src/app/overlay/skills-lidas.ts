@@ -9,12 +9,12 @@ import { procuraNome } from '../../../../shared/procura';
 @Component({
   selector: 'f-skills-lidas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, NumPipe],
   template: `<ul class="linhas">@for (s of skills(); track s.en) { <li><f-arte [gema]="{ nome: s.en, suporte: s.suporte }" [t]="32" /><span class="cresce">{{ s.nome }}@if (s.certeza < 2) { <span class="alerta aux"> não tenho certeza</span> }</span><span class="num fraco">{{ s.valores['nivel'] ? 'nível ' + s.valores['nivel'] : '' }}@if (s.valores['dps']; as d) {, {{ d | num }} DPS}</span>
-      @if (s.encaixes?.length) { <div class="sups">@for (e of s.encaixes; track $index; let i = $index) { @let u = usa(s, i, e); <div class="sup" [class.falta]="!u">@if (e.img) { <img [src]="e.img" width="30" height="30" alt="Como aparece no jogo"> }@if (u) { <f-arte [gema]="{ nome: u, suporte: true }" [t]="24" /> }@if (e.certo && e.op.length === 1) { <span>{{ pt(u) }}</span> } @else { <button type="button" class="abre" [attr.aria-expanded]="aberto() === s.en + '|' + i" [attr.aria-label]="'Suporte ' + (i + 1) + ' de ' + s.nome + ': ' + (u ? pt(u) : 'escolher')" (click)="abre(s, i)">{{ u ? pt(u) : e.certo ? 'Nenhum' : 'Qual é este?' }}</button> }</div> }</div>
+      @if (s.encaixes?.length) { <div class="sups">@for (e of s.encaixes; track $index; let i = $index) { @let u = usa(s, i, e); <div class="sup" [class.falta]="!u">@if (e.img) { <img [src]="e.img" width="30" height="30" alt="Como aparece no jogo"> }@if (u) { <f-arte [gema]="{ nome: u, suporte: true }" [t]="24" /> }@if (e.certo && !e.sabe && e.op.length === 1) { <span>{{ pt(u) }}</span> } @else { <button type="button" class="abre" [attr.aria-expanded]="aberto() === s.en + '|' + i" [attr.aria-label]="'Suporte ' + (i + 1) + ' de ' + s.nome + ': ' + (u ? pt(u) : 'escolher')" (click)="abre(s, i)">{{ u ? pt(u) : e.certo ? 'Nenhum' : 'Qual é este?' }}</button> }</div> }</div>
         @for (e of s.encaixes; track $index; let i = $index) { @if (aberto() === s.en + '|' + i) { <div class="escolhe">
-          @if (!e.certo) { <input #campo type="text" placeholder="Digite o nome do suporte" aria-label="Procurar suporte" [value]="busca()" (input)="busca.set($any($event.target).value)" (keydown.enter)="primeiro(s, i, e)" (keydown.escape)="fecha()"> }
+          @if (!e.certo || e.sabe) { <input #campo type="text" placeholder="Digite o nome do suporte" aria-label="Procurar suporte" [value]="busca()" (input)="busca.set($any($event.target).value)" (keydown.enter)="$event.stopPropagation(); primeiro(s, i, e)" (keydown.escape)="$event.stopPropagation(); fecha()"> }
           <ul class="ops">@for (n of opcoes(s, i, e); track n) { <li><button type="button" [attr.aria-pressed]="n === usa(s, i, e)" (mousedown)="$event.preventDefault()" (click)="muda(s, i, n)"><f-arte [gema]="{ nome: n, suporte: true }" [t]="24" /><span>{{ pt(n) }}@if (outro(n); as x) { <small class="aux"> {{ x }}</small> }</span></button></li> } @empty { <li class="fraco">Nenhum suporte com esse nome.</li> }</ul>
           <button type="button" class="leve" (mousedown)="$event.preventDefault()" (click)="muda(s, i, '')">Deixar sem</button></div> } } }</li> }</ul>
-    @if (duvidas(); as n) { <p class="alerta">{{ n === 1 ? '1 suporte ficou' : n + ' suportes ficaram' }} em dúvida. Escolha pelo desenho, ou siga sem {{ n === 1 ? 'ele' : 'eles' }}.</p> }
+    @if (duvidas(); as n) { <p class="alerta">{{ n === 1 ? '1 suporte ficou' : n + ' suportes ficaram' }} em dúvida. Diga qual é, uma vez só: a Forja guarda o desenho e reconhece os iguais, aqui e nas próximas leituras.</p> }
     @if (temGrau()) { <p class="aux">Os graus I, II e III têm o mesmo desenho no jogo. Clique no nome para trocar o grau.</p> }
     @if (cortadas(); as n) { <p class="aux">{{ n === 1 ? 'Os suportes de 1 habilidade não apareceram' : 'Os suportes de ' + n + ' habilidades não apareceram' }} inteiros na tela. Role a lista no jogo e aperte de novo para ler o resto.</p> }
     <button class="bt prim" [disabled]="!!loja.ocupado()" (click)="aplica()">Usar estas habilidades na build</button>`,
@@ -49,17 +49,18 @@ export class SkillsLidas {
     this.escolha.update((x) => Object.fromEntries(Object.entries(x).filter(([k]) => agora.has(k) && agora.get(k) === antes.get(k))));
     this.vistos = agora;
   }
+  /** Só devolve quando a pessoa termina. */
   private teclado(o: 'pega' | 'devolve'): Promise<unknown> { return this.loja.pede('painel.teclado', { onde: 'painel', o }).catch(() => false); }
   protected abre(s: SkillLida, i: number): void {
     const k = `${s.en}|${i}`;
-    if (this.aberto() === k) { this.fecha(); void this.teclado('devolve'); return; }
+    if (this.aberto() === k) { this.fecha(); return; }
     this.busca.set(''); this.aberto.set(k);
     // já dá para digitar, sem outro clique
-    if (!s.encaixes?.[i].certo) void this.teclado('pega').then(() => this.campo()?.nativeElement.focus());
+    if (!s.encaixes?.[i].certo || s.encaixes[i].sabe) void this.teclado('pega').then(() => this.campo()?.nativeElement.focus());
   }
   protected fecha(): void { this.aberto.set(''); this.busca.set(''); }
   protected opcoes(s: SkillLida, _i: number, e: EncaixeLido): string[] {
-    if (e.certo) return e.op;
+    if (e.certo && !e.sabe) return e.op;
     const todos = [...e.op, ...this.outros(s.en, e).map((g) => g.en)];
     return this.busca().trim() ? procuraNome(todos.map((en) => ({ en, pt: this.por().get(en)?.jogo ?? en })), this.busca()).slice(0, 40).map((g) => g.en) : todos;
   }
@@ -69,9 +70,20 @@ export class SkillsLidas {
   /** O nome no outro idioma, para achar o suporte de qualquer jeito. */
   protected outro(en: string): string { const g = this.por().get(en), x = g && (g.pt === en ? g.jogo : en); return x && x !== g?.pt ? x : ''; }
   protected usa(s: SkillLida, i: number, e: EncaixeLido): string { return this.escolha()[`${s.en}|${i}`] ?? e.usa; }
-  protected muda(s: SkillLida, i: number, n: string): void { this.escolha.update((x) => ({ ...x, [`${s.en}|${i}`]: n })); this.fecha(); void this.teclado('devolve'); }
+  protected muda(s: SkillLida, i: number, n: string): void {
+    const e = s.encaixes![i], antes = this.usa(s, i, e), novo: Record<string, string> = { [`${s.en}|${i}`]: n };
+    // o teclado fica no painel até a pessoa terminar: devolver a cada escolha tirava o painel da frente
+    this.fecha();
+    if (e.amostra && n) {
+      // o mesmo desenho em outra habilidade é a mesma gema; o que a pessoa já escolheu diferente fica como está
+      for (const o of this.skills()) o.encaixes?.forEach((z, k) => { if (z.igual === e.igual && z.amostra && ['', antes].includes(this.usa(o, k, z))) novo[`${o.en}|${k}`] = n; });
+      void this.loja.pede('leitura.aprende', { en: n, amostra: e.amostra }).catch(() => undefined);
+    }
+    this.escolha.update((x) => ({ ...x, ...novo }));
+  }
   protected outros(en: string, e: EncaixeLido): GemaLista[] { const v = this.servem()[en]; /* só dá para saber o que combina com habilidade que já está na build */ return (v?.length ? v.flatMap((n) => this.por().get(n) ?? []) : this.gemas().filter((g) => g.sup)).filter((g) => !e.op.includes(g.en)).sort((a, b) => a.pt.localeCompare(b.pt)); }
   protected aplica(): void {
+    void this.teclado('devolve');
     const skills = this.skills().map((s) => (s.encaixes ? { ...s, suportes: [...new Set(s.encaixes.map((e, i) => this.usa(s, i, e)).filter(Boolean))], encaixes: undefined } : s));
     void this.loja.tenta('leitura.skills', { skills }, '', (r) => r.texto);
   }
