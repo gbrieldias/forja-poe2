@@ -41,6 +41,8 @@ export class Versao {
   private fazendo = false;
   /** o GitHub pediu para esperar até aqui: antes disso, nenhuma consulta */
   private espera = { ate: 0, texto: '' };
+  /** o último motivo anotado: sem internet, o registro não ganha uma linha igual a cada procura */
+  private anotado = '';
   private readonly pasta: string;
   constructor(private readonly o: Onde) {
     this.pasta = path.join(o.tipo === 'portatil' ? o.dir : o.usuario, 'atualizacao');
@@ -56,7 +58,7 @@ export class Versao {
     // quem fez a troca ainda está terminando
     setTimeout(() => { if (!this.fazendo) apaga(5); }, 3000);
   }
-  /** `calada`: a procura feita sozinha, ao abrir e de 2 em 2 horas, não mostra erro de internet. */
+  /** `calada`: a procura feita sozinha, ao abrir e de 10 em 10 minutos, não mostra erro de internet. */
   async procura(calada = false): Promise<EstadoVersao> {
     if (this.fazendo || !this.o.repo) return this.e;
     const antes = this.e;
@@ -66,13 +68,15 @@ export class Versao {
     try {
       const l = await baixaJson<Lancamento>(`${GITHUB}/repos/${this.o.repo}/releases/latest`, 'versão publicada'), nova = String(l.tag_name ?? '').replace(/^v/i, '');
       const tem = maisNova(nova, this.o.atual);
+      this.anotado = '';
       this.l = tem ? l : null;
       this.poe({ etapa: tem ? 'tem' : 'emdia', nova: tem ? nova : '', link: l.html_url ?? '', notas: tem ? String(l.body ?? '').slice(0, 12000) : '', quando: Date.now() });
     } catch (x) {
       if (x instanceof ErroSite && x.codigo === 404) this.poe({ etapa: 'emdia', nova: '', quando: Date.now() });
       else {
         const texto = (x as Error).message;
-        this.o.anota(`procura de versão nova: ${texto}`);
+        if (texto !== this.anotado) this.o.anota(`procura de versão nova: ${texto}`);
+        this.anotado = texto;
         if (x instanceof ErroSite && x.volta) {
           this.espera = { ate: x.volta + 5000, texto: `${texto} A Forja procura de novo sozinha nessa hora.` };
           setTimeout(() => void this.procura(true), this.espera.ate - Date.now() + 1000).unref();

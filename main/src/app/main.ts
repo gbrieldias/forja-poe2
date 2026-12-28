@@ -525,7 +525,7 @@ function inicia(): void {
   versao.limpa();
   const ve = () => { if (forja.aj.versaoNova) void versao.procura(true); };
   setTimeout(ve, 6000);
-  setInterval(ve, 2 * 3600_000).unref();
+  setInterval(ve, 10 * 60_000).unref();
   // uma vez só: quem apagou todas as builds não as quer de volta
   if (!forja.b.antigosTrazidos) { if (!forja.b.perfis.length) trazAntigos(forja); forja.b.antigosTrazidos = true; forja.marca(); }
   if (forja.perfil) void forja.calcula().then(() => forja.atualizaSozinho()).then(() => forja.verifica());
