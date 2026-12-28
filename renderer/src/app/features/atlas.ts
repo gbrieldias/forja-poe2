@@ -93,8 +93,12 @@ export class Atlas implements OnDestroy {
       if (n.inicio) { x.beginPath(); x.arc(n.x, n.y, 110, 0, 7); x.fillStyle = '#1a1c21'; x.fill(); x.lineWidth = 12; x.strokeStyle = PEGO; x.stroke(); x.fillStyle = '#f2f0ec'; x.font = '600 60px Forja, sans-serif'; x.fillText(n.nome, n.x, n.y + 160); continue; }
       x.save(); x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.fillStyle = livre ? '#121418' : '#2a2822'; x.fill(); x.restore();
       x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.strokeStyle = acha.has(n.i) ? '#fff0cc' : n.i === sobre ? '#faf9f6' : c; x.lineWidth = acha.has(n.i) ? 26 : livre ? 9 : 15; x.stroke();
-      const o = rumo.get(n.i)?.n;
-      if (o) { x.beginPath(); x.arc(n.x + r * 0.8, n.y - r * 0.8, 44, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#121418'; x.font = '700 58px Forja, sans-serif'; x.fillText(String(o), n.x + r * 0.8, n.y - r * 0.8 + 4); }
+    }
+    // os números por cima de todos os pontos: há vizinhos encostados
+    for (const [i, { n: o }] of rumo) {
+      if (!o) continue;
+      const n = a.nos[i], q = RAIO[n.t] * 0.8;
+      x.beginPath(); x.arc(n.x + q, n.y - q, 44, 0, 7); x.fillStyle = cor(i); x.fill(); x.fillStyle = '#121418'; x.font = '700 58px Forja, sans-serif'; x.fillText(String(o), n.x + q, n.y - q + 4);
     }
   }
   protected vai(g: string): void {
