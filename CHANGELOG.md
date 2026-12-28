@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.11.0 (28/12/2026)
+
+- **Vaal Temple lido por foto.** Abra o console e aperte Alt+V. A Forja reconhece as cartas e as salas e põe, por cima do console, o número de cada carta na casa em que ela vai.
+- **Colar print.** Em Mapas, Vaal Temple: tire um print do console com Windows + Shift + S e cole com Ctrl+V. O tabuleiro e as cartas entram sozinhos.
+- **Tabuleiro com os ícones do jogo.** As salas aparecem com a imagem delas, e os Paths, com o formato de cada um. Marcar à mão continua disponível, mas não é mais preciso.
+- **Formato dos Paths.** A sugestão não olhava para que lados cada carta Path abre e podia indicar uma casa que o console recusa. Agora respeita o formato.
+
 ## 0.9.1 (28/12/2026)
 
 - **O que há de novo?** Uma tela com as novidades, separadas em Novo, Melhorado e Corrigido, abre uma vez depois de cada atualização. Quem pulou versões vê todas as que perdeu. Fica também em Ajustes, no quadro Versão, com as versões antigas.

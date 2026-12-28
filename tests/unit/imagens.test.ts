@@ -127,6 +127,11 @@ test('o texto guardado de uma peça diz quem ela é', () => {
   assert.deepEqual(doTexto('Rarity: MAGIC\nPotent Life Flask'), { nome: 'Potent Life Flask', base: 'Potent Life Flask', rar: 'MAGIC' });
   assert.equal(doTexto('nada'), null); assert.equal(doTexto('Rarity: RARE'), null);
 });
+test('sala do templo: só as que existem têm imagem', () => {
+  const c = { a: [] } as never;
+  assert.equal(resolve(c, { tipo: 'sala', nome: 'smithy' }), 'pArt/2DArt/UIImages/InGame/Incursion2/RoomIcons/IconSmithy');
+  assert.deepEqual([resolve(c, { tipo: 'sala', nome: 'constructor' }), resolve(c, { tipo: 'sala', nome: '../x' })], [null, null]);
+});
 test('a dica de elemento só vale quando o único cita um elemento só', () => {
   const p = (...linhas: string[]) => ({ nome: 'X', rar: 'UNIQUE', linhas: linhas.map((t) => ({ t, k: '' })) as never });
   assert.equal(dica(p('+20% to Fire Resistance', 'Adds 1 to 2 Fire Damage')), 'fire'); assert.equal(dica(p('+20% to Fire Resistance', '+20% to Cold Resistance')), ''); assert.equal(dica({ ...p('Fire'), rar: 'RARE' }), '');

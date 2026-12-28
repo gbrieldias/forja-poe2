@@ -393,10 +393,14 @@ export interface SalaTemplo {
 /** `pesos`: quanto cada efeito vale; `atziri`: quanto vale andar até o Architect e a Atziri */
 export interface ObjetivoTemplo { id: string; nome: string; diz: string; pesos: Record<string, number>; atziri: number }
 export interface DadosTemplo { patch: string; data: string; lado: number; entrada: string; atziri: string; cartas: number; repetida: number[]; efeitos: Record<string, string>; objetivos: ObjetivoTemplo[]; salas: SalaTemplo[] }
-/** `n`: o nível que a pessoa viu no jogo, quando é maior que o da conta */
-export interface CasaTemplo { s: string; n?: number }
-/** `casas`: por nome, como E9; `nao`: colocações que o jogo recusou, como `armoury@E8`; `nivel4`: tem a passiva Transcendent Progress */
+/** `n`: o nível que a pessoa viu no jogo, quando é maior que o da conta; `p`: num Path, os lados em que ele tem saída (1 em cima à direita, 2 embaixo à direita, 4 embaixo à esquerda, 8 em cima à esquerda) */
+export interface CasaTemplo { s: string; n?: number; p?: number }
+/** `casas`: por nome, como E9; `nao`: colocações que o jogo recusou, como `armoury@E8`; `nivel4`: tem a passiva Transcendent Progress. Carta Path com formato conhecido vai com os lados: `path6` */
 export interface EstadoTemplo { casas: Record<string, CasaTemplo>; cartas: string[]; objetivo: string; nivel4: boolean; nao: string[] }
+/** O que saiu de um print do console. `duvidas`: o que não deu para reconhecer, em palavras */
+export interface LeituraTemplo { salas: number; cartas: number; duvidas: string[] }
+/** Onde desenhar por cima do console. Medidas em pixels da área do jogo; `k`: 1 numa tela de 1080 de altura. `id`: a carta, como `garrison` ou `path6`; `carta`: a altura dela na coluna; `mexeu`: já houve clique no tabuleiro, e as cartas podem ter mudado de lugar na coluna */
+export interface MarcasTemplo { l: number; a: number; k: number; mexeu?: boolean; passos: { n: number; id: string; nome: string; casa: string; x: number; y: number; carta: number; porque: string }[]; sobram: { nome: string; carta: number }[]; duvidas: string[]; objetivo: string }
 export interface EstadoMapas {
   ligado: boolean; texto: string; abriu: number; lista: MapaFeito[];
   atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
@@ -544,6 +548,9 @@ export interface Api {
   /** o Vaal Temple: as regras das salas e o tabuleiro que a pessoa marcou */
   'templo.abre': { a: null; r: { dados: DadosTemplo; estado: EstadoTemplo } };
   'templo.guarda': { a: EstadoTemplo; r: null };
+  /** lê o print do console que a pessoa copiou (a imagem na área de transferência) */
+  'templo.print': { a: null; r: LeituraTemplo };
+  'templo.marcas': { a: null; r: MarcasTemplo | null };
   'moedas.estado': { a: null; r: EstadoMoedas };
   'moedas.atualiza': { a: null; r: { texto: string } };
   'moedas.favorita': { a: { nome: string; sim: boolean }; r: null };
@@ -554,6 +561,8 @@ export type Nome = keyof Api;
 export interface Eventos {
   /** o tabuleiro do templo mudou na outra janela */
   templo: EstadoTemplo;
+  /** os números por cima do console do templo, no jogo */
+  marcas: MarcasTemplo | null;
   mapas: EstadoMapas;
   /** horas já baixadas da troca oficial, de quantas */
   moedas: { feitas: number; total: number };
