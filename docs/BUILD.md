@@ -46,7 +46,7 @@ O empacotador recusa o pacote se houver imagem do jogo dentro, e se a pasta port
 
 ## Lançar uma versão
 
-1. Versão nova em `package.json`, seguindo [SemVer](https://semver.org/lang/pt-BR/). Mudança em `CHANGELOG.md` e notas em `docs/lancamentos/<versão>.md`.
+1. Versão nova em `package.json`, seguindo [SemVer](https://semver.org/lang/pt-BR/). Mudança em `CHANGELOG.md` e notas em `docs/lancamentos/<versão>.md`, no formato de `MODELO.md` (veja [CONTRIBUTING.md](../CONTRIBUTING.md)). Sem elas, `npm run build` para e diz o que falta. As mesmas notas são o texto do lançamento e a tela "O que há de novo?".
 2. Tudo de [TESTING.md](TESTING.md), e o programa empacotado aberto numa pasta limpa.
 3. No GitHub, **Actions > Preparar lançamento**, com a versão digitada. Cria um **rascunho** com os pacotes. Nada é publicado até alguém abrir o rascunho e publicar.
 

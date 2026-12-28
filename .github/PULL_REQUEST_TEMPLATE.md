@@ -2,6 +2,7 @@
 
 ## Como foi conferido
 
+- [ ] Notas em `docs/lancamentos/<versão>.md`: `node ferramentas/notas.mjs origin/main`
 - [ ] `npm run tipos` e `npm test`
 - [ ] Mexeu no motor: `cargo test --release` e `node ferramentas/matriz.mjs`
 - [ ] Mexeu em tela: `ferramentas/tamanhos.mjs`, e as imagens foram olhadas

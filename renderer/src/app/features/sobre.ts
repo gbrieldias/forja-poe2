@@ -5,7 +5,7 @@ import { Loja } from '../core/loja';
 @Component({
   selector: 'f-sobre', changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="pag estreita"><section class="quadro"><h1>Forja PoE2 {{ loja.e().versao }}</h1><p class="prosa fraco">{{ aviso }}</p><p class="prosa">Este programa não é feito nem aprovado pela Grinding Gear Games.</p><hr>
-      <div class="dois"><div><h2>De onde vêm as contas</h2><p class="prosa">Todo dano é calculado neste PC pelo Path of Building{{ loja.e().motorVersao ? ' ' + loja.e().motorVersao!.pob : '' }}, projeto livre da comunidade. A Forja não tem fórmula própria.</p></div>
+      <div class="dois"><div><h2>De onde vêm as contas</h2><p class="prosa">Todo dano é calculado neste PC pelo Path of Building{{ loja.e().motorVersao ? ' ' + loja.e().motorVersao!.pob : '' }}, projeto livre da comunidade. O que ele ainda não calcula, a Forja completa com conta própria, e a tela diz quando é dela.</p></div>
       <div><h2>O que ela não faz</h2><p class="prosa">Não lê a memória do jogo, não muda os arquivos dele, não joga nem compra por você e não pede a sua senha. Fotos da tela são descartadas depois de lidas.</p></div></div></section>
     <section class="quadro"><header><h2>Créditos</h2></header><ul class="linhas">@for (c of creditos; track c[0]) { <li><span class="cresce"><strong>{{ c[0] }}</strong><span class="aux">{{ c[1] }}</span></span><button class="leve" (click)="loja.tenta('abre', { url: c[2] })">Abrir</button></li> }</ul><p class="aux">Os textos completos das licenças vêm na pasta do programa.</p></section></div>`,
   styles: 'section { display: grid; gap: 10px; } .dois { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } .cresce { display: grid; }',

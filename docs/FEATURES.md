@@ -23,6 +23,7 @@
 - **Preços:** moedas, únicos, runas, essências e gemas brutas pelo poe.ninja; raros pela média dos preços da tela do mercado do jogo ou pelos anúncios copiados do site, com o mais barato e o valor do meio; busca no site oficial para qualquer categoria: armas, armaduras, joias, frascos, amuletos, gemas, waystones, tablets, relíquias, fragmentos, bases para craft.
 - **Mercado oficial numa janela da Forja**, usada pela pessoa, com um botão que traz os anúncios da página; ou no navegador, em Ajustes.
 - **Versão e atualização** no pé do menu e em Ajustes. Procura no GitHub do projeto (BUILD.md).
+- **O que há de novo?** Abre uma vez depois de cada atualização, com as versões que a pessoa pulou, e fica em Ajustes. As notas vêm no pacote, de `docs/lancamentos`. Quem acabou de instalar não vê.
 - **Imagens do jogo** em peças, habilidades, moedas, passivas e classes (IMAGENS.md).
 - **Histórico** de peças comparadas, com favoritas.
 - **No jogo:** painéis e teclas, com o F5 para o hideout (OVERLAY.md). Leitura do item em 10 idiomas, descobertos sozinhos. Os nomes dos itens podem aparecer em português ou inglês, separado do idioma da tela.

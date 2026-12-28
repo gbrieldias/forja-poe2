@@ -1,4 +1,6 @@
 // Tudo que passa entre o processo principal, o preload e as telas.
+import type { Novidades } from './novidades';
+
 export type Atributo = 'forca' | 'destreza' | 'inteligencia' | '';
 
 // ---------- o que sai da build ----------
@@ -523,6 +525,8 @@ export interface Api {
   'versao.estado': { a: null; r: EstadoVersao };
   'versao.procura': { a: null; r: EstadoVersao };
   'versao.instala': { a: null; r: void };
+  'novidades': { a: null; r: Novidades };
+  'novidades.vista': { a: null; r: Novidades };
   'janela.faz': { a: { o: 'minimiza' | 'maximiza' | 'fecha' }; r: null };
   'janela.abre': { a: { rota: string }; r: null };
   /** `slot`: a peça em uso; `raw`: uma peça colada. O resto é o que a pessoa escolheu na tela */

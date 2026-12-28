@@ -8,6 +8,7 @@ import { Loja } from '../core/loja';
 import { VersaoNova } from '../core/versao';
 import { DicaTela } from '../shared/dica';
 import { Icone } from '../shared/icone';
+import { NovidadesJanela } from './novidades';
 
 const MENU: { nome: string; itens: string[][] }[] = [
   { nome: 'No jogo', itens: [['agora', 'O que fazer agora']] },
@@ -18,7 +19,7 @@ const MENU: { nome: string; itens: string[][] }[] = [
   { nome: 'Programa', itens: [['overlay', 'Painéis no jogo'], ['sobre', 'Sobre']] },
 ];
 @Component({
-  selector: 'f-casca', changeDetection: ChangeDetectionStrategy.OnPush, imports: [DicaTela, RouterOutlet, RouterLink, RouterLinkActive, Icone, NumPipe, QuandoPipe],
+  selector: 'f-casca', changeDetection: ChangeDetectionStrategy.OnPush, imports: [DicaTela, NovidadesJanela, RouterOutlet, RouterLink, RouterLinkActive, Icone, NumPipe, QuandoPipe],
   host: { '[class.curto]': 'curto()' },
   template: `
     <header class="barra">
@@ -48,14 +49,13 @@ const MENU: { nome: string; itens: string[][] }[] = [
         }
       </div>
       <div class="pe">
-        <a routerLink="/ajustes" routerLinkActive="aqui" ariaCurrentWhenActive="page" [title]="curto() ? 'Ajustes' : ''" aria-label="Ajustes"><f-icone n="ajustes" [t]="18" /><span>Ajustes</span></a>
+        <div class="rodape">
+          <a routerLink="/ajustes" routerLinkActive="aqui" ariaCurrentWhenActive="page" [title]="curto() ? 'Ajustes' : ''" aria-label="Ajustes"><f-icone n="ajustes" [t]="18" /><span>Ajustes</span></a>
+          <button class="encolhe" [title]="curto() ? 'Abrir o menu' : 'Encolher o menu'" [attr.aria-label]="curto() ? 'Abrir o menu' : 'Encolher o menu'" (click)="loja.tenta('ajustes.muda', { menuCurto: !curto() })"><f-icone n="menu" [t]="16" /></button></div>
         @if (versao.e(); as v) {
           <button class="versao num" [class.tem]="v.etapa === 'tem'" [disabled]="versao.ocupada()" [title]="versao.dica()" [attr.aria-label]="versao.chamada() + '. ' + versao.dica()" (click)="versao.toca()">
             <span class="sinal" aria-hidden="true">@switch (v.etapa) { @case ('tem') { <f-icone n="volta" [t]="17" /> } @case ('erro') { <f-icone n="aviso" [t]="16" class="perda" /> } @case ('emdia') { <i class="ganho"></i> } @case ('') { <i class="fraco"></i> } @default { <i class="gira"></i> } }</span><span class="corta">{{ versao.chamada() }}</span>
             @if (v.etapa === 'baixando') { <span class="barrinha" [style.width.%]="v.progresso * 100"></span> }</button> }
-        <div class="rodape">
-          @if (loja.pronto()) { <span class="motor corta" [class.perda]="loja.e().erro" [title]="motor()">{{ motor() }}</span> }
-          <button class="encolhe" [title]="curto() ? 'Abrir o menu' : 'Encolher o menu'" [attr.aria-label]="curto() ? 'Abrir o menu' : 'Encolher o menu'" (click)="loja.tenta('ajustes.muda', { menuCurto: !curto() })"><f-icone n="menu" [t]="16" /></button></div>
       </div>
     </nav>
     <main #corpo>
@@ -66,12 +66,12 @@ const MENU: { nome: string; itens: string[][] }[] = [
         <router-outlet (activate)="corpo.scrollTop = 0; mostraItem()" />
       }
     </main>
-    @if (loja.pronto()) { <f-dica /> }
+    @if (loja.pronto()) { <f-dica /><f-novidades /> }
     @if (loja.ocupado(); as o) { <div class="recado solto surge" role="status"><i class="gira"></i>{{ o }}</div> }
     @else if (loja.recado(); as r) { <div class="recado solto surge" [class]="r.tom" role="status"><span>{{ r.texto }}</span><button class="leve so" aria-label="Fechar aviso" (click)="loja.recado.set(null)"><f-icone n="fecha" [t]="13" /></button></div> }`,
   styles: `
     :host { display: grid; grid-template: 50px minmax(0, 1fr) / 208px minmax(0, 1fr); height: 100%; }
-    :host(.curto) { grid-template-columns: 56px minmax(0, 1fr); nav { > * { scrollbar-width: none; } p { height: 1px; margin: 7px 10px; padding: 0; background: var(--linha-2); font-size: 0; &:first-child { display: none; } } a > span, .motor, .versao > .corta { display: none; } a, .versao { justify-content: center; padding-inline: 0; } .rodape { justify-content: center; padding: 0; } } .logo b { display: none; } .logo { width: auto; padding: 0 6px 0 15px; } }
+    :host(.curto) { grid-template-columns: 56px minmax(0, 1fr); nav { > * { scrollbar-width: none; } p { height: 1px; margin: 7px 10px; padding: 0; background: var(--linha-2); font-size: 0; &:first-child { display: none; } } a > span, .versao > .corta { display: none; } a, .versao { justify-content: center; padding-inline: 0; } .rodape { flex-direction: column; align-items: stretch; gap: 0; } .encolhe { margin: 0 auto; } } .logo b { display: none; } .logo { width: auto; padding: 0 6px 0 15px; } }
     .barra { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; background: var(--g-topo); border-bottom: 1px solid var(--linha-2); box-shadow: var(--reflexo); -webkit-app-region: drag; container-type: inline-size;
       select, button { -webkit-app-region: no-drag; } select { min-height: 30px; font-size: 13px; } .s1 { width: 210px; } .s2 { width: 190px; } .s3 { width: 128px; } .puxa { margin-left: auto; }
       .j { width: 46px; height: 49px; border: 0; background: none; color: var(--texto-2); display: grid; place-items: center; &:hover { background: rgb(255 255 255 / .08); color: var(--titulo); } &:active { background: rgb(255 255 255 / .04); } &.x { margin-left: -8px; &:hover { background: #c4453f; color: #fff; } } } .j + .j { margin-left: -8px; } }
@@ -82,14 +82,14 @@ const MENU: { nome: string; itens: string[][] }[] = [
     nav { display: flex; flex-direction: column; background: var(--menu); border-right: 1px solid var(--linha); min-height: 0;
       .rola { overflow: auto; flex: 1; padding: 6px 8px 8px; }
       p { padding: 12px 11px 4px; color: var(--apagado); font-size: 12px; white-space: nowrap; }
-      .rola a, .pe > a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 33px; margin: 1px 0; padding: 0 11px; border-radius: var(--raio); color: var(--texto-2); text-decoration: none; white-space: nowrap; outline-offset: -2px; f-icone { color: var(--fraco); }
+      .rola a, .rodape > a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 33px; margin: 1px 0; padding: 0 11px; border-radius: var(--raio); color: var(--texto-2); text-decoration: none; white-space: nowrap; outline-offset: -2px; f-icone { color: var(--fraco); }
         &:hover { color: var(--titulo); background: rgb(255 255 255 / .055); f-icone { color: var(--texto); } } }
       a.aqui { color: var(--titulo); font-weight: 600; background: var(--marcado) !important; border-radius: 3px var(--raio) var(--raio) 3px; f-icone { color: var(--ouro) !important; } &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: linear-gradient(180deg, var(--champanhe), var(--ouro-medio)); } } }
     .pe { margin: 0 8px; padding: 7px 0 6px; border-top: 1px solid var(--linha-2); }
     .versao { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 32px; margin: 1px 0; padding: 0 11px; border: 0; border-radius: var(--raio); background: none; color: var(--fraco); font-size: 13px; text-align: left; overflow: hidden; &:hover:not(:disabled) { color: var(--titulo); background: rgb(255 255 255 / .055); }
       &.tem { color: var(--ouro-claro); font-weight: 600; background: rgb(227 189 118 / .12); box-shadow: inset 0 0 0 1px var(--borda-ouro); f-icone { color: var(--ouro); } &:hover:not(:disabled) { color: var(--ouro-claro); background: rgb(227 189 118 / .22); } } }
     .sinal { width: 18px; height: 18px; flex: none; display: grid; place-items: center; > i:not(.gira) { width: 8px; height: 8px; border-radius: 50%; background: currentColor; } } .barrinha { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ouro); }
-    .rodape { display: flex; align-items: center; gap: 6px; min-height: 30px; padding-left: 11px; } .motor { flex: 1; min-width: 0; color: var(--apagado); font-size: 12px; }
+    .rodape { display: flex; align-items: center; gap: 4px; > a { flex: 1; min-width: 0; } }
     .encolhe { width: 30px; height: 30px; display: grid; place-items: center; flex: none; border: 0; border-radius: var(--raio); background: none; color: var(--fraco); &:hover { color: var(--titulo); background: rgb(255 255 255 / .055); } }
     .muda { background: var(--marcado) !important; border-color: var(--borda-ouro) !important; color: var(--texto) !important; .bt { flex: none; } } main { overflow: auto; min-width: 0; > .faixa { margin: 12px 18px 0; } } .erro { display: flex; align-items: center; justify-content: space-between; gap: 14px; button { flex: none; } }
     .recado { position: fixed; right: 18px; bottom: 18px; max-width: 460px; display: flex; gap: 10px; align-items: center; padding: 9px 14px; z-index: 9; &.perda { border-color: var(--perda-l); color: #ffcdd0; } &.ganho { border-color: var(--ganho-l); color: #ccf6da; } }`,
@@ -103,7 +103,6 @@ export class Casca {
   protected readonly cenarios = CENARIOS;
   protected readonly max = signal(false);
   protected readonly curto = computed(() => this.loja.pronto() && this.loja.aj().menuCurto);
-  protected readonly motor = computed(() => { const e = this.loja.e(); return e.erro ? 'Path of Building com erro' : e.calculando ? 'Path of Building calculando' : e.motorVersao ? `Path of Building ${e.motorVersao.pob}` : 'Path of Building parado'; });
   constructor() {
     const r = inject(Router);
     aparencia('janela');
