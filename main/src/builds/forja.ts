@@ -22,6 +22,7 @@ import { leOficina } from './oficina';
 import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
 import { baixa } from '../services/rede';
+import { confere, divideAtributos, perto, valor, type Tres } from '../../../shared/atributos-ficha';
 import { linhasDeBusca } from '../trade/atributos';
 import { empate, melhores, parecidos, propsDaPeca } from '../trade/busca';
 import { categoria, marca, propsDeMapa } from '../trade/categorias';
@@ -220,7 +221,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       if (r.bases) for (const s of p.skills) s.base = r.bases[s.en] ?? s.base;
       // habilidades lidas da tela: com o nível da gema descoberto, passam a ser do personagem
       if (p.jogo && p.skills.length) {
-        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? s.nivel ?? 1, de: 'foto', ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
+        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? s.nivel ?? 1, de: 'foto', ...(this.minha?.grupos.some((g) => g.fonte && g.gemas[0]?.nome === s.en) ? { dada: true } : {}), ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
         p.skills = [];
         this.refaz(p);
       }
@@ -626,6 +627,29 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (era !== vale) this.ajusta({ combate: { ...p.combate, rage: vale >= r.max ? CHEIA : vale } });
     else { this.salva(); this.diz('perfis'); }
     return r;
+  }
+  /** Os suportes que a build já tem numa habilidade. */
+  suportesDe(en: string): string[] { return this.perfil?.jogo?.skills.find((s) => s.en === en)?.suportes ?? this.minha?.grupos.find((g) => g.gemas[0]?.nome === en)?.gemas.slice(1).map((g) => g.nome) ?? []; }
+  /** A ficha do jogo diz quantos pontos de atributo foram para cada lado. Só fica se a conta refeita bater com a ficha. */
+  async descobreAtributos(lida: Tres): Promise<{ texto: string }> {
+    this.jogo();
+    const conta = (): Tres => { const f = this.resumo?.conta?.ficha ?? {}; return { str: f['Str'] ?? 0, dex: f['Dex'] ?? 0, int: f['Int'] ?? 0 }; }, { total, ...tem } = this.extras().atributos, era = conta();
+    if (!total) return { texto: confere(era, lida) ? 'Os atributos da conta já são os do jogo.' : 'Nenhum ponto de atributo na sua árvore. A diferença vem de uma peça ou de um bônus de missão que falta.' };
+    const { j } = this.jogo(), volta = j.atributos;
+    let r = divideAtributos(total, tem, era, lida);
+    if (r) await this.mudaExtras({ atributos: r });
+    if (!r || !confere(conta(), lida)) {
+      // com aumento de Força, Destreza ou Inteligência na build, o ponto vale mais: uma conta de prova diz quanto
+      const prova = perto(total, tem, era, lida);
+      await this.mudaExtras({ atributos: prova });
+      r = divideAtributos(total, tem, era, lida, valor(tem, era, prova, conta()));
+      if (r) await this.mudaExtras({ atributos: r });
+    }
+    if (!r || !confere(conta(), lida)) {
+      await this.mudaJogo('pontos de atributo como estavam', (n) => { n.atributos = volta; });
+      return { texto: 'Os atributos do jogo não fecham com os da build, então nada mudou. Falta uma peça, um bônus de missão ou uma passiva.' };
+    }
+    return { texto: `Pontos de atributo descobertos: ${r.str} em Força, ${r.dex} em Destreza e ${r.int} em Inteligência. A conta bate com o jogo.` };
   }
   async aplicaSkills(l: SkillLida[]): Promise<{ texto: string }> {
     const v = l.filter((s) => !s.suporte && s.certeza >= 2);

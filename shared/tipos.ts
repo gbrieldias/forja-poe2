@@ -118,7 +118,9 @@ export interface Craft {
 // ---------- leitura do jogo ----------
 export interface Duvida { lido: string; texto: string }
 export interface OrigemItem { de: 'copiado' | 'foto'; duvidas: Duvida[] }
-export interface SkillLida { nome: string; en: string; suporte: boolean; certeza: number; valores: Record<string, number>; suportes: string[] }
+export interface SkillLida { nome: string; en: string; suporte: boolean; certeza: number; valores: Record<string, number>; suportes: string[]; encaixes?: EncaixeLido[] }
+/** Um suporte reconhecido pelo desenho. `op`: os que têm esse desenho ou parecem com ele; `usa`: o escolhido, vazio enquanto a pessoa não diz; `img`: o recorte da foto, quando há dúvida. */
+export interface EncaixeLido { op: string[]; certo: boolean; usa: string; img?: string }
 
 // ---------- o personagem, no modelo da própria Forja ----------
 /** De onde veio cada dado do personagem. */
@@ -473,6 +475,7 @@ export interface Api {
   'historico.apaga': { a: { id: string | null }; r: null };
   'leitura.skills': { a: { skills: SkillLida[] }; r: { texto: string } };
   'leitura.nivel': { a: { nivel: number }; r: null };
+  'leitura.atributos': { a: { str: number; dex: number; int: number }; r: { texto: string } };
   'ajustes.muda': { a: Partial<Ajustes>; r: null };
   'ajustes.registro': { a: null; r: { arquivo: string } };
   'ajustes.pastaPob': { a: null; r: { pasta: string } };

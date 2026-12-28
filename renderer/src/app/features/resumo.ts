@@ -15,10 +15,12 @@ type Linha = [string, string, string];
 /** Valor que quer dizer "o máximo que a build puder". */
 const SEMPRE = ['rage', 'chamas', 'ambush', 'darkness', 'acertos', 'archon'];
 const CHEIO = { rage: 999, power: 99, frenzy: 99, endurance: 99, chamas: 10, ambush: 1, darkness: 999, acertos: 100, archon: 1 } as const;
+/** `75% (105%)`: o que vale e, entre parênteses, a soma das peças quando ela passa do máximo. */
+export const resist = (f: Record<string, number>, k: string): string => { const v = f[k], t = f[k + 'Total']; return v == null ? num(v) : `${num(v)}%${t != null && Math.round(t) > Math.round(v) ? ` (${num(t)}%)` : ''}`; };
 /** Os números que respondem "como está a build": usados no resumo e no painel do jogo. */
 function numeros(l: Loja): { ataque: Linha[]; defesa: Linha[]; res: Linha[] } {
   const f = l.conta()?.ficha ?? {}, o = l.conta()?.of ?? {}, min = l.aj().regua.res_min ?? 75;
-  const r = (n: string, k: string, ruim: number): Linha => [n, num(f[k]) + (f[k] == null ? '' : '%'), f[k] < ruim ? 'perda' : ''];
+  const r = (n: string, k: string, ruim: number): Linha => [n, resist(f, k), f[k] < ruim ? 'perda' : ''];
   return {
     ataque: [['Contra ' + l.cenario(), num(l.conta()?.dps) + ' ' + l.unidade(), ''], ['Dano médio por golpe', num(l.conta()?.jogo?.medio ?? o['AverageDamage']), ''], ['Usos por segundo', l.conta()?.estimativa && l.conta()!.estimativa!.tipo !== 'archon' ? 'sem dado' : num(o['Speed'], 2), ''], ['Chance de crítico', num(o['CritChance'], 1) + '%', ''], ['Multiplicador de crítico', num(o['CritMultiplier'], 2), ''], ['Chance de acertar', num(o['HitChance']) + '%', '']].filter((x) => !x[1].startsWith('sem dado')) as Linha[],
     defesa: [['Vida', num(f['Life']), ''], ['Escudo de energia', num(f['EnergyShield']), ''], ['Vida efetiva (EHP)', num(f['TotalEHP']), ''], ['Maior golpe suportado', num(f['SecondMinimalMaximumHitTaken']), ''], ['Armadura', num(f['Armour']), ''], ['Evasão', num(f['Evasion']), ''], ['Mana', num(f['Mana']), ''], ['Espírito livre', num(f['SpiritUnreserved']), (f['SpiritUnreserved'] ?? 0) < 0 ? 'perda' : ''], ['Força, Destreza, Inteligência', [f['Str'], f['Dex'], f['Int']].map((x) => num(x)).join(', '), '']],

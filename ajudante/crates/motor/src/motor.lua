@@ -16,7 +16,9 @@ for _, s in pairs(data.skills) do if s.support and not s.skillTypes then s.skill
 local FICHA = { "Life", "EnergyShield", "Mana", "Evasion", "Armour", "TotalEHP", "FireResist", "ColdResist", "LightningResist", "ChaosResist",
   "Str", "Dex", "Int", "ReqStr", "ReqDex", "ReqInt", "Spirit", "SpiritUnreserved", "ManaUnreserved", "ManaRegenRecovery", "LifeRegenRecovery",
   "EffectiveMovementSpeedMod", "EffectiveLootRarityMod", "BlockChance", "Ward", "SecondMinimalMaximumHitTaken",
-  "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken" }
+  "PhysicalMaximumHitTaken", "FireMaximumHitTaken", "ColdMaximumHitTaken", "LightningMaximumHitTaken", "ChaosMaximumHitTaken",
+  -- a soma antes do máximo: é ela que diz quanto dá para perder numa troca de peça
+  "FireResistTotal", "ColdResistTotal", "LightningResistTotal", "ChaosResistTotal" }
 local OFENSA = { "TotalDPS", "AverageDamage", "AverageBurstDamage", "Speed", "CritChance", "CritMultiplier", "HitChance", "TotalDotDPS",
   "BleedDPS", "PoisonDPS", "IgniteDPS", "Cooldown", "Duration", "ManaCost", "ManaPerSecondCost", "LifePerSecondCost" }
 local TIPOS = { "Physical", "Fire", "Cold", "Lightning", "Chaos" }

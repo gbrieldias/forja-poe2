@@ -25,4 +25,6 @@ export function textoDaGema(dados: string, nome: string): TextoGema | null {
 export function listaGemas(dados: string): GemaLista[] {
   return Object.entries(tab).filter(([n, g]) => (g.sup || g.grau > 0) && !n.includes('{')).map(([en, g]) => ({ en, pt: ingles ? en : g.pt, sup: g.sup, cor: g.cor, marcas: textoDaGema(dados, en)?.marcas ?? '' })).sort((a, b) => a.pt.localeCompare(b.pt));
 }
+/** Toda habilidade com nome, inclusive a que vem de peça ou passiva: o painel do jogo mostra as duas do mesmo jeito. */
+export const nomesDeHabilidade = (): { en: string; pt: string }[] => Object.entries(tab).filter(([n, g]) => !g.sup && !n.includes('{')).map(([en, g]) => ({ en, pt: g.pt }));
 export const nomePorId = (id: string): string | null => porId.get(id.split('/').pop() ?? '') ?? null;
