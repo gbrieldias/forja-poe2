@@ -50,6 +50,17 @@ test('comparar a própria arma dá diferença zero', async () => {
   const c = await f.compara({ raw: t.raw!, slots: ['Weapon 1'] });
   assert.ok(Math.abs(c.op[0].veredito.pct) < 0.01, String(c.op[0].veredito.pct));
 });
+test('a troca que tira atributo diz quem desliga e segue o efeito em cadeia', async () => {
+  const t = 'Rarity: RARE\nSem Atributo\nCrimson Amulet\nItem Level: 80\nImplicits: 0\n-150 to all Attributes', r = await f.compara({ raw: t, slots: ['Amulet'] }), o = r.op[0], n = o.novo, pede = n.pede ?? [];
+  assert.ok(pede.length, 'alguém fica sem atributo');
+  // o maior pedido desta lista é o mesmo que o Path of Building mostra
+  for (const k of ['Str', 'Dex', 'Int'] as const) { const l = pede.filter((x) => x.k === k); if (l.length) assert.equal(Math.max(...l.map((x) => x.pede)), n.ficha[`Req${k}`]); else assert.ok(n.ficha[`Req${k}`] <= n.ficha[k]); }
+  if (pede.some((x) => x.de === 'peca')) { assert.ok(n.cadeia!.passos.length); assert.ok(n.cadeia!.ficha['Life'] <= n.ficha['Life']); }
+  assert.equal(o.veredito.selo, 'Incompativel');
+  console.log(o.veredito.quebra.join(' / '));
+  // a build volta inteira depois da conta
+  const w = (await f.atual('Weapon 1')).raw!; assert.ok(Math.abs((await f.compara({ raw: w, slots: ['Weapon 1'] })).op[0].veredito.pct) < 0.01);
+});
 test('nome com acento continua inteiro depois de guardar e comparar de novo', async () => {
   const t = (await f.atual('Weapon 1')).raw!.split(/\r?\n/);
   t[1] = 'Canção Sombria';

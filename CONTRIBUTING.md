@@ -23,6 +23,7 @@ Veja [docs/BUILD.md](docs/BUILD.md). Rode `npm run tipos` e `npm test` antes de 
 1. A versão do `package.json` já foi lançada? Suba para a próxima. Se ainda não foi, some as suas notas às que já estão no arquivo dela.
 2. Copie `docs/lancamentos/MODELO.md` para `docs/lancamentos/<versão>.md` e preencha: uma frase com o principal, e as seções **Novo**, **Melhorado** e **Corrigido**, nessa ordem. Seção vazia sai.
 3. Cada item é uma linha: `- **Título.** O que muda para quem usa.` Título de até 60 letras, texto de até 260, sem termo de programação.
+   **Tudo em Novo leva o guia de como usar**, logo abaixo do item: de 2 a 7 passos numerados, um por linha (`  1. No jogo, ponha o mouse em cima do item.`), de até 200 letras cada. Diga onde fica, que tecla apertar, o que vai aparecer e o que fazer com isso, com os nomes iguais aos da tela. Confira cada passo no programa antes de escrever. Em Melhorado e Corrigido, o guia entra quando a forma de usar mudou.
 4. O que não deu para testar vai em **Ainda não conferido**.
 5. Ponha a versão com a data em `CHANGELOG.md`: `## 1.2.3 (dia/mês/ano)`.
 6. Rode `node ferramentas/notas.mjs origin/main`. Ele diz o que falta.

@@ -49,7 +49,13 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
   naFrente = false;
   /** painel da Forja com o teclado, por escolha da pessoa: enquanto isso o jogo continua valendo como o da frente */
   nossa = 0;
+  /** Se a janela é um pedaço de um painel no jogo, como a lista que se abre dele. Quem sabe é o foco.ts. */
+  pedaco: (j: number) => boolean = () => false;
   pasta = '';
+  /** até quando a Forja ainda está devolvendo o teclado para o jogo */
+  private voltando = 0;
+  private vazias = 0;
+  saiuPara = '';
   private ganchos: number[] = [];
   private cb: unknown = null;
   private passos = 0;
@@ -79,14 +85,25 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
     const j = Number(Frente());
     // o painel no jogo está com o teclado: nada mudou
     if (j && j === this.nossa && this.naFrente && Existe(this.janela)) return;
+    // no meio da troca o Windows diz que não há janela na frente, ou põe outra da Forja: insiste no jogo antes de concluir que a pessoa saiu
+    if (this.naFrente && Existe(this.janela)) {
+      const devolvendo = Date.now() < this.voltando && (j === 0 || (j !== this.janela && this.minha(j)));
+      if (devolvendo || (j === 0 && this.vazias++ < 3)) { if (devolvendo) this.poe(); setTimeout(() => this.confere(), 100); return; }
+    }
+    if (j) this.vazias = 0;
+    // a lista de um campo é outra janela da Forja: escolher nela não é sair do jogo, e esconder o painel perderia a escolha
+    if (j && j !== this.janela && this.naFrente && Existe(this.janela) && this.minha(j) && this.pedaco(j)) return;
     const p = j && j !== this.janela ? programa(j) : null;
     const sim = j !== 0 && (j === this.janela || ehJogo(p!.nome));
     if (sim && p) { this.janela = j; this.pasta = p.caminho.replace(/\\[^\\]*$/, ''); }
     const fechou = !sim && this.janela !== 0 && !Existe(this.janela);
     if (fechou) this.janela = 0;
     // fechado por trás de outra janela também conta: sem isto a Forja seguia achando que ele estava aberto
+    // sem o nome do programa: para o diário basta saber se foi a própria Forja
+    if (!sim) this.saiuPara = j === 0 ? 'nenhuma janela' : this.minha(j) ? 'uma janela da Forja' : 'outro programa';
     if (sim !== this.naFrente || fechou) { this.naFrente = sim; this.emit('frente', sim); }
   }
+  private minha(j: number): boolean { const pid = [0]; Dono(j, pid); return pid[0] === process.pid; }
   /** Com um painel aberto, acompanha a janela do jogo quando ela anda. O aviso é só do processo dele. */
   segue(sim: boolean): void {
     if (!sim) { if (this.passos) SoltaGancho(this.passos); this.passos = 0; return; }
@@ -96,7 +113,9 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
     this.passos = Number(Gancho(0x800b, 0x800b, 0, this.cb as never, pid[0], 0, 0));
   }
   /** Devolve o teclado para o jogo. Só funciona quando quem está na frente é a própria Forja. */
-  volta(): void { if (this.janela && Existe(this.janela) && !Icone(this.janela)) PoeFrente(this.janela); }
+  volta(): void { this.voltando = Date.now() + 700; this.poe(); }
+  devolveuAgora(): boolean { return this.nossa !== 0 || Date.now() < this.voltando + 2000; }
+  private poe(): void { if (this.janela && Existe(this.janela) && !Icone(this.janela)) PoeFrente(this.janela); }
   /** O teclado está mesmo no jogo, e não num painel da Forja. */
   get comTeclado(): boolean { return this.janela !== 0 && Number(Frente()) === this.janela; }
   private mexeu(): void { this.pausa ??= setTimeout(() => { this.pausa = null; this.emit('andou'); }, 60); }

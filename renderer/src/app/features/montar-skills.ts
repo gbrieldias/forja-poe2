@@ -74,7 +74,7 @@ export class MontarSkills {
   protected readonly dadas = computed(() => { const tem = new Set(this.l().map((s) => s.en)), v = new Map<string, Gema>(); for (const g of this.loja.e().minha?.grupos ?? []) if (g.fonte) { const s = g.gemas.find((x) => !x.suporte); if (s && !tem.has(s.nome)) v.set(s.nome, s); } return [...v.values()]; });
   private acha(q: string, sup: boolean): GemaLista[] {
     const t = dobra(q.trim());
-    const l = this.gemas().filter((g) => g.sup === sup && (!t || dobra(`${g.pt} ${g.en} ${sup ? g.marcas : ''}`).includes(t)));
+    const l = this.gemas().filter((g) => g.sup === sup && (!t || dobra(`${g.pt} ${g.en} ${g.jogo} ${sup ? g.marcas : ''}`).includes(t)));
     return t ? l.sort((a, b) => Number(!dobra(a.pt).startsWith(t)) - Number(!dobra(b.pt).startsWith(t))) : l;
   }
   protected readonly achadas = computed(() => { const tem = new Set(this.l().map((s) => s.en)); return this.acha(this.busca(), false).filter((g) => !tem.has(g.en)).slice(0, 40); });
@@ -83,7 +83,7 @@ export class MontarSkills {
   protected readonly suportes = computed(() => this.todosS().slice(0, this.mais()));
   protected readonly sobram = computed(() => this.todosS().length - this.mais());
   constructor() { void this.loja.pede('gemas.lista', null).then((l) => this.gemas.set(l)); }
-  protected de(en: string): GemaLista { return this.por().get(en) ?? { en, pt: en, sup: false, cor: '' as never, marcas: '' }; }
+  protected de(en: string): GemaLista { return this.por().get(en) ?? { en, pt: en, jogo: en, sup: false, cor: '' as never, marcas: '' }; }
   protected comoGema(en: string): Gema { const g = this.de(en); return { nome: en, pt: g.pt, suporte: g.sup, nivel: null, qualidade: 0, cor: g.cor, familia: en, grau: 0, ligada: true }; }
   protected meta(s: HabilidadeJogo): boolean { return !!s.dentro?.length || /\bMeta\b/.test(this.de(s.en).marcas); }
   protected readonly entre = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, Math.round(v) || a));

@@ -9,6 +9,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Tabuleiro com os ícones do jogo.** As salas aparecem com a imagem delas, e os Paths, com o formato de cada um. Marcar à mão continua disponível, mas não é mais preciso.
 - **Formato dos Paths.** A sugestão não olhava para que lados cada carta Path abre e podia indicar uma casa que o console recusa. Agora respeita o formato.
 
+## 0.10.0 (28/12/2026)
+
+- Suporte em dúvida na leitura das habilidades agora se escolhe digitando o nome, em português ou inglês, dentro do próprio painel. A lista antiga abria em outra janela e podia fechar o painel. Ler de novo com a lista rolada mantém o que você já escolheu.
+- **A Forja aprende os desenhos.** Diga uma vez qual é o suporte: ela marca os iguais nas outras habilidades e reconhece sozinha nas próximas leituras. Errou? Escolha de novo, e vale a última resposta. O desenho guardado fica só no seu computador.
+- **O que a troca faz com a build, sempre à vista.** Em toda comparação de item, um quadro mostra as quatro resistências com a peça nova, quanto falta para o mínimo ou quanto sobra, e o que muda em dano, vida, defesas, Espírito e movimento. Resistência que cai abaixo do mínimo aparece em destaque. O aviso também sai na consulta de preço, sem trocar de aba.
+- **O que desliga, por quê e como resolver.** Quando a troca tira atributo, a comparação diz quais peças, habilidades e suportes param de funcionar, quanto falta repor e o efeito em cadeia: a peça que desliga leva os bônus dela, e isso pode desligar outra. Se faltar Espírito, diz qual habilidade desligar.
+- O Resumo avisa o que já está desligado na build de agora.
+- O painel continua na frente do jogo enquanto você usa um campo dele.
+- **O que há de novo? agora ensina a usar.** Cada novidade traz um guia passo a passo. Para quem contribui: sem o guia nos itens de Novo, os testes falham.
+- Quem vê os nomes em inglês também pode procurar gema em português ao montar a build.
+
 ## 0.9.2 (28/12/2026)
 
 - Corrigido: em "O que há de novo?", clicar em "Ainda não conferido" não abria a lista.

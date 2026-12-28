@@ -149,6 +149,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'historico.favorita': obj({ id }),
   'historico.apaga': obj({ id: ou(id) }),
   'leitura.skills': obj({ skills: lista(obj({ nome: texto(100), en: texto(100, 1), suporte: sim, certeza: num(0, 3), valores: mapa(num(-1e12, 1e12), 20), suportes: lista(texto(100), 12), encaixes: lista(obj({ op: lista(texto(100, 1), 40), certo: sim, usa: texto(100) }), 12) }, ['encaixes']), 40) }),
+  'leitura.aprende': obj({ en: texto(100, 1), amostra: texto(576, 576) }),
   'leitura.nivel': obj({ nivel: num(1, 100) }),
   'leitura.atributos': obj({ str: num(0, 5000), dex: num(0, 5000), int: num(0, 5000) }),
   'ajustes.muda': obj(AJ, Object.keys(AJ)),

@@ -208,6 +208,43 @@ function passaTroca(ov, semEHP, modo)
   end
   return passaCom(ov, ov and ov.repSlotName, ov and ov.repItem, semEHP, modo)
 end
+-- Quem pede mais Força, Destreza ou Inteligência do que o personagem tem: é o que o jogo desliga. As mesmas regras da conta do
+-- Path of Building (CalcPerform.lua, "Process attribute requirements"), que só devolve o maior pedido, sem dizer de quem é.
+local function quemNaoAtende(env)
+  local o, m, l = env.player.output, env.player.modDB, {}
+  if m:Flag(nil, "IgnoreAttributeRequirements") then return l end
+  local maior = m:Flag(nil, "GemAttributeRequirementsSatisfiedByHighestAttribute") and math.max(n(o.Str), n(o.Dex), n(o.Int))
+  local forca, semMao = m:Flag(nil, "StrengthSatisfiesMeleeWeaponsAndSkills"), m:Flag(nil, "IgnoreMainHandStrRequirement")
+  for _, q in ipairs(env.requirementsTable or {}) do
+    for _, k in ipairs({ "Str", "Dex", "Int" }) do
+      local v, tem, x = n(q[k]), n(o[k]), nil
+      if v > 0 and q.source == "Item" then
+        local arma = q.sourceItem.base.weapon
+        v = math.floor(v * n(arma and o.GlobalWeaponAttributeRequirements or o.GlobalItemAttributeRequirements))
+        if arma and semMao and k == "Str" and q.sourceSlot == "Weapon 1" then v = 0 end
+        if arma and forca and (env.data.weaponTypeInfo[q.sourceItem.base.type] or {}).melee then tem = math.max(tem, n(o.Str)) end
+        x = { de = "peca", nome = q.sourceItem.nomeLido or q.sourceItem.title or q.sourceItem.name, slot = q.sourceSlot }
+      elseif v > 0 and q.source == "Gem" then
+        v = math.floor(v * n(o.GlobalGemAttributeRequirements))
+        if maior then tem = maior end
+        if forca and q.sourceGem.gemData.tags.melee then tem = math.max(tem, n(o.Str)) end
+        x = { de = "gema", nome = q.sourceGem.gemData.name or q.sourceGem.nameSpec }
+      elseif v > 0 then x = { de = "suportes", nome = "suportes" } end
+      if x and v > tem then x.k, x.pede, x.tem = k, v, tem; l[#l + 1] = x end
+    end
+  end
+  return l
+end
+-- O que reserva Espírito, para dizer o que desligar quando ele não chega.
+local function quemReserva(env)
+  local l = {}
+  for _, s in ipairs(env.player.activeSkillList or {}) do
+    local v = n(s.skillData and s.skillData.SpiritReservedBase)
+    if v > 0 then l[#l + 1] = { nome = nomeSkill(s), n = v } end
+  end
+  return l
+end
+
 function passaCom(ov, slotNovo, novo, semEHP, modo)
   local function conta()
     local env = calcs().initEnv(build, "CALCULATOR", ov or {})
@@ -260,6 +297,9 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
   end
   r.rage = { max = n(o.MaximumRage), atual = n(o.Rage) }
   r.cargas = { power = { max = n(o.PowerChargesMax) }, frenzy = { max = n(o.FrenzyChargesMax) }, endurance = { max = n(o.EnduranceChargesMax) } }
+  local falta = quemNaoAtende(env)
+  if #falta > 0 then r.pede = falta end
+  if n(o.SpiritUnreserved) < 0 then r.reserva = quemReserva(env) end
   r.ligadas = {}
   for _, s in ipairs(env.player.activeSkillList or {}) do
     if not marcas(s).disable then r.ligadas[nomeSkill(s)] = true end
@@ -609,6 +649,38 @@ end
 local function antes(gi) return guarda("A" .. gi, function() return passa({ mainSocketGroup = gi }) end) end
 local function com(gi, slot, raw)
   return guarda("N" .. gi .. "|" .. slot .. "|" .. raw, function() return passa({ mainSocketGroup = gi, repSlotName = slot, repItem = item(raw) }, false, antes(gi).modo) end)
+end
+
+-- Peça sem o atributo que pede desliga, e o que ela dava some junto, o que pode desligar outra. Cada passo é a conta inteira sem as que
+-- caíram. Só entra o que ainda funcionava antes da troca. `fim`: a build com tudo que caiu fora dela.
+local function semPecas(l, gi, f, i)
+  i = i or 1
+  local s = l[i]
+  if not s then return f() end
+  local sl = build.itemsTab.slots[s]
+  local id = sl.selItemId
+  sl.selItemId = 0
+  local ok, e = pcall(comConcedidas, s, nil, gi, function() return semPecas(l, gi, f, i + 1) end)
+  sl.selItemId = id
+  if not ok then error(e, 0) end
+  return e
+end
+local function cadeia(gi, slot, raw, A, N)
+  local ja, fora, passos, fim = {}, {}, {}, N
+  for _, x in ipairs(A.pede or {}) do if x.slot then ja[x.slot] = true end end
+  for _ = 1, 12 do
+    local novas = {}
+    for _, x in ipairs(fim.pede or {}) do
+      -- a própria peça nova sem atributo nem chega a ser vestida: não há o que seguir
+      if x.slot == slot then return nil end
+      if x.slot and not ja[x.slot] and build.itemsTab.slots[x.slot] then ja[x.slot] = true; novas[#novas + 1] = x end
+    end
+    if #novas == 0 then break end
+    for _, x in ipairs(novas) do passos[#passos + 1] = x; fora[#fora + 1] = x.slot end
+    fim = semPecas(fora, gi, function() return passa({ mainSocketGroup = gi, repSlotName = slot, repItem = item(raw) }, false, A.modo) end)
+  end
+  if #passos == 0 then return nil end
+  return { passos = passos, ficha = fim.ficha, dps = fim.dps, pede = fim.pede, reserva = fim.reserva }
 end
 
 local function mao() local t = {} for _, s in ipairs({ "Weapon 2", "Weapon 2 Swap", "Weapon 2 Set 3" }) do t[#t + 1] = build.itemsTab.slots[s] and build.itemsTab.slots[s].selItemId or 0 end return table.concat(t, ",") end
@@ -1073,6 +1145,7 @@ function F.comparar(a)
     r.outras = outrasCom(a.outras, function(g) return com(g, slot, a.item) end)
     r.jogo = noJogo(gi, A.modo, slot, novo, N.vazio)
     r.ambush = ambushDe(gi, slot, novo)
+    r.cadeia = N.pede and cadeia(gi, slot, a.item, A, N) or nil
     op[#op + 1] = { slot = slot, novo = r, perde = pd, atual = at }
   end
   local la = limpo(A); la.outras = antesOutras

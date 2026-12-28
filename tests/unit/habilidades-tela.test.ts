@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { juntaSkills, puladas } from '../../main/src/game/habilidades-tela';
+import { procuraNome } from '../../shared/procura';
+import { IconesAprendidos } from '../../main/src/game/icones-aprendidos';
 import { abreIcones, leSuportes, type Foto } from '../../main/src/game/icones-tela';
 import { confere, divideAtributos, perto, valor } from '../../shared/atributos-ficha';
 import type { SkillLida } from '../../shared/tipos';
@@ -63,4 +65,37 @@ test('pontos de atributo pela ficha', () => {
   const vale = valor(igual, conta, p, { str: 60 + (p.str - 4) * 5, dex: Math.floor(100 + (p.dex - 4) * 5.5), int: 70 + (p.int - 4) * 5 });
   assert.deepEqual(divideAtributos(12, igual, conta, lida, vale), { str: 2, dex: 8, int: 2 });
   assert.ok(confere(conta, { str: 61, dex: 99, int: 70 }) && !confere(conta, { str: 62, dex: 100, int: 70 }));
+});
+
+test('digitar o nome do suporte acha em português e em inglês, sem acento', () => {
+  const l = [{ en: 'Heavy Projectiles II', pt: 'Projéteis Pesados II' }, { en: 'Magnified Area I', pt: 'Área Amplificada I' }, { en: 'Magnified Area II', pt: 'Área Amplificada II' }];
+  const acha = (b: string) => procuraNome(l, b).map((g) => g.en);
+  assert.deepEqual(acha('magni'), ['Magnified Area I', 'Magnified Area II']);
+  assert.deepEqual(acha('area amplificada ii'), ['Magnified Area II']);
+  assert.deepEqual(acha('ii magnified'), ['Magnified Area II']);
+  assert.deepEqual(acha('projet'), ['Heavy Projectiles II']);
+  assert.deepEqual(acha('xyz'), []);
+  assert.equal(acha(' ').length, 3);
+});
+
+test('o que a pessoa responde vale para os desenhos iguais e para as próximas leituras', () => {
+  // o 40 e o 41 não estão entre os ícones conhecidos
+  const f = tela(1080, [{ y: 222, arte: 1, sup: [40, 20] }, { y: 370, arte: 2, sup: [21, 40, 41] }]), a = leSuportes(f, ic, ['Um', 'Dois']), um = a.get('Um')!, dois = a.get('Dois')!;
+  assert.equal(um[0].igual, dois[1].igual); assert.notEqual(um[0].igual, dois[2].igual); assert.equal(um[0].sabe, undefined);
+  const dir = mkdtempSync(path.join(tmpdir(), 'forja-a-')), arq = path.join(dir, 'x', 'icones.json');
+  try {
+    new IconesAprendidos(arq).aprende('Muro', um[0].amostra);
+    const g = new IconesAprendidos(arq), b = leSuportes(f, ic, ['Um', 'Dois'], undefined, g.lista());
+    assert.deepEqual([b.get('Um')![0], b.get('Dois')![1]].map((e) => [e.sabe, e.certo, e.op]), [['Muro', true, ['Muro']], ['Muro', true, ['Muro']]]);
+    assert.equal(b.get('Dois')![2].sabe, undefined, 'desenho diferente continua sendo perguntado');
+    // a tela maior e o ícone apagado são o mesmo desenho
+    const escura = tela(1440, [{ y: 222, arte: 1, sup: [40, 41] }]); for (let i = 0; i < escura.px.length; i++) escura.px[i] *= 0.6;
+    assert.deepEqual(leSuportes(escura, ic, ['Um'], undefined, g.lista()).get('Um')!.map((e) => e.sabe), ['Muro', undefined]);
+    // o grau dito fica, mas dá para trocar pelos outros do mesmo desenho
+    g.aprende('Eco I', um[0].amostra); assert.equal(g.lista().length, 1, 'a última resposta vale');
+    const s = juntaSkills([lida('Um')], { linhas: [], habilidades: [], foto: f, icones: ic, serve: () => null, atuais: () => [], aprendidos: g.lista() })[0];
+    assert.equal(s.encaixes![0].usa, 'Eco I'); assert.deepEqual(s.encaixes![0].op, ['Eco I', 'Eco II', 'Sussurro']);
+    assert.throws(() => g.aprende('Muro', 'AAAA'));
+    writeFileSync(arq, 'estragado'); writeFileSync(arq + '.bak', '{'); assert.deepEqual(new IconesAprendidos(arq).lista(), []);
+  } finally { rmSync(dir, { recursive: true }); }
 });

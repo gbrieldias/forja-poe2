@@ -14,10 +14,15 @@ const MD = '# Forja PoE2 1.2.0\n\nUma frase.\n\n## Novo\n\n- **Tela nova.** Fica
 test('notas: cada seção vira uma lista de título e texto, e a parte de instalar fica fora da tela', () => {
   const n = leNotas(MD.replaceAll('\n', '\r\n'), '28/12/2026');
   assert.deepEqual(n, { versao: '1.2.0', data: '28/12/2026', resumo: 'Uma frase.', falta: ['Com o jogo aberto.'], secoes: [{ nome: 'Novo', itens: [{ titulo: 'Tela nova', texto: 'Fica em Itens.' }, { titulo: 'O que muda?', texto: 'Tudo.' }] }, { nome: 'Corrigido', itens: [{ titulo: 'Erro', texto: 'não acontece mais.' }] }] });
-  assert.deepEqual(confereNotas(MD, '1.2.0'), []);
+  assert.deepEqual(confereNotas(MD.replace('Itens.', 'Itens.\n  1. Abra.\n  2. Veja.').replace('Tudo.', 'Tudo.\n  1. Abra.\n  2. Veja.'), '1.2.0'), []);
 });
 test('notas: o que está fora do formato é recusado, com o motivo', () => {
   for (const [md, diz] of [[MD.replace('1.2.0', '1.1.0'), /primeira linha/], [MD.replace('Uma frase.', ''), /falta uma frase/], [MD.replace('**Tela nova.** ', ''), /Título/], [MD.replace('## Novo', '## Novidade'), /não existe/], [MD.replace('Fica em Itens.', 'x'.repeat(261)), /limite/], [MD.replace('Uma frase.', '<Uma frase.>'), /modelo/], ['# Forja PoE2 1.2.0\n\nOi.\n', /pelo menos uma seção/]] as const) assert.match(confereNotas(md, '1.2.0').join('\n'), diz);
+  const guia = (t: string) => MD.replace('Fica em Itens.', `Fica em Itens.\n${t}`), dois = guia('  1. Abra Itens.\n  2. Clique em Ver.');
+  assert.deepEqual(leNotas(dois).secoes[0]!.itens.map((i) => i.passos), [['Abra Itens.', 'Clique em Ver.'], undefined]);
+  assert.match(confereNotas(MD, '1.2.0').join('\n'), /"Tela nova" precisa do guia/); assert.match(confereNotas(guia('  1. Só um.'), '1.2.0').join('\n'), /tem 1 passo/);
+  assert.doesNotMatch(confereNotas(MD, '1.2.0').join('\n'), /"Erro" precisa/, 'correção não pede guia');
+  assert.deepEqual(confereNotas(MD.replace('1.2.0', '0.9.1'), '0.9.1'), [], 'as versões antigas ficam como saíram');
   assert.ok(confereNotas(readFileSync('docs/lancamentos/MODELO.md', 'utf8'), '1.2.0').length, 'o modelo sem preencher não passa');
 });
 test('a versão do projeto tem as notas prontas, e todas as antigas também', () => {

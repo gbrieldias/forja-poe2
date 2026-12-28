@@ -5,6 +5,9 @@
 ## Novo
 
 - **<Nome do que entrou>.** <O que a pessoa ganha e onde fica, em uma ou duas frases.>
+  1. <Onde ir ou que tecla apertar, com a tecla que vem de fábrica.>
+  2. <O que aparece na tela, e o que cada coisa quer dizer.>
+  3. <O que fazer com isso.>
 
 ## Melhorado
 

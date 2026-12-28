@@ -13,7 +13,7 @@ import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
 import { PARADO, type Ajudante } from '../pob/ajudante';
 import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild } from '../pob/build-xml';
-import { completude } from '../../../shared/completude';
+import { atributosIncertos, completude } from '../../../shared/completude';
 import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas } from '../pob/gemas';
 import { Motor, type ResumoBruto, type Sessao, type SkillSalva } from '../pob/motor';
@@ -882,7 +882,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     return { link: melhores(p, await this.rende(p.slot, p.nivel), a?.empate ?? null, local ? Math.floor(Math.min(nova, velha) * 0.9) : 0, a?.resist, (await this.mantidas(p.slot)).map((x) => x.ids)) };
   }
   private julgada(r: Cru, objetivo: Objetivo = this.perfil!.objetivo): Comparacao {
-    return { ...r, op: lista<Cru['op'][number]>(r.op).map((o) => ({ ...o, perde: lista<string>(o.perde), veredito: julga(r.antes, o.novo, { nivelItem: r.item.nivelReq, nivelPersonagem: r.nivelPersonagem, perde: lista(o.perde), regua: this.aj.regua, objetivo, resist: this.perfil?.filtros?.resist }) })) };
+    const incerto = atributosIncertos(this.falta());
+    return { ...r, op: lista<Cru['op'][number]>(r.op).map((o) => ({ ...o, perde: lista<string>(o.perde), veredito: julga(r.antes, o.novo, { nivelItem: r.item.nivelReq, nivelPersonagem: r.nivelPersonagem, perde: lista(o.perde), regua: this.aj.regua, objetivo, incerto, resist: this.perfil?.filtros?.resist }) })) };
   }
   /** Os únicos à venda que melhoram a build neste espaço: cada um é calculado inteiro antes de aparecer, e o que não melhora fica de fora. */
   async compras(a: Api['melhora.compras']['a']): Promise<Compras> {

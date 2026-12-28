@@ -40,6 +40,7 @@ export interface Peca {
   defesa?: { ar?: number; ev?: number; es?: number; ward?: number; block?: number; spirit?: number };
   arma?: { aps: number; crit: number; dps: number; edps: number; pdps: number };
 }
+export interface SemAtributo { de: 'peca' | 'gema' | 'suportes'; nome: string; slot?: string; k: 'Str' | 'Dex' | 'Int'; pede: number; tem: number }
 export interface Conta {
   dps: number; bruto: number; nivel: number; suportes: number; modo: string; lacaio: boolean; skill: string;
   /** Conjunto de armas que a habilidade usa: 1, 2 ou 3 */
@@ -47,6 +48,12 @@ export interface Conta {
   /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
   jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number };
   ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
+  /** O que pede mais atributo do que o personagem tem, e por isso o jogo desliga */
+  pede?: SemAtributo[];
+  /** Quem reserva Espírito, só quando ele não chega */
+  reserva?: { nome: string; n: number }[];
+  /** As peças que desligam com a troca, na ordem, e a build sem elas */
+  cadeia?: { passos: SemAtributo[]; ficha: Record<string, number>; dps: number; pede?: SemAtributo[]; reserva?: { nome: string; n: number }[] };
   /** DPS das outras habilidades de dano da build na mesma situação */
   outras?: Record<string, number>;
   /** Ambush completo, em dano de uma vez: o golpe, o Corrupted Blood que ele deixa e a explosão do Engulf. O Path of Building não junta isso. */
@@ -126,7 +133,7 @@ export interface Duvida { lido: string; texto: string }
 export interface OrigemItem { de: 'copiado' | 'foto'; duvidas: Duvida[] }
 export interface SkillLida { nome: string; en: string; suporte: boolean; certeza: number; valores: Record<string, number>; suportes: string[]; encaixes?: EncaixeLido[] }
 /** Um suporte reconhecido pelo desenho. `op`: os que têm esse desenho ou parecem com ele; `usa`: o escolhido, vazio enquanto a pessoa não diz; `img`: o recorte da foto, quando há dúvida. */
-export interface EncaixeLido { op: string[]; certo: boolean; usa: string; img?: string }
+export interface EncaixeLido { op: string[]; certo: boolean; usa: string; img?: string; /** o desenho na foto, para a Forja guardar a resposta */ amostra?: string; /** mesmo número, mesmo desenho */ igual?: number; /** reconhecido porque a pessoa já disse qual era */ sabe?: boolean }
 
 // ---------- o personagem, no modelo da própria Forja ----------
 /** De onde veio cada dado do personagem. */
@@ -168,7 +175,7 @@ export interface ExtrasJogo { bonus: PontoExtra[]; escolhas: PontoExtra[]; atrib
 export interface Falta { id: 'quem' | 'pecas' | 'skills' | 'passivas' | 'bonus' | 'atributos'; nome: string; estado: 'completo' | 'parcial' | 'pendente' | 'conferir'; diz: string; efeito: string }
 /** Um personagem achado no registro do jogo. `perfil`: a build da Forja que já é dele. */
 export interface AchadoLog { nome: string; classe: string; asc: string; nivel: number; desde: number; pontos: number; quando: number; perfil: string }
-export interface GemaLista { en: string; pt: string; sup: boolean; cor: Atributo; marcas: string }
+export interface GemaLista { en: string; pt: string; /** o nome em português, mesmo quando a pessoa prefere ver os nomes em inglês */ jogo: string; sup: boolean; cor: Atributo; marcas: string }
 /** O que aconteceu com um texto colado: virou peça, virou habilidade, ou serve em mais de um lugar e falta escolher. */
 export type Registrado = { tipo: 'peca'; slot: string; nome: string; antes: string } | { tipo: 'gema'; en: string; nome: string; suporte: boolean } | { tipo: 'escolhe'; nome: string; raw: string; lugares: { slot: string; atual: string; perto?: string }[] };
 /** Um arquivo do Path of Building mais novo que a build aberta. `certa`: é o arquivo dela; senão é só um palpite, da mesma classe. */
@@ -497,6 +504,7 @@ export interface Api {
   'historico.guarda': { a: { raw: string; slot: string; preco?: [number, string, string] | null }; r: null };
   'historico.favorita': { a: { id: string }; r: null };
   'historico.apaga': { a: { id: string | null }; r: null };
+  'leitura.aprende': { a: { en: string; amostra: string }; r: void };
   'leitura.skills': { a: { skills: SkillLida[] }; r: { texto: string } };
   'leitura.nivel': { a: { nivel: number }; r: null };
   'leitura.atributos': { a: { str: number; dex: number; int: number }; r: { texto: string } };

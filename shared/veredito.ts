@@ -1,4 +1,5 @@
 // Transforma duas contas do Path of Building (antes e depois) em conclusão e avisos, para o objetivo que a pessoa escolheu.
+import { dizAtributo, dizCadeia, dizEspirito, semAtributo } from './desliga';
 import { casas, medida, MEDIDAS, pedeDano, pontos, variacoes } from './objetivos';
 import type { Conta, Medida, MinimosResist, Objetivo, Regua, Selo, Veredito } from './tipos';
 
@@ -11,21 +12,28 @@ const n0 = (v: number, c = 0): string => new Intl.NumberFormat('pt-BR', { maximu
 export const RESISTENCIAS = [['FireResist', 'fogo', 'fire'], ['ColdResist', 'frio', 'cold'], ['LightningResist', 'raio', 'lightning'], ['ChaosResist', 'caos', 'chaos']] as const;
 /** Enquanto a pessoa não escolhe: fogo, frio e raio no mínimo de Ajustes. O caos só entra quando ela marca, porque quase nenhuma build chega aos 75% dele. */
 export const minimosResist = (r: Regua, m?: MinimosResist): MinimosResist => m ?? { fire: r.res_min, cold: r.res_min, lightning: r.res_min, chaos: null };
-export interface Contexto { nivelItem: number; nivelPersonagem: number; perde: string[]; regua: Regua; objetivo: Objetivo; resist?: MinimosResist }
+export interface Contexto { nivelItem: number; nivelPersonagem: number; perde: string[]; regua: Regua; objetivo: Objetivo; resist?: MinimosResist;
+  /** os pontos de atributo do personagem ainda não foram conferidos com o jogo */
+  incerto?: boolean }
 
 export function julga(a: Conta, n: Conta, c: Contexto): Veredito {
   const quebra: string[] = [], alertas: string[] = [], motivos: string[] = [], faltam: string[] = [];
   const fi = (x: Conta, k: string) => x.ficha[k] ?? 0, of = (x: Conta, k: string) => x.of[k] ?? 0;
   if (n.desligada && !a.desligada) quebra.push(`A habilidade principal para de funcionar: ${n.desligada}`);
   if (c.nivelItem > c.nivelPersonagem) quebra.push(`A peça pede nível ${c.nivelItem}, e o personagem é ${c.nivelPersonagem}`);
+  const desliga = semAtributo(a, n);
   // se já faltava antes, a peça não é a culpada: vira só um aviso quando piora
-  for (const [k, t] of [['Str', 'Força'], ['Dex', 'Destreza'], ['Int', 'Inteligência']]) {
+  for (const [k, t] of [['Str', 'Força'], ['Dex', 'Destreza'], ['Int', 'Inteligência']] as const) {
     const f = fi(n, `Req${k}`) - fi(n, k), f0 = fi(a, `Req${k}`) - fi(a, k);
-    if (f > 0 && f0 <= 0) quebra.push(`Falta ${Math.ceil(f)} de ${t}: alguma gema ou peça desliga`);
+    const diz = dizAtributo(desliga, k);
+    const onde = c.incerto ? alertas : quebra;
+    if (diz) onde.push((c.incerto ? 'Confira, porque seus pontos de atributo são um palpite na conta: ' : '') + diz);
+    else if (f > 0 && f0 <= 0) onde.push(`Falta ${Math.ceil(f)} de ${t}: a build pede ${n0(fi(n, `Req${k}`))} e você fica com ${n0(fi(n, k))}. Alguma gema ou peça desliga`);
     else if (f > 0 && f > f0) alertas.push(`Já faltava ${t}, e agora falta mais (${Math.ceil(f)} no total)`);
   }
+  const cadeia = dizCadeia(a, n); if (cadeia && !c.incerto) quebra.push(cadeia);
   const e = fi(n, 'SpiritUnreserved'), e0 = fi(a, 'SpiritUnreserved');
-  if (e < 0 && e0 >= 0) quebra.push(`Falta ${-e} de Espírito: um efeito persistente desliga`);
+  if (e < 0 && e0 >= 0) quebra.push(dizEspirito(n, -e));
   else if (e < 0 && e < e0) alertas.push(`A build já reserva Espírito demais, e agora falta mais (${-e} no total)`);
   if (fi(n, 'ManaUnreserved') < of(n, 'ManaCost') && fi(a, 'ManaUnreserved') >= of(a, 'ManaCost')) quebra.push('A mana livre não paga mais um uso da habilidade');
   if (n.cai) alertas.push(`${n.cai} sai junto: sem essa combinação, a outra mão não pode ficar ocupada`);
