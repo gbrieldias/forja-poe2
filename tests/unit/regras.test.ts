@@ -18,6 +18,7 @@ import { siteLiberado } from '../../shared/constantes';
 import { diferencas } from '../../shared/diferencas';
 import { medida, MEDIDAS, OBJETIVO, OBJETIVOS, pontos, variacoes, sacrifica } from '../../shared/objetivos';
 import { julga } from '../../shared/veredito';
+import { impacto, jaDitoNoImpacto } from '../../shared/impacto';
 import { abreCategorias, categoria, marca } from '../../main/src/trade/categorias';
 import { empate, melhores } from '../../main/src/trade/busca';
 import { PASSOS } from '../../main/src/builds/passos';
@@ -323,4 +324,17 @@ test('objetivo que vem da tela é conferido', () => {
 });
 test('atalho vira o código que o filtro de teclas espera', () => {
   assert.deepEqual(['Ctrl+D', 'Ctrl+Shift+C', 'Alt+T', 'F8', 'F11', 'Ctrl+1'].map(codigo), [[1, 68], [5, 67], [2, 84], [0, 0x77], [0, 0x7a], [1, 49]]);
+});
+test('o quadro da troca mostra primeiro a resistência que cai, com quanto falta', () => {
+  const R = { FireResistTotal: 99, ColdResistTotal: 85, LightningResistTotal: 106, ChaosResist: 0, ChaosResistTotal: 0 }, min = { fire: 75, cold: 75, lightning: 75, chaos: null }, a = conta(1000, { ...R, Life: 1000 });
+  const i = impacto(a, conta(1100, { ...R, FireResist: 68, FireResistTotal: 68, ColdResistTotal: 78, ChaosResist: -12, ChaosResistTotal: -12, Life: 960 }), min), r = Object.fromEntries(i.resist.map((x) => [x.id, x]));
+  assert.deepEqual([r['fire'].tom, r['fire'].falta, r['fire'].diz], ['perda', 7, 'faltam 7']);
+  assert.deepEqual([r['cold'].tom, r['cold'].valor, r['cold'].sobra, r['cold'].dif], ['', 75, 3, -7], 'cai só no que sobrava: continua no limite');
+  assert.equal(r['chaos'].tom, 'alerta', 'caos sem mínimo só avisa');
+  assert.equal(i.aviso, 'Fogo fica em 68% (faltam 7). Reponha em outra peça antes de trocar.');
+  assert.deepEqual(i.numeros.map((x) => [x.id, x.dif, x.tom]), [['dps', '+10%', 'ganho'], ['ehp', 'igual', ''], ['vida', '−40', 'perda']]);
+  // já estava abaixo: melhorar sem chegar não é erro da peça, e chegar é boa notícia
+  const b = conta(1000, { FireResist: 60, FireResistTotal: 60, ColdResist: 70 }), m = impacto(b, conta(1000, { FireResist: 66, FireResistTotal: 66 }), min);
+  assert.deepEqual([m.resist[0].tom, m.resist[0].diz, m.aviso, m.bom], ['alerta', 'faltam 9', '', 'Frio chega ao mínimo.']);
+  assert.ok(!jaDitoNoImpacto('Falta 3 de Destreza')); for (const q of ju(a, conta(1000, { FireResist: 40 }), quer({ dps: 1 })).quebra) assert.ok(jaDitoNoImpacto(q), q);
 });

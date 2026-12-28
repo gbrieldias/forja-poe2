@@ -55,6 +55,7 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
   /** até quando a Forja ainda está devolvendo o teclado para o jogo */
   private voltando = 0;
   private vazias = 0;
+  saiuPara = '';
   private ganchos: number[] = [];
   private cb: unknown = null;
   private passos = 0;
@@ -98,6 +99,8 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
     const fechou = !sim && this.janela !== 0 && !Existe(this.janela);
     if (fechou) this.janela = 0;
     // fechado por trás de outra janela também conta: sem isto a Forja seguia achando que ele estava aberto
+    // sem o nome do programa: para o diário basta saber se foi a própria Forja
+    if (!sim) this.saiuPara = j === 0 ? 'nenhuma janela' : this.minha(j) ? 'uma janela da Forja' : 'outro programa';
     if (sim !== this.naFrente || fechou) { this.naFrente = sim; this.emit('frente', sim); }
   }
   private minha(j: number): boolean { const pid = [0]; Dono(j, pid); return pid[0] === process.pid; }

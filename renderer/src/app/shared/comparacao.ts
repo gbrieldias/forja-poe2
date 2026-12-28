@@ -4,13 +4,15 @@ import { nomeObjetivo } from '../../../../shared/objetivos';
 import type { Comparacao, OrigemItem } from '../../../../shared/tipos';
 import { PctPipe, tom } from '../core/formato';
 import { Loja } from '../core/loja';
+import { jaDitoNoImpacto } from '../../../../shared/impacto';
 import { Arte } from './arte';
+import { Impacto } from './impacto';
 import { Item, LadoALado, Mudancas, SeloTela } from './pecas';
 import { Troca } from './troca';
 
 /** Resultado de uma comparação, igual na página e no painel do jogo. O resultado vale para o objetivo desta build, não para o mercado. */
 @Component({
-  selector: 'f-resultado', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Item, LadoALado, Mudancas, SeloTela, PctPipe, Troca], host: { '[class.mini]': 'mini()' },
+  selector: 'f-resultado', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Impacto, Item, LadoALado, Mudancas, SeloTela, PctPipe, Troca], host: { '[class.mini]': 'mini()' },
   template: `
     @if (origem()?.duvidas?.length) { <div class="faixa"><div><strong>Lido da tela, com dúvida.</strong> Confira antes de confiar: @for (d of origem()!.duvidas; track $index) { <div>{{ d.texto }}</div> } Com Ctrl+C no item a leitura é exata.</div></div> }
     @if (mini()) {
@@ -30,7 +32,8 @@ import { Troca } from './troca';
         <section class="quadro larga"><header><h2>{{ rotulo(o.slot) }}</h2><button class="bt" (click)="guardar.emit(o.slot)">Guardar no histórico</button><button class="bt prim" (click)="usar.emit(o.slot)">Usar na build</button></header>
           <f-lado-a-lado [atual]="o.atual" [nova]="comp().item" [antes]="comp().antes" [depois]="o.novo" [saldo]="saldo()">
             <div alto class="res"><f-selo [selo]="v.selo" [nome]="v.nome" /><div class="pct"><strong class="num" [class]="tom(v.pontos)">{{ v.pontos | pct }}</strong><span class="aux">{{ objetivo() }}</span></div></div>
-            @for (q of v.quebra; track q) { <p class="perda">{{ q }}</p> } @for (q of v.alertas; track q) { <p class="alerta">{{ q }}</p> }
+            <div alto><f-impacto [antes]="comp().antes" [depois]="o.novo" [so]="true" /></div>
+            @for (q of novos(v.quebra); track q) { <p class="perda">{{ q }}</p> } @for (q of novos(v.alertas); track q) { <p class="alerta">{{ q }}</p> }
             @if (o.perde.length) { <p class="aux">Perde: {{ o.perde.join(', ') }}</p> }
             @if (fora().length) { <p class="alerta aux">Fora da conta: {{ fora().join('; ') }}</p> }@if (alto()) { <p class="perda">{{ alto() }}</p> }
           </f-lado-a-lado></section>
@@ -50,6 +53,7 @@ export class Resultado {
   private readonly loja = inject(Loja);
   protected readonly rotulo = rotulo;
   protected readonly tom = tom;
+  protected novos(l: string[]): string[] { return l.filter((q) => !jaDitoNoImpacto(q)); }
   protected readonly objetivo = computed(() => nomeObjetivo(this.loja.objetivo()));
   /** O que o quadro do item já não avisou. */
   protected readonly fora = computed(() => this.comp().naoCalculado.filter((x) => !this.comp().item.naoLidas.includes(x)));

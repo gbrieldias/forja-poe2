@@ -1,22 +1,28 @@
 // As três respostas sobre um item, separadas de propósito: quanto vale, quanto ajuda esta build e o que ainda dá para fazer nele.
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import type { Comparacao, OrigemItem, Preco } from '../../../../shared/tipos';
+import { jaDitoNoImpacto } from '../../../../shared/impacto';
+import { PctPipe, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { VistaPreco } from '../features/precos-item';
 import { Resultado } from './comparacao';
 import { PotencialCraft } from './craft';
+import { Impacto } from './impacto';
 
 export type AbaItem = 'valor' | 'build' | 'craft';
 @Component({
-  selector: 'f-avaliacao', changeDetection: ChangeDetectionStrategy.OnPush, imports: [VistaPreco, Resultado, PotencialCraft],
+  selector: 'f-avaliacao', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Impacto, PctPipe, VistaPreco, Resultado, PotencialCraft],
   template: `
     @if (abas().length > 1) { <nav class="abas" role="tablist" aria-label="O que saber deste item">@for (a of abas(); track a[0]) { <button role="tab" [attr.aria-selected]="aba() === a[0]" (click)="abre(a[0])">{{ a[1] }}</button> }</nav> }
     @switch (aba()) {
-      @case ('valor') { @if (p(); as x) { <f-vista-preco [preco]="x" [origem]="origem()" [noJogo]="noJogo()" /> } @else { <p class="fraco">{{ falha() || 'Lendo o item.' }}</p> } }
+      @case ('valor') {
+        @if (naBuild(); as o) { <section class="nb"><div class="lin2"><span class="sob">Se você usar</span><b class="num" [class]="tom(o.veredito.pontos)">{{ o.veredito.pontos | pct }}</b><button class="leve" (click)="abre('build')">Comparar</button></div>
+          @for (q of outros(o.veredito.quebra); track q) { <p class="perda">{{ q }}</p> }<f-impacto [antes]="c()!.antes" [depois]="o.novo" [so]="true" /></section> }
+        @if (p(); as x) { <f-vista-preco [preco]="x" [origem]="origem()" [noJogo]="noJogo()" /> } @else { <p class="fraco">{{ falha() || 'Lendo o item.' }}</p> } }
       @case ('build') { @if (c(); as x) { @if (x.op.length) { <f-resultado [comp]="x" [origem]="origem()" [mini]="noJogo()" (usar)="usa(x, $event)" (guardar)="loja.tenta('historico.guarda', { raw: x.raw, slot: $event, preco: x.preco }, '', guardou)" /> } @else { <p class="fraco">Esta peça não entra em nenhum espaço da build.</p> } } @else { <p class="fraco">{{ falha() || 'Fazendo a conta.' }}</p> } }
       @case ('craft') { @if (raw(); as x) { <f-craft [raw]="x" [slot]="slot()" [preco]="p()" /> } @else { <p class="fraco">{{ falha() || 'Lendo o item.' }}</p> } }
     }`,
-  styles: ':host { display: grid; gap: 12px; align-content: start; min-width: 0; }',
+  styles: ':host { display: grid; gap: 12px; align-content: start; min-width: 0; } .nb { display: grid; gap: 8px; p { margin: 0; font-weight: 600; } } .lin2 { display: flex; align-items: center; gap: 10px; .leve { margin-left: auto; } }',
 })
 export class Avaliacao {
   protected readonly loja = inject(Loja);
@@ -48,9 +54,15 @@ export class Avaliacao {
   constructor() {
     effect(() => { this.texto(); this.slots(); this.vez(); this.liga(); this.build(); const a = this.aba(); untracked(() => void this.carrega(a)); });
     // outro objetivo ou outra build: a comparação antiga não vale mais
+    let feita = '';
+    effect(() => { const k = `${this.vez()}|${this.texto()}|${this.build()}`; if (this.aba() !== 'valor' || !this.p()?.naBuild || !this.build() || this.c()) return; untracked(() => { if (feita !== k) { feita = k; void this.compara(); } }); });
     let antes = '';
     effect(() => { const p = this.loja.e().perfil, k = JSON.stringify([p?.objetivo, this.loja.aj().regua, this.loja.conta()?.dps, this.loja.conta()?.ficha['TotalEHP']]); untracked(() => { if (antes && antes !== k && this.c() && !this.loja.e().calculando) { void this.compara(); } antes = k; }); });
   }
+  protected readonly tom = tom;
+  /** Quem olha o preço também precisa ver, sem trocar de aba, o que a peça faz com a build. */
+  protected readonly naBuild = computed(() => (this.p()?.naBuild ? (this.c()?.op[0] ?? null) : null));
+  protected outros(l: string[]): string[] { return l.filter((q) => !jaDitoNoImpacto(q)); }
   protected abre(a: AbaItem): void { this.aba.set(a); }
   private pedido(): { texto: string } | { raw: string } { const t = this.texto(); return /^-{8}/m.test(t) ? { texto: t } : { raw: t }; }
   private async carrega(a: AbaItem): Promise<void> {

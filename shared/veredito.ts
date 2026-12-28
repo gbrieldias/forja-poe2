@@ -21,7 +21,7 @@ export function julga(a: Conta, n: Conta, c: Contexto): Veredito {
   // se já faltava antes, a peça não é a culpada: vira só um aviso quando piora
   for (const [k, t] of [['Str', 'Força'], ['Dex', 'Destreza'], ['Int', 'Inteligência']]) {
     const f = fi(n, `Req${k}`) - fi(n, k), f0 = fi(a, `Req${k}`) - fi(a, k);
-    if (f > 0 && f0 <= 0) quebra.push(`Falta ${Math.ceil(f)} de ${t}: alguma gema ou peça desliga`);
+    if (f > 0 && f0 <= 0) quebra.push(`Falta ${Math.ceil(f)} de ${t}: a build pede ${n0(fi(n, `Req${k}`))} e você fica com ${n0(fi(n, k))}. Alguma gema ou peça desliga`);
     else if (f > 0 && f > f0) alertas.push(`Já faltava ${t}, e agora falta mais (${Math.ceil(f)} no total)`);
   }
   const e = fi(n, 'SpiritUnreserved'), e0 = fi(a, 'SpiritUnreserved');

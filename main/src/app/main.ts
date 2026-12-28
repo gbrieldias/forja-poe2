@@ -277,7 +277,7 @@ function inicia(): void {
       // sem o jogo aberto, o painel não ocupa memória
       if (!jogo.janela) soltar = setTimeout(() => { if (jogo.janela) return; arvore.fecha(); if (!painel.teste) painel.destroi(); }, 5000);
     }
-    if (!sim && painel.aberto && jogo.devolveuAgora()) anota('o painel saiu da frente logo depois de usado');
+    if (!sim && painel.aberto && jogo.devolveuAgora()) anota(`o painel saiu da frente logo depois de usado, para ${jogo.saiuPara}`);
     painel.frente(sim);
     arvore.frente(sim);
     if (!sim && !painel.aberto) jogo.segue(false);
