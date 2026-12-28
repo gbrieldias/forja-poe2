@@ -8,7 +8,7 @@ import * as pob from '../builds/pasta-pob';
 import { reserva, rotulo } from '../../../shared/constantes';
 import { acha, nomeValido, RegistroJogo } from '../client-log/registro-jogo';
 import * as copia from '../clipboard/item';
-import { fotoDaJanela, recorte } from '../game/foto-janela';
+import { recorte } from '../game/foto-janela';
 import { juntaSkills } from '../game/habilidades-tela';
 import { abreIcones, type Icones } from '../game/icones-tela';
 import { apertada, jogo, mouse } from '../game/janela-jogo';
@@ -37,6 +37,8 @@ interface TelaLida {
   /** todo o texto da tela, na ordem em que foi lido */
   linhas: string[];
   idioma: string; painel: string; item: { texto: string; campos: { lido: string; texto: string; certeza: number }[]; base: boolean } | null; skills: SkillLida[]; ficha: Record<string, number>; total_ms: number;
+  /** só do painel de Habilidades: a parte dele na mesma foto, para reconhecer os suportes pelo desenho */
+  foto?: { l: number; a: number; px: string };
 }
 const raiz = app.isPackaged ? process.resourcesPath : app.getAppPath();
 const exeDir = path.dirname(app.getPath('exe'));
@@ -113,16 +115,16 @@ function inicia(): void {
   };
   const foto = async (quer: '' | 'item'): Promise<TelaLida> => {
     await solta();
-    const q = jogo.quadro(), m = mouse();
+    const q = jogo.quadro(), a = jogo.area(), m = mouse();
     if (!jogo.naFrente || !q) throw new Error('Coloque o jogo na frente e tente de novo.');
-    const t = await olho.pede<TelaLida>('ler', { janela: jogo.janela, mouse: [m.x - q.x, m.y - q.y], quer, idioma: forja.aj.idioma || null, ultimo: forja.b.ultimoIdioma || null }, 20_000);
+    const t = await olho.pede<TelaLida>('ler', { janela: jogo.janela, mouse: [m.x - q.x, m.y - q.y], ...(a ? { area: [a.x - q.x, a.y - q.y, a.l, a.a] } : {}), quer, idioma: forja.aj.idioma || null, ultimo: forja.b.ultimoIdioma || null }, 20_000);
     if (t.idioma) forja.b.ultimoIdioma = t.idioma;
     return t;
   };
   let icones: Icones | null = null;
   /** Os suportes só aparecem como desenho no painel de Habilidades, então a imagem completa o que o texto trouxe. */
   const comSuportes = async (t: TelaLida): Promise<SkillLida[]> => {
-    const q = jogo.quadro(), a = jogo.area(), habilidades = nomesDeHabilidade(), f = q && a ? await fotoDaJanela(jogo.janela, q, a).catch((e: Error) => { console.error('foto dos suportes', e.message); return null; }) : null;
+    const habilidades = nomesDeHabilidade(), f = t.foto ? { l: t.foto.l, a: t.foto.a, px: Buffer.from(t.foto.px, 'base64') } : null;
     const so = juntaSkills(t.skills, { linhas: t.linhas, habilidades, foto: null, icones: { suportes: [], habilidades: [] }, serve: () => null, atuais: () => [] });
     if (!f) return so;
     const serve = new Map(await Promise.all(so.filter((s) => !s.suporte).map(async (s) => [s.en, new Set(await forja.suportes(s.en).catch(() => []))] as const)));
@@ -244,7 +246,10 @@ function inicia(): void {
   // ---------- mapas ----------
   const mapas = new Mapas(dados, usuario), regMapas = new RegistroMapas();
   let lendoMapas: Promise<void> | null = null, textoMapas = '';
-  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas);
+  // a janela do jogo só é vista quando passa pela frente: até lá, registro escrito há pouco também diz que ele está aberto
+  let vista = false, estava = false;
+  const jogoAberto = (): boolean => (estava = jogo.janela !== 0 || (!vista && Date.now() / 1000 - regMapas.visto < 15 * 60));
+  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas, jogoAberto());
   /** Só com a leitura do registro ligada em Ajustes. */
   const olhaMapas = (): Promise<void> => (lendoMapas ??= (async () => {
     const antes = textoMapas;
@@ -261,6 +266,8 @@ function inicia(): void {
   let soltar: NodeJS.Timeout | null = null;
   const frente = (sim: boolean): void => {
     forja.jogoEstado = { aberto: jogo.janela !== 0, estorvo: sim ? jogo.estorvo() : '' };
+    vista ||= jogo.janela !== 0;
+    if (estava !== jogoAberto() && forja.aj.registro) espalha('mapas', estadoMapas());
     if (sim) {
       if (soltar) clearTimeout(soltar);
       if (forja.aj.registro) void forja.segueRegistro();
