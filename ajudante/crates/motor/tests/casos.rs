@@ -343,6 +343,22 @@ fn engulf(t: &mut T) {
     assert_eq!(c["modo"], "uso");
     assert!(f(&c["of"]["Speed"]) > 1.0 && (f(&c["dps"]) / f(&c["of"]["AverageDamage"]) - 1.0).abs() < 0.001, "{c}");
     assert!((f(&c["jogo"]["dps"]) / f(&c["jogo"]["medio"]) - 1.0).abs() < 0.001, "{}", c["jogo"]);
+    // com duas armas, só a que tem o suffix conta, em qualquer mão; com o suffix nas duas, vale a média
+    let mut mede = |um: bool, dois: bool| {
+        for (slot, tem, dano) in [("Weapon 1", um, "80 to 120"), ("Weapon 2", dois, "10 to 20")] {
+            let linha = if tem { "Grants Skill: Level 18 Grasp of Darkness\nTrigger Engulf In Darkness on Hit with Chaos Skills\n" } else { "" };
+            t.c("vestir", json!({ "slot": slot, "raw": format!("Rarity: RARE\n{slot}\nSpectral Kris\nItem Level: 80\nImplicits: 0\n{linha}Adds {dano} Physical Damage") }));
+        }
+        let r = t.c("resumo", json!({}));
+        let id = r["skills"].as_array().unwrap().iter().find(|s| s["gema"] == "Engulf in Darkness").unwrap()["id"].clone();
+        let c = t.c("resumo", json!({ "manual": id }))["conta"].clone();
+        assert!(f(&c["dps"]) > 0.0 && f(&c["jogo"]["dps"]) > 0.0, "{c}");
+        (f(&c["dps"]), f(&c["jogo"]["dps"]), c["soArma"].as_str().unwrap_or("").to_string())
+    };
+    let (a, b, media) = (mede(true, false), mede(false, true), mede(true, true));
+    assert_eq!((a.2.as_str(), b.2.as_str(), media.2.as_str()), ("Weapon 1", "Weapon 2", ""));
+    assert!(a.0 > b.0 && a.1 > b.1, "{a:?} {b:?}");
+    assert!(((a.0 + b.0) / 2.0 / media.0 - 1.0).abs() < 0.02 && ((a.1 + b.1) / 2.0 / media.1 - 1.0).abs() < 0.02, "{a:?} {b:?} {media:?}");
 }
 
 /// Ambush ligado na conta: o golpe, o Corrupted Blood da arma e as linhas que o Path of Building não lê. Desligar volta tudo.

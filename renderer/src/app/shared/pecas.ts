@@ -89,8 +89,8 @@ export class Mudancas {
   protected readonly linhas = computed(() => { const o = this.loja.objetivo(), so = this.loja.simples(); return linhasDe(this.antes(), this.depois(), o, this.loja.cenario(), MEDIDAS.filter((m) => !so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).slice(0, this.max()); });
 }
 
-/** Diz que o dano é estimado, e com que suposição. Só aparece quando a Forja completou a conta do Path of Building. */
-@Component({ selector: 'f-estimativa', changeDetection: OnPush, template: '@if (texto(); as t) { <p class="aux"><b class="alerta">Estimativa da Forja.</b> {{ t }}</p> }', styles: ':host { display: block; &:empty { display: none; } } p { margin: 6px 0 0; }' })
+/** Diz que o dano é estimado, e com que suposição. Só aparece quando a Forja completou a conta do Path of Building, ou quando só uma das armas conta. */
+@Component({ selector: 'f-estimativa', changeDetection: OnPush, template: '@if (texto(); as t) { <p class="aux"><b class="alerta">Estimativa da Forja.</b> {{ t }}</p> } @if (c().soArma; as a) { <p class="aux">Só o dano da {{ a }}, a arma que tem o Engulf in Darkness. A tela do jogo mostra a média das duas mãos.</p> }', styles: ':host { display: block; &:empty { display: none; } } p { margin: 6px 0 0; }' })
 export class Estimativa {
   readonly c = input.required<Conta>();
   protected readonly texto = computed(() => {

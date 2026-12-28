@@ -100,7 +100,7 @@ Cada linha tem um teste em `casos.rs`: ou dá o mesmo resultado de uma linha equ
 
 **Ainda sem conta:** Impale; ecos do Ancestral Boost; tempo que o inimigo passa em Heavy Stun; dano "unlucky" do inimigo; quebra de armadura no Ambush; ecos das Shades; Final Strike usado duas vezes; Necrotic Poison do Lethal Venom; dano que vem da arma arremessada, do Master at Arms. Quando a build tem um deles, a linha aparece entre as que ficaram de fora.
 
-O Engulf pede que o alvo morra, fique imobilizado ou que o efeito seja consumido: o total supõe que ele explode. Sozinho, ele aparece como dano de uma explosão, a média das duas mãos, e não por segundo: o Path of Building o multiplicaria pelos ataques por segundo. Conferido com a tela do jogo em 28/12/2026: fogo, frio, raio, chance e dano de crítico batem; o caos segue o número de Flames of Chayula ativas.
+O Engulf pede que o alvo morra, fique imobilizado ou que o efeito seja consumido: o total supõe que ele explode. Sozinho, ele aparece como dano de uma explosão, e não por segundo: o Path of Building o multiplicaria pelos ataques por segundo. Conferido com a tela do jogo em 28/12/2026: fogo, frio, raio, chance e dano de crítico batem; o caos segue o número de Flames of Chayula ativas. Com duas armas, a tela do jogo mostra a média das mãos. A Forja, por escolha do usuário (28/12/2026), conta só a mão da arma que traz "Trigger Engulf In Darkness on Hit with Chaos Skills", e a tela diz isso; se as duas trazem, vale a média. O Engulf que vem de uma gema, como Blade of Night, continua com as duas.
 
 ## Exemplo conferido
 

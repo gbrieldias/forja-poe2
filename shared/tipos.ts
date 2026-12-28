@@ -53,6 +53,8 @@ export interface Conta {
   ambush?: { total: number; golpe: number; sangue: number; engulf: number; semEngulf?: boolean };
   /** A conta tem parte feita pela Forja: Decay no Herald of Chayula, o tornado do Archon of Chayula, ou só o bônus do Archon (`mais`, em %). */
   estimativa?: { tipo: 'herald' | 'tornado' | 'archon'; acertos?: number; porAcerto?: number; decay?: number; mais?: number };
+  /** Com duas armas, o Engulf in Darkness conta só com a que tem o suffix: o nome dela. */
+  soArma?: string;
 }
 /** O que não entrou na conta. `dano`: a linha fala de dano, então pode mudar o DPS de verdade. */
 export interface ForaDaConta { tipo: 'peca' | 'passiva' | 'suporte' | 'maldicao' | 'falha'; onde: string; slot?: string; t: string; pt?: string; dano: boolean }
