@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.9.2 (28/12/2026)
+
+- Corrigido: em "O que há de novo?", clicar em "Ainda não conferido" não abria a lista.
+
 ## 0.9.1 (28/12/2026)
 
 - **O que há de novo?** Uma tela com as novidades, separadas em Novo, Melhorado e Corrigido, abre uma vez depois de cada atualização. Quem pulou versões vê todas as que perdeu. Fica também em Ajustes, no quadro Versão, com as versões antigas.
