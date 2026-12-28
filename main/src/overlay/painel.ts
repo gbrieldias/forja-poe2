@@ -7,8 +7,8 @@ import { BASE, caiu, manda, pref, tranca } from '../windows/comum';
 import { poeVidro, SOLIDO } from '../windows/vidro';
 
 const COMPACTO = 380;
-/** Cenas pequenas ficam do tamanho do que mostram; a build usa o tamanho que a pessoa escolheu. */
-const grande = (c: Cena, a: Ajustes) => c.tipo === 'build' && a.modoPainel === 'completo';
+/** Cenas pequenas ficam do tamanho do que mostram; a build usa o tamanho que a pessoa escolheu. O tabuleiro do templo não cabe no compacto. */
+const grande = (c: Cena, a: Ajustes) => c.tipo === 'build' && (a.modoPainel === 'completo' || c.aba === 'templo');
 
 export class Painel {
   private w: BrowserWindow | null = null;

@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.10.0 (28/12/2026)
+
+- **Vaal Temple**, em Mapas e no painel do jogo (Alt+V): marque as cartas que o console mostrou, e a Forja numera no tabuleiro a melhor casa para cada uma, na ordem certa, com o motivo. O tabuleiro tem a mesma posição do jogo.
+- Escolha o que quer do templo: mais itens, Smithy no nível III, experiência, Flesh Surgeon no nível III ou o caminho até a Atziri.
+- O templo fica guardado. Na volta, marque o que caiu: sala que ligava outras vira Path, como no jogo. Se o console não deixar pôr numa casa, o X procura outra.
+- A tela também diz em que sala usar os Medallions que protegem e que sobem um nível, e quanto o templo rende antes e depois das cartas.
+- A Forja não lê nem clica no console: as cartas são marcadas pela pessoa.
+
 ## 0.9.0 (28/12/2026)
 
 - **O que fazer agora** segue a ordem do endgame que o Fubgun publicou para a 1.0: missão da Fortress, Conquerors of the Atlas uma vez, Atlas cheio, uma liga e, por último, os Masters. No alto, uma barra mostra em que etapa você está.

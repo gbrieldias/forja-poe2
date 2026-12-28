@@ -19,6 +19,7 @@
 - **Modo simples e avançado**, no alto das telas de itens e em Ajustes.
 - **Currency:** o preço de tudo o que se troca em pilha, por grupo, em Exalted, Chaos e Divine, com a mudança em 7 dias, o que cada item faz e favoritas. Atualizar agora usa as trocas publicadas pela GGG.
 - **Genesis Tree:** a árvore da Breach desenhada como no jogo, em Mapas. A pessoa escolhe o que buscar (Exalted Orb, Catalysts, anéis, amuletos, cintos), e a tela numera os pontos e diz aonde ir para ganhar o próximo. O registro do jogo marca sozinho; um clique corrige.
+- **Vaal Temple:** o tabuleiro 9x9 do console, na mesma posição do jogo, em Mapas e no painel (Alt+V). A pessoa marca as cartas recebidas; a Forja numera a casa de cada uma, explica o que sobe e guarda o templo entre as visitas. Não lê a tela nem clica no jogo.
 - **Preços:** moedas, únicos, runas, essências e gemas brutas pelo poe.ninja; raros pela média dos preços da tela do mercado do jogo ou pelos anúncios copiados do site, com o mais barato e o valor do meio; busca no site oficial para qualquer categoria: armas, armaduras, joias, frascos, amuletos, gemas, waystones, tablets, relíquias, fragmentos, bases para craft.
 - **Mercado oficial numa janela da Forja**, usada pela pessoa, com um botão que traz os anúncios da página; ou no navegador, em Ajustes.
 - **Versão e atualização** no pé do menu e em Ajustes. Procura no GitHub do projeto (BUILD.md).
@@ -31,6 +32,14 @@
 - Interface e painéis refeitos; teclas novas (F9 virou Ctrl+Shift+C).
 - Saíram a leitura guiada passo a passo (Ctrl+F8) e registrar peça com Ctrl+C duplo: no lugar, a build entra e se atualiza pelo Path of Building ou poe.ninja, e "Usar na minha build" troca uma peça.
 - O painel não fica preso a um item enquanto se compara outro.
+
+## Vaal Temple: de onde vem cada parte
+
+- Salas, níveis, ligações, efeitos e objetivos: `dados/mapas/templo.json`, escrito à mão. A conta e a busca: `shared/templo.ts`.
+- Conferido em 28/12/2026, patch 1.0.1: [PoeStash](https://www.poestash.com/poe2/earn/temple) (nomes, efeitos por nível, o que sobe com o quê, ligações), [Exiles Base](https://exilesbase.com/poe2/temple) (energia do Generator pelos Paths, 3, 4 e 5 casas; Commander com duas e três vizinhas; quarta sala igual vale metade e a quinta um quarto), [ePOE](https://epoe.io/guides/temple-planner) (entrada em E9, Atziri em E1, posição do tabuleiro) e [as mudanças da 0.5](https://poe2k.com/db/patch-notes/0.5/endgame) (sala que ligava outras vira Path).
+- **Medido por jogadores, não publicado pela GGG:** ligações, alcance do Generator e peso das repetidas. **Suposto:** alcance 5 no nível IV; da sexta repetida em diante, metade da anterior; uma Garrison não serve ao mesmo tempo ao Spymaster e ao Synthflesh Lab. As cartas de Path têm aberturas, e as fontes não concordam sobre elas: a Forja trata todo Path como aberto dos quatro lados, e o X serve para quando o console não deixa.
+- Os pesos de cada objetivo são escolha da Forja. Valem só para ordenar os planos: a tela mostra os efeitos do jogo, não a nota.
+- A busca é em feixe (40 tabuleiros por carta). Em 24 mãos sorteadas, com 300, nenhuma teve plano melhor.
 
 ## Genesis Tree: de onde vem cada parte
 

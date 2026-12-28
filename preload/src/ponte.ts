@@ -3,7 +3,7 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { Eventos, Ponte } from '../../shared/tipos';
 
 // a lista inteira é conferida pelos tipos: aviso que falta aqui nunca chega à tela
-const EVENTOS: Record<keyof Eventos, true> = { estado: true, cena: true, rota: true, arvore: true, maximizada: true, melhoria: true, anuncios: true, mercado: true, versao: true, mapas: true, moedas: true };
+const EVENTOS: Record<keyof Eventos, true> = { estado: true, cena: true, rota: true, arvore: true, maximizada: true, melhoria: true, anuncios: true, mercado: true, versao: true, mapas: true, moedas: true, templo: true };
 const ponte: Ponte = {
   async pede(nome, args) {
     const r = (await ipcRenderer.invoke('pede', nome, args)) as { ok?: never; erro?: string };

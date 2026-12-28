@@ -9,6 +9,7 @@
 | Ctrl+D | avaliar o item, a começar pelo valor; com o mercado do jogo aberto, a média dos preços da tela |
 | Alt+U | o que melhorar no espaço |
 | Alt+G, Alt+E, Alt+S | abre a build em gemas, peças ou números |
+| Alt+V | o tabuleiro do Vaal Temple: marca as cartas e mostra em que casa pôr cada uma; abre sempre no tamanho do painel completo |
 | F5 | ir para o hideout: escreve `/hideout` no bate-papo |
 | F8 | ler habilidades ou ficha abertas na tela |
 | F11 | mostrar ou esconder |

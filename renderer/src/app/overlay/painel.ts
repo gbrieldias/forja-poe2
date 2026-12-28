@@ -12,6 +12,7 @@ import { VistaMercado, VistaPreco } from '../features/precos-item';
 import { VistaFases } from '../features/progressao';
 import { VistaGeral } from '../features/resumo';
 import { VistaArvore } from '../features/arvore';
+import { VistaTemplo } from '../features/templo';
 import { VistaMapa } from './mapa';
 import { SkillsLidas } from './skills-lidas';
 import { pontos } from '../../../../shared/objetivos';
@@ -23,12 +24,12 @@ import { EscolheObjetivo } from '../shared/objetivo';
 import { Item, Lado, SeletorFase } from '../shared/pecas';
 import { campos } from './campo';
 
-const ABAS: [AbaPainel, string][] = [['geral', 'Visão geral'], ['gemas', 'Habilidades'], ['pecas', 'Peças'], ['passivas', 'Passivas'], ['numeros', 'Números'], ['fases', 'Fases'], ['notas', 'Notas'], ['diferencas', 'Diferenças'], ['mapa', 'Mapa']];
+const ABAS: [AbaPainel, string][] = [['geral', 'Visão geral'], ['gemas', 'Habilidades'], ['pecas', 'Peças'], ['passivas', 'Passivas'], ['numeros', 'Números'], ['fases', 'Fases'], ['notas', 'Notas'], ['diferencas', 'Diferenças'], ['mapa', 'Mapa'], ['templo', 'Templo']];
 const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de energia', Mana: 'Mana', Spirit: 'Espírito', Armour: 'Armadura', Evasion: 'Evasão', Str: 'Força', Dex: 'Destreza', Int: 'Inteligência', FireResist: 'Fogo', ColdResist: 'Frio', LightningResist: 'Raio', ChaosResist: 'Caos', Nivel: 'Nível' };
 /** O painel que aparece por cima do jogo. */
 @Component({
   selector: 'f-painel', changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
+  imports: [Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
   host: { '[class.compacto]': '!cheio()' },
   template: `
     @if (loja.pronto()) {
@@ -49,6 +50,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
           @switch (c.tipo) {
             @case ('build') {
               @if (aba() === 'mapa' && !(cheio() && (e.perfil || e.referencia))) { <f-vista-mapa /> }
+              @else if (aba() === 'templo' && !(loja.aj().modoPainel === 'completo' && (e.perfil || e.referencia))) { <f-vista-templo [mini]="true" /> }
               @else if (!e.perfil && !e.referencia) { <div class="p"><h2>Nenhuma build ainda</h2><p class="fraco">Abra a Forja e traga a sua build, ou um guia para seguir.</p><button class="bt prim" (click)="loja.tenta('janela.abre', { rota: 'builds' })">Abrir a Forja</button></div> }
               @else if (cheio()) {
                 <nav class="abas" role="tablist">@for (a of abas; track a[0]) { <button role="tab" [attr.aria-selected]="aba() === a[0]" (click)="aba.set(a[0])">{{ a[1] }}</button> }</nav>
@@ -59,6 +61,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
                   @case ('pecas') { <f-vista-pecas [ref]="ref() || !e.minha" [mini]="true" /> }
                   @case ('passivas') { <f-vista-arvore class="arv" [mini]="true" /> }
                   @case ('mapa') { <f-vista-mapa /> }
+                  @case ('templo') { <f-vista-templo [mini]="true" /> }
                   @case ('numeros') { <f-vista-numeros /> }
                   @case ('fases') { @if (e.referencia) { <f-vista-fases /> } @else { <p class="fraco">{{ sem }}</p> } }
                   @case ('notas') { <p class="copia notas">{{ notas() || 'A referência não traz notas.' }}</p> }
@@ -113,8 +116,8 @@ export class PainelJogo {
   protected readonly sem = 'Escolha uma build de referência na Forja para ver o que falta.';
   private readonly topo = viewChild<ElementRef<HTMLElement>>('topo');
   private readonly corpo = viewChild<ElementRef<HTMLElement>>('corpo');
-  protected readonly cheio = computed(() => this.cena()?.tipo === 'build' && this.loja.aj().modoPainel === 'completo');
-  protected readonly titulo = computed(() => { const c = this.cena(), e = this.loja.e(); switch (c?.tipo) { case 'build': return e.perfil?.nome ?? e.referencia?.nome ?? 'Forja'; case 'espera': case 'aviso': return c.titulo; case 'comparar': return 'Comparar itens'; case 'preco': return 'Avaliar item'; case 'mercado': return 'Preço'; case 'vestir': return 'Pôr na build'; case 'melhorar': return 'O que melhorar'; case 'skills': return 'Habilidades lidas da tela'; case 'ficha': return 'Personagem lido da tela'; default: return 'Forja'; } });
+  protected readonly cheio = computed(() => { const c = this.cena(); return c?.tipo === 'build' && (this.loja.aj().modoPainel === 'completo' || c.aba === 'templo'); });
+  protected readonly titulo = computed(() => { const c = this.cena(), e = this.loja.e(); switch (c?.tipo) { case 'build': return this.aba() === 'templo' ? 'Vaal Temple' : e.perfil?.nome ?? e.referencia?.nome ?? 'Forja'; case 'espera': case 'aviso': return c.titulo; case 'comparar': return 'Comparar itens'; case 'preco': return 'Avaliar item'; case 'mercado': return 'Preço'; case 'vestir': return 'Pôr na build'; case 'melhorar': return 'O que melhorar'; case 'skills': return 'Habilidades lidas da tela'; case 'ficha': return 'Personagem lido da tela'; default: return 'Forja'; } });
   protected readonly notas = computed(() => { const n = [this.loja.fase()?.notas, this.loja.e().referencia?.notas].filter(Boolean); return n.join('\n\n'); });
   private readonly ro = new ResizeObserver(() => { const t = this.topo()?.nativeElement, c = this.corpo()?.nativeElement; if (t && c && !this.cheio()) void this.loja.pede('painel.altura', { a: Math.min(5000, Math.max(40, (t.offsetHeight + c.scrollHeight + 2) * (this.loja.aj().zoom || 1))) }); });
   constructor() {
