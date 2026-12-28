@@ -178,6 +178,8 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'versao.estado': nada,
   'versao.procura': nada,
   'versao.instala': nada,
+  'novidades': nada,
+  'novidades.vista': nada,
   'janela.faz': obj({ o: um(['minimiza', 'maximiza', 'fecha'] as const) }),
   'janela.abre': obj({ rota }),
   'craft.caminhos': obj({ slot: texto(40), raw: item, alvo: texto(120, 1), nivel: inteiro(0, 100), passo: um([-1, 1] as const), sai: lista(texto(200, 1), 8), nova: sim }, ['raw', 'alvo', 'nivel', 'passo']),

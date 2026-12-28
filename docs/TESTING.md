@@ -8,6 +8,7 @@ cd ajudante && cargo test --release
 ./ajudante/target/release/examples/regressao.exe dados/builds.json ajudante/testes/ref0.json   # e 1, 2, 3; antes: npm run build:ajudante -- --examples
 # --examples compila só os exemplos: npm test, matriz e personagem usam o forja-ajudante.exe, que pede npm run build:ajudante, sem nada rodando com ele
 # os números de ref0 a ref3 são do Path of Building 0.28.1. Ao trocar a versão dele: rode o motor novo com o dados/pob antigo, explique cada diferença, e só então regrave com --grava
+node ferramentas/notas.mjs origin/main        # as notas da versão: formato, e se a mudança veio com elas
 node ferramentas/falta.mjs <saída.json>       # o que nem o Path of Building nem a Forja leem
 node ferramentas/matriz.mjs 8                # 40 builds de todas as classes por tudo que a Forja calcula, 3 minutos; em partes: 8 b00,b01
 node ferramentas/personagem.mjs 6            # 40 personagens refeitos no modelo próprio contra o Path of Building, 1 minuto

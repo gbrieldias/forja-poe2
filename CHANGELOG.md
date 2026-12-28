@@ -2,12 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## 0.10.1 (28/12/2026)
+## 0.9.1 (28/12/2026)
 
-- Com duas armas, o Engulf in Darkness que vem de um suffix conta só com a arma que tem esse suffix, em qualquer mão, e a tela diz qual é. A tela do jogo mostra a média das duas. O Ambush completo segue a mesma conta.
-
-## 0.10.0 (28/12/2026)
-
+- **O que há de novo?** Uma tela com as novidades, separadas em Novo, Melhorado e Corrigido, abre uma vez depois de cada atualização. Quem pulou versões vê todas as que perdeu. Fica também em Ajustes, no quadro Versão, com as versões antigas.
+- As novidades da versão que saiu aparecem organizadas em Ajustes, antes de atualizar.
+- O pé do menu não mostra mais a versão do Path of Building, que continua em Sobre.
+- Para quem contribui: notas da versão passam a ser obrigatórias. Sem elas os testes falham, o pacote não é montado e o lançamento não sai.
 - **Vaal Temple**, em Mapas e no painel do jogo (Alt+V): marque as cartas que o console mostrou, e a Forja numera no tabuleiro a melhor casa para cada uma, na ordem certa, com o motivo. O tabuleiro tem a mesma posição do jogo.
 - Escolha o que quer do templo: mais itens, Smithy no nível III, experiência, Flesh Surgeon no nível III ou o caminho até a Atziri.
 - O templo fica guardado. Na volta, marque o que caiu: sala que ligava outras vira Path, como no jogo. Se o console não deixar pôr numa casa, o X procura outra.
@@ -16,6 +16,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Atlas: a prioridade das seis árvores de liga.** Abra Abyss, Breach, Delirium, Expedition, Temple ou Ritual no alto da tela: cada uma mostra a ordem inteira dos pontos, numerada também no desenho, com o motivo, a opção sugerida quando há escolha e o que é preciso vencer para abrir. Ao lado, onde ganhar os pontos dela.
 - Na árvore principal, um quadro resume as seis: quantos pontos você já tem e qual é o próximo. O que fazer agora também diz o próximo ponto da liga que você está fazendo.
 - Corrigido: o Engulf in Darkness aparecia em DPS, como se explodisse a cada ataque. Agora mostra o dano de uma explosão, que é o número que a tela do jogo mostra.
+- Com duas armas, o Engulf in Darkness que vem de um suffix conta só com a arma que tem esse suffix, em qualquer mão, e a tela diz qual é. A tela do jogo mostra a média das duas. O Ambush completo segue a mesma conta.
 
 ## 0.9.0 (28/12/2026)
 

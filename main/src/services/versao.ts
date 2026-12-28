@@ -64,7 +64,7 @@ export class Versao {
       const l = await baixaJson<Lancamento>(`${GITHUB}/repos/${this.o.repo}/releases/latest`, 'versão publicada'), nova = String(l.tag_name ?? '').replace(/^v/i, '');
       const tem = maisNova(nova, this.o.atual);
       this.l = tem ? l : null;
-      this.poe({ etapa: tem ? 'tem' : 'emdia', nova: tem ? nova : '', link: l.html_url ?? '', notas: tem ? String(l.body ?? '').slice(0, 4000) : '', quando: Date.now() });
+      this.poe({ etapa: tem ? 'tem' : 'emdia', nova: tem ? nova : '', link: l.html_url ?? '', notas: tem ? String(l.body ?? '').slice(0, 12000) : '', quando: Date.now() });
     } catch (x) {
       if (x instanceof ErroSite && x.codigo === 404) this.poe({ etapa: 'emdia', nova: '', quando: Date.now() });
       else if (calada) this.poe(antes); else this.poe({ etapa: 'erro', texto: (x as Error).message });

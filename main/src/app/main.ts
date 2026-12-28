@@ -26,6 +26,7 @@ import { Ajudante } from '../pob/ajudante';
 import { abreGemas, nomesDeHabilidade, textoDaGema } from '../pob/gemas';
 import { abreAtributos } from '../trade/atributos';
 import { abreCategorias } from '../trade/categorias';
+import { leGuardadas, novidades } from '../services/novidades';
 import { projeto, Versao } from '../services/versao';
 import { Teclas } from '../shortcuts/teclas';
 import { abreSite, manda, registraEsquema, serveTelas } from '../windows/comum';
@@ -98,6 +99,7 @@ function inicia(): void {
   nativeTheme.on('updated', () => { const v = temVidro(); if (v !== forja.vidro) { forja.vidro = v; espalha('estado', { vidro: v }); forja.emit('ajustes', forja.aj); } });
   forja.on('muda', (e) => espalha('estado', e));
   forja.on('melhoria', (e) => espalha('melhoria', e));
+  const novas = () => novidades(leGuardadas(path.join(__dirname, 'novidades.json')), app.getVersion(), forja.novidadesVistas);
   const versao = new Versao({
     atual: app.getVersion(), repo: projeto((JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as { repository?: { url?: string } }).repository?.url),
     tipo: !app.isPackaged ? 'dev' : portatil ? 'portatil' : 'instalada', dir: exeDir, exe: path.basename(app.getPath('exe')), ajudante: exe, usuario, args: process.argv.slice(1),
@@ -424,6 +426,8 @@ function inicia(): void {
     'versao.estado': () => versao.estado(),
     'versao.procura': () => versao.procura(),
     'versao.instala': () => versao.instala(),
+    'novidades': () => novas(),
+    'novidades.vista': () => { forja.viuNovidades(); return novas(); },
     'janela.faz': ({ o }) => { if (o === 'fecha') { motivo = 'X da janela'; janela?.close(); } else if (o === 'minimiza') janela?.minimize(); else if (janela?.isMaximized()) janela.unmaximize(); else janela?.maximize(); },
     'janela.abre': ({ rota }) => { volta(); manda(janela, 'rota', rota); },
     'craft.caminhos': async (a) => { await forja.mercadoVelho(); return forja.caminhos(a); },

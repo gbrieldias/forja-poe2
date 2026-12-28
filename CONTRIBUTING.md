@@ -16,6 +16,18 @@ Veja [docs/BUILD.md](docs/BUILD.md). Rode `npm run tipos` e `npm test` antes de 
 - Texto de tela em português do Brasil, simples. "Habilidade", não "skill". Moedas com o nome em inglês.
 - Código adaptado de outro projeto: licença compatível, aviso no arquivo e em THIRD_PARTY_NOTICES.md.
 - Defeito corrigido vem com um teste que falhava antes.
+- **Toda atualização vem com as notas dela.** Elas são a tela "O que há de novo?", que abre para todo mundo depois de atualizar.
+
+## Notas da versão (obrigatórias)
+
+1. A versão do `package.json` já foi lançada? Suba para a próxima. Se ainda não foi, some as suas notas às que já estão no arquivo dela.
+2. Copie `docs/lancamentos/MODELO.md` para `docs/lancamentos/<versão>.md` e preencha: uma frase com o principal, e as seções **Novo**, **Melhorado** e **Corrigido**, nessa ordem. Seção vazia sai.
+3. Cada item é uma linha: `- **Título.** O que muda para quem usa.` Título de até 60 letras, texto de até 260, sem termo de programação.
+4. O que não deu para testar vai em **Ainda não conferido**.
+5. Ponha a versão com a data em `CHANGELOG.md`: `## 1.2.3 (dia/mês/ano)`.
+6. Rode `node ferramentas/notas.mjs origin/main`. Ele diz o que falta.
+
+Sem isso, os testes do pull request falham, o pacote não é montado e o lançamento não sai. Mudança que quem usa não percebe leva `[sem notas]` na mensagem do commit.
 
 ## O que conferir
 

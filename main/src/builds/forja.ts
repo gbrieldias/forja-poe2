@@ -45,7 +45,9 @@ interface PerfilSalvo extends Omit<Perfil, 'mudancas'> { codigo: string; recebid
 interface RefSalva extends Referencia { codigos: string[]; nomes?: 'en' | 'pt'; montagens?: Montagem[] }
 interface Banco { formato: 1; perfis: PerfilSalvo[]; ativo: string | null; refs: { id: string; fase: number }[]; refAtiva: string | null; ajustes: Ajustes; historico: Registro[]; mercado: Mercado | null; ultimoIdioma: string; revisao?: number; avisouBandeja?: boolean; antigosTrazidos?: boolean;
   /** a última notícia da janela do mercado: a conta estava conectada */
-  contaMercado?: boolean }
+  contaMercado?: boolean;
+  /** a última versão cujas novidades a pessoa viu */
+  novidades?: string }
 
 const NOVO = (): Banco => ({ formato: 1, perfis: [], ativo: null, refs: [], refAtiva: null, ajustes: structuredClone(AJUSTES), historico: [], mercado: null, ultimoIdioma: '', revisao: 4 });
 const DEZ_MIN = 600_000;
@@ -103,6 +105,9 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     super();
     const arq = path.join(p.usuario, 'forja.json'), lido = le<Partial<Banco>>(arq);
     this.b = { ...NOVO(), ...(lido?.formato === 1 ? { ...lido, revisao: lido.revisao ?? 1 } : {}) };
+    // quem abre a Forja pela primeira vez não atualizou nada: as novidades só aparecem na próxima versão
+    const primeira = !existsSync(arq);
+    if (primeira) this.b.novidades = p.versao;
     // arquivo estragado: a Forja começa vazia, mas o que havia nele fica guardado ao lado
     if (!lido && existsSync(arq)) { try { copyFileSync(arq, `${arq}.estragado`); } catch { /* sem espaço ou sem permissão */ } }
     for (const k of ['perfis', 'refs', 'historico'] as const) if (!Array.isArray(this.b[k])) this.b[k] = [];
@@ -117,6 +122,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (this.b.revisao === 3) { const o = (lido?.ajustes as { opacidade?: unknown } | undefined)?.opacidade; if (typeof o === 'number' && o >= 60 && o < 100) this.b.ajustes.aparencia = { ...this.b.ajustes.aparencia, painel: Math.round(100 - o) }; this.b.revisao = 4; }
     for (const x of this.b.perfis) x.objetivo ??= structuredClone(OBJETIVO);
     this.disco = gravador(arq, () => this.b);
+    if (primeira) this.disco.marca();
     gemasEmIngles(this.aj.itensEm === 'en');
     this.motor = new Motor(aj);
     this.motorRef = new Motor(ajRef);
@@ -130,6 +136,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   get perfil(): PerfilSalvo | null { return this.b.perfis.find((x) => x.id === this.b.ativo) ?? null; }
   get faseI(): number { return Math.min(this.b.refs.find((r) => r.id === this.b.refAtiva)?.fase ?? 0, Math.max(0, (this.ref?.fases.length ?? 1) - 1)); }
   get pastaPob(): string { return this.aj.pastaPob || pob.pasta(this.p.documentos); }
+  get novidadesVistas(): string { return typeof this.b.novidades === 'string' ? this.b.novidades : ''; }
+  viuNovidades(): void { this.b.novidades = this.p.versao; this.disco.marca(); this.disco.agora(); }
   fecha(): void { this.disco.agora(); }
   arvore(): DadosArvore {
     if (!this.arv) {

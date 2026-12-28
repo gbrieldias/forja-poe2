@@ -16,6 +16,8 @@ try {
   for (const [l, a] of [...TELAS.flatMap(([l, a]) => ESCALAS.map((e) => [l / e, a / e, e])), [1100, 640, 1]].map(([l, a, e]) => [Math.round(l), Math.round(a), e ?? 1])) {
     if (vistos.has(l + 'x' + a)) continue; vistos.add(l + 'x' + a); if (vistos.size % quantas !== qual - 1) continue;
     await j.tamanho(l, a, 1);
+    await j.js(`location.hash = '#/ajustes'`); await espera(90); await j.js(`document.querySelector('dialog[open]') || [...document.querySelectorAll('main .bt')].find((b) => b.textContent.includes('O que há de novo')).click()`); await espera(150);
+    const nov = await j.js(`(() => { const d = document.querySelector('dialog[open]'), r = d.getBoundingClientRect(); return r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight ? ['a janela sai da tela'] : ${MEDE}; })()`); if (nov.length) { achou++; console.log(l + 'x' + a, 'novidades', nov.join('; ')); } await j.js(`document.querySelector('dialog').close()`);
     for (const r of ROTAS) { await j.js(`location.hash = '#/${r}'`); await espera(90); const x = await j.js(MEDE); n++; if (x.length) { achou++; console.log(l + 'x' + a, r, x.join('; ')); } if (FOTO.has(r) && [683, 1093, 1366, 1920, 3440, 3840].includes(l)) await j.foto(`${pasta}/${r}-${l}.png`); }
   }
   console.log(`${n / ROTAS.length} de ${vistos.size} tamanhos, ${n} telas medidas, ${achou} com defeito`, 'erros', j.erros);
