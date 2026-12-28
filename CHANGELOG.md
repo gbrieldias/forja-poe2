@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Não lançado
+
+- Com duas armas, o Engulf in Darkness que vem de um suffix conta só com a arma que tem esse suffix, em qualquer mão, e a tela diz qual é. A tela do jogo mostra a média das duas. O Ambush completo segue a mesma conta.
+
 ## 0.10.0 (28/12/2026)
 
 - **Vaal Temple**, em Mapas e no painel do jogo (Alt+V): marque as cartas que o console mostrou, e a Forja numera no tabuleiro a melhor casa para cada uma, na ordem certa, com o motivo. O tabuleiro tem a mesma posição do jogo.
