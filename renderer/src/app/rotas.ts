@@ -4,6 +4,7 @@ export const ROTAS: Routes = [
   { path: 'painel', loadComponent: () => import('./overlay/painel').then((m) => m.PainelJogo) },
   { path: 'mercado', loadComponent: () => import('./features/mercado').then((m) => m.Mercado) },
   { path: 'arvore-jogo', loadComponent: () => import('./overlay/arvore-jogo').then((m) => m.ArvoreJogo) },
+  { path: 'agora-jogo', loadComponent: () => import('./overlay/agora-jogo').then((m) => m.AgoraJogo) },
   { path: 'templo-jogo', loadComponent: () => import('./overlay/templo-jogo').then((m) => m.TemploJogo) },
   {
     path: '', loadComponent: () => import('./layout/casca').then((m) => m.Casca),

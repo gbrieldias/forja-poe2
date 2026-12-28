@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.13.0 (28/12/2026)
+
+- **O que fazer agora, por cima do jogo.** Um quadro pequeno no canto abre sozinho com o jogo: o passo do momento, o que vem depois, o tempo do mapa e como foi o último. O clique passa por ele. Dá para arrastar, deixar em uma linha, tirar no X e chamar com Alt+N.
+- **Avisos importantes.** Na segunda aba do quadro: resistência abaixo do mínimo ou negativa, peça ou gema desligada, morte no mapa, tentativa que uma morte perde, mortes repetidas, mapa que dá pouca experiência, dado que falta e atalho que não vale. Cada um diz como resolver e pode ser dispensado.
+
 ## 0.12.0 (28/12/2026)
 
 - **Atlas: o ponto de agora em cada árvore.** Na árvore principal e em Abyss, Breach, Delirium, Expedition, Temple e Ritual, a tela diz qual ponto pegar agora, o que ele faz e até onde leva. No desenho ele aparece com um anel e a palavra "Agora".
