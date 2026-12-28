@@ -21,6 +21,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 - **Currency:** o preço de tudo o que se troca em pilha, direto das trocas publicadas pela GGG.
 - **Preços:** moedas, únicos, runas, essências e gemas pelo poe.ninja, e a busca do site oficial já preenchida para qualquer item.
 - **No jogo:** painéis e a árvore passiva por cima da tela, com atalhos.
+- **O que fazer agora:** um quadro pequeno no canto do jogo diz o próximo passo e avisa quando algo está errado, como resistência baixa ou peça desligada. Dá para tirar no X.
 - **Vaal Temple:** abra o console, aperte Alt+V, e a Forja põe o número de cada carta em cima da casa certa. Também lê um print colado.
 - **Objetivos:** dano, sobrevivência, resistências, velocidade, raridade de itens e outros, ou o seu, com pesos e mínimos.
 - **Resistências protegidas:** fogo, frio e raio não caem abaixo de 75%, e o caos pode ter o próprio mínimo. Vale para as recomendações e para a pesquisa no site.

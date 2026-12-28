@@ -24,6 +24,11 @@ import { Regua } from '../shared/regua';
           <span>Transparência</span><f-regua nome="Transparência do painel" [ate]="70" zero="Sólido" [v]="a.aparencia.painel" (muda)="muda({ aparencia: { painel: $event, janela: a.aparencia.janela, vidro: a.aparencia.vidro, efeitos: a.aparencia.efeitos, sombras: a.aparencia.sombras } })" />
           <span>Posição</span><div class="fila"><label class="lin"><input type="checkbox" [checked]="a.preso" (change)="muda({ preso: !a.preso })">Preso no lugar</label><button class="leve" (click)="muda({ lugar })">Voltar à posição inicial</button></div>
           <p class="aux">Solto, você arrasta pelo título e puxa pela borda, e ele desvia do item embaixo do mouse. Preso, abre sempre no mesmo lugar e do mesmo tamanho.</p></section>
+        <section class="quadro grade"><header><h2>O que fazer agora</h2></header>
+          <label class="lin tudo"><input type="checkbox" [checked]="a.agora.abre" (change)="muda({ agora: { abre: !a.agora.abre, mini: a.agora.mini, x: a.agora.x, y: a.agora.y } })">Abrir sozinho com o jogo</label>
+          <span>Tamanho</span><span class="grupo"><button [attr.aria-pressed]="!a.agora.mini" (click)="muda({ agora: { abre: a.agora.abre, mini: false, x: a.agora.x, y: a.agora.y } })">Completo</button><button [attr.aria-pressed]="a.agora.mini" (click)="muda({ agora: { abre: a.agora.abre, mini: true, x: a.agora.x, y: a.agora.y } })">Só uma linha</button></span>
+          <span>Posição</span><button class="leve ini" (click)="muda({ agora: { abre: a.agora.abre, mini: a.agora.mini, x: canto.x, y: canto.y } })">Voltar ao canto inicial</button>
+          <p class="aux">Um quadro pequeno no canto do jogo, com o passo de agora e os avisos. O clique passa por ele: só o cabeçalho e os botões recebem o mouse. O X tira até o jogo abrir de novo{{ a.teclas.agora ? ', e ' + a.teclas.agora + ' mostra ou tira na hora' : '' }}. A transparência é a do painel.</p></section>
         <section class="quadro grade"><header><h2>Leitura do item</h2></header>
           <span>Jogo instalado em</span><select aria-label="Idioma em que o jogo está instalado" (change)="muda({ idioma: $any($event.target).value })">@for (i of idiomas; track i.id) { <option [value]="i.id" [selected]="i.id === a.idioma">{{ i.nome }}</option> }</select>
           <span>Mostrar itens em</span><select aria-label="Idioma em que os itens aparecem" (change)="muda({ itensEm: $any($event.target).value })"><option value="en" [selected]="a.itensEm === 'en'">Inglês</option><option value="pt" [selected]="a.itensEm === 'pt'">Português</option></select>
@@ -31,13 +36,14 @@ import { Regua } from '../shared/regua';
           <p class="aux">Desligado, a Forja usa o item que você copiou com Ctrl+C e, sem cópia nova, uma foto da janela do jogo, que não é gravada. Ligado, cada toque seu envia um único Ctrl+C ao jogo. Fora isso, o programa só envia ao jogo o comando de ir para o hideout, quando você aperta a tecla dele.</p></section>
       </div>
     </div></div>`,
-  styles: `.tecla { min-width: 140px; } td { padding-block: 3px; } td + td { padding-right: 0; } .grade { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 12px; align-items: center; > header, > p, > .tudo { grid-column: 1 / -1; } > header { margin-bottom: 0; } > .grupo, > select { justify-self: start; } }`,
+  styles: `.tecla { min-width: 140px; } td { padding-block: 3px; } td + td { padding-right: 0; } .grade { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 12px; align-items: center; > header, > p, > .tudo { grid-column: 1 / -1; } > header { margin-bottom: 0; } > .grupo, > select, > .ini { justify-self: start; } }`,
 })
 export class Overlay {
   protected readonly loja = inject(Loja);
   protected readonly acoes = ACOES;
   protected readonly idiomas = IDIOMAS;
   protected readonly lugar = AJUSTES.lugar;
+  protected readonly canto = AJUSTES.agora;
   protected readonly grava = signal<Acao | ''>('');
   protected muda(a: Partial<Aj>): void { void this.loja.tenta('ajustes.muda', a); }
   protected padrao(): void { this.muda({ teclas: AJUSTES.teclas }); }

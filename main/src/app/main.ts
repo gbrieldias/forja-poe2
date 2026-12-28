@@ -17,6 +17,7 @@ import { apertada, jogo, mouse } from '../game/janela-jogo';
 import { abreDiario, anota } from '../database/registro';
 import { Imagens } from '../imagens/servico';
 import { liga } from '../ipc/ipc';
+import { AgoraNoJogo } from '../overlay/agora';
 import { ArvoreNoJogo } from '../overlay/arvore';
 import { TemploNoJogo } from '../overlay/templo';
 import { devolve, pega } from '../overlay/foco';
@@ -94,8 +95,9 @@ function inicia(): void {
   let janela: BrowserWindow | null = null;
   const painel = new Painel(() => forja.aj, (lugar) => forja.mudaAjustes({ lugar }, true));
   const arvore = new ArvoreNoJogo(() => forja.aj), temploJogo = new TemploNoJogo();
+  const quadro = new AgoraNoJogo(() => forja.aj, (agora) => forja.mudaAjustes({ agora }, true), () => arvore.aberta || temploJogo.aberta);
   let v: ReturnType<typeof pob.vigia>;
-  const espalha = (evento: string, v: unknown) => [janela, painel.janela, arvore.janela, temploJogo.janela].forEach((w) => manda(w, evento, v));
+  const espalha = (evento: string, v: unknown) => [janela, painel.janela, arvore.janela, temploJogo.janela, quadro.janela].forEach((w) => manda(w, evento, v));
   // o vidro do Windows tem versão clara e escura; a Forja é sempre escura
   nativeTheme.themeSource = 'dark';
   forja.vidro = temVidro();
@@ -191,6 +193,7 @@ function inicia(): void {
   const aperta = (a: Acao): void => {
     // o teclado estava num campo do painel: volta para o jogo antes, para a cópia e a foto valerem
     if (devolve()) return void setTimeout(() => aperta(a), 80);
+    if (a === 'agora') return quadro.alterna();
     if (a === 'templo') return void temploTecla();
     temploJogo.fecha();
     if (a in ABAS) {
@@ -315,23 +318,25 @@ function inicia(): void {
       teclas.solta();
       registro.desliga();
       // sem o jogo aberto, o painel não ocupa memória
-      if (!jogo.janela) soltar = setTimeout(() => { if (jogo.janela) return; arvore.fecha(); temploJogo.fecha(); if (!painel.teste) painel.destroi(); }, 5000);
+      if (!jogo.janela) soltar = setTimeout(() => { if (jogo.janela) return; arvore.fecha(); temploJogo.fecha(); quadro.fechouJogo(); if (!painel.teste) painel.destroi(); }, 5000);
     }
     if (!sim && painel.aberto && jogo.devolveuAgora()) anota(`o painel saiu da frente logo depois de usado, para ${jogo.saiuPara}`);
     painel.frente(sim);
     arvore.frente(sim);
+    void quadro.confere();
     if (!sim) temploJogo.fecha();
     if (!sim && !painel.aberto) jogo.segue(false);
     espalha('estado', { jogo: forja.jogoEstado, teclasRuins: forja.teclasRuins });
   };
   jogo.on('frente', frente);
-  jogo.on('andou', () => { painel.acompanha(); arvore.acompanha(); temploJogo.acompanha(); });
-  const escuta = () => { if (forja.aj.painel) jogo.liga(); else { jogo.desliga(); painel.destroi(); arvore.fecha(); temploJogo.fecha(); } };
+  jogo.on('andou', () => { painel.acompanha(); arvore.acompanha(); temploJogo.acompanha(); quadro.acompanha(); });
+  const escuta = () => { if (forja.aj.painel) jogo.liga(); else { jogo.desliga(); painel.destroi(); arvore.fecha(); temploJogo.fecha(); quadro.fechouJogo(); } };
   forja.on('ajustes', () => {
     ociosa();
     escuta();
     if (jogo.naFrente) { forja.teclasRuins = teclas.prende(forja.aj.teclas, forja.aj.segura ? jogo.janela : 0); espalha('estado', { teclasRuins: forja.teclasRuins }); void registroLiga(); }
     painel.reve();
+    void quadro.confere();
     if (janela) poeVidro(janela, forja.aj.aparencia, 'janela');
   });
 
@@ -453,6 +458,8 @@ function inicia(): void {
     'arvore.fecha': () => arvore.fecha(),
     'arvore.encaixa': () => encaixa(),
     'arvore.areas': ({ areas }) => arvore.marcaAreas(areas),
+    'agora.tira': () => quadro.tira(),
+    'agora.mede': ({ a, areas }) => quadro.mede(a, areas),
     'painel.mostra': ({ acao }) => { if (jogo.naFrente) return aperta(acao); painel.teste = true; void painel.mostra({ tipo: 'build', aba: ABAS[acao as keyof typeof ABAS] ?? 'geral' }); },
     'painel.teclado': ({ onde, o }) => (o === 'pega' ? pega(onde === 'painel' ? painel.janela : arvore.janela) : devolve()),
     'painel.fecha': () => { vez++; painel.esconde(); },

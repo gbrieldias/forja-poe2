@@ -1,12 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { agora, etapas } from '../../../../shared/agora';
-import { rotulo } from '../../../../shared/constantes';
-import type { EstadoMoedas } from '../../../../shared/tipos';
-import { minimosResist } from '../../../../shared/veredito';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { etapas } from '../../../../shared/agora';
+import { LojaAgora } from '../core/agora';
 import { Loja } from '../core/loja';
 import { LojaMapas } from '../core/mapas';
 
-const RES = [['fire', 'FireResist', 'fogo'], ['cold', 'ColdResist', 'frio'], ['lightning', 'LightningResist', 'raio'], ['chaos', 'ChaosResist', 'caos']] as const;
 /** Os passos, do mais importante para o menos. A mesma lista na tela e no painel do jogo. */
 @Component({
   selector: 'f-passos', changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,23 +21,7 @@ export class Passos {
   readonly max = input(20);
   /** no painel do jogo, só o primeiro passo diz como fazer */
   readonly curto = input(false);
-  private readonly moedas = signal<EstadoMoedas | null>(null);
-  constructor() { void this.loja.pede('moedas.estado', null).then((v) => this.moedas.set(v), () => undefined); }
-  /** as duas chaves do Arbiter of Divinity, na moeda que se usa para esse valor */
-  private readonly entrada = computed(() => {
-    const v = this.moedas(), a = v?.itens.find((x) => x.nome === 'Origin Spark'), b = v?.itens.find((x) => x.nome === 'Origin Cradle');
-    if (!v || !a || !b) return '';
-    const d = a.divine + b.divine, n = (x: number): string => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 ? 1 : 0 });
-    return d >= 1 ? `${n(d)} Divine Orb` : v.exalted ? `${n(d * v.exalted)} Exalted Orb` : '';
-  });
-  protected readonly passos = computed(() => {
-    const e = this.loja.e(), f = this.loja.conta()?.ficha, g = this.loja.dif()?.prioridades[0];
-    // peça do autor do guia ou personagem pela metade: a resistência da conta não é a da pessoa
-    const minha = !!f && !!e.perfil && e.perfil.origem.tipo !== 'guia' && !(e.falta ?? []).some((x) => x.estado === 'pendente' || x.estado === 'parcial');
-    const min = minimosResist(this.loja.aj().regua, e.perfil?.filtros?.resist);
-    const resist = minha ? RES.flatMap(([k, c, nome]) => { const tem = f[c], x = min[k]; return x != null && tem != null && tem < x ? [{ nome, tem, min: x }] : []; }) : null;
-    return agora({ mapas: this.m.e(), nivel: this.loja.nivel(), resist, entrada: this.entrada(), guia: g ? g.texto.replace(/ em (Weapon \d(?: Swap)?|Helmet|Body Armour|Gloves|Boots|Belt|Amulet|Ring \d)$/, (_, s: string) => ' em ' + rotulo(s)) : '' });
-  });
+  protected readonly passos = inject(LojaAgora).passos;
 }
 
 @Component({

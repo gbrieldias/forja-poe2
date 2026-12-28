@@ -210,8 +210,10 @@ export interface FiltrosLugar { ilvl: number; semCorrompido: boolean; exige: str
 export interface Conjuntos { gemas: { nome: string; ativo: boolean }[]; pecas: { nome: string; ativo: boolean }[]; arvore: { nome: string; ativo: boolean }[] }
 export type Cenario = 'build' | 'mapa' | 'raro' | 'boss' | 'pinaculo' | 'proprio';
 export interface Regua { excelente: number; significativo: number; upgrade: number; marginal: number; res_min: number }
-export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout' | 'mapa' | 'templo';
+export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout' | 'mapa' | 'templo' | 'agora';
 export interface AjustesArvore { x: number; y: number; escala: number; opacidade: number; acompanha: boolean; oculta?: FiltroArvore[] }
+/** O quadro do que fazer agora. `x` e `y`: parte da tela do jogo, de 0 a 1; `mini`: só a linha de cima */
+export interface AjustesAgora { abre: boolean; mini: boolean; x: number; y: number }
 /** O que a pessoa pode ligar e desligar na árvore por cima do jogo */
 export type FiltroArvore = 'falta' | 'igual' | 'sobra' | 'futura' | 'outra' | 'especial'
 /** Tudo em porcentagem, de 0 a 100, menos o que liga e desliga. */
@@ -239,7 +241,7 @@ export interface Ajustes {
   /** idioma de nomes e atributos de itens e habilidades; a interface é sempre em português */
   itensEm: 'en' | 'pt';
   aparencia: Aparencia; preso: boolean; lugar: { x: number; y: number; l: number; a: number }; modoPainel: 'completo' | 'compacto';
-  arvore: AjustesArvore; regua: Regua; animar: boolean; zoom: number; menuCurto: boolean; atualiza: boolean;
+  arvore: AjustesArvore; agora: AjustesAgora; regua: Regua; animar: boolean; zoom: number; menuCurto: boolean; atualiza: boolean;
   /** procurar versão nova da Forja ao abrir */
   versaoNova: boolean;
   /** simples: o essencial, com filtros automáticos. avancado: todos os filtros, pesos, mínimos e contas por atributo */
@@ -530,6 +532,9 @@ export interface Api {
   'arvore.fecha': { a: null; r: null };
   'arvore.encaixa': { a: null; r: null };
   'arvore.areas': { a: { areas: { x: number; y: number; l: number; a: number }[] }; r: null };
+  /** o quadro do que fazer agora: o X, e a altura do que ele mostra com os lugares que recebem o mouse */
+  'agora.tira': { a: null; r: null };
+  'agora.mede': { a: { a: number; areas: { x: number; y: number; l: number; a: number }[] }; r: null };
   'painel.mostra': { a: { acao: Acao }; r: null };
   'painel.fecha': { a: null; r: null };
   /** um campo do painel no jogo precisa do teclado, ou terminou com ele. Devolve se conseguiu */

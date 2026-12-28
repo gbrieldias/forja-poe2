@@ -71,6 +71,7 @@ const AJ: Record<string, V<unknown>> = {
   teclas: (x) => { const t = mapa(tecla, 20)(x); return Object.fromEntries(ACOES.filter((a) => a.id in t).map((a) => [a.id, t[a.id]])); },
   modoPainel: um(['completo', 'compacto'] as const), animar: sim, menuCurto: sim, atualiza: sim, versaoNova: sim, modo: um(['simples', 'avancado'] as const), imagens: sim, mercadoEm: um(['janela', 'navegador'] as const), aoFechar: um(['bandeja', 'sair'] as const), zoom: um([0, 0.9, 1, 1.1, 1.25, 1.5] as const),
   arvore: obj({ x: num(-30000, 30000), y: num(-30000, 30000), escala: num(0.3, 6), opacidade: num(0.2, 1), acompanha: sim, oculta: lista(um(['falta', 'igual', 'sobra', 'futura', 'outra', 'especial'] as const), 6) }, ['oculta']),
+  agora: obj({ abre: sim, mini: sim, x: num(0, 1), y: num(0, 1) }),
   segura: sim, lugar: obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(320, 1600), a: num(200, 2000) }),
   regua: obj({ excelente: num(0, 1000), significativo: num(0, 1000), upgrade: num(0, 1000), marginal: num(0, 1000), res_min: num(-60, 90) }),
 };
@@ -172,6 +173,8 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'arvore.fecha': nada,
   'arvore.encaixa': nada,
   'arvore.areas': obj({ areas: lista(obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(0, 1e5), a: num(0, 1e5) }), 8) }),
+  'agora.tira': nada,
+  'agora.mede': obj({ a: num(0, 5000), areas: lista(obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(0, 1e5), a: num(0, 1e5) }), 24) }),
   'painel.mostra': obj({ acao }),
   'painel.fecha': nada,
   'painel.teclado': obj({ onde: um(['painel', 'arvore'] as const), o: um(['pega', 'devolve'] as const) }),
