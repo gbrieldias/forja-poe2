@@ -303,7 +303,7 @@ function inicia(): void {
   // sozinho, só com o jogo na frente; fora disso, quando a pessoa abre uma das telas ou muda o ajuste
   const relogioMapas = setInterval(() => { if (jogo.naFrente || forja.aj.registro === (textoMapas === 'desligado')) void olhaMapas(); }, 2000);
   // um patch não espera versão nova: as regras de farm e a ordem do Atlas são conferidas ao abrir e a cada seis horas
-  const regras = (): void => { if (forja.aj.atualiza) void buscaRegras(dados, usuario).then((l) => { if (l.length) { anota(`regras novas: ${l.join(', ')}`); if (mapas.carrega()) espalha('mapas', estadoMapas()); } }, () => undefined); };
+  const regras = (): void => { if (forja.aj.versaoNova) void buscaRegras(dados, usuario).then((l) => { if (l.length) { anota(`regras novas: ${l.join(', ')}`); if (mapas.carrega()) espalha('mapas', estadoMapas()); } }, () => undefined); };
   const relogioRegras = setInterval(regras, 6 * 3600_000);
   setTimeout(regras, 15_000);
   let soltar: NodeJS.Timeout | null = null;
