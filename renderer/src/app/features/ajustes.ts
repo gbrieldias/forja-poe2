@@ -1,24 +1,28 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { leNotas } from '../../../../shared/novidades';
 import type { Ajustes as Aj, InfoImagens } from '../../../../shared/tipos';
 import { entre, NumPipe } from '../core/formato';
 import { Loja } from '../core/loja';
+import { NovidadesTela } from '../core/novidades';
 import { VersaoNova } from '../core/versao';
 import { Icone } from '../shared/icone';
+import { NotasVersao } from '../shared/notas';
 import { Aparencia } from './aparencia';
 
 @Component({
-  selector: 'f-ajustes', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Aparencia, NumPipe, Icone],
+  selector: 'f-ajustes', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Aparencia, NumPipe, Icone, NotasVersao],
   template: `<div class="pag estreita"><div class="topo"><div><h1>Ajustes</h1><p>As teclas ficam em Painéis no jogo.</p></div></div>@let a = loja.aj();
     <f-aparencia />
     <div class="col2 igual">
       <div class="pilha">
         <section class="quadro"><header><h2>Versão {{ loja.e().versao }}</h2></header>
+          @if (novidades.l()?.versoes?.length) { <button class="bt" (click)="novidades.abre()">O que há de novo?</button> }
           @if (versao.e(); as v) {
             @if (!v.publicada) { <p class="aux">A Forja ainda não foi publicada. Quando for, as versões novas aparecem aqui e no pé do menu.</p> }
             @else {
               @switch (v.etapa) {
                 @case ('procurando') { <p class="aux" role="status">Procurando versão nova.</p> }
-                @case ('tem') { <p role="status"><b class="ouro">A versão {{ v.nova }} saiu.</b> A Forja baixa, fecha e abre de novo sozinha. Suas builds e ajustes ficam como estão.</p>@if (v.notas) { <details class="aux"><summary>O que mudou</summary><p class="copia notas">{{ v.notas }}</p></details> } }
+                @case ('tem') { <p role="status"><b class="ouro">A versão {{ v.nova }} saiu.</b> A Forja baixa, fecha e abre de novo sozinha. Suas builds e ajustes ficam como estão.</p>@if (notas(); as n) { <details class="mudou"><summary>O que há de novo na {{ v.nova }}</summary><div class="notas"><f-notas [n]="n" /></div></details> } @else if (v.notas) { <details class="aux"><summary>O que mudou</summary><p class="copia notas">{{ v.notas }}</p></details> } }
                 @case ('baixando') { <p class="num" role="status">Baixando a versão {{ v.nova }}: {{ v.progresso * 100 | num }}%</p><progress max="1" [value]="v.progresso"></progress> }
                 @case ('instalando') { <p role="status">Instalando. A Forja vai fechar e abrir de novo.</p> }
                 @case ('erro') { <p class="perda" role="alert">{{ v.texto }}</p> }
@@ -57,11 +61,14 @@ import { Aparencia } from './aparencia';
         <section class="quadro"><header><h2>Memória</h2></header><label class="par2"><span>Desligar o Path of Building depois de parado, em minutos</span><input type="number" min="1" max="120" [value]="a.ociosoMin" (change)="ocioso($any($event.target))"></label><p class="aux">Desligado, ele devolve a memória e leva uns segundos para voltar.</p></section>
       </div>
     </div></div>`,
-  styles: `.log { display: inline-flex; align-items: center; gap: 5px; } .quadro { display: grid; gap: 8px; justify-items: start; > header { justify-self: stretch; margin-bottom: 0; } } .aux { max-width: 72ch; } .regua { display: flex; flex-wrap: wrap; gap: 12px; } .par2 { display: flex; align-items: center; gap: 12px; } .notas { white-space: pre-line; max-height: 220px; overflow: auto; }`,
+  styles: `.log { display: inline-flex; align-items: center; gap: 5px; } .quadro { display: grid; gap: 8px; justify-items: start; > header { justify-self: stretch; margin-bottom: 0; } } .aux { max-width: 72ch; } .regua { display: flex; flex-wrap: wrap; gap: 12px; } .par2 { display: flex; align-items: center; gap: 12px; } .notas { max-height: 320px; overflow: auto; margin-top: 8px; padding-right: 10px; } p.notas { white-space: pre-line; } .mudou { justify-self: stretch; summary { cursor: pointer; } }`,
 })
 export class Ajustes {
   protected readonly loja = inject(Loja);
   protected readonly versao = inject(VersaoNova);
+  protected readonly novidades = inject(NovidadesTela);
+  /** as notas da versão que saiu; sem o formato do projeto, a tela mostra o texto como veio */
+  protected readonly notas = computed(() => { const n = leNotas(this.versao.e()?.notas ?? ''); return n.secoes.length ? n : null; });
   protected readonly reguas: [keyof Aj['regua'], string][] = [['excelente', 'Excelente'], ['significativo', 'Significativo'], ['upgrade', 'Melhora'], ['marginal', 'Quase igual'], ['res_min', 'Resistência mínima, de início']];
   protected readonly im = signal<InfoImagens | null>(null);
   protected readonly esqueceu = (): string => 'Os dados do site foram apagados deste PC.';

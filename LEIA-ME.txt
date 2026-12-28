@@ -18,6 +18,7 @@ Alt+G  gemas   Alt+E  peças   Alt+S  números
 F5  ir para o hideout
 F8  ler as habilidades ou a ficha abertas na tela
 Alt+M  tempo do mapa e próxima parada do Atlas
+Alt+V  onde pôr as salas do Vaal Temple
 F11  mostrar ou esconder o painel
 As teclas mudam em "Painéis no jogo" e só valem com o jogo na frente.
 

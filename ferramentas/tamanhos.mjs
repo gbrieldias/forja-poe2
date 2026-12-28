@@ -2,8 +2,8 @@
 import { abre, espera } from './dirige.mjs';
 const [pasta, parte = '1/1'] = process.argv.slice(2), [qual, quantas] = parte.split('/').map(Number);
 const TELAS = [[1366, 768], [1920, 1080], [2560, 1440], [3440, 1440], [3840, 2160]], ESCALAS = [1, 1.25, 1.5, 1.75, 2];
-const ROTAS = ['agora', 'resumo', 'montar?passo=quem', 'montar?passo=pecas', 'montar?passo=skills', 'montar?passo=passivas', 'montar?passo=bonus', 'montar?passo=pronto', 'importar', 'equipamento', 'gemas', 'gemas?testar=principal', 'arvore', 'numeros', 'builds', 'referencia', 'diferencas', 'progressao', 'comparar', 'melhorar', 'runas', 'precos', 'historico', 'craft', 'currency', 'tempos', 'atlas', 'rota', 'overlay', 'ajustes', 'sobre'];
-const FOTO = new Set(['agora', 'craft', 'runas', 'currency', 'tempos', 'atlas', 'rota', 'resumo', 'melhorar', 'equipamento', 'gemas']);
+const ROTAS = ['agora', 'resumo', 'montar?passo=quem', 'montar?passo=pecas', 'montar?passo=skills', 'montar?passo=passivas', 'montar?passo=bonus', 'montar?passo=pronto', 'importar', 'equipamento', 'gemas', 'gemas?testar=principal', 'arvore', 'numeros', 'builds', 'referencia', 'diferencas', 'progressao', 'comparar', 'melhorar', 'runas', 'precos', 'historico', 'craft', 'currency', 'tempos', 'atlas', 'rota', 'templo', 'overlay', 'ajustes', 'sobre'];
+const FOTO = new Set(['agora', 'craft', 'runas', 'currency', 'tempos', 'atlas', 'rota', 'templo', 'resumo', 'melhorar', 'equipamento', 'gemas']);
 // vazou: passa da largura da tela sem ser dentro de uma área que rola. cortado: texto maior que a caixa sem reticências.
 const MEDE = `(() => { const l = innerWidth, z = +document.documentElement.style.zoom || 1, ruim = []; const m = document.querySelector('main');
   if (m.scrollWidth > m.clientWidth + 1) ruim.push('a tela rola para o lado: ' + (m.scrollWidth - m.clientWidth));
@@ -16,6 +16,8 @@ try {
   for (const [l, a] of [...TELAS.flatMap(([l, a]) => ESCALAS.map((e) => [l / e, a / e, e])), [1100, 640, 1]].map(([l, a, e]) => [Math.round(l), Math.round(a), e ?? 1])) {
     if (vistos.has(l + 'x' + a)) continue; vistos.add(l + 'x' + a); if (vistos.size % quantas !== qual - 1) continue;
     await j.tamanho(l, a, 1);
+    await j.js(`location.hash = '#/ajustes'`); await espera(90); await j.js(`document.querySelector('dialog[open]') || [...document.querySelectorAll('main .bt')].find((b) => b.textContent.includes('O que há de novo')).click()`); await espera(150);
+    const nov = await j.js(`(() => { const d = document.querySelector('dialog[open]'), r = d.getBoundingClientRect(); return r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight ? ['a janela sai da tela'] : ${MEDE}; })()`); if (nov.length) { achou++; console.log(l + 'x' + a, 'novidades', nov.join('; ')); } await j.js(`document.querySelector('dialog').close()`);
     for (const r of ROTAS) { await j.js(`location.hash = '#/${r}'`); await espera(90); const x = await j.js(MEDE); n++; if (x.length) { achou++; console.log(l + 'x' + a, r, x.join('; ')); } if (FOTO.has(r) && [683, 1093, 1366, 1920, 3440, 3840].includes(l)) await j.foto(`${pasta}/${r}-${l}.png`); }
   }
   console.log(`${n / ROTAS.length} de ${vistos.size} tamanhos, ${n} telas medidas, ${achou} com defeito`, 'erros', j.erros);

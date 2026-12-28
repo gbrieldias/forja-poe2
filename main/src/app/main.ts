@@ -8,7 +8,7 @@ import * as pob from '../builds/pasta-pob';
 import { reserva, rotulo } from '../../../shared/constantes';
 import { acha, nomeValido, RegistroJogo } from '../client-log/registro-jogo';
 import * as copia from '../clipboard/item';
-import { fotoDaJanela, recorte } from '../game/foto-janela';
+import { recorte } from '../game/foto-janela';
 import { juntaSkills } from '../game/habilidades-tela';
 import { IconesAprendidos } from '../game/icones-aprendidos';
 import { abreIcones, type Icones } from '../game/icones-tela';
@@ -22,10 +22,12 @@ import { Painel } from '../overlay/painel';
 import { Mapas } from '../mapas/mapas';
 import { Moedas } from '../prices/moedas';
 import { RegistroMapas } from '../mapas/registro';
+import { TemploSalvo } from '../mapas/templo';
 import { Ajudante } from '../pob/ajudante';
 import { abreGemas, gemaDe, nomesDeHabilidade, textoDaGema } from '../pob/gemas';
 import { abreAtributos } from '../trade/atributos';
 import { abreCategorias } from '../trade/categorias';
+import { leGuardadas, novidades } from '../services/novidades';
 import { projeto, Versao } from '../services/versao';
 import { Teclas } from '../shortcuts/teclas';
 import { abreSite, manda, registraEsquema, serveTelas } from '../windows/comum';
@@ -38,6 +40,8 @@ interface TelaLida {
   /** todo o texto da tela, na ordem em que foi lido */
   linhas: string[];
   idioma: string; painel: string; item: { texto: string; campos: { lido: string; texto: string; certeza: number }[]; base: boolean } | null; skills: SkillLida[]; ficha: Record<string, number>; total_ms: number;
+  /** só do painel de Habilidades: a parte dele na mesma foto, para reconhecer os suportes pelo desenho */
+  foto?: { l: number; a: number; px: string };
 }
 const raiz = app.isPackaged ? process.resourcesPath : app.getAppPath();
 const exeDir = path.dirname(app.getPath('exe'));
@@ -96,6 +100,7 @@ function inicia(): void {
   nativeTheme.on('updated', () => { const v = temVidro(); if (v !== forja.vidro) { forja.vidro = v; espalha('estado', { vidro: v }); forja.emit('ajustes', forja.aj); } });
   forja.on('muda', (e) => espalha('estado', e));
   forja.on('melhoria', (e) => espalha('melhoria', e));
+  const novas = () => novidades(leGuardadas(path.join(__dirname, 'novidades.json')), app.getVersion(), forja.novidadesVistas);
   const versao = new Versao({
     atual: app.getVersion(), repo: projeto((JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as { repository?: { url?: string } }).repository?.url),
     tipo: !app.isPackaged ? 'dev' : portatil ? 'portatil' : 'instalada', dir: exeDir, exe: path.basename(app.getPath('exe')), ajudante: exe, usuario, args: process.argv.slice(1),
@@ -114,9 +119,9 @@ function inicia(): void {
   };
   const foto = async (quer: '' | 'item'): Promise<TelaLida> => {
     await solta();
-    const q = jogo.quadro(), m = mouse();
+    const q = jogo.quadro(), a = jogo.area(), m = mouse();
     if (!jogo.naFrente || !q) throw new Error('Coloque o jogo na frente e tente de novo.');
-    const t = await olho.pede<TelaLida>('ler', { janela: jogo.janela, mouse: [m.x - q.x, m.y - q.y], quer, idioma: forja.aj.idioma || null, ultimo: forja.b.ultimoIdioma || null }, 20_000);
+    const t = await olho.pede<TelaLida>('ler', { janela: jogo.janela, mouse: [m.x - q.x, m.y - q.y], ...(a ? { area: [a.x - q.x, a.y - q.y, a.l, a.a] } : {}), quer, idioma: forja.aj.idioma || null, ultimo: forja.b.ultimoIdioma || null }, 20_000);
     if (t.idioma) forja.b.ultimoIdioma = t.idioma;
     return t;
   };
@@ -124,7 +129,7 @@ function inicia(): void {
   const aprendidos = new IconesAprendidos(path.join(usuario, 'icones-aprendidos.json'));
   /** Os suportes só aparecem como desenho no painel de Habilidades, então a imagem completa o que o texto trouxe. */
   const comSuportes = async (t: TelaLida): Promise<SkillLida[]> => {
-    const q = jogo.quadro(), a = jogo.area(), habilidades = nomesDeHabilidade(), f = q && a ? await fotoDaJanela(jogo.janela, q, a).catch((e: Error) => { console.error('foto dos suportes', e.message); return null; }) : null;
+    const habilidades = nomesDeHabilidade(), f = t.foto ? { l: t.foto.l, a: t.foto.a, px: Buffer.from(t.foto.px, 'base64') } : null;
     const so = juntaSkills(t.skills, { linhas: t.linhas, habilidades, foto: null, icones: { suportes: [], habilidades: [] }, serve: () => null, atuais: () => [] });
     if (!f) return so;
     const serve = new Map(await Promise.all(so.filter((s) => !s.suporte).map(async (s) => [s.en, new Set(await forja.suportes(s.en).catch(() => []))] as const)));
@@ -154,7 +159,7 @@ function inicia(): void {
     clearTimeout(t);
     if (n === vez) await painel.mostra(c);
   };
-  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros', mapa: 'mapa' } as const;
+  const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros', mapa: 'mapa', templo: 'templo' } as const;
   const aperta = (a: Acao): void => {
     // o teclado estava num campo do painel: volta para o jogo antes, para a cópia e a foto valerem
     if (devolve()) return void setTimeout(() => aperta(a), 80);
@@ -244,9 +249,12 @@ function inicia(): void {
   };
   const moedas = new Moedas(dados, usuario, () => forja.aj.liga || forja.b.mercado?.liga || '', (feitas, total) => espalha('moedas', { feitas, total }));
   // ---------- mapas ----------
-  const mapas = new Mapas(dados, usuario), regMapas = new RegistroMapas();
+  const mapas = new Mapas(dados, usuario), regMapas = new RegistroMapas(), templo = new TemploSalvo(dados, usuario);
   let lendoMapas: Promise<void> | null = null, textoMapas = '';
-  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas);
+  // a janela do jogo só é vista quando passa pela frente: até lá, registro escrito há pouco também diz que ele está aberto
+  let vista = false, estava = false;
+  const jogoAberto = (): boolean => (estava = jogo.janela !== 0 || (!vista && Date.now() / 1000 - regMapas.visto < 15 * 60));
+  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas, jogoAberto());
   /** Só com a leitura do registro ligada em Ajustes. */
   const olhaMapas = (): Promise<void> => (lendoMapas ??= (async () => {
     const antes = textoMapas;
@@ -263,6 +271,8 @@ function inicia(): void {
   let soltar: NodeJS.Timeout | null = null;
   const frente = (sim: boolean): void => {
     forja.jogoEstado = { aberto: jogo.janela !== 0, estorvo: sim ? jogo.estorvo() : '' };
+    vista ||= jogo.janela !== 0;
+    if (estava !== jogoAberto() && forja.aj.registro) espalha('mapas', estadoMapas());
     if (sim) {
       if (soltar) clearTimeout(soltar);
       if (forja.aj.registro) void forja.segueRegistro();
@@ -420,6 +430,8 @@ function inicia(): void {
     'versao.estado': () => versao.estado(),
     'versao.procura': () => versao.procura(),
     'versao.instala': () => versao.instala(),
+    'novidades': () => novas(),
+    'novidades.vista': () => { forja.viuNovidades(); return novas(); },
     'janela.faz': ({ o }) => { if (o === 'fecha') { motivo = 'X da janela'; janela?.close(); } else if (o === 'minimiza') janela?.minimize(); else if (janela?.isMaximized()) janela.unmaximize(); else janela?.maximize(); },
     'janela.abre': ({ rota }) => { volta(); manda(janela, 'rota', rota); },
     'craft.caminhos': async (a) => { await forja.mercadoVelho(); return forja.caminhos(a); },
@@ -428,6 +440,8 @@ function inicia(): void {
     'mapas.marca': ({ id }) => { mapas.marca(id); espalha('mapas', estadoMapas()); },
     'genesis.arvore': () => mapas.genesis.arvore(),
     'genesis.muda': ({ foco, no, fonte }) => { if (foco) mapas.genesis.foco(foco); if (no) mapas.genesis.marcaNo(no); if (fonte) mapas.genesis.marcaFonte(fonte); espalha('mapas', estadoMapas()); },
+    'templo.abre': () => templo.abre(),
+    'templo.guarda': (e) => { templo.guarda(e); espalha('templo', e); },
     'moedas.estado': () => moedas.estado(),
     'moedas.atualiza': () => moedas.atualiza(),
     'moedas.favorita': ({ nome, sim }) => moedas.favorita(nome, sim),

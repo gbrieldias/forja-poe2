@@ -2,7 +2,34 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## Ainda não lançado
+## 0.10.0 (28/12/2026)
+
+- Suporte em dúvida na leitura das habilidades agora se escolhe digitando o nome, em português ou inglês, dentro do próprio painel. A lista antiga abria em outra janela e podia fechar o painel. Ler de novo com a lista rolada mantém o que você já escolheu.
+- **A Forja aprende os desenhos.** Diga uma vez qual é o suporte: ela marca os iguais nas outras habilidades e reconhece sozinha nas próximas leituras. Errou? Escolha de novo, e vale a última resposta. O desenho guardado fica só no seu computador.
+- **O que a troca faz com a build, sempre à vista.** Em toda comparação de item, um quadro mostra as quatro resistências com a peça nova, quanto falta para o mínimo ou quanto sobra, e o que muda em dano, vida, defesas, Espírito e movimento. Resistência que cai abaixo do mínimo aparece em destaque. O aviso também sai na consulta de preço, sem trocar de aba.
+- **O que desliga, por quê e como resolver.** Quando a troca tira atributo, a comparação diz quais peças, habilidades e suportes param de funcionar, quanto falta repor e o efeito em cadeia: a peça que desliga leva os bônus dela, e isso pode desligar outra. Se faltar Espírito, diz qual habilidade desligar.
+- O Resumo avisa o que já está desligado na build de agora.
+- O painel continua na frente do jogo enquanto você usa um campo dele.
+- **O que há de novo? agora ensina a usar.** Cada novidade traz um guia passo a passo. Para quem contribui: sem o guia nos itens de Novo, os testes falham.
+- Quem vê os nomes em inglês também pode procurar gema em português ao montar a build.
+
+## 0.9.1 (28/12/2026)
+
+- **O que há de novo?** Uma tela com as novidades, separadas em Novo, Melhorado e Corrigido, abre uma vez depois de cada atualização. Quem pulou versões vê todas as que perdeu. Fica também em Ajustes, no quadro Versão, com as versões antigas.
+- As novidades da versão que saiu aparecem organizadas em Ajustes, antes de atualizar.
+- O pé do menu não mostra mais a versão do Path of Building, que continua em Sobre.
+- Para quem contribui: notas da versão passam a ser obrigatórias. Sem elas os testes falham, o pacote não é montado e o lançamento não sai.
+- **Vaal Temple**, em Mapas e no painel do jogo (Alt+V): marque as cartas que o console mostrou, e a Forja numera no tabuleiro a melhor casa para cada uma, na ordem certa, com o motivo. O tabuleiro tem a mesma posição do jogo.
+- Escolha o que quer do templo: mais itens, Smithy no nível III, experiência, Flesh Surgeon no nível III ou o caminho até a Atziri.
+- O templo fica guardado. Na volta, marque o que caiu: sala que ligava outras vira Path, como no jogo. Se o console não deixar pôr numa casa, o X procura outra.
+- A tela também diz em que sala usar os Medallions que protegem e que sobem um nível, e quanto o templo rende antes e depois das cartas.
+- A Forja não lê nem clica no console: as cartas são marcadas pela pessoa.
+- **Atlas: a prioridade das seis árvores de liga.** Abra Abyss, Breach, Delirium, Expedition, Temple ou Ritual no alto da tela: cada uma mostra a ordem inteira dos pontos, numerada também no desenho, com o motivo, a opção sugerida quando há escolha e o que é preciso vencer para abrir. Ao lado, onde ganhar os pontos dela.
+- Na árvore principal, um quadro resume as seis: quantos pontos você já tem e qual é o próximo. O que fazer agora também diz o próximo ponto da liga que você está fazendo.
+- Corrigido: o Engulf in Darkness aparecia em DPS, como se explodisse a cada ataque. Agora mostra o dano de uma explosão, que é o número que a tela do jogo mostra.
+- Com duas armas, o Engulf in Darkness que vem de um suffix conta só com a arma que tem esse suffix, em qualquer mão, e a tela diz qual é. A tela do jogo mostra a média das duas. O Ambush completo segue a mesma conta.
+
+## 0.9.0 (28/12/2026)
 
 - **O que fazer agora** segue a ordem do endgame que o Fubgun publicou para a 1.0: missão da Fortress, Conquerors of the Atlas uma vez, Atlas cheio, uma liga e, por último, os Masters. No alto, uma barra mostra em que etapa você está.
 - Cada passo diz como fazer. Falta Waystone? Ela explica como subir o tier. Vai aos Halls? Mostra quantas vezes você morreu nos últimos T15. Faltam pontos no Atlas? Diz de onde tirar e estima quantos mapas e horas faltam, pelo seu ritmo.
@@ -10,16 +37,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - O Atlas só recomenda ponto que já abre para você. O que espera uma parada da Rota aparece depois, com o nome dela.
 - Com o jogo em português, os nomes de mapas, paradas e pontos do Atlas aparecem também em português.
 - **Suas habilidades por uma foto.** Abra o painel de habilidades no jogo e aperte a tecla de ler a tela: a Forja reconhece cada habilidade, o nível e agora também os suportes, pelo desenho. O que ela não tem certeza, ela mostra e pergunta. Graus I, II e III têm o mesmo desenho, então esses você confere.
-- Suporte em dúvida na leitura das habilidades agora se escolhe digitando o nome, em português ou inglês, dentro do próprio painel. A lista antiga abria em outra janela e podia fechar o painel. Ler de novo com a lista rolada mantém o que você já escolheu.
-- **A Forja aprende os desenhos.** Diga uma vez qual é o suporte: ela marca os iguais nas outras habilidades e reconhece sozinha nas próximas leituras. Errou? Escolha de novo, e vale a última resposta. O desenho guardado fica só no seu computador.
-- **O que a troca faz com a build, sempre à vista.** Em toda comparação de item, um quadro mostra as quatro resistências com a peça nova, quanto falta para o mínimo ou quanto sobra, e o que muda em dano, vida, defesas, Espírito e movimento. Resistência que cai abaixo do mínimo aparece em destaque. O aviso também sai na consulta de preço, sem trocar de aba.
-- **O que desliga, por quê e como resolver.** Quando a troca tira atributo, a comparação diz quais peças, habilidades e suportes param de funcionar, quanto falta repor e o efeito em cadeia: a peça que desliga leva os bônus dela, e isso pode desligar outra. Se faltar Espírito, diz qual habilidade desligar.
-- O Resumo avisa o que já está desligado na build de agora.
-- O painel continua na frente do jogo enquanto você usa um campo dele.
-- Quem vê os nomes em inglês também pode procurar gema em português ao montar a build.
 - **Pontos de atributo descobertos pela ficha.** Com as suas peças já na build, leia a ficha do personagem com a mesma tecla e clique em Descobrir meus pontos de atributo. A divisão só fica se a conta refeita der os mesmos números do jogo.
 - O Resumo mostra quanto sobra de cada resistência: 75% (105%) quer dizer que dá para perder 30 numa troca de peça.
 - A Rota ganhou Conquerors of the Atlas e Masters of the Atlas. O registro do jogo não mostra os dois: você marca quando fizer.
+- **Ambush mais completo:** entram na conta a chance de crítico em Ambush, dano Lucky, Bleeding, Poison, Lunaris Boost e o que faz cada ponto de Darkness valer mais (passivas, Grim Bargain e Dark Torture).
+- **Corrupted Blood do Ambush** agora conta de qualquer peça e da passiva Weapon Mastery: Malice, não só das armas. Antes ele também sumia quando a peça vinha com a faixa do atributo no lugar do valor.
+- **Joias de raio** com atributos de Ambush agora contam.
+- A opção de Ambush no Resumo aparece também para quem só tem passivas ou peças de Ambush.
+- **Mais linhas da 1.0 na conta:** cerca de 55 tipos de linha de peças e passivas e 17 efeitos de gemas que o Path of Building ainda não lê, como Fissures, Fragment Skills, Combo Finisher, Meginord's Pride, Infusion Inhibition e Long Fuse.
+- **Situação da luta**, no Resumo do modo avançado: marque o que vale na sua, como inimigo Pinned, Boost, Glory gasta ou Infusion guardada. Só aparece o que a sua build usa.
+- **Corrigido: mapa T16 que você nunca fez.** Tempo por mapa mostrava o tier a partir do nível da área, mas Irradiated e corrupção somam nível: um T15 irradiado aparecia como T16. O registro do jogo não diz o tier, então a tela agora mostra o nível. "O que fazer agora" segue a mesma regra.
+- **Corrigido:** se o jogo fechava dentro de um mapa sem avisar, o tempo dele continuava correndo, até por dias, e "O que fazer agora" mandava terminá-lo.
+- **Corrigido:** o acampamento da Hilda e os dos mercadores contavam como mapa, e viravam o seu mapa mais rápido.
+- **Corrigido:** para ler os suportes, a Forja fotografava todas as janelas abertas. Agora usa só a foto da janela do jogo, a mesma que lê o texto.
 
 ## 0.8.1 (28/12/2026)
 

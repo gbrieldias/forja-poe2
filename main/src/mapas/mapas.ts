@@ -8,8 +8,8 @@ import type { PontoAtlas, RegistroMapas, Visita } from './registro';
 /** começo da liga; o que veio antes é de outra */
 export const INICIO = new Date(2026, 11, 11).getTime() / 1000;
 interface Parada { id: string; ordem: number; nome: string; areas: string[]; tier_minimo?: number; depende_de?: string[]; texto: string }
-interface Rota { revisao?: number; patch?: string; pontos_total?: number; progresso?: { feito?: string[] }; paradas: Parada[]; prioridades?: string[]; avisos?: string[] }
-interface NoRec { nome: string; porque?: string; opcao?: string; ordem?: number; /** basta uma destas paradas feita; sem isso, vale o da fase */ abre?: string[] }
+interface Rota { revisao?: number; patch?: string; pontos_total?: number; paradas: Parada[]; prioridades?: string[]; avisos?: string[] }
+interface NoRec { nome: string; porque?: string; opcao?: string; /** nas árvores de liga: o que o jogo pede para abrir */ requisito?: string; ordem?: number; /** basta uma destas paradas feita; sem isso, vale o da fase */ abre?: string[] }
 interface Rec { revisao?: number; patch?: string; pesquisado_em?: string; regras?: { pontos_nucleo?: number }; fases: { requisito?: string; abre?: string[]; nos: NoRec[] }[]; liga_arvore?: { nome: string; primeiros?: NoRec[] };
   mestre?: { nome: string; opcao: string; porque: string; enquanto_nao_abre?: { nome: string; opcao: string } } }
 interface No extends NoAtlas { id: string; liga: No[] }
@@ -46,12 +46,15 @@ export class Mapas {
   private readonly porId = new Map<string, No>();
   private rota: Rota = { paradas: [] };
   private rec: Rec | null = null;
+  /** a ordem de cada árvore de liga. Fica fora do atlas.json para valer também com um caminho próprio na pasta do usuário */
+  private readonly ligas: Record<string, NoRec[]>;
   private lidos = '';
   readonly genesis: Genesis;
   private manual: Record<string, { feita: boolean; quando: number }> = {};
   constructor(private readonly dados: string, private readonly usuario: string) {
     this.genesis = new Genesis(dados, usuario);
     this.nomes = json(path.join(dados, 'mapas', 'nomes.json')) ?? {};
+    this.ligas = json<{ ligas: Record<string, NoRec[]> }>(path.join(dados, 'mapas', 'atlas-ligas.json'))?.ligas ?? {};
     this.emPt = json(path.join(dados, 'mapas', 'nomes-pt.json')) ?? {};
     for (const l of readFileSync(path.join(dados, 'mapas', 'atlas_arvore.txt'), 'utf8').split(/\r?\n/)) {
       const c = l.split('\t');
@@ -86,24 +89,25 @@ export class Mapas {
 
   /** `Matriarch Halls` está nos nomes do jogo como `The Matriarch Halls`. */
   private emP(nome: string): string { return this.pt ? (this.emPt[nome] ?? this.emPt['The ' + nome] ?? this.emPt[nome + ' Chamber'] ?? '') : ''; }
-  estado(r: RegistroMapas | null, texto: string): EstadoMapas {
+  /** Acampamento de NPC (Hilda, Jado, mercadores) fica fora da lista: o código dele começa como o de um mapa, mas não há o que terminar lá. */
+  estado(r: RegistroMapas | null, texto: string, aberto = true): EstadoMapas {
     this.pt = r?.pt ?? false;
     const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), pontos = r?.atlas ?? new Map<string, PontoAtlas>(), prox = this.acha(v, r, pontos), a = this.atlas(pontos);
-    return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65).map((m) => this.feito(m, r!)), atlas: a, rota: this.anda(prox, a),
+    return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
       genesis: this.genesis.estado(r, new Set(a.pegos.flatMap((i) => (this.nos[i].grupo === 'Breach' && !this.nos[i].inicio ? [this.nos[i].nome] : []))), INICIO) };
   }
-  private feito(m: Visita, r: RegistroMapas): MapaFeito {
+  /** Se o jogo caiu ou o PC desligou, o registro termina dentro do mapa. Sem o jogo aberto, a pessoa não está mais nele. */
+  private feito(m: Visita, r: RegistroMapas, aberto: boolean): MapaFeito {
     let mortes = 0, morreu = false;
     for (const [n, q] of m.total) if (r.meu(n)) { mortes += q; morreu ||= (m.agora.get(n) ?? 0) > 0; }
-    const dentro = m === r.aqui;
-    return { id: m.id, nome: this.nomes[m.id] ?? m.id, pt: this.emP(this.nomes[m.id] ?? ''), tier: m.nivel - 64, t: m.t, tempo: m.tempo, vezes: m.vezes, mortes, parada: this.rota.paradas.find((p) => p.areas.includes(m.id))?.id ?? '', dentro, desde: dentro ? r.desde : null, morreu: morreu && !dentro, vale: !dentro && !morreu };
+    const ultimo = m === r.aqui, dentro = ultimo && aberto, tempo = m.tempo + (ultimo && !aberto && r.desde != null ? Math.max(0, r.visto - r.desde) : 0);
+    return { id: m.id, nome: this.nomes[m.id] ?? m.id, pt: this.emP(this.nomes[m.id] ?? ''), nivel: m.nivel, t: m.t, tempo, vezes: m.vezes, mortes, parada: this.rota.paradas.find((p) => p.areas.includes(m.id))?.id ?? '', dentro, desde: dentro ? r.desde : null, morreu: morreu && !dentro, vale: !dentro && !morreu };
   }
 
   // ---------- rota ----------
   /** O registro não diz se um mapa foi completado: conta como feito quando a pessoa sai dele sem morrer e abre outro. */
   private acha(v: Visita[], r: RegistroMapas | null, pontos: Map<string, PontoAtlas>): string {
     const ps = this.rota.paradas, por = new Map(ps.map((p) => [p.id, p])), deArea = new Map(ps.flatMap((p) => p.areas.map((x) => [x, p] as const))), feitas = (this.feitas = new Map<string, string>()), quando = new Map<string, number>();
-    for (const id of this.rota.progresso?.feito ?? []) feitas.set(id, 'O registro do jogo mostra que você já fez');
     // a última vez na versão de missão de cada parada: ela só existe enquanto a missão não foi feita
     const missao = new Map<string, number>();
     for (const m of v) if (m.id.endsWith('_Quest')) { const p = deArea.get(m.id); if (p) missao.set(p.id, m.t); }
@@ -150,14 +154,14 @@ export class Mapas {
     const pegos = [...tem].map((n) => n.i), rumo: RumoAtlas[] = [], dicas: Record<number, string> = {}, rec = this.rec;
     const poe = (lado: 1 | 2, x: NoRec, n: No, c: No[], requisito: string, aberto: boolean): void => {
       c.forEach((p) => tem.add(p));
-      rumo.push({ lado, no: n.i, nome: n.nome, pt: this.emP(n.nome), aberto, clica: c[0].nome, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i) });
+      rumo.push({ lado, liga: lado === 2 ? (GRUPO[n.grupo] ?? n.grupo) : '', no: n.i, nome: n.nome, pt: this.emP(n.nome), aberto, clica: c[0].nome, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i) });
     };
-    const segue = (lado: 1 | 2, l: NoRec[] | undefined, g: string): void => {
-      for (const x of l ?? []) for (const n of this.nos) {
+    const segue = (l: NoRec[], g: string): void => {
+      for (const x of l) for (const n of this.nos) {
         if (n.inicio || n.grupo !== g || n.nome !== x.nome) continue;
-        dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque].filter(Boolean).join('. ');
+        dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque, x.requisito && !tem.has(n) && `Abre com: ${x.requisito}`].filter(Boolean).join('. ');
         const c = tem.has(n) ? null : caminho(tem, n);
-        if (c) poe(lado, x, n, c, '', true);
+        if (c) poe(2, x, n, c, x.requisito ?? '', true);
       }
     };
     // a árvore principal: sempre o primeiro da ordem que já dá para pegar; o que espera uma parada da Rota volta quando ela for feita
@@ -170,7 +174,11 @@ export class Mapas {
       for (const y of lista) { const c = tem.has(y.n) ? null : caminho(tem, y.n, (n) => !aberto || !preso.has(n)); if (c && (!aberto || !preso.has(y.n))) { poe(1, y.x, y.n, c, aberto ? '' : y.requisito, aberto); foi = true; break; } }
     }
     const lg = rec?.liga_arvore?.nome ?? '', g = lg === 'Temple' ? 'Incursion' : lg;
-    if (g) segue(2, rec!.liga_arvore!.primeiros, g);
+    // a ordem é a da Forja; a escolha e o motivo de um caminho próprio valem na liga dele
+    for (const [nome, l] of Object.entries(this.ligas)) {
+      const meus = new Map((nome === lg ? (rec?.liga_arvore?.primeiros ?? []) : []).map((x) => [x.nome, x]));
+      segue(l.map((x) => ({ ...x, ...meus.get(x.nome) })), nome === 'Temple' ? 'Incursion' : nome);
+    }
     const m = rec?.mestre;
     return {
       data: (rec?.pesquisado_em ?? '').replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), patch: rec?.patch ?? '', pegos, soltos, rumo, dicas, grupos,

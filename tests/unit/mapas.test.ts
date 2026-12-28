@@ -25,10 +25,30 @@ test('voltas somam; hideout, AFK e jogo fechado não contam; quem morreu e não 
   j.mapa(10, 80, 'MapC', 3); j.log(50, ': Eu has been slain.'); j.mapa(5, 65, 'HideoutX', 1);
   j.mapa(10, 79, 'MapD', 4); j.log(30, 'x: fala qualquer');
   let e = await j.ve();
-  assert.deepEqual(e.lista.map((x) => [x.id, x.tier, x.tempo, x.mortes, x.vezes, x.morreu, x.vale, x.dentro]), [['MapA', 15, 120, 0, 2, false, true, false], ['MapB', 15, 200, 0, 1, false, true, false], ['MapC', 16, 55, 1, 1, true, false, false], ['MapD', 15, 0, 0, 1, false, false, true]]);
+  assert.deepEqual(e.lista.map((x) => [x.id, x.nivel, x.tempo, x.mortes, x.vezes, x.morreu, x.vale, x.dentro]), [['MapA', 79, 120, 0, 2, false, true, false], ['MapB', 79, 200, 0, 1, false, true, false], ['MapC', 80, 55, 1, 1, true, false, false], ['MapD', 79, 0, 0, 1, false, false, true]]);
   assert.equal(e.lista[3].desde, j.agora() - 30);
   j.log(9000, '***** LOG FILE OPENING *****'); e = await j.ve();
   assert.equal(e.lista[3].tempo, 30, 'o jogo caiu: vale a última linha escrita'); assert.equal(e.abriu, j.agora());
+  j.fim();
+});
+test('cada jogador vê só o próprio progresso: o programa não traz nada feito', async () => {
+  const j = jogo(), e = await j.ve();
+  assert.deepEqual([e.lista.length, e.atlas.pegos.filter((i) => !j.m.arvore().nos[i].inicio).length, e.genesis.pegos.length, e.rota.paradas.filter((p) => p.feita).length, e.genesis.fontes.filter((f) => f.feita).length], [0, 0, 0, 0, 0]);
+  for (const n of ['rota.json', 'atlas.json', 'genesis-focos.json']) assert.doesNotMatch(readFileSync(path.join(DADOS, 'mapas', n), 'utf8'), /"(progresso|feito|feita|pegos)"/, n);
+  j.fim();
+});
+test('o jogo caiu dentro do mapa: sem ele aberto, o tempo para na última linha', async () => {
+  const j = jogo();
+  j.log(0, 'Connected to a.login.b.com in 1ms.'); j.mapa(5, 79, 'MapRugosa', 1); j.log(90, 'x: fala qualquer');
+  assert.equal((await j.ve()).lista[0].dentro, true);
+  const [m] = j.m.estado(j.r, '', false).lista; assert.deepEqual([m.dentro, m.desde, m.tempo, m.vale], [false, null, 90, true]);
+  assert.equal(j.r.visitas[0].tempo, 0, 'só a leitura muda: se o jogo volta, a conta segue de onde estava');
+  j.fim();
+});
+test('acampamento de NPC não é mapa', async () => {
+  const j = jogo();
+  j.log(0, 'Connected to a.login.b.com in 1ms.'); j.mapa(5, 65, 'Map_HildaCampsite', 0); j.mapa(23, 65, 'HideoutX', 1); j.mapa(9, 65, 'MapUniqueMerchant01_Oasis', 1); j.mapa(9, 79, 'MapRugosa', 1); j.mapa(60, 65, 'HideoutX', 1);
+  assert.deepEqual((await j.ve()).lista.map((x) => x.nome), ['Rugosa']);
   j.fim();
 });
 test('com o jogo em português: morte, AFK, nível e a fala do Gateway são lidos', async () => {
@@ -117,7 +137,7 @@ test('o Atlas conta os pontos da liga, liga os soltos e sugere o caminho', async
 });
 test('registro de verdade', { skip: !process.env['LOGREAL'] }, async () => {
   const r = new RegistroMapas(), t = Date.now(); await r.segue(process.env['LOGREAL']!);
-  const e = new Mapas(DADOS, tmpdir()).estado(r, ''), v = e.lista.filter((x) => x.vale), t15 = v.filter((x) => x.tier === 15), md = (l: typeof v) => Math.floor(l.reduce((s, x) => s + x.tempo, 0) / l.length);
+  const e = new Mapas(DADOS, tmpdir()).estado(r, ''), v = e.lista.filter((x) => x.vale), t15 = v.filter((x) => x.nivel === 79), md = (l: typeof v) => Math.floor(l.reduce((s, x) => s + x.tempo, 0) / l.length);
   console.log({ ms: Date.now() - t, mapas: v.length, media: md(v), t15: t15.length, mediaT15: md(t15), mortes: e.lista.reduce((s, x) => s + x.mortes, 0), rota: e.rota.proxima, principal: e.atlas.principal, liga: e.atlas.liga });
 });
 test('Atlas: vale a revisão mais nova entre a do programa e a da pasta do usuário, e arquivo pela metade é ignorado', () => {
@@ -154,4 +174,24 @@ test('Genesis Tree: cada foco é um caminho inteiro, e o registro marca pontos e
   assert.deepEqual([g.pegos, g.foco], [[], 'cinto-lacaio']);
   const antes = j.m.estado(j.r, '').genesis.pontos.Ring.ganhos; j.m.genesis.marcaFonte('xesht'); assert.equal(j.m.estado(j.r, '').genesis.pontos.Ring.ganhos, antes - 2);
   j.fim();
+});
+test('Atlas: as seis árvores de liga têm a ordem inteira, com escolha do jogo e sem pular ponto', async () => {
+  const j = jogo(), a = j.m.arvore(), at = (await j.ve()).atlas;
+  for (const g of ['Abyss', 'Breach', 'Delirium', 'Expedition', 'Incursion', 'Ritual']) {
+    const liga = g === 'Incursion' ? 'Temple' : g, l = at.rumo.filter((x) => x.liga === liga), notas = a.nos.filter((n) => n.grupo === g && !n.inicio && n.t);
+    assert.deepEqual(l.map((x) => x.nome).sort(), notas.map((n) => n.nome).sort(), liga);
+    const vistos = new Set<number>();
+    for (const x of l) {
+      const n = a.nos[x.no]; assert.ok(x.porque, x.nome); assert.equal(n.op.length ? n.op.includes(x.opcao) : !x.opcao, true, `${x.nome}: ${x.opcao}`);
+      for (const i of x.nos) if (i !== x.no && a.nos[i].t) assert.ok(vistos.has(i), `${x.nome} passa antes por ${a.nos[i].nome}`);
+      vistos.add(x.no);
+    }
+  }
+  j.fim();
+});
+test('Atlas: num caminho próprio, a escolha vale na liga dele e as outras continuam', async () => {
+  const j = jogo(); mkdirSync(path.join(j.pasta, 'mapas'));
+  writeFileSync(path.join(j.pasta, 'mapas', 'atlas.json'), JSON.stringify({ revisao: 999, fases: [], liga_arvore: { nome: 'Breach', primeiros: [{ nome: 'Breeding Program', opcao: 'Signet Wombgifts' }] } })); j.m.carrega();
+  const at = (await j.ve()).atlas, b = at.rumo.find((x) => x.nome === 'Breeding Program')!;
+  assert.equal(b.opcao, 'Signet Wombgifts'); assert.ok(b.porque); assert.ok(at.rumo.some((x) => x.liga === 'Ritual')); j.fim();
 });

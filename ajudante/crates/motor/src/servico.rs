@@ -48,6 +48,11 @@ pub fn cenario(nome: &str, proprio: &Value, combate: &Value) -> Value {
                 o["forjaArchon"] = json!(q > 0.0);
                 continue;
             }
+            // situações da Forja: a lista e o que cada uma faz ficam em suplemento.lua
+            s if s.starts_with("s_") => {
+                o[format!("forja:{s}")] = json!(q);
+                continue;
+            }
             "power" => "Power",
             "frenzy" => "Frenzy",
             "endurance" => "Endurance",
@@ -144,7 +149,7 @@ impl Servico {
             "anuncios" => Ok(json!({ "l": self.anuncios(txt(a, "texto")?) })),
             "comparar" => self.comparar(a),
             "unicos" => self.unicos(a),
-            "lisa" | "rage" | "suportes" | "partes" | "oficina" => self.lua(op, a),
+            "lisa" | "rage" | "suportes" | "partes" | "oficina" | "falta" => self.lua(op, a),
             "linhas" | "passos" | "rende" => {
                 let mut r = self.lua(op, a)?;
                 self.traduz(&mut r["l"]);

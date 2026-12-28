@@ -1,0 +1,439 @@
+{
+ "patch": "1.0.1",
+ "pesquisado_em": "2026-12-28",
+ "ligas": {
+  "Abyss": [
+   {
+    "nome": "From Below",
+    "porque": "Um Pit a mais em cada Abyss. É barato e abre o caminho para Dark Depths"
+   },
+   {
+    "nome": "Dark Depths",
+    "porque": "Chance de 2 a 4 Pits a mais: mais monstros e mais chance de Abyssal Depths, onde está a melhor recompensa"
+   },
+   {
+    "nome": "Strange Aversions",
+    "porque": "Cada facção passa a ter um tipo de baú. Com Ulaman, são os de currency"
+   },
+   {
+    "nome": "Rotting Bones",
+    "porque": "25% mais chance de Ancient Desecrated Currency"
+   },
+   {
+    "nome": "Balance of Power",
+    "porque": "Só Ulaman tem os baús de currency. Se quiser Kulemak's Invitation, troque para Amanamu",
+    "opcao": "Ulaman"
+   },
+   {
+    "nome": "Vile Treasures",
+    "porque": "Omens têm sempre quem compre, porque o craft os consome",
+    "opcao": "Omens"
+   },
+   {
+    "nome": "Abyssal Ire",
+    "porque": "25% de chance de chefe nas Abyssal Depths, em área de nível 78 ou mais"
+   },
+   {
+    "nome": "Close to the Surface",
+    "porque": "Os modificadores do Waystone e os Abyss Tablets passam a valer nas Abyssal Depths"
+   },
+   {
+    "nome": "Ghastly Relics",
+    "porque": "Os baús grandes dos Pits viram Abyssal Strongboxes"
+   },
+   {
+    "nome": "Lord of the Pit",
+    "porque": "Mais um Abyss, sem fortalecer os monstros. Com a build forte, a opção de Effectiveness por Pit fechado rende mais",
+    "opcao": "Abysses have a 20% chance to contain an additional Abyss"
+   },
+   {
+    "nome": "Sprawling Rupture",
+    "porque": "25% mais monstros nos Abysses"
+   },
+   {
+    "nome": "Stir the Swarm",
+    "porque": "5% de chance de um mapa próximo ficar tomado pelo Abyss"
+   },
+   {
+    "nome": "Shadow of Undeath",
+    "porque": "Só rende se você também faz Essences e Rogue Exiles"
+   },
+   {
+    "nome": "Dark Bloodlines",
+    "porque": "Mais monstros Magic, e mais perigo"
+   },
+   {
+    "nome": "Unholy Influence",
+    "porque": "O dobro da chance de modificadores abissais: mais recompensa, e monstros bem mais fortes"
+   },
+   {
+    "nome": "Endless War",
+    "porque": "Mapas tomados pelo Abyss puxam outros",
+    "requisito": "fechar as Abyssal Wounds do sul"
+   },
+   {
+    "nome": "Blessing of the Source",
+    "porque": "Só afeta as Heart of the Well",
+    "requisito": "fechar as Abyssal Wounds do norte"
+   },
+   {
+    "nome": "Armaments of Evil",
+    "porque": "Pode ficar para o fim: só afeta equipamento Rare de Tier 5",
+    "requisito": "fechar as Abyssal Wounds do norte"
+   }
+  ],
+  "Breach": [
+   {
+    "nome": "Breeding Program",
+    "porque": "Wombgift é o que acaba primeiro na Genesis Tree. Lavish serve a qualquer build; troque se o seu Womb usa outro",
+    "opcao": "Lavish Wombgifts"
+   },
+   {
+    "nome": "Moment of Risk",
+    "porque": "2 Rare Monsters a mais em cada Unstable Breach estabilizada"
+   },
+   {
+    "nome": "Diverse Control",
+    "porque": "2 pontos a mais em cada Womb da Genesis Tree"
+   },
+   {
+    "nome": "Growing Wealth",
+    "porque": "5 pontos a mais no Womb de currency"
+   },
+   {
+    "nome": "Shape the Chains",
+    "porque": "Mais monstros, sem fortalecer ninguém. Com a build forte, Effectiveness dos Rares rende mais",
+    "opcao": "Breaches have 15% increased Pack Size"
+   },
+   {
+    "nome": "Exquisite Design",
+    "porque": "5 pontos a mais no Womb de Amulet. Pegue antes se você faz amuletos"
+   },
+   {
+    "nome": "Reality Wound",
+    "porque": "10 segundos a mais antes de a Unstable Breach fechar"
+   },
+   {
+    "nome": "Tear Open the Rift",
+    "porque": "Mais modificadores nos mapas do Stronghold. Se faltar Breachstone, use a outra opção",
+    "opcao": "Consume an additional Breachstone to add Modifiers to all revealed Maps",
+    "requisito": "vencer Xesht"
+   },
+   {
+    "nome": "Essence Transference",
+    "porque": "Só rende se você também faz Essences"
+   },
+   {
+    "nome": "Frantic Invasion",
+    "porque": "O dobro da chance de encontrar Vruun; é o caminho até Flesh Flower"
+   },
+   {
+    "nome": "Flesh Flower",
+    "porque": "A cabeça de Vruun abre a Grasping Orchid na Genesis Tree",
+    "requisito": "vencer Vruun"
+   },
+   {
+    "nome": "Swelling Hives",
+    "porque": "Uma onda a mais nas Hives. Só para quem faz Hives"
+   },
+   {
+    "nome": "Provoke the Swarm",
+    "porque": "Mais monstros nas Hives",
+    "requisito": "revelar um Breach Stronghold"
+   },
+   {
+    "nome": "Sole Purpose",
+    "porque": "Mais ataques de Ailith na Hive. Se falta dano, use a opção de dano",
+    "opcao": "50% increased number of skills created"
+   },
+   {
+    "nome": "Reactive Hiveseeding",
+    "porque": "Deixe para o fim: põe Hives em mapas que poderiam ter Unstable Breaches"
+   },
+   {
+    "nome": "Study the Chains",
+    "porque": "Os Lineage Supports de Vruun costumam valer pouco"
+   }
+  ],
+  "Delirium": [
+   {
+    "nome": "The mirrors... the mirrors!",
+    "porque": "50% mais Fracturing Mirrors na névoa"
+   },
+   {
+    "nome": "Come on! Face me!",
+    "porque": "Mais chefes na névoa, e cada Unique vencido para o tempo do Mirror por 10 segundos"
+   },
+   {
+    "nome": "You can't scare me anymore!",
+    "porque": "Chance de Potent Emotions, das recompensas mais valiosas da liga",
+    "requisito": "ativar um Grand Mirror"
+   },
+   {
+    "nome": "There's nowhere to hide...",
+    "porque": "A névoa sempre chega aos mapas em volta do Simulacrum"
+   },
+   {
+    "nome": "You thought you were free?",
+    "porque": "25% de chance de mais um Simulacrum com a névoa em 100%",
+    "requisito": "completar um Simulacrum"
+   },
+   {
+    "nome": "Is this about me... or you?",
+    "porque": "Simulacrum Splinters passam a cair em mapas de nível 75 ou mais. O caminho passa pelo ponto anterior"
+   },
+   {
+    "nome": "I see your true nature now!",
+    "porque": "Os Shards podem trazer mais um chefe ou garantir um Grand Mirror"
+   },
+   {
+    "nome": "You can't just wake up from this one.",
+    "porque": "A névoa dura mais: some 30% mais devagar"
+   },
+   {
+    "nome": "Recurring Nightmares",
+    "porque": "Névoa em mais mapas, sem deixar cada um mais difícil. A outra opção rende mais e é mais perigosa",
+    "opcao": "Delirium Fog spreads to +4 additional Maps"
+   },
+   {
+    "nome": "Is that the best you've got?!",
+    "porque": "Mais Escalation Shards: mais recompensa, e a névoa fica mais difícil",
+    "requisito": "ativar um Grand Mirror"
+   },
+   {
+    "nome": "Are you sure you want to do that?",
+    "porque": "Um Delirium Mirror também nas áreas com Grand Mirror"
+   },
+   {
+    "nome": "These demons are all your own...",
+    "porque": "Mais recompensa dos Rares, com demônios a mais. Adie se estiver morrendo"
+   },
+   {
+    "nome": "Get out of my head!",
+    "porque": "Monstros Magic mais fortes e com mais recompensa"
+   },
+   {
+    "nome": "I'm not alone anymore!",
+    "porque": "Depende de encontrar Azmeri Spirits na névoa",
+    "requisito": "vencer Tangmazu"
+   },
+   {
+    "nome": "I know your childhood fears...",
+    "porque": "Os guias discordam: dá 25% mais Liquid Emotions, mas parte vira Ancient, que pode valer menos. Confira os preços em Currency antes"
+   }
+  ],
+  "Expedition": [
+   {
+    "nome": "Expanding Territory",
+    "porque": "Mais Expeditions, que trazem Logbooks. Troque para Remnant quando fizer mais Grand Expeditions",
+    "opcao": "25% increased chance of Expedition Encounters"
+   },
+   {
+    "nome": "Steady Development",
+    "porque": "Um Explosive a mais alcança mais coisas com menos risco. Troque para Remnant com a build forte",
+    "opcao": "Explosive"
+   },
+   {
+    "nome": "Sown Seeds",
+    "porque": "Mais Logbooks por modificador. É o que mais falta nesta liga"
+   },
+   {
+    "nome": "Gaining Traction",
+    "porque": "Monstros com 50% mais raridade a cada Remnant completado"
+   },
+   {
+    "nome": "Calculated Investment",
+    "porque": "Mais itens por modificador. A opção de Power deixa os monstros bem mais fortes",
+    "opcao": "1% increased Quantity of Items dropped by Monsters per Runic Modifier"
+   },
+   {
+    "nome": "Feeling Lucky?",
+    "porque": "Farrow passa a trocar Verisium por Liquid Verisium"
+   },
+   {
+    "nome": "Face the Past",
+    "porque": "Abre a Tomb of the Fallen Knight nas Expeditions"
+   },
+   {
+    "nome": "Strategic Advantage",
+    "porque": "As explosões esperam menos e a Expedition anda mais rápido",
+    "opcao": "Explosives only wait for 50% of Monsters to be slain before continuing"
+   },
+   {
+    "nome": "The Quest Continues",
+    "porque": "Grand Expeditions com mais modificadores e +1 de nível: mais recompensa e mais perigo"
+   },
+   {
+    "nome": "Double or Nothing",
+    "porque": "Junta modificadores mais rápido. Se estiver morrendo, troque para a que não soma nenhum",
+    "opcao": "25% chance to add an additional Runic Modifier"
+   },
+   {
+    "nome": "Cultivate the Sea",
+    "porque": "Escolha o bioma que você mais melhorou na árvore principal",
+    "opcao": "Forest"
+   },
+   {
+    "nome": "Buried Ambition",
+    "porque": "Deixe por último: as Verisium Sentries acrescentam pouco"
+   }
+  ],
+  "Temple": [
+   {
+    "nome": "Stolen Authority",
+    "porque": "35% mais Medallions, que são o que deixa você arrumar o templo"
+   },
+   {
+    "nome": "Training and Preparation",
+    "porque": "+1 no nível do templo, e passagem para quase todo o resto"
+   },
+   {
+    "nome": "Bloodrite Vestments",
+    "porque": "Sacrificial Regalia garantida no cofre de Atziri"
+   },
+   {
+    "nome": "Atziri's Assets",
+    "porque": "Uma recompensa a mais no cofre de Atziri",
+    "opcao": "Temple Currency"
+   },
+   {
+    "nome": "Riches of the Empire",
+    "porque": "15% de chance de duplicar a currency do templo"
+   },
+   {
+    "nome": "Efficient Arteries",
+    "porque": "Salas com 4 vizinhas rendem 15% mais. A tela do Vaal Temple mostra onde pôr cada uma"
+   },
+   {
+    "nome": "Transcendent Progress",
+    "porque": "Abre as salas de nível 4. Marque também na tela do Vaal Temple"
+   },
+   {
+    "nome": "Protected Treasures",
+    "porque": "Metade das Restricted Rooms com baús ou itens a mais"
+   },
+   {
+    "nome": "Expanded Designs",
+    "porque": "Uma Restricted Room a mais ao vencer o Architect"
+   },
+   {
+    "nome": "Power Relays",
+    "porque": "Os modificadores das salas valem 10% mais"
+   },
+   {
+    "nome": "Xipocado's Machinations",
+    "porque": "1% a mais para cada tipo de sala diferente"
+   },
+   {
+    "nome": "Secrets of the Ancients",
+    "porque": "A GGG desligou por um tempo parte do efeito, na 1.0.1 Hotfix 5. Hoje serve de caminho até Royal Prerogative"
+   },
+   {
+    "nome": "Royal Prerogative",
+    "porque": "15% de chance de a Restricted Room não se desfazer",
+    "requisito": "vencer o Architect"
+   },
+   {
+    "nome": "The Lost Architect",
+    "porque": "Zantipi's Medallion pode cair dos Uniques do templo",
+    "requisito": "vencer Atziri"
+   },
+   {
+    "nome": "Offerings to the Queen",
+    "porque": "Daqui em diante são os Vaal Beacons: mais recompensa e mapas mais perigosos"
+   },
+   {
+    "nome": "Patrolling Legions",
+    "porque": "20% de chance de mais um Unique por Beacon"
+   },
+   {
+    "nome": "Military Reinforcements",
+    "porque": "Mais monstros nos Beacons"
+   },
+   {
+    "nome": "Loyal Gatekeepers",
+    "porque": "Uniques dos Beacons com modificador de Essence"
+   }
+  ],
+  "Ritual": [
+   {
+    "nome": "Reborn in Shadow",
+    "porque": "Mais Magic e Rare entre os que voltam: mais Tribute em cada altar"
+   },
+   {
+    "nome": "Tempting Offers",
+    "porque": "Mais uma troca de Favours em cada altar"
+   },
+   {
+    "nome": "Patient Devotion",
+    "porque": "Adiar um Favour custa metade e ele volta mais cedo. É como se compra um Omen caro"
+   },
+   {
+    "nome": "From the Mists",
+    "porque": "Um pack a mais no Ritual, ou seja, mais Tribute"
+   },
+   {
+    "nome": "Magnanimous Offerings",
+    "porque": "20% de chance de a troca de Favours sair de graça"
+   },
+   {
+    "nome": "Traveller's Woe",
+    "porque": "Tainted traz cintos, os Uniques mais procurados. Troque pelo tipo da peça que você quer",
+    "opcao": "Tainted"
+   },
+   {
+    "nome": "Mysterious Rites",
+    "porque": "8% de chance do Queen's Ritual, com 10 Omens a mais"
+   },
+   {
+    "nome": "Bring Forth the Unseen",
+    "porque": "Alguns altares trazem mais um chefe"
+   },
+   {
+    "nome": "Spreading Darkness",
+    "porque": "Uniques do tipo do Ritual. Só faz sentido junto de Traveller's Woe",
+    "requisito": "vencer o Bodach"
+   },
+   {
+    "nome": "Royal Tithe",
+    "porque": "Audience With The King chega 15% antes, e abre o ramo do Rite of the Nameless"
+   },
+   {
+    "nome": "Hour of the Nameless",
+    "porque": "O Rite of the Nameless pode oferecer Uniques valiosos"
+   },
+   {
+    "nome": "Ongoing Chants",
+    "porque": "O Rite dura mais um mapa"
+   },
+   {
+    "nome": "Umbral Gathering",
+    "porque": "Mais um modificador nos mapas do Rite"
+   },
+   {
+    "nome": "Prayer and Pledge",
+    "porque": "Parte do Tribute gasto também conta para o King",
+    "requisito": "começar o Rite of the Nameless"
+   },
+   {
+    "nome": "Invigorated Sacrifices",
+    "porque": "10% mais Favours, e as habilidades do altar batem 50% mais forte. Se estiver morrendo, use a opção de 5%",
+    "opcao": "Skills from Ritual Altars deal 50% increased Damage, Ritual Altars offer 10% increased number of Favours",
+    "requisito": "vencer o Bodach"
+   },
+   {
+    "nome": "Between Two Worlds",
+    "porque": "Um Wisp em cada altar. Ajuda pouco sozinho"
+   },
+   {
+    "nome": "Ancient Enmities",
+    "porque": "Só rende quando um Azmeri Spirit entra no círculo"
+   },
+   {
+    "nome": "Royal Lenience",
+    "porque": "Deixe por último: adiar com o Tribute do King custa cinco vezes mais",
+    "requisito": "começar o Rite of the Nameless"
+   }
+  ]
+ }
+}

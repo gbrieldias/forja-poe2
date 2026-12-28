@@ -1,14 +1,14 @@
 // Mantém a build aberta no Path of Building e leva ele até o que foi pedido pelo caminho mais curto:
 // trocar um cenário ou uma peça não recarrega a build. Segue processo.rs da versão 0.5.
 import { createHash } from 'node:crypto';
-import type { ParteSkill, Resumo } from '../../../shared/tipos';
+import type { Combate, ParteSkill, Resumo } from '../../../shared/tipos';
 import { PARADO, type Ajudante } from './ajudante';
 
 export interface SkillSalva { en: string; nivel: number | null; base: number | null; qualidade: number | null; suportes: string[]; dentro?: { en: string; nivel: number; qualidade: number }[]; parte?: ParteSkill;
   /** troca de suportes feita na Forja, para uma habilidade só ("Nome#1"): a gema continua com o nível e a qualidade que tem */
   id?: string }
 export interface Sessao {
-  codigo: string; pecas: Record<string, string>; nivel: number | null; skills: SkillSalva[]; cenario: string; proprio: Record<string, unknown>; combate?: Record<string, number>; manual: string | null;
+  codigo: string; pecas: Record<string, string>; nivel: number | null; skills: SkillSalva[]; cenario: string; proprio: Record<string, unknown>; combate?: Combate; manual: string | null;
 }
 export type ResumoBruto = Resumo & { bases?: Record<string, number> | null };
 const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

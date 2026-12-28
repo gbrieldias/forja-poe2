@@ -358,3 +358,9 @@ test('o quadro da troca mostra primeiro a resistência que cai, com quanto falta
   assert.deepEqual([m.resist[0].tom, m.resist[0].diz, m.aviso, m.bom], ['alerta', 'faltam 9', '', 'Frio chega ao mínimo.']);
   assert.ok(!jaDitoNoImpacto('Falta 3 de Destreza')); for (const q of ju(a, conta(1000, { FireResist: 40 }), quer({ dps: 1 })).quebra) assert.ok(jaDitoNoImpacto(q), q);
 });
+test('situações da luta passam com o nome certo e dentro do limite', () => {
+  const v = (combate: unknown) => valida('build.ajusta', { combate } as never);
+  assert.deepEqual(v({ rage: 999, s_pinned: 1, s_glory: 40 }), { combate: { rage: 999, s_pinned: 1, s_glory: 40 } });
+  assert.throws(() => v({ s_pinned: 101 })); assert.throws(() => v({ s_pinned: 'sim' }));
+  assert.deepEqual(v({ 's_A;x': 1, outra: 3 }), { combate: {} });
+});

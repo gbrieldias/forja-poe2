@@ -24,11 +24,12 @@ export const ACOES: { id: Acao; nome: string }[] = [
   { id: 'comparar', nome: 'Comparar com a peça que uso' }, { id: 'vestir', nome: 'Colocar na build a peça que estou usando' }, { id: 'melhorar', nome: 'O que melhorar nesse espaço' }, { id: 'gemas', nome: 'Gemas da build' },
   { id: 'equipamento', nome: 'Equipamento da build' }, { id: 'estatisticas', nome: 'Números da build' }, { id: 'ler', nome: 'Ler o que está na tela (foto)' },
   { id: 'painel', nome: 'Abrir ou fechar o painel' }, { id: 'hideout', nome: 'Ir para o hideout' }, { id: 'mapa', nome: 'Tempo do mapa e Rota do Atlas' },
+  { id: 'templo', nome: 'Onde pôr as salas do Vaal Temple' },
 ];
 
 export const AJUSTES: Ajustes = {
   painel: true,
-  teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M' },
+  teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M', templo: 'Alt+V' },
   copia: false, registro: false, registroArquivo: '', pastaPob: '', idioma: '', itensEm: 'en', liga: '', ociosoMin: 10,
   aparencia: { janela: 0, painel: 32, vidro: true, efeitos: 60, sombras: true }, preso: false, lugar: { x: 0.62, y: 0.08, l: 760, a: 860 }, modoPainel: 'completo',
   segura: true,

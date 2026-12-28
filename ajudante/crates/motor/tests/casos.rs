@@ -332,6 +332,35 @@ fn chayula(t: &mut T) {
     assert!((a - b).abs() < a * 1e-9, "{a} {b}");
 }
 
+/// O Engulf in Darkness explode quando o efeito é consumido: o número é o de uma explosão, a média das duas mãos, e não por segundo.
+fn engulf(t: &mut T) {
+    t.abre("b43");
+    let raw = "Rarity: RARE\nX\nSpectral Kris\nItem Level: 80\nImplicits: 0\nGrants Skill: Level 18 Grasp of Darkness\nTrigger Engulf In Darkness on Hit with Chaos Skills\nAdds 40 to 60 Physical Damage";
+    let r = t.c("vestir", json!({ "slot": "Weapon 1", "raw": raw }));
+    let id = r["skills"].as_array().unwrap().iter().find(|s| s["gema"] == "Engulf in Darkness").unwrap()["id"].clone();
+    let c = t.c("resumo", json!({ "manual": id }))["conta"].clone();
+    let f = |v: &Value| v.as_f64().unwrap();
+    assert_eq!(c["modo"], "uso");
+    assert!(f(&c["of"]["Speed"]) > 1.0 && (f(&c["dps"]) / f(&c["of"]["AverageDamage"]) - 1.0).abs() < 0.001, "{c}");
+    assert!((f(&c["jogo"]["dps"]) / f(&c["jogo"]["medio"]) - 1.0).abs() < 0.001, "{}", c["jogo"]);
+    // com duas armas, só a que tem o suffix conta, em qualquer mão; com o suffix nas duas, vale a média
+    let mut mede = |um: bool, dois: bool| {
+        for (slot, tem, dano) in [("Weapon 1", um, "80 to 120"), ("Weapon 2", dois, "10 to 20")] {
+            let linha = if tem { "Grants Skill: Level 18 Grasp of Darkness\nTrigger Engulf In Darkness on Hit with Chaos Skills\n" } else { "" };
+            t.c("vestir", json!({ "slot": slot, "raw": format!("Rarity: RARE\n{slot}\nSpectral Kris\nItem Level: 80\nImplicits: 0\n{linha}Adds {dano} Physical Damage") }));
+        }
+        let r = t.c("resumo", json!({}));
+        let id = r["skills"].as_array().unwrap().iter().find(|s| s["gema"] == "Engulf in Darkness").unwrap()["id"].clone();
+        let c = t.c("resumo", json!({ "manual": id }))["conta"].clone();
+        assert!(f(&c["dps"]) > 0.0 && f(&c["jogo"]["dps"]) > 0.0, "{c}");
+        (f(&c["dps"]), f(&c["jogo"]["dps"]), c["soArma"].as_str().unwrap_or("").to_string())
+    };
+    let (a, b, media) = (mede(true, false), mede(false, true), mede(true, true));
+    assert_eq!((a.2.as_str(), b.2.as_str(), media.2.as_str()), ("Weapon 1", "Weapon 2", ""));
+    assert!(a.0 > b.0 && a.1 > b.1, "{a:?} {b:?}");
+    assert!(((a.0 + b.0) / 2.0 / media.0 - 1.0).abs() < 0.02 && ((a.1 + b.1) / 2.0 / media.1 - 1.0).abs() < 0.02, "{a:?} {b:?} {media:?}");
+}
+
 /// Ambush ligado na conta: o golpe, o Corrupted Blood da arma e as linhas que o Path of Building não lê. Desligar volta tudo.
 fn ambush(t: &mut T) {
     let r = t.abre("b13");
@@ -376,6 +405,298 @@ fn ambush(t: &mut T) {
     let r = t.c("cenario", json!({ "nome": "build", "combate": {} }));
     assert!((r["conta"]["dps"].as_f64().unwrap() - antes).abs() < antes * 1e-9 && r["conta"]["ambush"].is_null());
 }
+/// Cada efeito de Ambush que a Forja acrescenta muda o golpe na medida certa, e não faz nada fora do Ambush.
+fn ambush_efeitos(t: &mut T) {
+    let r = t.abre("b13");
+    let sk = r["usar"].as_str().unwrap().to_string();
+    let w = t.atual("Weapon 1");
+    let base = t.compara(&sk, "Weapon 1", &w)["item"]["base"].as_str().unwrap().to_string();
+    let arma = |m: &str| format!("{}150% increased Physical Damage\nAdds 30 to 50 Physical Damage\n{m}", ARMA.replace("Greatsword", &base));
+    const L: [&str; 9] = [
+        "100% increased Critical Hit chance with Ambushing Skills",
+        "+20% to Critical Hit chance with Ambushing Skills",
+        "50% increased Critical Damage Bonus with Ambushing Skills",
+        "Damage of Ambushing Hits with this weapon is Lucky",
+        "Skills that consume Darkness count as consuming 50% increased amount of Darkness",
+        "Skills that consume Darkness count as consuming 50% reduced amount of Darkness",
+        "Ambushing Strikes are Lunaris Boosted",
+        "Ambushing Hits with this weapon inflict Bleeding",
+        "Ambushing Hits inflict Poison",
+    ];
+    // desligado: nenhuma linha muda nada
+    let n = |r: &Value, k: &str| r["op"][0]["novo"]["of"][k].as_f64().unwrap_or(0.0);
+    let fora = t.compara(&sk, "Weapon 1", &arma("+1 to maximum Life"));
+    for l in L {
+        let r = t.compara(&sk, "Weapon 1", &arma(l));
+        assert!((n(&r, "AverageDamage") / n(&fora, "AverageDamage") - 1.0).abs() < 1e-9, "sem Ambush, mudou: {l}");
+    }
+    t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1 } }));
+    let golpe = |r: &Value| r["op"][0]["novo"]["ambush"]["golpe"].as_f64().unwrap();
+    let sem = t.compara(&sk, "Weapon 1", &arma("+1 to maximum Life"));
+    let mut razao = |l: &str| {
+        let r = t.compara(&sk, "Weapon 1", &arma(l));
+        (golpe(&r) / golpe(&sem), n(&r, "CritChance") - n(&sem, "CritChance"), n(&r, "BleedDPS") - n(&sem, "BleedDPS"), n(&r, "PoisonDPS") - n(&sem, "PoisonDPS"))
+    };
+    let r: Vec<_> = L.iter().map(|l| razao(l)).collect();
+    for (l, r) in L.iter().zip(&r) {
+        println!("    {:.4} crítico {:+.2} sangra {:+.0} veneno {:+.0}  {l}", r.0, r.1, r.2, r.3);
+    }
+    assert!(r[0].0 > 1.0 && r[0].1 > 0.0 && (r[1].1 - 20.0).abs() < 5.0 && r[1].0 > r[0].0 && r[2].0 > 1.0);
+    // Lucky de uma arma só: melhora, e menos que a mesma linha valendo para as duas mãos. Nesta build o físico já é Lucky, então quem muda é o Chaos
+    let mut larga = |l: &str| golpe(&t.compara(&sk, "Weapon 1", &arma(l).replace("30 to 50", "1 to 1000")));
+    let (nada, uma, duas) = (larga("+1 to maximum Life"), larga(L[3]), larga("Chaos Damage with Hits is Lucky"));
+    println!("    Lucky: uma arma {:.4}, as duas {:.4}", uma / nada, duas / nada);
+    assert!(uma > nada * 1.005 && duas > uma * 1.0005, "{nada} {uma} {duas}");
+    // 30 de Darkness: 1,6 vira 1,9 ou 1,3
+    assert!((r[4].0 - 1.9 / 1.6).abs() < 0.01 && (r[5].0 - 1.3 / 1.6).abs() < 0.01, "{} {}", r[4].0, r[5].0);
+    assert!(r[7].2 > 0.0 && r[8].3 > 0.0);
+}
+/// Joia de raio com atributo de Ambush: a linha de dentro passa por outro leitor do Path of Building.
+fn ambush_joia(t: &mut T) {
+    let r = t.abre("b35");
+    let sk = r["usar"].as_str().unwrap().to_string();
+    t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1 } }));
+    let joia = |l: &str| format!("Rarity: RARE\nX\nTime-Lost Emerald\nRadius: Large\nImplicits: 0\n{l}");
+    let mut subiu = 0;
+    for no in ["22613", "25809", "32671", "42747"] {
+        let slot = format!("Jewel {no}");
+        let mut golpe = |l: &str| t.compara(&sk, &slot, &joia(l))["op"][0]["novo"]["ambush"]["golpe"].as_f64().unwrap();
+        let (nada, com) = (golpe("Small Passive Skills in Radius also grant 1% increased Light Radius"), golpe("Small Passive Skills in Radius also grant 20% increased Damage with Ambushing Skills"));
+        println!("    {slot}: {:.4}", com / nada);
+        assert!(com >= nada);
+        subiu += (com > nada * 1.01) as i32;
+    }
+    assert!(subiu > 0);
+}
+/// Gemas e passiva que mexem no Ambush: Grim Bargain, Dark Torture e Weapon Mastery: Malice.
+fn ambush_gemas(t: &mut T) {
+    let xml = nucleo::codigo::decodifica(t.cod["b43"].as_str().unwrap()).unwrap();
+    // quanto vale cada ponto de Darkness, tirado de duas contas: sem gastar nada e gastando 20
+    let mut peso = |x: &str| {
+        t.c("abrir", json!({ "codigo": codifica(x) }));
+        let mut g = |d: i32| t.c("cenario", json!({ "nome": "build", "manual": "Shadow Assault#1", "combate": { "ambush": 1, "darkness": d } }))["conta"]["ambush"].clone();
+        let (zero, vinte) = (g(0), g(20));
+        ((vinte["golpe"].as_f64().unwrap() / zero["golpe"].as_f64().unwrap() - 1.0) / 0.4, vinte["sangue"].as_f64().unwrap() / vinte["golpe"].as_f64().unwrap())
+    };
+    let grim = xml.find("gemId=\"Metadata/Items/Gems/SkillGemGrimBargain\"").unwrap();
+    let liga = xml[..grim].rfind("enabled=\"true\"").unwrap();
+    let sem = format!("{}enabled=\"false\"{}", &xml[..liga], &xml[liga + 14..]);
+    let torture = sem.replace("skillId=\"ShadowAssaultPlayer\"", "@").split('@').map(String::from).collect::<Vec<_>>();
+    assert_eq!(torture.len(), 2, "uma Shadow Assault só");
+    let fim = torture[1].find("/>").unwrap() + 2;
+    let com_torture = format!(
+        "{}skillId=\"ShadowAssaultPlayer\"{}<Gem enabled=\"true\" enableGlobal1=\"true\" enableGlobal2=\"true\" count=\"1\" level=\"1\" quality=\"0\" nameSpec=\"Dark Torture\" skillId=\"SupportDarkTorturePlayer\"/>{}",
+        torture[0],
+        &torture[1][..fim],
+        &torture[1][fim..]
+    );
+    let malice = sem.replacen("nodes=\"", "nodes=\"8478,", 1);
+    let (a, b, c, d) = (peso(&sem), peso(&xml), peso(&com_torture), peso(&malice));
+    println!("    peso do ponto: sozinho {:.3}, Grim Bargain {:.3}, Dark Torture {:.3}; sangue {:.3} e {:.3} com Malice", a.0, b.0, c.0, a.1, d.1);
+    assert!((a.0 - 1.0).abs() < 0.015 && (b.0 - 1.25).abs() < 0.015 && (c.0 - 0.7).abs() < 0.015);
+    // o que passa de 1 vem da armadura do inimigo, que segura menos um golpe maior
+    assert!((d.1 - a.1 - 0.3).abs() < 1e-3);
+}
+/// Builds públicas com peças de Ambush: o valor sai da faixa em que a peça rolou, e as linhas das duas armas somam.
+fn ambush_reais(t: &mut T) {
+    for (b, sangue) in [("b35", false), ("b39", false), ("b43", true)] {
+        t.abre(b);
+        let r = t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1 } }));
+        let a = &r["conta"]["ambush"];
+        println!("    {b} {} {a}", r["usar"]);
+        assert!(!sangue || a["sangue"].as_f64().unwrap() > a["golpe"].as_f64().unwrap() * 0.3, "{b}: {a}");
+    }
+}
+/// Linhas que só a Forja lê (0.5.1). Cada uma tem que dar o mesmo número de uma linha que o Path of Building já calcula, e nenhum
+/// efeito enquanto a pessoa não disser a situação. Colunas: build, situação, linha nossa, linha dele.
+type Par = (&'static str, &'static str, i32, &'static str, &'static str);
+const PARES1: &[Par] = &[
+    ("b13", "s_boost", 1, "Boosted Skills deal 15% increased Damage", "15% increased Damage"),
+    ("b13", "s_empowered", 1, "Empowered Attacks Gain 16% of Damage as Extra Cold Damage", "Attacks Gain 16% of Damage as Extra Cold Damage"),
+    ("b13", "s_empowered", 1, "Empowered Attacks Gain 15% of Physical Damage as Extra Fire damage", "Gain 15% of Physical Damage as Extra Fire Damage"),
+    ("b13", "s_undead", 1, "20% increased damage against Undead enemies", "20% increased Damage"),
+    ("b13", "s_demon", 1, "20% increased damage against Demons", "20% increased Damage"),
+    ("b13", "s_alerta", 1, "30% increased Damage against High Alert Enemies", "30% increased Damage"),
+    ("b13", "s_alerta", 1, "25% increased Critical Damage Bonus against High Alert Enemies", "25% increased Critical Damage Bonus"),
+    ("b13", "s_ailment", 1, "20% increased Damage if you've inflicted a Damaging Ailment in the past 8 seconds", "20% increased Damage"),
+    ("b13", "s_frenzygasta", 1, "Skills that have consumed a Frenzy Charge Gain 15% of Damage as Extra Fire Damage", "Gain 15% of Damage as Extra Fire Damage"),
+    ("b13", "s_parryprojetil", 1, "Successfully Parrying a Projectile Hit grants 40% increased Damage to your next Melee Attack", "40% increased Melee Damage"),
+    ("b13", "s_warcries", 3, "20% increased Damage for each different Warcry you've used Recently", "60% increased Damage"),
+    ("b13", "s_glory", 7, "Consuming Glory grants you 3% increased Attack damage per Glory consumed for 6 seconds, up to 60%", "21% increased Attack Damage"),
+    ("b13", "s_glory", 90, "Consuming Glory grants you 3% increased Attack damage per Glory consumed for 6 seconds, up to 60%", "60% increased Attack Damage"),
+    ("b13", "s_pins", 3, "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds, up to 50%", "30% increased Critical Damage Bonus"),
+    ("b13", "s_pins", 9, "10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds, up to 50%", "50% increased Critical Damage Bonus"),
+    ("b13", "s_magias", 3, "12% increased Attack Damage for each different Non-Instant Spell you've used in the past 8 seconds", "36% increased Attack Damage"),
+    ("b13", "s_blinded", 4, "5% increased Physical Damage per Blinded Enemy in your Presence", "20% increased Physical Damage"),
+    ("b13", "s_minions", 4, "+50 to Armour per Undead Minion", "+200 to Armour"),
+    ("b13", "s_minions", 4, "Gain 3% of Damage as Chaos Damage per Undead Minion", "Gain 12% of Damage as Extra Chaos Damage"),
+    ("b11", "s_minions", 4, "+1% Chance to Block per Undead Minion", "+4% to Block chance"),
+];
+const PARES2: &[Par] = &[
+    ("b00", "s_parrymelee", 1, "Successfully Parrying a Melee Hit grants 40% increased damage to your next Projectile Attack", "40% increased Projectile Damage"),
+    // "=": projétil, área e duração não mudam o dano desta conta, então só confere que as duas dão o mesmo
+    ("b00", "=", 0, "Bow Attacks have +100% Surpassing chance to fire an additional Projectile", "+100% Surpassing chance to fire an additional Projectile"),
+    ("b04", "s_longe", 1, "40% increased Projectile Damage with Spears while there are no Enemies within 3m", "40% increased Projectile Damage"),
+    ("b33", "s_ataques", 2, "12% increased Spell Damage for each different Non-Instant Attack you've used in the past 8 seconds", "24% increased Spell Damage"),
+    ("b33", "s_magias", 3, "4% increased Cast Speed for each different Spell you've Cast in the last eight seconds", "12% increased Cast Speed"),
+    ("b33", "s_ecos", 10, "6% increased Cast Speed per Spell Echoed Recently, up to 30%", "30% increased Cast Speed"),
+    ("b33", "s_criticos", 2, "5% reduced Critical Spell Damage Bonus per Critical Hit you've dealt with Spells Recently", "10% reduced Critical Damage Bonus"),
+    ("b33", "s_transformado", 20, "When you Shapeshift to Human form, gain 10% increased Spell Damage per second you were Shapeshifted, up to a maximum of 80%, for 8 seconds", "80% increased Spell Damage"),
+    ("b39", "s_gloryusos", 1, "Damage Penetrates 20% Elemental Resistances for each time you've used a Skill that Requires Glory in the past 6 seconds", "Damage Penetrates 20% Elemental Resistances"),
+    ("b33", "", 0, "-200% to Cold Resistance\nCold Resistance is unaffected by Area Penalties", "-140% to Cold Resistance"),
+    ("b10", "", 0, "Skills which create Fissures deal 12% increased Damage", "12% increased Damage"),
+    ("b09", "", 0, "Convert 100% of Fire Damage with Mace Skills to Cold Damage", "100% of Fire Damage Converted to Cold Damage"),
+    ("b10", "=", 0, "Skills which create Fissures have 10% increased Duration", "10% increased Skill Effect Duration"),
+    ("b13", "s_boost=", 1, "Boosted Skills have 8% increased Area of Effect", "8% increased Area of Effect"),
+    ("b27", "s_acertos", 4, "5% increased Magnitude of Bleeding for each time you have Hit an Enemy Recently, up to 50%", "20% increased Magnitude of Bleeding you inflict"),
+    ("b27", "s_bleedgasto", 1, "25% increased Magnitude of Bleeding you inflict if you have consumed Bleeding Recently", "25% increased Magnitude of Bleeding you inflict"),
+];
+fn igual(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => (x.as_f64().unwrap() - y.as_f64().unwrap()).abs() <= y.as_f64().unwrap().abs() * 1e-9 + 1e-9,
+        (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| igual(v, w))),
+        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(v, w)| igual(v, w)),
+        _ => a == b,
+    }
+}
+fn pares(t: &mut T, l: &[Par]) {
+    let (mut aberta, mut sk, mut ruim) = ("", String::new(), vec![]);
+    for (b, sit, q, nossa, dele) in l {
+        if aberta != *b {
+            sk = t.abre(b)["usar"].as_str().unwrap().to_string();
+            aberta = b;
+        }
+        let mut conta = |ligada: bool, linha: &str| {
+            let nome = sit.trim_end_matches('=');
+            let c = if ligada && !nome.is_empty() { json!({ nome: q }) } else { json!({}) };
+            t.c("cenario", json!({ "nome": "build", "manual": sk, "combate": c }));
+            t.compara(&sk, "Ring 1", &format!("Rarity: RARE\nX\nIron Ring\nImplicits: 0\n{linha}"))["op"][0]["novo"].clone()
+        };
+        let (n, d, z) = (conta(true, nossa), conta(true, dele), conta(true, "1% increased Light Radius"));
+        let desligada = sit.len() < 2 || igual(&conta(false, nossa), &conta(false, "1% increased Light Radius"));
+        if !igual(&n, &d) || (!sit.ends_with('=') && igual(&n, &z)) || !desligada {
+            ruim.push(format!("{b} {sit} {nossa}\n      nossa {} dele {} sem {} igual {} desligada {desligada}", n["dps"], d["dps"], z["dps"], igual(&n, &d)));
+        }
+    }
+    println!("    {} de {} linhas iguais às do Path of Building", l.len() - ruim.len(), l.len());
+    assert!(ruim.is_empty(), "{}", ruim.join("\n"));
+}
+/// As que dependem do estado do inimigo ou de um número da própria pessoa.
+fn novas_defesa(t: &mut T) {
+    let mut par = |b: &str, comb: Value, proprio: Value, l: &str| {
+        let sk = t.abre(b)["usar"].as_str().unwrap().to_string();
+        t.c("cenario", json!({ "nome": if proprio.is_null() { "build" } else { "proprio" }, "proprio": proprio, "manual": sk, "combate": comb }));
+        let mut c = |l: &str| t.compara(&sk, "Ring 1", &format!("Rarity: RARE\nX\nIron Ring\nImplicits: 0\n{l}"))["op"][0]["novo"].clone();
+        let (com, sem) = (c(l), c("1% increased Light Radius"));
+        let v = |x: &Value, k: &str| x["ficha"][k].as_f64().unwrap_or_else(|| x[k].as_f64().unwrap());
+        let r = (v(&com, "dps") / v(&sem, "dps"), v(&com, "TotalEHP") / v(&sem, "TotalEHP"), com, sem);
+        println!("    {b} dano {:.4} EHP {:.4}  {l}", r.0, r.1);
+        r
+    };
+    // 25% e 10% a menos de dano do inimigo; Intimidate também soma 10% ao dano que ele leva
+    let p = par("b22", json!({ "s_pinned": 1 }), Value::Null, "Enemies Pinned by you deal 25% reduced Damage");
+    assert!(p.1 > 1.05 && (p.0 - 1.0).abs() < 1e-9);
+    let solto = par("b22", json!({}), Value::Null, "Enemies Pinned by you deal 25% reduced Damage");
+    assert!((solto.1 - 1.0).abs() < 1e-9);
+    let i = par("b13", json!({ "s_immobilised": 1 }), Value::Null, "Enemies are Intimidated for 4 seconds when you Immobilise them");
+    assert!(i.1 > 1.02 && i.0 > 1.02 && i.0 < 1.11);
+    let g = par("b17", json!({ "s_pinned": 1 }), Value::Null, "Hits ignore Physical Damage Reduction of Pinned Enemy Monsters");
+    assert!(g.0 >= 1.0);
+    // a outra ponta: fora do fim da campanha a penalidade é menor, e a linha devolve só o que existe
+    let c = par("b33", json!({}), json!({ "resistancePenalty": -30 }), "-200% to Cold Resistance\nCold Resistance is unaffected by Area Penalties");
+    let d = par("b33", json!({}), json!({ "resistancePenalty": -30 }), "-170% to Cold Resistance");
+    assert!(igual(&c.2, &d.2), "{} {}", c.2["ficha"]["ColdResist"], d.2["ficha"]["ColdResist"]);
+    // por Spirit e por Chaos Resistance: o número sai da ficha
+    let s = par("b33", json!({}), Value::Null, "10% increased Spell Damage per 10 Unreserved Spirit");
+    let q = (s.3["ficha"]["SpiritUnreserved"].as_f64().unwrap() / 10.0).floor() * 10.0;
+    let e = par("b33", json!({}), Value::Null, &format!("{q}% increased Spell Damage"));
+    assert!(igual(&s.2, &e.2), "Spirit livre {q}");
+    let k = par("b30", json!({}), Value::Null, "1% increased Chaos Damage over Time per 1% Capped Chaos Resistance");
+    let q = k.3["ficha"]["ChaosResist"].as_f64().unwrap();
+    let e = par("b30", json!({}), Value::Null, &format!("{q}% increased Chaos Damage over Time"));
+    println!("    Chaos Resistance {q}: {} e {}", k.2["dps"], e.2["dps"]);
+    assert!(igual(&k.2, &e.2));
+    // Withered: sem marca nenhuma, nada; com 10, o inimigo bate 10% menos
+    let w = par("b29", json!({}), Value::Null, "Withered also causes enemies to deal 1% reduced Damage");
+    let w10 = par("b29", json!({}), json!({ "multiplierWitheredStackCount": 10 }), "Withered also causes enemies to deal 1% reduced Damage");
+    assert!(w.1 >= 1.0 && w10.1 > 1.02);
+}
+/// Suportes que o Path of Building lê sem o efeito no dano.
+fn novas_gemas(t: &mut T) {
+    // build, habilidade que recebe, suporte, situação, quanto o dano sobe
+    let l: &[(&str, &str, &str, Value, f64)] = &[
+        ("b10", "SunderPlayer", "SupportComboFinisherPlayer", json!({}), 1.4),
+        ("b13", "EvisceratePlayer", "SupportMeginordsPridePlayer", json!({}), 1.2),
+        ("b33", "IceNovaPlayer", "SupportInfusionInhibitionPlayer", json!({ "s_infusao": 1 }), 1.15),
+        ("b33", "IceNovaPlayer", "SupportInfusionInhibitionPlayer", json!({}), 1.0),
+        ("b29", "EssenceDrainPlayer", "SupportProfanityPlayer", json!({ "s_corpse": 1 }), 1.3),
+        ("b34", "Frost Wall#1", "", json!({ "s_cooldowns": 3 }), 1.24),
+        ("b25", "Skeletal Warrior#1", "", json!({ "s_revived": 1 }), 1.4),
+    ];
+    let mut ruim = vec![];
+    for (b, sk, sup, comb, quer) in l {
+        let xml = nucleo::codigo::decodifica(t.cod[*b].as_str().unwrap()).unwrap();
+        let mut dano = |x: &str, c: &Value| {
+            let r = t.c("abrir", json!({ "codigo": codifica(x) }));
+            let usar = if sup.is_empty() { json!(sk) } else { r["usar"].clone() };
+            t.c("cenario", json!({ "nome": "build", "manual": usar, "combate": c }))["conta"]["dps"].as_f64().unwrap_or(0.0)
+        };
+        let com = if sup.is_empty() {
+            xml.clone()
+        } else {
+            // em todas as vezes que a habilidade aparece: a build pode ter conjuntos de gemas desligados
+            let gema = format!("<Gem enabled=\"true\" enableGlobal1=\"true\" enableGlobal2=\"true\" count=\"1\" level=\"1\" quality=\"0\" skillId=\"{sup}\"/>");
+            let marca = format!("skillId=\"{sk}\"");
+            let mut p = xml.split(&marca);
+            let mut x = p.next().unwrap().to_string();
+            for q in p {
+                // a gema pode ter conteúdo dentro; o suporte vai ao lado dela
+                let c = q.find('>').expect("gema aberta");
+                let f = if q[..c].ends_with('/') { c + 1 } else { q.find("</Gem>").expect("gema sem fim") + 6 };
+                x += &format!("skillId=\"{sk}\"{}{gema}{}", &q[..f], &q[f..]);
+            }
+            assert!(x.len() > xml.len(), "{b} não tem {sk}");
+            x
+        };
+        let v = dano(&com, comb) / dano(&xml, &json!({}));
+        println!("    {b} {sup} {comb}: {v:.4}, o texto diz {quer}");
+        // golpe físico maior perde menos para a armadura do inimigo, por isso a folga
+        if (v - quer).abs() > 0.025 * quer {
+            ruim.push(format!("{b} {sup} {v} {quer}"));
+        }
+    }
+    assert!(ruim.is_empty(), "{ruim:?}");
+    // Long Fuse só aumenta a detonação: o impacto do Toxic Growth fica igual com e sem ele
+    let xml = nucleo::codigo::decodifica(t.cod["b03"].as_str().unwrap()).unwrap();
+    let i = xml.find("skillId=\"ToxicGrowthPlayer\"").unwrap();
+    let f = i + xml[i..].find("/>").unwrap();
+    let parte = |n: u8| format!("{}><StatSetIndex grantedEffect=\"ToxicGrowthPlayer\" index=\"{n}\"/><StatSetCalcsIndex grantedEffect=\"ToxicGrowthPlayer\" index=\"{n}\"/></Gem>{}", &xml[..f], &xml[f + 2..]);
+    for (n, quer) in [(1, 1.0), (2, 1.35)] {
+        let com = parte(n);
+        let sem = com.replace("SupportLongFusePlayerTwo", "SupportNenhum").replace("SupportGemLongFuseTwo", "Nenhum").replace("nameSpec=\"Long Fuse II\"", "nameSpec=\"\"");
+        assert!(com != sem);
+        let mut dano = |x: &str| {
+            t.c("abrir", json!({ "codigo": codifica(x) }));
+            t.c("cenario", json!({ "nome": "build", "manual": "Toxic Growth#1", "combate": {} }))["conta"]["dps"].as_f64().unwrap()
+        };
+        let v = dano(&com) / dano(&sem);
+        println!("    b03 Long Fuse II, parte {n}: {v:.4}, o texto diz {quer}");
+        assert!((v - quer).abs() < 0.01);
+    }
+}
+/// A opção de situação só aparece quando a build usa a linha, e guarda o valor.
+fn situacoes(t: &mut T) {
+    let r = t.abre("b13");
+    let e = |r: &Value, id: &str| r["estados"].as_array().unwrap().iter().find(|x| x["id"] == id).cloned();
+    assert_eq!(e(&r, "s_boost").unwrap()["atual"], 0);
+    assert!(e(&r, "s_magias").is_none());
+    let sk = r["usar"].clone();
+    let c = |t: &mut T, q: i32| t.c("cenario", json!({ "nome": "build", "manual": sk, "combate": { "s_boost": q } }));
+    let (um, zero) = (c(t, 1), c(t, 0));
+    assert_eq!(e(&um, "s_boost").unwrap()["atual"], 1);
+    assert!(um["conta"]["dps"].as_f64().unwrap() > zero["conta"]["dps"].as_f64().unwrap());
+    assert!(igual(&zero["conta"], &r["conta"]), "desligar tem que voltar ao número de antes");
+}
 fn todos(t: &mut T, bs: &[&str]) {
     let mut n = 0;
     for b in bs {
@@ -406,12 +727,23 @@ type Grupo = (&'static str, fn(&mut T));
 const G: &[Grupo] = &[
     ("espada", espada),
     ("quebra", quebra),
+    ("ambush efeitos", ambush_efeitos),
+    ("ambush reais", ambush_reais),
+    ("ambush joia", ambush_joia),
+    ("ambush gemas", ambush_gemas),
+    ("pares 1", |t| pares(t, &PARES1[..PARES1.len() / 2])),
+    ("pares 3", |t| pares(t, &PARES1[PARES1.len() / 2..])),
+    ("pares 2", |t| pares(t, PARES2)),
+    ("novas defesa", novas_defesa),
+    ("novas gemas", novas_gemas),
+    ("situacoes", situacoes),
     ("cenarios", cenarios),
     ("vestir", vestir),
     ("concede", concede),
     ("combate", combate),
     ("ambush", ambush),
     ("chayula", chayula),
+    ("engulf", engulf),
     ("atributos", atributos),
     ("permissao", permissao),
     ("modos", modos),

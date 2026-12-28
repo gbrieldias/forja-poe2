@@ -8,6 +8,8 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Vidro fosco dos painéis por cima do jogo de verdade, e o efeito no FPS nos três níveis. Até aqui foi visto sobre fundos de teste.
 - [ ] Vidro no Windows 10 e no 11 anterior ao 22H2. Só o modo sem desfoque foi simulado.
 - [ ] Tempo por mapa, Atlas, Rota e Alt+M com o registro de uma partida de verdade.
+- [ ] Vaal Temple com o console aberto: se as casas sugeridas acendem em verde, a energia do Generator, as aberturas dos Paths e os níveis de um templo grande.
+- [ ] Atlas das ligas: conferir no jogo o que abre cada ponto preso, e achar os nomes em português dos pontos de liga.
 - [ ] Atualizar pelo GitHub a versão instalada. A portátil já foi conferida.
 - [ ] Trazer a lista de anúncios do site de verdade ("Trazer para a Forja") e conferir se todos são lidos. Até aqui o formato só foi testado com exemplos.
 - [ ] Entrar na conta na janela do mercado e pesquisar.
@@ -15,10 +17,14 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Entrar no mercado, fechar a Forja e conferir depois de alguns dias se continua logado.
 - [ ] Com o jogo aberto: mexer nos campos e listas do Alt+B, Ctrl+D com o personagem parado, F8 com a Rage pela metade, filtros do painel ao voltar do site, nome inteiro do item mágico, árvore acompanhando o arrasto.
 - [ ] Comparar o DPS com o jogo em mais builds: hoje foi uma.
+- [ ] Ambush contra o jogo: o número da habilidade dentro e fora do Stealth, com a Darkness anotada.
 
 ## Depois
 
+- [ ] Impale (Infiltrator, Weapon Mastery: Malice e gemas): o Path of Building ainda não calcula. É a maior falta do Shadow.
+- [ ] Master at Arms: dano que vem da arma arremessada.
 - [ ] Registro do jogo com o cliente em outros idiomas: mortes, AFK e a fala do Gateway só são lidos em inglês e português.
+- [ ] Vaal Temple: ler o tabuleiro e as cartas por uma foto, com a tecla. Faltam imagens do console de verdade. Nomes das salas em português também.
 - [ ] Runas e unção na comparação: como veio, como as minhas, ou sem.
 - [ ] Comparar joias da árvore e patuás.
 - [ ] Matriz com uma build de armadilha.
