@@ -80,8 +80,8 @@ export class Atlas implements OnDestroy {
   protected readonly lista = computed((): RumoAtlas[] => { const l = this.liga(), r = (this.e()?.rumo ?? []).filter((x) => x.liga === l); return l ? r : r.slice(0, 6); });
   /** o ponto que se clica agora */
   protected readonly agora = computed(() => { const r = this.lista()[0]; return r ? (this.arv()?.nos[r.agora] ?? null) : null; });
-  /** o que já está pego na árvore aberta: os de nome próprio, um a um, e quantos dos pequenos */
-  protected readonly tenho = computed(() => { const p = this.pegos(), l = (this.arv()?.nos ?? []).filter((n) => !n.inicio && n.grupo === this.parte() && p.has(n.i)), nomes = l.filter((n) => n.t > 0).sort((a, b) => a.nome.localeCompare(b.nome)); return { nomes, pequenos: l.length - nomes.length }; });
+  /** o que já está pego na árvore aberta: os de nome próprio e os marcados à mão, um a um, e quantos dos pequenos */
+  protected readonly tenho = computed(() => { const p = this.pegos(), l = (this.arv()?.nos ?? []).filter((n) => !n.inicio && n.grupo === this.parte() && p.has(n.i)), meus = this.e()?.meus ?? [], nomes = l.filter((n) => n.t > 0 || meus.includes(n.i)).sort((a, b) => a.nome.localeCompare(b.nome)); return { nomes, pequenos: l.length - nomes.length }; });
   protected readonly conta = computed(() => { const a = this.e(); return (this.liga() ? a?.grupos[this.parte()] : a?.principal) ?? { tem: 0, de: 0 }; });
   protected readonly onde = computed(() => this.m.e()?.rota.ligas.find((x) => x.nome === this.liga())?.texto ?? '');
   protected readonly ligas = computed(() => this.partes().filter(([g]) => g && g !== 'Main').map(([grupo, nome]) => ({ grupo, nome, ...(this.e()?.grupos[grupo] ?? { tem: 0, de: 0 }), prox: this.e()?.rumo.find((x) => x.liga === nome)?.clica ?? '' })));
