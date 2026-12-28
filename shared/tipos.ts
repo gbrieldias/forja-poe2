@@ -38,6 +38,7 @@ export interface Peca {
   defesa?: { ar?: number; ev?: number; es?: number; ward?: number; block?: number; spirit?: number };
   arma?: { aps: number; crit: number; dps: number; edps: number; pdps: number };
 }
+export interface SemAtributo { de: 'peca' | 'gema' | 'suportes'; nome: string; slot?: string; k: 'Str' | 'Dex' | 'Int'; pede: number; tem: number }
 export interface Conta {
   dps: number; bruto: number; nivel: number; suportes: number; modo: string; lacaio: boolean; skill: string;
   /** Conjunto de armas que a habilidade usa: 1, 2 ou 3 */
@@ -45,6 +46,12 @@ export interface Conta {
   /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
   jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number };
   ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
+  /** O que pede mais atributo do que o personagem tem, e por isso o jogo desliga */
+  pede?: SemAtributo[];
+  /** Quem reserva Espírito, só quando ele não chega */
+  reserva?: { nome: string; n: number }[];
+  /** As peças que desligam com a troca, na ordem, e a build sem elas */
+  cadeia?: { passos: SemAtributo[]; ficha: Record<string, number>; dps: number; pede?: SemAtributo[]; reserva?: { nome: string; n: number }[] };
   /** DPS das outras habilidades de dano da build na mesma situação */
   outras?: Record<string, number>;
   /** Ambush completo, em dano de uma vez: o golpe, o Corrupted Blood que ele deixa e a explosão do Engulf. O Path of Building não junta isso. */

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CENARIOS, rotulo } from '../../../../shared/constantes';
+import { atributosIncertos } from '../../../../shared/completude';
+import { quebrado } from '../../../../shared/desliga';
 import type { Cenario, Conjuntos, EstadoCombate, ForaDaConta } from '../../../../shared/tipos';
 import { NumPipe, num, PctPipe, QuandoPipe, entre, tom } from '../core/formato';
 import { Loja } from '../core/loja';
@@ -62,6 +64,18 @@ export class Combate {
   styles: `:host { display: block; margin-top: 10px; &:empty { display: none; } } h3 { display: flex; justify-content: space-between; margin: 0 0 4px; } b { color: var(--ouro-claro); } p { margin: 4px 0 0; }`,
 })
 export class Ambush { protected readonly loja = inject(Loja); }
+/** O que já está desligado na build de agora, com o conserto. Sem nada quebrado, não aparece. */
+@Component({
+  selector: 'f-quebrado', changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `@if (l().length) { <section class="q" [class.talvez]="talvez()" role="status"><b>{{ talvez() ? 'Confira seus pontos de atributo' : 'Desligado na sua build agora' }}</b>@for (x of l(); track x) { <p>{{ talvez() ? 'Pela conta, ' : '' }}{{ x }}.</p> }
+    @if (talvez()) { <p>Se funciona no jogo, é a conta que está errada: a Forja ainda não sabe para onde foram os seus pontos. Abra a ficha do personagem no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela' }}, que ela descobre.</p> }</section> }`,
+  styles: `:host:empty { display: none; } .q { display: grid; gap: 4px; padding: 9px 12px; border: 1px solid var(--perda-l); border-radius: var(--raio); background: var(--perda-f); } b { color: var(--perda); } p { margin: 0; } .talvez { border-color: var(--alerta-l); background: var(--alerta-f); b { color: var(--alerta); } }`,
+})
+export class Quebrado {
+  protected readonly loja = inject(Loja);
+  protected readonly talvez = computed(() => atributosIncertos(this.loja.e().falta));
+  protected readonly l = computed(() => { const c = this.loja.conta(); return c ? quebrado(c) : []; });
+}
 /** O que o Path of Building não leu ou não conseguiu calcular nesta build. */
 @Component({
   selector: 'f-fora', changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,7 +108,7 @@ export class SeletorConjuntos { protected readonly loja = inject(Loja); protecte
 
 /** Versão curta, para o painel do jogo. */
 @Component({
-  selector: 'f-vista-geral', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Ambush, Estimativa, Arte, ForaConta, NumPipe, Combate, Prioridades, DanoSkills],
+  selector: 'f-vista-geral', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Ambush, Estimativa, Arte, Quebrado, ForaConta, NumPipe, Combate, Prioridades, DanoSkills],
   template: `
     @let r = loja.resumo(); @let c = loja.conta(); @let p = loja.e().perfil;
     <div class="alto">
@@ -106,7 +120,7 @@ export class SeletorConjuntos { protected readonly loja = inject(Loja); protecte
     <f-combate />
     <f-ambush />
     @if (c) { <f-estimativa [c]="c" /> }
-    <f-fora />
+    <f-quebrado /><f-fora />
     @if (c?.desligada) { <p class="alerta">{{ c!.desligada }}</p> }
     @if (r?.avisoSkill; as a) { <p class="alerta">{{ a }}</p> }
     @if (c) { <dl class="ficha num">@for (x of [...n().defesa.slice(0, 6), ...n().res]; track x[0]) { <div><dt>{{ x[0] }}</dt><dd [class]="x[2]">{{ x[1] }}</dd></div> }</dl> }
@@ -127,7 +141,7 @@ export class VistaGeral {
 }
 
 @Component({
-  selector: 'f-resumo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Ambush, Estimativa, Arte, Combate, ForaConta, ComDica, NomePeca, Incompleta, Prioridades, DanoSkills, SeletorConjuntos, SeletorFase, RouterLink, Icone, NumPipe, PctPipe, QuandoPipe],
+  selector: 'f-resumo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Ambush, Estimativa, Arte, Combate, Quebrado, ForaConta, ComDica, NomePeca, Incompleta, Prioridades, DanoSkills, SeletorConjuntos, SeletorFase, RouterLink, Icone, NumPipe, PctPipe, QuandoPipe],
   template: `<div class="pag">
     @if (loja.e().perfil; as p) {
       @let r = loja.resumo(); @let c = loja.conta(); @let ref = loja.e().referencia;
@@ -137,7 +151,7 @@ export class VistaGeral {
       @if (c?.desligada) { <p class="faixa">{{ c!.desligada }}</p> }
       @if (p.avisos?.length) { <details class="faixa"><summary>{{ p.avisos!.length === 1 ? 'Uma coisa do guia ficou' : p.avisos!.length + ' coisas do guia ficaram' }} de fora ou sem certeza</summary><ul>@for (a of p.avisos; track $index) { <li>{{ a }}</li> }</ul></details> }
       @if (r?.avisoSkill; as a) { <p class="faixa">{{ a }}</p> }
-      <f-fora />
+      <f-quebrado /><f-fora />
       <div class="col3">
         <div class="pilha">
           <section class="quadro"><header><h2 class="prin">@if (loja.skill(); as s) { <f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="34" /> }{{ loja.skill()?.pt ?? 'Dano' }}</h2>@if (c) { <strong class="num ouro dps">{{ loja.dps() | num }} {{ loja.unidade() }}</strong> }</header>

@@ -3,6 +3,9 @@ import type { ExtrasJogo, Falta, Personagem } from './tipos';
 /** O que quase todo personagem usa. Segunda mão, frascos, patuás e o segundo conjunto de armas dependem da build. */
 export const ESSENCIAIS = ['Weapon 1', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2'];
 const n = (q: number, um: string, mais: string): string => `${q} ${q === 1 ? um : mais}`;
+const PONTOS = 'Pontos de atributo';
+/** Sem saber para onde foram os pontos, a Força, a Destreza e a Inteligência da conta são um palpite: não dá para afirmar que algo desliga. */
+export const atributosIncertos = (l: Falta[] | null | undefined): boolean => !!l?.some((f) => f.id === 'atributos' && f.nome === PONTOS);
 /** O que a Forja sabe e o que ela não sabe do personagem, com o que isso muda na conta. Nunca uma porcentagem de precisão: isso ninguém mediu. */
 export function completude(j: Personagem, x: ExtrasJogo): Falta[] {
   const vazio = (s: string) => !!j.vazios?.includes(s), sem = ESSENCIAIS.filter((s) => !j.pecas[s] && !vazio(s)), tem = Object.keys(j.pecas).length, semSup = j.skills.filter((s) => !s.suportes.length && !s.dada).length;
@@ -19,7 +22,7 @@ export function completude(j: Personagem, x: ExtrasJogo): Falta[] {
         : { id: 'passivas', nome: 'Passivas', estado: 'completo', diz: `${x.pontos} na árvore, ${x.ascendencia} da ascendência`, efeito: '' },
   ];
   if (!j.bonusOk) r.push({ id: 'bonus', nome: 'Bônus de missão', estado: 'conferir', diz: 'O jogo não grava quais você já ganhou', efeito: 'Eles dão vida, resistência e Spirit. Confira a lista.' });
-  if (x.atributos.total && !j.atributos) r.push({ id: 'atributos', nome: 'Pontos de atributo', estado: 'conferir', diz: `${n(x.atributos.total, 'ponto repartido por igual', 'pontos repartidos por igual')} por enquanto`, efeito: 'O jogo não grava se cada um foi para Força, Destreza ou Inteligência.' });
+  if (x.atributos.total && !j.atributos) r.push({ id: 'atributos', nome: PONTOS, estado: 'conferir', diz: `${n(x.atributos.total, 'ponto repartido por igual', 'pontos repartidos por igual')} por enquanto`, efeito: 'O jogo não grava se cada um foi para Força, Destreza ou Inteligência.' });
   const semOp = x.escolhas.filter((e) => !j.escolhas.some((y) => y.no === e.no && y.op)).length;
   if (semOp) r.push({ id: 'atributos', nome: 'Passivas com escolha', estado: 'conferir', diz: n(semOp, 'escolha sem resposta', 'escolhas sem resposta'), efeito: 'O jogo não grava qual opção você marcou.' });
   return r;

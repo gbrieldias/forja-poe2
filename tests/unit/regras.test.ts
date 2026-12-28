@@ -18,6 +18,7 @@ import { siteLiberado } from '../../shared/constantes';
 import { diferencas } from '../../shared/diferencas';
 import { medida, MEDIDAS, OBJETIVO, OBJETIVOS, pontos, variacoes, sacrifica } from '../../shared/objetivos';
 import { julga } from '../../shared/veredito';
+import { quebrado, semAtributo } from '../../shared/desliga';
 import { impacto, jaDitoNoImpacto } from '../../shared/impacto';
 import { abreCategorias, categoria, marca } from '../../main/src/trade/categorias';
 import { empate, melhores } from '../../main/src/trade/busca';
@@ -324,6 +325,25 @@ test('objetivo que vem da tela é conferido', () => {
 });
 test('atalho vira o código que o filtro de teclas espera', () => {
   assert.deepEqual(['Ctrl+D', 'Ctrl+Shift+C', 'Alt+T', 'F8', 'F11', 'Ctrl+1'].map(codigo), [[1, 68], [5, 67], [2, 84], [0, 0x77], [0, 0x7a], [1, 49]]);
+});
+test('a troca diz o que desliga por falta de atributo, o que vai junto e quanto falta', () => {
+  const x = (de: 'peca' | 'gema' | 'suportes', nome: string, k: 'Dex' | 'Str', pede: number, tem: number, slot?: string) => ({ de, nome, k, pede, tem, slot }), S = { Str: 50, ReqStr: 40, Dex: 180, ReqDex: 175, Int: 0, ReqInt: 0 };
+  const a = conta(1000, S), f = { ...S, Dex: 160, ReqDex: 175 };
+  const n: Conta = { ...conta(1100, f), pede: [x('peca', 'Bota Boa', 'Dex', 165, 160, 'Boots'), x('gema', 'Ice Shot', 'Dex', 175, 160)],
+    cadeia: { passos: [x('peca', 'Bota Boa', 'Dex', 165, 160, 'Boots')], dps: 900, ficha: { ...f, Life: 900, FireResist: 60, ColdResist: 75, LightningResist: 75, Str: 30 }, pede: [x('gema', 'Ice Shot', 'Dex', 175, 160), x('suportes', 'suportes', 'Str', 40, 30)] } };
+  const v = ju(a, n, quer({ dps: 1 }));
+  assert.equal(v.selo, 'Incompativel');
+  assert.deepEqual(v.quebra, ['Botas (Bota Boa) e Ice Shot desligam: pede 175 de Destreza e você fica com 160. Resolve com +15 de Destreza em outra peça',
+    'Efeito em cadeia, sem botas: Força vai de 50 para 30; fogo vai de 75% para 60%; também desliga parte dos suportes de Força']);
+  // o que já não funcionava não é culpa da peça
+  assert.deepEqual([semAtributo(a, n).length, semAtributo({ ...a, pede: n.pede }, n).length], [2, 0]);
+  // pontos de atributo não conferidos: avisa, mas não reprova
+  const t = julga(a, n, { nivelItem: 1, nivelPersonagem: 90, perde: [], regua: REGUA, objetivo: quer({ dps: 1 }), incerto: true });
+  assert.deepEqual([t.quebra.length, t.alertas.filter((q) => q.startsWith('Confira, porque')).length], [0, 1]);
+  // Espírito: a mais barata que cobre o que falta
+  const e: Conta = { ...conta(1000, { ...S, SpiritUnreserved: -20 }), reserva: [{ nome: 'Herald of Ice', n: 30 }, { nome: 'Wind Dancer', n: 60 }, { nome: 'Pequena', n: 10 }] };
+  assert.deepEqual(ju(a, e, quer({ dps: 1 })).quebra, ['Falta 20 de Espírito: um efeito persistente desliga. Reponha em outra peça ou desligue Herald of Ice (30)']);
+  assert.deepEqual(quebrado(e).length, 1); assert.deepEqual(quebrado(a), []);
 });
 test('o quadro da troca mostra primeiro a resistência que cai, com quanto falta', () => {
   const R = { FireResistTotal: 99, ColdResistTotal: 85, LightningResistTotal: 106, ChaosResist: 0, ChaosResistTotal: 0 }, min = { fire: 75, cold: 75, lightning: 75, chaos: null }, a = conta(1000, { ...R, Life: 1000 });
