@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Não lançado
+
+- Corrigido: a habilidade que uma peça ou passiva concede e que você também copiou do jogo aparecia duas vezes em Habilidades. Agora é uma só, com os seus suportes, e "Usar na build" muda os dela.
+
 ## 0.8.0 (28/12/2026)
 
 - **O que fazer agora**, primeira tela do menu e também no painel de mapa do jogo: a Forja junta numa ordem só a próxima parada da Rota, o ponto do Atlas, a resistência abaixo do mínimo, o tier em que você está morrendo e o que mais falta para o seu guia. O que ela não consegue ver, não supõe.
