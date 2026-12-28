@@ -33,7 +33,7 @@ export class VistaGemas {
     const f = this.ref() ? this.loja.fase() : this.loja.e().minha, d = this.loja.dif(), r = this.ref() ? this.loja.e().resumoFase : this.loja.resumo();
     if (!f) return [];
     // a mesma habilidade pode estar duas vezes na build: cada linha acha a sua, na ordem
-    const vistas = new Map<string, number>(), idDe = (g: Grupo, nome: string): string => { if (this.ref() || !g.ligado) return ''; const k = nome + !!g.fonte, n = vistas.get(k) ?? 0; vistas.set(k, n + 1); return (r?.skills ?? []).filter((s) => s.gema === nome && !!s.fonte === !!g.fonte)[n]?.id ?? ''; };
+    const vistas = new Map<string, number>(), idDe = (g: Grupo, nome: string): string => { if (this.ref() || !g.ligado) return ''; const dada = !!(g.fonte || g.concedida), k = nome + dada, n = vistas.get(k) ?? 0; vistas.set(k, n + 1); return (r?.skills ?? []).filter((s) => s.gema === nome && !!s.fonte === dada)[n]?.id ?? ''; };
     return f.grupos.filter((g) => g.gemas.some((x) => !x.suporte)).map((g): Vista => {
       const skill = g.gemas.find((x) => !x.suporte)!, x = d?.grupos.find((y) => y.skill.nome === skill.nome);
       const calc = (r?.skills ?? []).filter((s) => s.gema === skill.nome || s.nome === skill.nome), dps = Math.max(0, ...calc.map((s) => s.jogo ?? s.dps)), principal = !!r?.usar && calc.some((s) => s.id === r.usar);
@@ -57,7 +57,7 @@ export class VistaGemas {
     const o = (this.ref() ? this.loja.e().resumoFase : this.loja.resumo())?.conta?.of ?? {};
     return ([['ManaCost', 'de mana por uso'], ['LifeCost', 'de vida por uso'], ['ManaPerSecondCost', 'de mana por segundo'], ['LifePerSecondCost', 'de vida por segundo'], ['Cooldown', 's de recarga']] as const).filter(([k]) => o[k] > 0).map(([k, n]) => `${num(o[k], k === 'Cooldown' ? 2 : 0)} ${n}`).join(', ');
   });
-  protected onde(g: Grupo, s: Gema): string { return [g.fonte || s.dada ? 'Vem de peça ou passiva' : '', g.conjuntos.length === 1 ? `Conjunto de armas ${g.conjuntos[0]}` : g.espaco ? rotulo(g.espaco) : '', g.ligado ? '' : 'Desligada'].filter(Boolean).join(', '); }
+  protected onde(g: Grupo, s: Gema): string { return [g.fonte || g.concedida || s.dada ? 'Vem de peça ou passiva' : '', g.conjuntos.length === 1 ? `Conjunto de armas ${g.conjuntos[0]}` : g.espaco ? rotulo(g.espaco) : '', g.ligado ? '' : 'Desligada'].filter(Boolean).join(', '); }
 }
 @Component({
   selector: 'f-gemas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [VistaGemas, Falta, Lado, SeletorFase, MontarSkills, TestaSuportes, Icone],
