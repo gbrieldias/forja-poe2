@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Ainda não lançado
+
+- **O que fazer agora**, primeira tela do menu e também no painel de mapa do jogo: a Forja junta numa ordem só a próxima parada da Rota, o ponto do Atlas, a resistência abaixo do mínimo, o tier em que você está morrendo e o que mais falta para o seu guia. O que ela não consegue ver, não supõe.
+- **Registro do jogo em português:** mortes, AFK, nível e a fala que encerra um Gateway passam a ser lidos com o jogo em português. Antes, Tempo por mapa mostrava 0 mortes e o tempo em AFK contava como mapa.
+- Corrigido, na Rota: entrar no Burning Monolith ou na Origin Tower antes da hora marcava a parada, e as anteriores, como feitas.
+
 ## 0.7.3 (28/12/2026)
 
 - **Testar suportes**, em Habilidades: troque os suportes de qualquer habilidade e veja o que você ganha, o que perde e o que fica igual de dano, defesas e resistências. A lista mostra quanto cada suporte que combina rende naquele encaixe, no seu objetivo, e avisa quando dois são da mesma família ou quando o de linhagem já está em outra habilidade. Se a habilidade não causa dano, os números são os da principal. A build só muda em "Usar na build".

@@ -355,7 +355,7 @@ export interface OficinaCraft {
 }
 // ---------- mapas ----------
 /** Um mapa aberto pela pessoa. `t` e `desde`: segundos; `desde` nulo: o tempo não corre (fora dele, ou AFK). `vale`: entra nas médias. */
-export interface MapaFeito { id: string; nome: string; tier: number; t: number; tempo: number; vezes: number; mortes: number; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
+export interface MapaFeito { id: string; nome: string; tier: number; t: number; tempo: number; vezes: number; mortes: number; /** a parada da Rota que este mapa é; vazio nos outros */ parada: string; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
 /** `t`: 0 comum, 1 notável, 2 chave; `g`: posição na folha de ícones */
 export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: number; grupo: string; inicio: boolean; nome: string; e: string[]; op: string[] }
 /** `fios`: [de, para] em linha reta, ou [de, para, cx, cy] em arco */

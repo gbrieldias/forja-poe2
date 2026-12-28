@@ -7,6 +7,7 @@ export const ROTAS: Routes = [
   {
     path: '', loadComponent: () => import('./layout/casca').then((m) => m.Casca),
     children: [
+      { path: 'agora', loadComponent: () => import('./features/agora').then((m) => m.Agora) },
       { path: 'resumo', loadComponent: () => import('./features/resumo').then((m) => m.Resumo) },
       { path: 'equipamento', loadComponent: () => import('./features/equipamento').then((m) => m.Equipamento) },
       { path: 'gemas', loadComponent: () => import('./features/gemas').then((m) => m.Gemas) },
