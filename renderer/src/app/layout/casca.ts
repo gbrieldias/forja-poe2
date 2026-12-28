@@ -10,6 +10,7 @@ import { DicaTela } from '../shared/dica';
 import { Icone } from '../shared/icone';
 
 const MENU: { nome: string; itens: string[][] }[] = [
+  { nome: 'No jogo', itens: [['agora', 'O que fazer agora']] },
   { nome: 'Minha build', itens: [['resumo', 'Resumo'], ['montar', 'Meu personagem', 'lapis'], ['equipamento', 'Equipamento'], ['gemas', 'Habilidades'], ['arvore', 'Árvore passiva'], ['numeros', 'Números'], ['builds', 'Builds salvas']] },
   { nome: 'Guia que eu sigo', itens: [['referencia', 'Referência'], ['diferencas', 'Diferenças'], ['progressao', 'Fases']] },
   { nome: 'Itens', itens: [['comparar', 'Comparar peça'], ['melhorar', 'Melhorar uma peça'], ['runas', 'Runas'], ['craft', 'Craft'], ['currency', 'Currency'], ['precos', 'Preços e moedas'], ['historico', 'Histórico']] },

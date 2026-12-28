@@ -18,7 +18,7 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 
 ## Depois
 
-- [ ] Registro do jogo com o cliente em outros idiomas.
+- [ ] Registro do jogo com o cliente em outros idiomas: mortes, AFK e a fala do Gateway só são lidos em inglês e português.
 - [ ] Runas e unção na comparação: como veio, como as minhas, ou sem.
 - [ ] Comparar joias da árvore e patuás.
 - [ ] Matriz com uma build de armadilha.
