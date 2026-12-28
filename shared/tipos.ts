@@ -49,15 +49,19 @@ export interface Conta {
   outras?: Record<string, number>;
   /** Ambush completo, em dano de uma vez: o golpe, o Corrupted Blood que ele deixa e a explosão do Engulf. O Path of Building não junta isso. */
   ambush?: { total: number; golpe: number; sangue: number; engulf: number; semEngulf?: boolean };
+  /** A conta tem parte feita pela Forja: Decay no Herald of Chayula, o tornado do Archon of Chayula, ou só o bônus do Archon (`mais`, em %). */
+  estimativa?: { tipo: 'herald' | 'tornado' | 'archon'; acertos?: number; porAcerto?: number; decay?: number; mais?: number };
 }
 /** O que não entrou na conta. `dano`: a linha fala de dano, então pode mudar o DPS de verdade. */
 export interface ForaDaConta { tipo: 'peca' | 'passiva' | 'suporte' | 'maldicao' | 'falha'; onde: string; slot?: string; t: string; pt?: string; dano: boolean }
 export interface SkillCalc {
   id: string; nome: string; pt: string; gema: string; papel: string; dps: number; jogo?: number; nivel: number; nivelGema: number; qualidade: number; fonte: string; modo: string;
   suportes: string[]; suportesPt: string[]; aplicados: number; tipos: Record<string, boolean>; dano: Record<string, number>; ritmo: number; grupo: number;
+  /** dano em parte calculado pela Forja */
+  estimativa?: boolean;
 }
 /** Rage e cargas: quanto a build pode ter e quanto está valendo na conta */
-export interface EstadoCombate { id: 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness'; nome: string; max: number; atual: number }
+export interface EstadoCombate { id: 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness' | 'acertos' | 'archon'; nome: string; max: number; atual: number }
 export type Combate = Partial<Record<EstadoCombate['id'], number>>;
 /** O DPS lido na tela do jogo e a Rage que o explica. Sem `rage`, nenhuma quantidade dá esse número. */
 export interface LeituraRage { en: string; lido: number; sem: number; cheia: number; max: number; rage?: number; conta?: number }

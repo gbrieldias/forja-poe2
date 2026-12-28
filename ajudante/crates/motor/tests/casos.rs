@@ -293,6 +293,45 @@ fn combate(t: &mut T) {
 }
 
 /// Em cada espaço de cada build: simular uma peça vazia dá o mesmo que vestir de verdade
+/// Estimativa da Forja: o Decay no Herald of Chayula, o tornado e o bônus do Archon of Chayula.
+fn chayula(t: &mut T) {
+    let r = t.abre("b43");
+    let usar = r["usar"].clone();
+    let sk = |r: &Value, id: &str| r["skills"].as_array().unwrap().iter().find(|s| s["id"] == id).unwrap().clone();
+    let (herald, archon) = ("Herald of Chayula#1", "Archon of Chayula#1");
+    let com = |t: &mut T, m: &str, acertos: u32, ativo: u32| t.c("cenario", json!({ "nome": "build", "manual": m, "combate": { "acertos": acertos, "archon": ativo } }));
+    let d = |r: &Value| r["conta"]["dps"].as_f64().unwrap();
+    // sem escolha, dez acertos; e o Decay por acerto é o do nível da gema (21: 121)
+    let e = t.c("resumo", json!({ "manual": herald }))["conta"].clone();
+    assert_eq!((e["estimativa"]["decay"].as_f64(), e["nivel"].as_f64(), e["modo"].as_str()), (Some(1210.0), Some(21.0), Some("uso")));
+    let (zero, cinco, dez) = (com(t, herald, 0, 0), com(t, herald, 5, 0), com(t, herald, 10, 0));
+    assert_eq!(d(&dez), e["dps"].as_f64().unwrap());
+    // o dano cresce em linha reta com o Decay, e a tela do jogo acompanha
+    assert!(d(&cinco) > d(&zero) * 2.0 && ((d(&dez) - d(&zero)) / (d(&cinco) - d(&zero)) - 2.0).abs() < 0.01, "{} {} {}", d(&zero), d(&cinco), d(&dez));
+    assert!(dez["conta"]["jogo"]["dps"].as_f64().unwrap() > zero["conta"]["jogo"]["dps"].as_f64().unwrap() * 2.0);
+    // o tornado acerta a cada 0,2 s, e o bônus do Archon já está nele com a opção desligada
+    let (off, on) = (com(t, archon, 10, 0), com(t, archon, 10, 1));
+    let (total, golpe) = (d(&off), off["conta"]["of"]["AverageDamage"].as_f64().unwrap());
+    assert!((total / golpe - 5.0).abs() < 0.01 && d(&on) == total && off["conta"]["estimativa"]["mais"] == 20.0, "{total} {golpe}");
+    // ativo, ele vale para as outras; o frio não muda
+    let p = usar.as_str().unwrap();
+    let (off, on) = (com(t, p, 10, 0), com(t, p, 10, 1));
+    let tipo = |r: &Value, k: &str| r["conta"]["tipos"][k].as_f64().unwrap();
+    assert!((tipo(&on, "Chaos") / tipo(&off, "Chaos") - 1.2).abs() < 0.001 && tipo(&on, "Cold") == tipo(&off, "Cold"));
+    assert!(off["conta"]["estimativa"].is_null() && on["conta"]["estimativa"]["tipo"] == "archon");
+    // a estimativa não toma o lugar da habilidade principal
+    let r = t.c("cenario", json!({ "nome": "build", "combate": { "archon": 1 } }));
+    assert_eq!(r["usar"], usar);
+    assert!(sk(&r, herald)["estimativa"] == true && sk(&r, archon)["dps"].as_f64().unwrap() > 0.0);
+    // suporte trocado no Herald muda a explosão
+    let r = t.c("trocaSuportes", json!({ "alvo": herald, "skill": herald, "suportes": [] }));
+    assert!(r["novo"]["dps"].as_f64().unwrap() < r["antes"]["dps"].as_f64().unwrap());
+    // peça comparada com ela mesma não muda nada
+    let w = t.atual("Weapon 1");
+    let (a, b) = dps(&t.compara(herald, "Weapon 1", &w));
+    assert!((a - b).abs() < a * 1e-9, "{a} {b}");
+}
+
 /// Ambush ligado na conta: o golpe, o Corrupted Blood da arma e as linhas que o Path of Building não lê. Desligar volta tudo.
 fn ambush(t: &mut T) {
     let r = t.abre("b13");
@@ -372,6 +411,7 @@ const G: &[Grupo] = &[
     ("concede", concede),
     ("combate", combate),
     ("ambush", ambush),
+    ("chayula", chayula),
     ("atributos", atributos),
     ("permissao", permissao),
     ("modos", modos),

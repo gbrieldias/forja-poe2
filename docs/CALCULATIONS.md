@@ -65,14 +65,17 @@ O nível mostrado no jogo já tem os bônus das peças. O programa testa os nív
 
 ## Medidas e ganho
 
-As 29 medidas de `shared/objetivos.ts` são números do Path of Building, sem conta nova, fora o Ambush completo, descrito abaixo. Com ele no objetivo, cada atributo é medido pelo mesmo cálculo da peça inteira. O ganho no objetivo é só a média das variações com os pesos da pessoa. "Dano das outras habilidades" soma o dano de cada habilidade da build e só é calculado quando o objetivo pede.
+As 29 medidas de `shared/objetivos.ts` são números do Path of Building, sem conta nova, fora o Ambush completo e as estimativas de Herald e Archon of Chayula, descritos abaixo. Com ele no objetivo, cada atributo é medido pelo mesmo cálculo da peça inteira. O ganho no objetivo é só a média das variações com os pesos da pessoa. "Dano das outras habilidades" soma o dano de cada habilidade da build e só é calculado quando o objetivo pede.
 
 ## O que a Forja acrescenta
 
-O Path of Building não lê parte dos efeitos da 1.0. Estas contas são da Forja, por cima dele (`suplemento.lua` e `ambushDe`, em `motor.lua`):
+O Path of Building não lê parte dos efeitos da 1.0. Estas contas são da Forja, por cima dele (`suplemento.lua`, `ambushDe` e `poeChayula`, em `motor.lua`):
 
 - **Ambush:** ataque que sai do Stealth. Com a opção ligada em Resumo, valem os aumentos "with Ambushing Skills" e 2% mais dano por ponto de Darkness (30 de base, mais "Maximum Darkness").
 - **Ambush completo:** o golpe (o próprio de Ambush ou o Final Strike), mais o Corrupted Blood que ele deixa, mais a explosão do Engulf in Darkness. "With this Weapon" vale só para a parte do golpe que sai daquela arma. É dano de uma vez, não DPS.
+- **Herald of Chayula (estimativa):** o jogo diz "Deals 1 Chaos damage per Decay Consumed". O dano base da explosão é acertos × Decay por acerto (4 no nível 1, 108 no 20, 121 no 21) × "Decay inflicted" da build. O resto, de crítico a resistência do inimigo, é a conta do Path of Building. São dez acertos até a pessoa mudar: é o ponto em que o jogo mostra o inimigo cheio de Decay. É o dano de uma explosão, não DPS. Não entram: o Decay que outras habilidades deixam, quanto dele já tinha acabado, e as explosões em cadeia.
+- **Archon of Chayula (estimativa):** 20% mais dano físico e de caos, mais o da qualidade. No tornado vale sempre; nas outras habilidades, só com "Archon of Chayula ativo" ligado em Resumo. O dano de um acerto do tornado é do Path of Building; a Forja mostra o DPS de um tornado que acerta a cada 0,2 s sem parar. Não entram: dois tornados juntos, o tempo sem Archon e o Withered que ele pode deixar.
+- **Estimativa não escolhe a principal:** na detecção automática, essas duas só contam se nenhuma outra habilidade causar dano. A regressão, que compara com os números puros do Path of Building, roda sem elas.
 - **Suportes de habilidade dada por passiva ou peça:** o Path of Building cria o grupo dela sem suportes; os que a pessoa montou vão para lá.
 - **Maldição que não alcança o inimigo:** pelo nível da gema, ela sai da conta.
 - **Ficou fora da conta:** linhas que ninguém calcula, suportes sem efeito e contas que falharam aparecem no Resumo. As que falam de dano vêm antes.

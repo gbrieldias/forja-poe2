@@ -89,12 +89,25 @@ export class Mudancas {
   protected readonly linhas = computed(() => { const o = this.loja.objetivo(), so = this.loja.simples(); return linhasDe(this.antes(), this.depois(), o, this.loja.cenario(), MEDIDAS.filter((m) => !so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).slice(0, this.max()); });
 }
 
+/** Diz que o dano é estimado, e com que suposição. Só aparece quando a Forja completou a conta do Path of Building. */
+@Component({ selector: 'f-estimativa', changeDetection: OnPush, template: '@if (texto(); as t) { <p class="aux"><b class="alerta">Estimativa da Forja.</b> {{ t }}</p> }', styles: ':host { display: block; &:empty { display: none; } } p { margin: 6px 0 0; }' })
+export class Estimativa {
+  readonly c = input.required<Conta>();
+  protected readonly texto = computed(() => {
+    const e = this.c().estimativa, bonus = e?.mais ? `${num(e.mais)}% mais dano físico e de caos do Archon of Chayula` : '';
+    if (!e) return '';
+    if (e.tipo === 'tornado') return `É o DPS de um tornado do Archon of Chayula que acerta o inimigo sem parar, 5 vezes por segundo, já com ${bonus}. Dois tornados juntos não entram na conta.`;
+    if (e.tipo === 'archon') return `A conta inclui ${bonus}, como se ele ficasse ativo o tempo todo.`;
+    return `É o dano de uma explosão, não por segundo, ${e.decay ? `com ${num(e.decay)} de Decay no inimigo: ${num(e.acertos)} ${e.acertos === 1 ? 'acerto seu' : 'acertos seus'} de ${num(e.porAcerto)}` : 'sem Decay no inimigo'}.${bonus ? ` Inclui ${bonus}.` : ''} O valor real muda com o Decay acumulado na hora.`;
+  });
+}
+
 const PRINCIPAIS = ['jogo', 'dps', 'ehp', 'golpe', 'vida', 'escudo', 'armadura', 'evasao', 'fogo', 'frio', 'raio', 'caos'];
 /** O que a pessoa ganha e o que perde, separado, e o que fica igual do principal. Vale nos dois modos: é a resposta da tela. */
 @Component({
-  selector: 'f-saldo', changeDetection: OnPush,
+  selector: 'f-saldo', changeDetection: OnPush, imports: [Estimativa],
   template: `<div class="lados">@for (q of [{ t: 'O que você ganha', l: ganha(), nada: 'Nenhum número sobe.' }, { t: 'O que você perde', l: perde(), nada: 'Nenhum número cai.' }]; track q.t) { <section><h3>{{ q.t }}</h3>@for (l of q.l; track l.id) { <div class="linha" [title]="l.nota"><span [class.foco]="l.foco">{{ l.nome }}<small class="num">de {{ l.a }} para {{ l.d }}</small></span><b class="num" [class]="l.cor">{{ l.dif }}</b></div> } @empty { <p class="fraco">{{ q.nada }}</p> }</section> }</div>
-    @if (igual(); as t) { <p class="aux">Fica igual: {{ t }}.</p> }`,
+    @if (igual(); as t) { <p class="aux">Fica igual: {{ t }}.</p> }<f-estimativa [c]="depois()" />`,
   styles: `:host { display: grid; gap: 8px; } .lados { display: grid; gap: 10px 26px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: start; } h3 { margin-bottom: 4px; } .linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; border-top: 1px solid var(--linha); > span { min-width: 0; } b { flex: none; } } small { display: block; color: var(--fraco); font-size: 12px; } .foco { color: var(--titulo); }`,
 })
 export class Saldo {

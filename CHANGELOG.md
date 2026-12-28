@@ -5,6 +5,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ## Não lançado
 
 - Corrigido: a habilidade que uma peça ou passiva concede e que você também copiou do jogo aparecia duas vezes em Habilidades. Agora é uma só, com os seus suportes, e "Usar na build" muda os dela.
+- **Herald of Chayula e Archon of Chayula entram na conta, como estimativa.** O Path of Building não calcula o dano do Decay nem o bônus do Archon. Agora a Forja calcula a explosão do Herald pelos acertos que você deu antes dela (dez, até você mudar), o DPS de um tornado do Archon e, com "Archon of Chayula ativo" ligado, o bônus dele nas outras habilidades. A tela diz sempre que é uma estimativa, e ela não muda qual habilidade é a principal.
 
 ## 0.7.3 (28/12/2026)
 

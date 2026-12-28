@@ -8,7 +8,8 @@ local function limpa() cache = {}; versao = versao + 1 end
 local function raridade(it) return it.rarity == "RELIC" and "UNIQUE" or it.rarity end
 -- Quem aguenta qualquer golpe recebe "infinito" do Path of Building: vira um número muito alto, e não zero, que pareceria perda total.
 local function n(v) if v == math.huge then return 1e9 end if type(v) == "number" and v == v and math.abs(v) < 1e15 then return v end return 0 end
-local function calcs() return build.calcsTab.calcs end
+local comChayula
+local function calcs() return comChayula(build.calcsTab.calcs) end
 -- Peça que concede habilidade com nome igual ao de um suporte derruba o Path of Building, que lê os tipos dela sem ver se existem (CalcSetup).
 for _, s in pairs(data.skills) do if s.support and not s.skillTypes then s.skillTypes = {} end end
 
@@ -20,8 +21,9 @@ local OFENSA = { "TotalDPS", "AverageDamage", "AverageBurstDamage", "Speed", "Cr
   "BleedDPS", "PoisonDPS", "IgniteDPS", "Cooldown", "Duration", "ManaCost", "ManaPerSecondCost", "LifePerSecondCost" }
 local TIPOS = { "Physical", "Fire", "Cold", "Lightning", "Chaos" }
 
--- O que é nosso, por cima do Path of Building: Ambush, Darkness e maldição que não alcança o inimigo.
-local nosso = { ambush = false, darkness = nil, curtas = {} }
+-- O que é nosso, por cima do Path of Building: Ambush, Darkness, maldição que não alcança o inimigo, e a estimativa de Herald e Archon of Chayula.
+local ACERTOS = 10 -- com dez acertos o jogo já mostra o inimigo cheio de Decay (skill_show_decay_indicator_when_enemies_have_X_decay)
+local nosso = { ambush = false, darkness = nil, curtas = {}, acertos = ACERTOS, archon = false, cru = false }
 local falhas = {}                    -- contas que o Path of Building não conseguiu fazer desde que a build mudou
 local MOTIVO = { ["This skill requires a Shield"] = "pede escudo", ["Main Hand weapon is not usable with this skill"] = "não funciona com a arma primária",
   ["Off Hand weapon is not usable with this skill"] = "não funciona com a arma da mão secundária", ["No usable weapon equipped"] = "não funciona com nenhuma das suas armas",
@@ -32,6 +34,52 @@ local function falhou(onde, e) if not falhas[onde] then falhas[onde] = limpaErro
 -- desde o 0.28 as marcas da habilidade ficam no conjunto de números dela
 local function marcas(s) return s.skillFlags or s.activeEffect and s.activeEffect.statSet and s.activeEffect.statSet.skillFlags or {} end
 local function nomeSkill(s) return s and s.activeEffect and s.activeEffect.grantedEffect and s.activeEffect.grantedEffect.name or "?" end
+
+-- Herald e Archon of Chayula: o Path of Building não lê "1 Chaos damage per Decay Consumed" nem os 20% de dano físico e de caos do Archon.
+-- Os números entram na conta dele logo antes do dano, então nível, peças, suportes e inimigo valem como em qualquer habilidade.
+local HERALD, ARCHON, TORNADO = "HeraldOfChayulaPlayer", "ArchonOfChayulaPlayer", "ArchonOfChayulaTornadoPlayer"
+local function idDe(s) return s and s.activeEffect and s.activeEffect.grantedEffect and s.activeEffect.grantedEffect.id end
+local function numeroDaGema(s, conjunto, nome)
+  local e = s.activeEffect
+  return n(calcLib.buildSkillInstanceStats({ level = e.level or 1, quality = e.quality or 0 }, e.grantedEffect, e.grantedEffect.statSets[conjunto])[nome])
+end
+local function poeChayula(env, s)
+  local id, l = idDe(s), s.skillModList
+  -- na lista de base: quando o mesmo dado aparece duas vezes, vale o último, e ela é lida depois
+  local function dado(k, v) (s.baseSkillModList or l):NewMod("SkillData", "LIST", { key = k, value = v }, "Forja") end
+  local e = s.activeEffect
+  local parte = env.mode == "CALCS" and e.statSetCalcs or e.statSet
+  if id == HERALD and parte and parte.index == 2 then
+    local por = numeroDaGema(s, 1, "skill_grants_apply_X_decay_on_hit_with_non_herald_attacks") * calcLib.mod(l, s.skillCfg, "DecayInflicted")
+    local dano = por * nosso.acertos * numeroDaGema(s, 2, "skill_deal_X_chaos_damage_per_decay_consumed")
+    dado("ChaosMin", dano); dado("ChaosMax", dano)
+    s.estimativa = { tipo = "herald", acertos = nosso.acertos, porAcerto = por, decay = por * nosso.acertos }
+  elseif id == TORNADO then
+    -- acerta a cada 0,2 s; o Path of Building só mostra o dano de um acerto
+    dado("showAverage", false)
+    s.estimativa = { tipo = "tornado" }
+  end
+  if id ~= TORNADO and not nosso.archon then return end
+  for _, x in ipairs(env.player.activeSkillList or {}) do
+    if idDe(x) == ARCHON then
+      local mais = numeroDaGema(x, 1, "archon_of_chayula_physical_and_chaos_damage_+%_final")
+      for _, t in ipairs({ "PhysicalDamage", "ChaosDamage" }) do l:NewMod(t, "MORE", mais, "Forja") end
+      s.estimativa = s.estimativa or { tipo = "archon" }
+      s.estimativa.mais = mais
+      return
+    end
+  end
+end
+function comChayula(c)
+  if c.daForja then return c end
+  c.daForja = true
+  local dele = c.offence
+  function c.offence(env, ator, s)
+    if not nosso.cru and ator == env.player and s and not s.daForja then s.daForja = true; poeChayula(env, s) end
+    return dele(env, ator, s)
+  end
+  return c
+end
 
 -- A segunda mão pode depender de outra peça (ex.: a que deixa usar arma de duas mãos com escudo).
 -- Devolve o espaço que não pode mais ficar ocupado com esta troca.
@@ -172,6 +220,7 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
     r.suportes = m.supportList and #m.supportList or 0
     r.desligada = marcas(m).disable and r.skill .. " " .. (MOTIVO[m.disableReason] or m.disableReason and "foi desligada pelo Path of Building: " .. tostring(m.disableReason) or "fica desligada") or nil
     r.aviso = m.infoMessage and tostring(m.infoMessage) or nil
+    r.estimativa = m.estimativa
   end
   r.rage = { max = n(o.MaximumRage), atual = n(o.Rage) }
   r.cargas = { power = { max = n(o.PowerChargesMax) }, frenzy = { max = n(o.FrenzyChargesMax) }, endurance = { max = n(o.EnduranceChargesMax) } }
@@ -348,6 +397,19 @@ local function repetida(g)
   for _, d in ipairs(build.skillsTab.socketGroupList) do if d.source and d.enabled and d.gemList[1] and d.gemList[1].nameSpec == x.nameSpec then return true end end
   return false
 end
+-- Herald e Archon começam na parte que não causa dano: aqui valem a explosão e o tornado.
+local function parteQueBate()
+  local mudou = false
+  for _, g in ipairs(nosso.cru and {} or build.skillsTab.socketGroupList) do
+    local x, l = g.gemList[1], g.displaySkillList or {}
+    if idDe(l[1]) == HERALD and x and (x.statSet or {})[HERALD] ~= 2 then
+      x.statSet = x.statSet or {}; x.statSet[HERALD] = 2; mudou = true
+    elseif idDe(l[1]) == ARCHON and (g.mainActiveSkill or 1) == 1 then
+      for i, s in ipairs(l) do if idDe(s) == TORNADO then g.mainActiveSkill = i; mudou = true end end
+    end
+  end
+  return mudou
+end
 local function darkness() local e = build.calcsTab.mainEnv; return e and n(e.modDB:Sum("BASE", nil, "Multiplier:MaximumDarkness")) or 0 end
 
 -- id vazio: a build não tem skill que causa dano; vale o grupo principal dela, e as defesas saem certas
@@ -509,8 +571,8 @@ local function atualiza()
     local m = mao()
     build.itemsTab:PopulateSlots()  -- só agora as permissões refletem a peça nova
     nosso.curtas = maldicoesCurtas()
-    local a, b = poeNosso(), ligaSuportes()
-    if not a and not b and mao() == m then break end
+    local a, b, c = poeNosso(), ligaSuportes(), parteQueBate()
+    if not a and not b and not c and mao() == m then break end
   end
   if launch and launch.promptMsg then falhou("Personagem", launch.promptMsg); launch.promptMsg = nil end
   limpa()
@@ -649,7 +711,7 @@ function F.carregar(a)
     end
   end
   if a.nivel and a.nivel >= 1 and a.nivel <= 100 then build.characterLevelAutoMode = false; build.characterLevel = a.nivel end
-  nosso.curtas = {}
+  nosso.curtas, nosso.cru = {}, a.cru == true
   base_cfg = {}
   for k, v in pairs(build.configTab.input) do base_cfg[k] = v end
   -- o padrão do Path of Building é o golpe máximo com grito de guerra; aqui interessa o ritmo contínuo (modo médio dele)
@@ -668,7 +730,8 @@ function F.cenario(a)
   -- false num "override": a pessoa quer o máximo da build, então o número que veio nela sai
   local v = a.valores or {}
   nosso.ambush, nosso.darkness = v.forjaAmbush == true, type(v.forjaDarkness) == "number" and v.forjaDarkness or nil
-  v.forjaAmbush, v.forjaDarkness = nil, nil
+  nosso.acertos, nosso.archon = type(v.forjaAcertos) == "number" and v.forjaAcertos or ACERTOS, v.forjaArchon == true
+  v.forjaAmbush, v.forjaDarkness, v.forjaAcertos, v.forjaArchon = nil, nil, nil, nil
   if nosso.ambush then inp.conditionInStealth = true end
   for k, v in pairs(v) do if v == false and k:match("^override") then inp[k] = nil else inp[k] = v end end
   atualiza()
@@ -684,13 +747,17 @@ local function estados(r)
     local q = r.cargas[c[1]]
     if q.max > 0 then l[#l + 1] = { id = c[1], nome = c[2] .. " Charges", max = q.max, atual = inp["use" .. c[2] .. "Charges"] and math.min(q.max, inp["override" .. c[2] .. "Charges"] or q.max) or 0 } end
   end
-  local tem, chamas = nosso.ambush, false
+  local tem, chamas, herald, archon = nosso.ambush, false, false, false
   for _, g in ipairs(build.skillsTab.socketGroupList) do for _, x in ipairs(g.gemList) do
     if golpeAmbush(x.gemData and x.gemData.grantedEffect) then tem = true end
     if x.nameSpec == "Into the Breach" then chamas = true end
+    if g.enabled and x.nameSpec == "Herald of Chayula" then herald = true end
+    if g.enabled and x.nameSpec == "Archon of Chayula" then archon = true end
   end end
   if chamas then l[#l + 1] = { id = "chamas", nome = "Chamas roxas", max = 10, atual = math.min(10, n(inp.purpleFlameStacks)) } end
   if tem then l[#l + 1] = { id = "ambush", nome = "Ataques em Ambush, saindo do Stealth", max = 1, atual = nosso.ambush and 1 or 0 } end
+  if herald then l[#l + 1] = { id = "acertos", nome = "Seus acertos no inimigo antes da explosão do Herald of Chayula", max = 100, atual = nosso.acertos } end
+  if archon then l[#l + 1] = { id = "archon", nome = "Archon of Chayula ativo", max = 1, atual = nosso.archon and 1 or 0 } end
   if nosso.ambush then local d = darkness(); l[#l + 1] = { id = "darkness", nome = "Darkness gasta no Ambush", max = d, atual = math.min(d, nosso.darkness or d) } end
   return l
 end
@@ -853,9 +920,9 @@ function F.resumo()
         for _, t in ipairs(PAPEL) do if SkillType[t] and s.skillTypes and s.skillTypes[SkillType[t]] then tp[t] = true end end
         local sup = {}
         for x = 2, #g.gemList do local q = g.gemList[x]; if q.enabled and q.nameSpec then sup[#sup + 1] = q.nameSpec end end
-        r.skills[#r.skills + 1] = { id = k .. "#" .. c[k], grupo = i, nome = nomeSkill(s), gema = k, dps = p.dps, jogo = p.dps > 0 and guarda("J" .. i, function() return noJogo(i, p.modo) or {} end).dps or nil, modo = p.modo, ritmo = p.of.TotalDPS, bruto = p.bruto, nivel = p.nivel or 0, nivelGema = n(g.gemList[1].level),
+        r.skills[#r.skills + 1] = { id = k .. "#" .. c[k], grupo = i, nome = idDe(s) == TORNADO and k or nomeSkill(s), gema = k, dps = p.dps, jogo = p.dps > 0 and guarda("J" .. i, function() return noJogo(i, p.modo) or {} end).dps or nil, modo = p.modo, ritmo = p.of.TotalDPS, bruto = p.bruto, nivel = p.nivel or 0, nivelGema = n(g.gemList[1].level),
           qualidade = n(g.gemList[1].quality), suportes = sup, aplicados = p.suportes or 0, tipos = tp, fonte = g.source or "", importada = i == importado,
-          noDPSTotal = g.includeInFullDPS and true or false, desligada = p.desligada, aviso = p.aviso, lacaio = p.lacaio, dano = p.tipos, dot = p.of.TotalDotDPS,
+          noDPSTotal = g.includeInFullDPS and true or false, desligada = p.desligada, aviso = p.aviso, estimativa = p.estimativa and p.estimativa.tipo ~= "archon" or nil, lacaio = p.lacaio, dano = p.tipos, dot = p.of.TotalDotDPS,
           conjunto = (g.set1 == false and g.set2 == false and 3) or (g.set1 == false and 2) or (g.set2 == false and 1) or 0, recarga = p.of.Cooldown }
       end
     end
