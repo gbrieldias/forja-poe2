@@ -379,7 +379,7 @@ export interface MapaFeito { id: string; nome: string; /** o nome no jogo em por
 export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: number; grupo: string; inicio: boolean; nome: string; e: string[]; op: string[] }
 /** `fios`: [de, para] em linha reta, ou [de, para, cx, cy] em arco */
 export interface ArvoreAtlas { nos: NoAtlas[]; fios: number[][] }
-export interface RumoAtlas { lado: 1 | 2; /** a árvore de liga; vazio na principal */ liga: string; no: number; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** já dá para pegar: nada no caminho espera uma parada da Rota */ aberto: boolean; /** o primeiro ponto do caminho, o que se clica agora */ clica: string; opcao: string; porque: string; requisito: string; nos: number[] }
+export interface RumoAtlas { lado: 1 | 2; /** a árvore de liga; vazio na principal */ liga: string; no: number; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** já dá para pegar: nada no caminho espera uma parada da Rota */ aberto: boolean; /** o primeiro ponto do caminho, o que se clica agora: o nome e a posição na lista */ clica: string; agora: number; opcao: string; porque: string; requisito: string; nos: number[] }
 export interface ParadaRota { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** o registro não mostra: só a pessoa marca */ mao: boolean; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
 export type WombGenesis = 'Currency' | 'Ring' | 'Amulet' | 'Belt';
 /** Ponto da Genesis Tree. `t`: 0 comum, 1 notável, 2 womb; `g`: um ponto com o mesmo desenho, para buscar cada imagem uma vez */
@@ -410,7 +410,7 @@ export interface LeituraTemplo { salas: number; cartas: number; duvidas: string[
 export interface MarcasTemplo { l: number; a: number; k: number; mexeu?: boolean; passos: { n: number; id: string; nome: string; casa: string; x: number; y: number; carta: number; porque: string }[]; sobram: { nome: string; carta: number }[]; duvidas: string[]; objetivo: string }
 export interface EstadoMapas {
   ligado: boolean; texto: string; abriu: number; lista: MapaFeito[];
-  atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
+  atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; /** os que a pessoa marcou, por não estarem no registro */ meus: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
     principal: { tem: number; de: number }; liga: { nome: string; tem: number; de: number }; mestre: { nome: string; texto: string } | null };
   genesis: EstadoGenesis;
   rota: { patch: string; total: number; gastos: number; proxima: string; paradas: ParadaRota[]; prioridades: string[]; avisos: string[]; ligas: { nome: string; tem: number; de: number; texto: string }[] };
@@ -550,6 +550,8 @@ export interface Api {
   'mapas.arvore': { a: null; r: ArvoreAtlas };
   /** marca ou desmarca uma parada da Rota */
   'mapas.marca': { a: { id: string }; r: null };
+  /** corrige pontos do Atlas que o registro não mostra */
+  'mapas.ponto': { a: { nos: number[]; tem: boolean }; r: null };
   'genesis.arvore': { a: null; r: ArvoreGenesis };
   /** `foco`: o que buscar na Genesis Tree; `no` e `fonte`: marca ou desmarca */
   'genesis.muda': { a: { foco?: string; no?: number; fonte?: string }; r: null };

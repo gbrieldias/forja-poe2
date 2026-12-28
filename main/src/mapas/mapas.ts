@@ -51,6 +51,7 @@ export class Mapas {
   private lidos = '';
   readonly genesis: Genesis;
   private manual: Record<string, { feita: boolean; quando: number }> = {};
+  private pontos: Record<string, { tem: boolean; quando: number }> = {};
   constructor(private readonly dados: string, private readonly usuario: string) {
     this.genesis = new Genesis(dados, usuario);
     this.nomes = json(path.join(dados, 'mapas', 'nomes.json')) ?? {};
@@ -64,6 +65,7 @@ export class Mapas {
       } else if (c[0] === 'A') { const f = c.slice(1).map(Number), a = this.nos[f[0]], b = this.nos[f[1]]; a.liga.push(b); b.liga.push(a); this.fios.push(f); }
     }
     this.manual = json(this.meu('rota-marcada.json')) ?? {};
+    this.pontos = json(this.meu('atlas-marcado.json')) ?? {};
     this.carrega();
   }
   private meu(n: string): string { return path.join(this.usuario, 'mapas', n); }
@@ -85,6 +87,18 @@ export class Mapas {
     mkdirSync(path.dirname(this.meu('x')), { recursive: true });
     writeFileSync(this.meu('rota-marcada.json'), JSON.stringify(this.manual));
   }
+  /** Pontos pegos fora deste registro, ou devolvidos sem ele ver. */
+  ponto(nos: number[], tem: boolean): void {
+    for (const no of nos) { const n = this.nos[no]; if (n && !n.inicio) this.pontos[n.id] = { tem, quando: Date.now() / 1000 }; }
+    mkdirSync(path.dirname(this.meu('x')), { recursive: true });
+    writeFileSync(this.meu('atlas-marcado.json'), JSON.stringify(this.pontos));
+  }
+  /** O registro com o que a pessoa corrigiu. O que o jogo escrever depois do clique vale mais que ele. */
+  private comMeus(r: Map<string, PontoAtlas>): { pontos: Map<string, PontoAtlas>; meus: string[] } {
+    const pontos = new Map(r), meus: string[] = [];
+    for (const [id, x] of Object.entries(this.pontos)) { if (!this.porId.has(id) || (r.get(id)?.t ?? 0) > x.quando) continue; pontos.set(id, { id, t: x.quando, pego: x.tem }); if (x.tem) meus.push(id); }
+    return { pontos, meus };
+  }
   private feitas = new Map<string, string>();
 
   /** `Matriarch Halls` está nos nomes do jogo como `The Matriarch Halls`. */
@@ -92,7 +106,7 @@ export class Mapas {
   /** Acampamento de NPC (Hilda, Jado, mercadores) fica fora da lista: o código dele começa como o de um mapa, mas não há o que terminar lá. */
   estado(r: RegistroMapas | null, texto: string, aberto = true): EstadoMapas {
     this.pt = r?.pt ?? false;
-    const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), pontos = r?.atlas ?? new Map<string, PontoAtlas>(), prox = this.acha(v, r, pontos), a = this.atlas(pontos);
+    const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), { pontos, meus } = this.comMeus(r?.atlas ?? new Map<string, PontoAtlas>()), prox = this.acha(v, r, pontos), a = this.atlas(pontos, meus);
     return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
       genesis: this.genesis.estado(r, new Set(a.pegos.flatMap((i) => (this.nos[i].grupo === 'Breach' && !this.nos[i].inicio ? [this.nos[i].nome] : []))), INICIO) };
   }
@@ -139,7 +153,7 @@ export class Mapas {
   }
 
   // ---------- atlas ----------
-  private atlas(pontos: Map<string, PontoAtlas>): EstadoMapas['atlas'] {
+  private atlas(pontos: Map<string, PontoAtlas>, meus: string[]): EstadoMapas['atlas'] {
     const tem = new Set<No>(this.nos.filter((n) => n.inicio)), vistos: No[] = [], soltos: number[] = [];
     for (const p of pontos.values()) { const n = p.pego && p.t >= INICIO ? this.porId.get(p.id) : undefined; if (n) vistos.push(n); }
     vistos.sort((a, b) => a.i - b.i).forEach((n) => tem.add(n));
@@ -154,7 +168,7 @@ export class Mapas {
     const pegos = [...tem].map((n) => n.i), rumo: RumoAtlas[] = [], dicas: Record<number, string> = {}, rec = this.rec;
     const poe = (lado: 1 | 2, x: NoRec, n: No, c: No[], requisito: string, aberto: boolean): void => {
       c.forEach((p) => tem.add(p));
-      rumo.push({ lado, liga: lado === 2 ? (GRUPO[n.grupo] ?? n.grupo) : '', no: n.i, nome: n.nome, pt: this.emP(n.nome), aberto, clica: c[0].nome, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i) });
+      rumo.push({ lado, liga: lado === 2 ? (GRUPO[n.grupo] ?? n.grupo) : '', no: n.i, nome: n.nome, pt: this.emP(n.nome), aberto, clica: c[0].nome, agora: c[0].i, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i) });
     };
     const segue = (l: NoRec[], g: string): void => {
       for (const x of l) for (const n of this.nos) {
@@ -181,7 +195,7 @@ export class Mapas {
     }
     const m = rec?.mestre;
     return {
-      data: (rec?.pesquisado_em ?? '').replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), patch: rec?.patch ?? '', pegos, soltos, rumo, dicas, grupos,
+      data: (rec?.pesquisado_em ?? '').replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), patch: rec?.patch ?? '', pegos, soltos, meus: meus.map((id) => this.porId.get(id)!.i), rumo, dicas, grupos,
       principal: { tem: grupos['Main']?.tem ?? 0, de: rec?.regras?.pontos_nucleo ?? grupos['Main']?.de ?? 0 }, liga: { nome: lg, tem: grupos[g]?.tem ?? 0, de: grupos[g]?.de ?? 0 },
       mestre: m ? { nome: m.nome, texto: `${m.opcao}. ${m.porque}${m.enquanto_nao_abre ? `. Até abrir: ${m.enquanto_nao_abre.nome}, ${m.enquanto_nao_abre.opcao}` : ''}` } : null,
     };
