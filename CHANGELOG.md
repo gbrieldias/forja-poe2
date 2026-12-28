@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - A Forja não lê nem clica no console: as cartas são marcadas pela pessoa.
 - **Atlas: a prioridade das seis árvores de liga.** Abra Abyss, Breach, Delirium, Expedition, Temple ou Ritual no alto da tela: cada uma mostra a ordem inteira dos pontos, numerada também no desenho, com o motivo, a opção sugerida quando há escolha e o que é preciso vencer para abrir. Ao lado, onde ganhar os pontos dela.
 - Na árvore principal, um quadro resume as seis: quantos pontos você já tem e qual é o próximo. O que fazer agora também diz o próximo ponto da liga que você está fazendo.
+- Corrigido: o Engulf in Darkness aparecia em DPS, como se explodisse a cada ataque. Agora mostra o dano de uma explosão, que é o número que a tela do jogo mostra.
 
 ## 0.9.0 (28/12/2026)
 
