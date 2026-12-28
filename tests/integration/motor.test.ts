@@ -319,3 +319,18 @@ test('um guia do Maxroll vira a build: peças, runa, gemas, árvore e o que fico
   for (const x of [/1 atributo não foi reconhecido/, /Gema não reconhecida: SkillGemNaoExiste/, /1 passiva do guia não se liga/]) assert.ok(e.perfil!.avisos!.some((a) => x.test(a)), `${x}: ${e.perfil!.avisos!.join(' | ')}`);
   await assert.rejects(f.importaFase(0), /de novo/);
 });
+test('ler as habilidades duas vezes seguidas não soma de novo o nível que as peças dão', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'forja-')), m = [0, 1].map(() => new Ajudante(exe, '--motor', dados, path.join(dir, 'log'), 60_000)), g = new Forja({ dados, usuario: dir, documentos: dir, versao: 'teste' }, m[0], m[1]);
+  try {
+    await g.criaMao({ nome: 'Teste', classe: 'Ranger', asc: 'Deadeye', nivel: 85 });
+    g.perfil!.jogo!.pecas['Weapon 1'] = { raw: 'Rarity: RARE\nArco Teste\nWarmonger Bow\nItem Level: 80\nImplicits: 0\n+2 to Level of all Attack Skills', de: 'mao', quando: 0 };
+    await g.poeSkills([{ en: 'Ice Shot', nivel: 10, qualidade: 0, suportes: [], conjunto: 0, de: 'mao' }]);
+    await parada(g, () => g.estado().resumo?.conta?.nivel === 12);
+    const l = [{ nome: 'Ice Shot', en: 'Ice Shot', suporte: false, certeza: 3, valores: { nivel: 20 }, suportes: [] }], dela = () => { const s = g.perfil!.jogo!.skills.find((x) => x.en === 'Ice Shot')!; return [s.nivel, s.exato]; };
+    await Promise.all([g.aplicaSkills(l), new Promise((ok) => setTimeout(ok, 20)).then(() => g.aplicaSkills(l))]);
+    await parada(g, () => !g.perfil!.skills.length);
+    assert.deepEqual(dela(), [18, true], 'a tela mostra 20: 18 da gema e 2 do arco');
+    await g.aplicaSkills(l); await parada(g, () => !g.perfil!.skills.length);
+    assert.deepEqual(dela(), [18, true]);
+  } finally { m.forEach((x) => x.desliga()); g.fecha(); rmSync(dir, { recursive: true, force: true }); }
+});

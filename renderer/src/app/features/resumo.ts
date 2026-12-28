@@ -72,8 +72,8 @@ export class Ambush { protected readonly loja = inject(Loja); }
 /** O que já está desligado na build de agora, com o conserto. Sem nada quebrado, não aparece. */
 @Component({
   selector: 'f-quebrado', changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@if (l().length) { <section class="q" [class.talvez]="talvez()" role="status"><b>{{ talvez() ? 'Confira seus pontos de atributo' : 'Desligado na sua build agora' }}</b>@for (x of l(); track x) { <p>{{ talvez() ? 'Pela conta, ' : '' }}{{ x }}.</p> }
-    @if (talvez()) { <p>Se funciona no jogo, é a conta que está errada: a Forja ainda não sabe para onde foram os seus pontos. Abra a ficha do personagem no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela' }}, que ela descobre.</p> }</section> }`,
+  template: `@if (l().length) { <section class="q" [class.talvez]="talvez()" role="status"><b>{{ talvez() ? 'Confira seus pontos de atributo' : 'Desligado na sua build agora' }}</b>@if (!talvez()) { @for (x of l(); track x) { <p>{{ x }}.</p> } }
+    @else { <p>A Forja ainda não sabe para onde foram os seus pontos, e por isso não dá para dizer se alguma peça ou gema está desligada. Abra a ficha do personagem no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela' }}, que ela descobre.</p> }</section> }`,
   styles: `:host:empty { display: none; } .q { display: grid; gap: 4px; padding: 9px 12px; border: 1px solid var(--perda-l); border-radius: var(--raio); background: var(--perda-f); } b { color: var(--perda); } p { margin: 0; } .talvez { border-color: var(--alerta-l); background: var(--alerta-f); b { color: var(--alerta); } }`,
 })
 export class Quebrado {

@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { agora } from '../../../../shared/agora';
 import { avisos } from '../../../../shared/avisos';
-import { atributosIncertos } from '../../../../shared/completude';
+import { atributosIncertos, niveisVelhos } from '../../../../shared/completude';
 import { ACOES, rotulo } from '../../../../shared/constantes';
 import { quebrado } from '../../../../shared/desliga';
 import type { EstadoMoedas } from '../../../../shared/tipos';
@@ -40,7 +40,7 @@ export class LojaAgora {
   readonly avisos = computed(() => {
     const e = this.loja.e(), c = this.loja.conta(), t = this.loja.aj().teclas, minha = !!e.perfil && e.perfil.origem.tipo !== 'guia', certa = minha && !this.falta().length;
     return avisos({
-      mapas: this.m.e(), nivel: e.registro.nivel ?? e.resumo?.nivel ?? null, resist: this.resist(), quebrado: certa && c ? quebrado(c) : [], incerto: atributosIncertos(e.falta), desligada: certa ? (c?.desligada ?? '') : '',
+      mapas: this.m.e(), nivel: e.registro.nivel ?? e.resumo?.nivel ?? null, resist: this.resist(), quebrado: certa && c ? quebrado(c) : [], incerto: atributosIncertos(e.falta), reler: niveisVelhos(e.falta), desligada: certa ? (c?.desligada ?? '') : '',
       falta: minha ? this.falta() : [], temBuild: minha, teclas: { melhorar: t.melhorar, ler: t.ler }, teclasRuins: ACOES.filter((a) => e.teclasRuins.includes(a.id) && t[a.id]).map((a) => `${t[a.id]} (${a.nome})`),
     });
   });
