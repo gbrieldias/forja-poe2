@@ -22,6 +22,7 @@ import { ArvoreNoJogo } from '../overlay/arvore';
 import { TemploNoJogo } from '../overlay/templo';
 import { devolve, pega } from '../overlay/foco';
 import { Painel } from '../overlay/painel';
+import { buscaRegras } from '../mapas/regras';
 import { Mapas } from '../mapas/mapas';
 import { Moedas } from '../prices/moedas';
 import { RegistroMapas } from '../mapas/registro';
@@ -301,6 +302,10 @@ function inicia(): void {
   })().finally(() => { lendoMapas = null; }));
   // sozinho, só com o jogo na frente; fora disso, quando a pessoa abre uma das telas ou muda o ajuste
   const relogioMapas = setInterval(() => { if (jogo.naFrente || forja.aj.registro === (textoMapas === 'desligado')) void olhaMapas(); }, 2000);
+  // um patch não espera versão nova: as regras de farm e a ordem do Atlas são conferidas ao abrir e a cada seis horas
+  const regras = (): void => { if (forja.aj.versaoNova) void buscaRegras(dados, usuario).then((l) => { if (l.length) { anota(`regras novas: ${l.join(', ')}`); if (mapas.carrega()) espalha('mapas', estadoMapas()); } }, () => undefined); };
+  const relogioRegras = setInterval(regras, 6 * 3600_000);
+  setTimeout(regras, 15_000);
   let soltar: NodeJS.Timeout | null = null;
   const frente = (sim: boolean): void => {
     forja.jogoEstado = { aberto: jogo.janela !== 0, estorvo: sim ? jogo.estorvo() : '' };
@@ -528,7 +533,7 @@ function inicia(): void {
   app.on('before-quit', () => { saindo = true; });
   app.on('second-instance', volta);
   v = pob.vigia(forja.pastaPob, (a) => void forja.arquivoMudou(a));
-  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho].forEach((x) => x.desliga()); });
+  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); clearInterval(relogioRegras); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho].forEach((x) => x.desliga()); });
   escuta();
   versao.limpa();
   const ve = () => { if (forja.aj.versaoNova) void versao.procura(true); };

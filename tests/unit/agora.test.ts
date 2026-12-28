@@ -67,19 +67,19 @@ test('missão terminada: Conquerors, encher o Atlas, a liga e por último os Mas
   assert.deepEqual(ids(e), ['encher', 'liga', 'mestres', 'atlas']); assert.equal(passo(e, 'encher').titulo, 'Encha o Atlas: faltam 15 pontos');
   assert.equal(passo(fim(74), 'encher').titulo, 'Encha o Atlas: falta 1 ponto'); assert.ok(!ids(fim(75)).includes('encher'));
   assert.equal(passo(fim(60), 'conq').marca, 'conq'); assert.equal(passo(fim(60), 'mestres').marca, 'mestres');
-  assert.match(passo(fim(60), 'encher', { entrada: '2 Divine Orb' }).faz.join(' '), /custam 2 Divine Orb hoje/); assert.doesNotMatch(passo(fim(60), 'encher').faz.join(' '), /custam/);
+  assert.match(passo(fim(60), 'encher', { entrada: '2 Divine Orb' }).faz.join(' '), /custa 2 Divine Orb hoje/); assert.doesNotMatch(passo(fim(60), 'encher').faz.join(' '), /custa/);
 });
-test('a liga: a que a pessoa já começou; sem nenhuma, ela escolhe; todas cheias, some', () => {
+test('a liga: a que a pessoa já começou; sem nenhuma, a de começo; todas cheias, some', () => {
   const e = fim(75);
-  assert.equal(passo(e, 'liga').titulo, 'Escolha uma liga para farmar');
-  e.rota.ligas.find((x) => x.nome === 'Ritual')!.tem = 2; assert.equal(passo(e, 'liga').titulo, 'Junte os pontos de Ritual');
+  assert.equal(passo(e, 'liga').titulo, 'Abra Abyss: rende a partir de ' + e.atlas.nucleo['Abyss'].falta + ' pontos');
+  e.rota.ligas.find((x) => x.nome === 'Ritual')!.tem = 2; assert.equal(passo(e, 'liga').titulo, 'Abra Ritual: rende a partir de ' + e.atlas.nucleo['Ritual'].falta + ' pontos');
   for (const x of e.rota.ligas) x.tem = x.de; assert.ok(!ids(e).includes('liga'));
 });
-test('dentro do mapa: direto ao chefe na missão, a liga primeiro no farm', () => {
+test('dentro do mapa: passa reto na missão, a liga primeiro no farm', () => {
   const em = { dentro: true, tempo: 10 };
-  assert.match(passo(perfil('entrada', [em]), 'mapa').faz.join(' '), /direto ao chefe.*só na primeira vez/);
+  assert.match(passo(perfil('entrada', [em]), 'mapa').faz.join(' '), /^Passe reto: .*Ritual.*Muda com a missão da Fortress feita/);
   const e = fim(75, [em]); e.rota.ligas.find((x) => x.nome === 'Ritual')!.tem = 2;
-  assert.match(passo(e, 'mapa').faz[0], /Faça primeiro Ritual/); assert.match(passo(fim(60, [{ ...em, id: 'MapPrecursorTowerForest' }]), 'mapa').faz[0], /2 pontos/);
+  assert.match(passo(e, 'mapa').faz[0], /^Pare em Ritual/); assert.match(passo(fim(60, [{ ...em, id: 'MapPrecursorTowerForest' }]), 'mapa').faz[0], /2 pontos/);
 });
 test('as etapas: uma só é a de agora, e a feita fora de ordem conta', () => {
   assert.deepEqual(etapas(perfil('ash', [{}], 30)).map((x) => x.estado), ['agora', 'depois', 'depois', 'depois', 'depois']);

@@ -9,7 +9,7 @@ import { LojaMapas, relogio } from '../core/mapas';
 import { Icone } from '../shared/icone';
 
 /** Nestes passos o motivo já diz o que fazer; nos outros, a lista de como fazer é que interessa. */
-const PELO_MOTIVO: PassoAgora['id'][] = ['parada', 'tier', 'resist', 'mortes', 'atlas'];
+const PELO_MOTIVO: PassoAgora['id'][] = ['parada', 'tier', 'resist', 'mortes', 'atlas', 'build'];
 /** Pequeno, no canto do jogo: o passo de agora, o seguinte e os avisos. Só o cabeçalho e os botões recebem o mouse. */
 @Component({
   selector: 'f-agora-jogo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone],
@@ -69,7 +69,7 @@ export class AgoraJogo {
   protected readonly mini = computed(() => this.loja.aj().agora.mini);
   protected readonly passos = this.dados.passos;
   protected readonly um = computed(() => this.passos()[0] ?? null);
-  protected readonly linhas = computed(() => { const p = this.um(); return !p ? [] : [...(PELO_MOTIVO.includes(p.id) && p.porque ? [p.porque] : []), ...p.faz].slice(0, 2); });
+  protected readonly linhas = computed(() => { const p = this.um(); return !p ? [] : [...(PELO_MOTIVO.includes(p.id) && p.porque ? [p.porque] : []), ...p.faz].slice(0, p.id === 'mapa' ? 3 : 2); });
   protected readonly foi = computed(() => comoFoi(this.m.e()?.lista ?? []));
   protected readonly abs = Math.abs;
   private readonly vistos = signal<ReadonlySet<string>>(new Set());

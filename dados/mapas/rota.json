@@ -1,6 +1,6 @@
 {
  "formato": 1,
- "revisao": 2,
+ "revisao": 3,
  "patch": "1.0.1",
  "missao": "Legacy of the Precursors",
  "pontos_total": 75,
@@ -14,7 +14,7 @@
    ],
    "tier_minimo": 1,
    "depende_de": [],
-   "texto": "Mate o chefe e ative o Precursor Beacon. Isso faz a Fortress aparecer."
+   "texto": "A Fortress só aparece depois do Precursor Beacon daqui. Tier não importa: vá com a Waystone que tiver."
   },
   {
    "id": "entrada",

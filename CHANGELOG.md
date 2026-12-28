@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.14.0 (28/12/2026)
+
+- **O que fazer agora decide, em vez de lembrar o óbvio.** Dentro do mapa, o quadro diz em que mecânica parar, quais passar reto, quantos mapas por hora a parada custa e quando isso muda. Sai das passivas do Atlas que a pessoa tem, dos pontos de cada liga e do ritmo dela.
+- **Vale parar?** Na tela O que fazer agora, cada mecânica do mapa com a resposta, o motivo e o que falta para ela passar a valer.
+- **O que segura o seu farm.** Pelo tempo e pelas mortes nos últimos mapas altos e pela conta da build, a Forja diz se falta defesa, dano ou raridade, qual é o ponto fraco e onde sobra resistência.
+- **As regras se atualizam sozinhas.** Regras de farm, Rota e ordem do Atlas são conferidas ao abrir e a cada seis horas. Quando o projeto publica uma revisão, ela vale sem versão nova do programa.
+- Encher o Atlas compara repetir o Arbiter of Divinity com fazer mapas, pelos tempos da própria pessoa.
+
 ## 0.13.1 (28/12/2026)
 
 - Corrigido: ler as habilidades duas vezes seguidas, ou colar uma gema copiada, somava de novo o nível que as peças dão. O dano e os requisitos apareciam maiores. A Forja avisa quem precisa ler as habilidades de novo.
