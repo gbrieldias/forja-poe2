@@ -8,7 +8,8 @@ export interface Gema { nome: string; pt: string; suporte: boolean; nivel: numbe
 /** O que a dica mostra. `pede`: peso de Força, Destreza e Inteligência no requisito; `texto` só existe em inglês. */
 export interface TextoGema { marcas: string; texto: string; pede: [number, number, number]; armas: string }
 export interface InfoImagens { versao: string; gerado: string; nomes: number; guardadas: number; ocupa: number; faltam: string[] }
-export interface Grupo { rotulo: string; ligado: boolean; espaco: string; fonte: string; conjuntos: number[]; gemas: Gema[] }
+/** `concedida`: a pessoa copiou do jogo uma habilidade que uma peça ou passiva dela concede. É uma só, e a conta usa a concedida. */
+export interface Grupo { concedida?: boolean; rotulo: string; ligado: boolean; espaco: string; fonte: string; conjuntos: number[]; gemas: Gema[] }
 export interface PecaRef { slot: string; nome: string; base: string; basePt: string; rar: string; linhas: string[]; pt: string[]; runas: number }
 export interface Passivas { versao: string; classe: number; asc: number; nos: number[]; set1: number[]; set2: number[]; joias: { no: number; nome: string; base: string; rar?: string; linhas: string[]; pt: string[] }[] }
 export interface Fase {

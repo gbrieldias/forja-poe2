@@ -179,6 +179,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   }
   /** O que entra depois de a build abrir: habilidades lidas da tela e suportes das que vêm de peça. */
   private porCima(p: PerfilSalvo): SkillSalva[] { return p.jogo ? [...suportesDados(p.jogo).filter((x) => !p.skills.some((y) => y.en === x.en)), ...p.skills] : p.skills; }
+  /** A pessoa copiou do jogo uma habilidade que uma peça ou passiva já concede: na conta só existe a concedida, com os suportes da cópia. */
+  private copiada(p: PerfilSalvo, en: string): boolean { return !!p.jogo?.skills.some((x) => x.en === en && !x.dada) && !this.resumo?.skills.some((x) => x.gema === en && !x.fonte); }
   private releMinha(): void {
     const p = this.perfil;
     this.minha = this.sets = null;
@@ -200,6 +202,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       // o que uma peça ou passiva concede só existe na conta: a build guardada não traz
       for (const s of this.resumo?.skills ?? []) {
         if (!s.fonte || !s.gema) continue;
+        const minha = this.copiada(p, s.gema) && m.grupos.find((x) => !x.fonte && x.gemas[0]?.nome === s.gema);
+        if (minha) { minha.concedida = true; continue; }
         const gemas = [{ ...gemaDe(s.gema), nivel: s.nivelGema || null, qualidade: s.qualidade }, ...lista<string>(s.suportes).map((x) => gemaDe(x, true))], conj = (s as { conjunto?: number }).conjunto;
         const g = m.grupos.find((x) => x.gemas[0]?.nome === s.gema && (x.fonte || p.jogo?.skills.some((y) => y.dada && y.en === s.gema)));
         if (g) { g.fonte ||= s.fonte; g.ligado = true; if (p.jogo) g.gemas = gemas; } else m.grupos.push({ rotulo: '', ligado: true, espaco: '', fonte: s.fonte, conjuntos: conj ? [conj] : [1, 2, 3], gemas });
@@ -806,9 +810,11 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const en = s.gema, texto = `suportes de ${gemaDe(en).pt}`;
     if (!p.jogo) return void this.muda(texto, (q) => { q.skills = [...q.skills.filter((x) => x.id !== alvo), { en, id: alvo, nivel: null, base: null, qualidade: null, suportes }]; });
     // a mesma habilidade montada duas vezes: vale a da vez certa
-    const vez = Number(alvo.split('#').pop()) - 1, tem = p.jogo.skills.flatMap((x, k) => (x.en === en && !!x.dada === !!s.fonte ? [k] : [])), k = tem[s.fonte ? 0 : vez] ?? tem[0];
+    const dada = !!s.fonte && !this.copiada(p, en), vez = Number(alvo.split('#').pop()) - 1, tem = p.jogo.skills.flatMap((x, k) => (x.en === en && !!x.dada === dada ? [k] : [])), k = tem[s.fonte ? 0 : vez] ?? tem[0];
     void this.mudaJogo(texto, (j) => {
       if (k != null) j.skills[k].suportes = suportes;
+      // a 0.7.3 guardava os suportes à parte da cópia, e valiam os guardados
+      if (s.fonte && !dada) j.skills = j.skills.filter((x) => x.en !== en || !x.dada);
       else if (s.fonte) j.skills.push({ en, nivel: 1, qualidade: 0, suportes, conjunto: 0, de: 'mao', dada: true });
     });
   }

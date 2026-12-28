@@ -341,6 +341,13 @@ local function ligaSuportes()
   end
   return mudou, feitos
 end
+-- A cópia da pessoa de uma skill que uma peça ou passiva já concede: o Path of Building a desliga, e os suportes dela já foram para a que vale.
+local function repetida(g)
+  local x = not g.source and g.gemList[1]
+  if not x or not x.errMsg then return false end
+  for _, d in ipairs(build.skillsTab.socketGroupList) do if d.source and d.enabled and d.gemList[1] and d.gemList[1].nameSpec == x.nameSpec then return true end end
+  return false
+end
 local function darkness() local e = build.calcsTab.mainEnv; return e and n(e.modDB:Sum("BASE", nil, "Multiplier:MaximumDarkness")) or 0 end
 
 -- id vazio: a build não tem skill que causa dano; vale o grupo principal dela, e as defesas saem certas
@@ -838,7 +845,7 @@ function F.resumo()
       local k = g.gemList[1].nameSpec or "?"
       c[k] = (c[k] or 0) + 1
       local s = g.displaySkillList and g.displaySkillList[g.mainActiveSkill or 1]
-      if s and g.source ~= "Default Attack" then
+      if s and g.source ~= "Default Attack" and not repetida(g) then
         -- uma habilidade que o Path of Building não calcula não pode impedir a build de abrir
         local ok, p = pcall(guarda, "S" .. i, function() return passa({ mainSocketGroup = i }, true) end)
         if not ok then falhou(k, p); p = { dps = 0, bruto = 0, modo = "dps", of = {}, tipos = {}, aviso = "O Path of Building não conseguiu calcular esta habilidade." } end

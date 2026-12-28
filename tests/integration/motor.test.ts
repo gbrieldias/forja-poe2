@@ -178,6 +178,29 @@ test('no personagem montado na Forja, a habilidade que vem de peça ou passiva a
     assert.equal(g.perfil!.jogo!.skills.find((x) => x.en === s.gema)?.dada, true);
   } finally { m.forEach((x) => x.desliga()); g.fecha(); rmSync(dir, { recursive: true, force: true }); }
 });
+test('a habilidade concedida que a pessoa também copiou do jogo é uma só, com os suportes da cópia', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'forja-')), m = [0, 1].map(() => new Ajudante(exe, '--motor', dados, path.join(dir, 'log'), 60_000)), g = new Forja({ dados, usuario: dir, documentos: dir, versao: 'teste' }, m[0], m[1]);
+  try {
+    const j = paraJogo(decodifica((JSON.parse(readFileSync('dados/builds.json', 'utf8')) as Record<string, string>)['b41'])), en = 'Into the Breach';
+    j.skills = [...j.skills.filter((s) => s.en !== en), { en, nivel: 19, qualidade: 0, suportes: ['Clarity I'], conjunto: 0, de: 'copiado' }];
+    await g.criaMao({ nome: 'Teste', classe: j.classe, asc: j.asc, nivel: j.nivel });
+    g.perfil!.jogo = j;
+    await g.poeSkills(j.skills);
+    await parada(g, () => !!g.estado().resumo?.skills.length);
+    const dela = () => g.estado().resumo!.skills.filter((x) => x.gema === en), linhas = () => g.estado().minha!.grupos.filter((x) => x.gemas[0]?.nome === en);
+    assert.equal(dela().length, 1);
+    assert.ok(dela()[0].fonte);
+    assert.deepEqual(linhas().map((x) => [x.concedida, x.gemas.slice(1).map((y) => y.nome)]), [[true, ['Clarity I']]]);
+    // como a 0.7.3 deixava a build depois de "Usar na build"
+    await g.poeSkills([...g.perfil!.jogo!.skills, { en, nivel: 1, qualidade: 0, suportes: ['Clarity II'], conjunto: 0, de: 'mao', dada: true }]);
+    await parada(g, () => String(dela()[0]?.suportes) === 'Clarity II');
+    assert.equal(linhas().length, 1);
+    await g.usaSuportes(dela()[0].id, ['Precision I']);
+    await parada(g, () => String(dela()[0]?.suportes) === 'Precision I');
+    assert.deepEqual(g.perfil!.jogo!.skills.filter((x) => x.en === en).map((x) => [!!x.dada, x.suportes]), [[false, ['Precision I']]]);
+    assert.equal(linhas().length, 1);
+  } finally { m.forEach((x) => x.desliga()); g.fecha(); rmSync(dir, { recursive: true, force: true }); }
+});
 test('melhorar monta uma busca que o site lê, só com o que rende', async () => {
   const { link } = await f.busca({ slot: 'Weapon 1', categoria: 'weapon.twosword', teto: 5, moeda: 'divine', nivel: 88, objetivo: { id: 'dano', pesos: { dps: 1 }, minimos: {} }, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 });
   const q = JSON.parse(gunzipSync(Buffer.from(link.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: { value: { weight: number } }[] }[]; sort?: unknown };
