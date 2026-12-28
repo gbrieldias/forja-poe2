@@ -2,6 +2,15 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## Ainda não lançado
+
+- **O que fazer agora** segue a ordem do endgame que o Fubgun publicou para a 1.0: missão da Fortress, Conquerors of the Atlas uma vez, Atlas cheio, uma liga e, por último, os Masters. No alto, uma barra mostra em que etapa você está.
+- Cada passo diz como fazer. Falta Waystone? Ela explica como subir o tier. Vai aos Halls? Mostra quantas vezes você morreu nos últimos T15. Faltam pontos no Atlas? Diz de onde tirar e estima quantos mapas e horas faltam, pelo seu ritmo.
+- Dentro de um mapa, ela diz se vale ir direto ao chefe ou fazer a liga primeiro.
+- O Atlas só recomenda ponto que já abre para você. O que espera uma parada da Rota aparece depois, com o nome dela.
+- Com o jogo em português, os nomes de mapas, paradas e pontos do Atlas aparecem também em português.
+- A Rota ganhou Conquerors of the Atlas e Masters of the Atlas. O registro do jogo não mostra os dois: você marca quando fizer.
+
 ## 0.8.0 (28/12/2026)
 
 - **O que fazer agora**, primeira tela do menu e também no painel de mapa do jogo: a Forja junta numa ordem só a próxima parada da Rota, o ponto do Atlas, a resistência abaixo do mínimo, o tier em que você está morrendo e o que mais falta para o seu guia. O que ela não consegue ver, não supõe.

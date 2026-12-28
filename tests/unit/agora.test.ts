@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Mapas } from '../../main/src/mapas/mapas';
-import { agora, morrendo } from '../../shared/agora';
+import { agora, ciclo, etapas, morrendo, teto } from '../../shared/agora';
 import type { EstadoMapas, MapaFeito } from '../../shared/tipos';
 
 const vazio = (): EstadoMapas => ({ ...new Mapas(path.resolve('dados'), path.join(tmpdir(), 'forja-agora-nada')).estado(null, ''), ligado: true });
-const mapa = (x: Partial<MapaFeito>): MapaFeito => ({ id: 'MapA', nome: 'A', tier: 15, t: 1, tempo: 60, vezes: 1, mortes: 0, parada: '', dentro: false, desde: null, morreu: false, vale: true, ...x });
+const mapa = (x: Partial<MapaFeito>): MapaFeito => ({ id: 'MapA', nome: 'A', pt: '', tier: 15, t: 1, tempo: 60, vezes: 1, mortes: 0, parada: '', dentro: false, desde: null, morreu: false, vale: true, ...x });
 const com = (l: Partial<MapaFeito>[]): EstadoMapas => ({ ...vazio(), lista: l.map(mapa) });
 const ids = (m: EstadoMapas | null, d: Partial<Parameters<typeof agora>[0]> = {}): string[] => agora({ mapas: m, nivel: 85, resist: null, guia: '', ...d }).map((p) => p.id);
 
@@ -34,10 +34,64 @@ test('mortes: só com cinco mapas do tier e duas com morte, sem contar o mapa ab
   assert.equal(morrendo([1, 1, 0, 0, 0].map((mortes) => mapa({ mortes, tier: 1 }))), null, 'não há tier abaixo do T1');
   assert.ok(ids(com([0, 1, 0, 3, 0].map((mortes) => ({ mortes })))).indexOf('mortes') === 0);
 });
-test('missão terminada: a liga que a pessoa já começou; sem nenhuma, ela escolhe', () => {
-  const e = com([{}]); e.rota.proxima = '';
-  assert.equal(agora({ mapas: e, nivel: 85, resist: null, guia: '' })[0].titulo, 'Escolha uma liga para juntar pontos');
-  const lg = e.rota.ligas.find((x) => x.nome === 'Ritual')!; lg.tem = 2;
-  assert.equal(agora({ mapas: e, nivel: 85, resist: null, guia: '' })[0].titulo, 'Junte os pontos de Ritual');
+const passo = (m: EstadoMapas, id: string, d: Partial<Parameters<typeof agora>[0]> = {}) => agora({ mapas: m, nivel: 85, resist: null, guia: '', ...d }).find((p) => p.id === id)!;
+/** Um jogador com as paradas até `ate` feitas. */
+function perfil(ate: string, l: Partial<MapaFeito>[], pontos = 0): EstadoMapas {
+  const e = com(l), ps = e.rota.paradas, k = ps.findIndex((p) => p.id === ate);
+  ps.forEach((p, i) => { p.feita = i <= k; });
+  e.rota.proxima = ps.find((p) => !p.mao && !p.feita)?.id ?? ''; e.atlas.principal.tem = pontos;
+  return e;
+}
+const fim = (n: number, l: Partial<MapaFeito>[] = [{}]): EstadoMapas => perfil('div', l, n);
+
+test('acabou de chegar nos mapas: a parada pede mais tier, e o passo antes dela é subir a Waystone', () => {
+  const e = perfil('entrada', [{ tier: 2 }, { tier: 3 }]);
+  assert.deepEqual(ids(e), ['tier', 'parada', 'atlas']);
+  const t = passo(e, 'tier'); assert.equal(t.titulo, 'Suba a Waystone até T6'); assert.match(t.porque, /seu maior mapa terminado é T3/); assert.match(t.faz.join(' '), /Doryani vende Waystone até T2/);
+  assert.ok(!ids(perfil('entrada', [{ tier: 6 }])).includes('tier'));
+});
+test('Arbiter não pede Waystone e a tentativa é livre: mortes nos mapas não adiam', () => {
+  const l = [1, 1, 0, 0, 0].map((mortes) => ({ mortes })), e = perfil('ce', l);
+  assert.equal(e.rota.proxima, 'ash'); assert.deepEqual(ids(e), ['parada', 'atlas']); assert.match(passo(e, 'parada').faz[0], /tentativa é livre/);
+  assert.equal(ids(perfil('ash', l))[0], 'mortes', 'nos Halls uma morte perde a tentativa');
+});
+test('Halls: diz com os números da pessoa se ela está pronta', () => {
+  const l = (n: number, m: number) => Array.from({ length: n }, (_, i) => ({ mortes: +(i < m) }));
+  assert.match(passo(perfil('ash', l(10, 3)), 'parada').faz.join(' '), /últimos 10 mapas T15, você morreu em 3/);
+  assert.match(passo(perfil('ash', l(10, 0)), 'parada').faz.join(' '), /sem morrer: bom sinal/);
+  assert.doesNotMatch(passo(perfil('ash', l(4, 1)), 'parada').faz.join(' '), /mapas T15,/, 'com poucos mapas não opina');
+});
+test('missão terminada: Conquerors, encher o Atlas, a liga e por último os Masters', () => {
+  assert.deepEqual(ids(fim(60)), ['conq', 'encher', 'liga', 'mestres', 'atlas']);
+  const e = fim(60); e.rota.paradas.find((p) => p.id === 'conq')!.feita = true;
+  assert.deepEqual(ids(e), ['encher', 'liga', 'mestres', 'atlas']); assert.equal(passo(e, 'encher').titulo, 'Encha o Atlas: faltam 15 pontos');
+  assert.equal(passo(fim(74), 'encher').titulo, 'Encha o Atlas: falta 1 ponto'); assert.ok(!ids(fim(75)).includes('encher'));
+  assert.equal(passo(fim(60), 'conq').marca, 'conq'); assert.equal(passo(fim(60), 'mestres').marca, 'mestres');
+  assert.match(passo(fim(60), 'encher', { entrada: '2 Divine Orb' }).faz.join(' '), /custam 2 Divine Orb hoje/); assert.doesNotMatch(passo(fim(60), 'encher').faz.join(' '), /custam/);
+});
+test('a liga: a que a pessoa já começou; sem nenhuma, ela escolhe; todas cheias, some', () => {
+  const e = fim(75);
+  assert.equal(passo(e, 'liga').titulo, 'Escolha uma liga para farmar');
+  e.rota.ligas.find((x) => x.nome === 'Ritual')!.tem = 2; assert.equal(passo(e, 'liga').titulo, 'Junte os pontos de Ritual');
   for (const x of e.rota.ligas) x.tem = x.de; assert.ok(!ids(e).includes('liga'));
+});
+test('dentro do mapa: direto ao chefe na missão, a liga primeiro no farm', () => {
+  const em = { dentro: true, tempo: 10 };
+  assert.match(passo(perfil('entrada', [em]), 'mapa').faz.join(' '), /direto ao chefe.*só na primeira vez/);
+  const e = fim(75, [em]); e.rota.ligas.find((x) => x.nome === 'Ritual')!.tem = 2;
+  assert.match(passo(e, 'mapa').faz[0], /Faça primeiro Ritual/); assert.match(passo(fim(60, [{ ...em, id: 'MapPrecursorTowerForest' }]), 'mapa').faz[0], /2 pontos/);
+});
+test('as etapas: uma só é a de agora, e a feita fora de ordem conta', () => {
+  assert.deepEqual(etapas(perfil('ash', [{}], 30)).map((x) => x.estado), ['agora', 'depois', 'depois', 'depois', 'depois']);
+  const e = fim(75); assert.deepEqual(etapas(e).map((x) => [x.id, x.estado]), [['missao', 'feita'], ['conq', 'agora'], ['atlas', 'feita'], ['liga', 'depois'], ['mestres', 'depois']]);
+  assert.deepEqual([etapas(e)[0].tem, etapas(e)[0].de], [10, 10]);
+});
+test('maior tier: só mapa terminado, e T16 não conta; ritmo: pausa longa e poucos mapas ficam fora', () => {
+  assert.equal(teto([mapa({ tier: 9 }), mapa({ tier: 12, vale: false })]), 9); assert.equal(teto([mapa({ tier: 16 })]), 15);
+  const l = (d: number[]): MapaFeito[] => d.reduce((v, x) => [...v, mapa({ t: v.at(-1)!.t + x })], [mapa({ t: 1 })]);
+  assert.equal(ciclo(l([300, 300, 9000])), null); assert.equal(ciclo(l([300, 400, 9000, 500, 600])), 500);
+});
+test('no jogo em português, o nome da tela vem junto do inglês', () => {
+  const e = perfil('ash', [{}]); e.rota.paradas.find((p) => p.id === 'ph')!.pt = 'Salões Patriarcais';
+  assert.match(passo(e, 'parada').titulo, /Patriarch Halls \(Salões Patriarcais\)/);
 });

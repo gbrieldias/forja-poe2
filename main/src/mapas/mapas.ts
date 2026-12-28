@@ -9,8 +9,8 @@ import type { PontoAtlas, RegistroMapas, Visita } from './registro';
 export const INICIO = new Date(2026, 11, 11).getTime() / 1000;
 interface Parada { id: string; ordem: number; nome: string; areas: string[]; tier_minimo?: number; depende_de?: string[]; texto: string }
 interface Rota { revisao?: number; patch?: string; pontos_total?: number; progresso?: { feito?: string[] }; paradas: Parada[]; prioridades?: string[]; avisos?: string[] }
-interface NoRec { nome: string; porque?: string; opcao?: string; ordem?: number }
-interface Rec { revisao?: number; patch?: string; pesquisado_em?: string; regras?: { pontos_nucleo?: number }; fases: { requisito?: string; nos: NoRec[] }[]; liga_arvore?: { nome: string; primeiros?: NoRec[] };
+interface NoRec { nome: string; porque?: string; opcao?: string; ordem?: number; /** basta uma destas paradas feita; sem isso, vale o da fase */ abre?: string[] }
+interface Rec { revisao?: number; patch?: string; pesquisado_em?: string; regras?: { pontos_nucleo?: number }; fases: { requisito?: string; abre?: string[]; nos: NoRec[] }[]; liga_arvore?: { nome: string; primeiros?: NoRec[] };
   mestre?: { nome: string; opcao: string; porque: string; enquanto_nao_abre?: { nome: string; opcao: string } } }
 interface No extends NoAtlas { id: string; liga: No[] }
 const GRUPO: Record<string, string> = { Main: 'Árvore principal', Incursion: 'Temple' };
@@ -26,19 +26,21 @@ const json = <T>(p: string): T | null => { try { return JSON.parse(readFileSync(
 const novo = <T extends { revisao?: number }>(a: T | null, b: T | null): T | null => (b && (!a || (b.revisao ?? 0) >= (a.revisao ?? 0)) ? b : a);
 /** Arquivo de fora sem a lista principal não troca o que veio no programa. */
 const valeAtlas = (r: Rec | null): Rec | null => (Array.isArray(r?.fases) ? r : null), valeRota = (r: Rota | null): Rota | null => (Array.isArray(r?.paradas) && r.paradas.length ? r : null);
-/** O caminho mais curto, saindo do que já está pego, do começo ao alvo. */
-function caminho(tem: Set<No>, alvo: No): No[] | null {
+/** O caminho mais curto, saindo do que já está pego, do começo ao alvo. `pode`: por onde ele passa. */
+function caminho(tem: Set<No>, alvo: No, pode: (n: No) => boolean = () => true): No[] | null {
   const de = new Map<No, No>([[alvo, alvo]]), fila = [alvo];
   for (let i = 0; i < fila.length; i++) {
     let n = fila[i];
     if (tem.has(n)) { const c: No[] = []; do { n = de.get(n)!; c.push(n); } while (n !== alvo); return c; }
-    for (const v of n.liga) if (!de.has(v)) { de.set(v, n); fila.push(v); }
+    for (const v of n.liga) if (!de.has(v) && (tem.has(v) || pode(v))) { de.set(v, n); fila.push(v); }
   }
   return null;
 }
 
 export class Mapas {
   private readonly nomes: Record<string, string>;
+  private readonly emPt: Record<string, string>;
+  private pt = false;
   private readonly nos: No[] = [];
   private readonly fios: number[][] = [];
   private readonly porId = new Map<string, No>();
@@ -50,6 +52,7 @@ export class Mapas {
   constructor(private readonly dados: string, private readonly usuario: string) {
     this.genesis = new Genesis(dados, usuario);
     this.nomes = json(path.join(dados, 'mapas', 'nomes.json')) ?? {};
+    this.emPt = json(path.join(dados, 'mapas', 'nomes-pt.json')) ?? {};
     for (const l of readFileSync(path.join(dados, 'mapas', 'atlas_arvore.txt'), 'utf8').split(/\r?\n/)) {
       const c = l.split('\t');
       if (c[0] === 'N') {
@@ -81,21 +84,24 @@ export class Mapas {
   }
   private feitas = new Map<string, string>();
 
+  /** `Matriarch Halls` está nos nomes do jogo como `The Matriarch Halls`. */
+  private emP(nome: string): string { return this.pt ? (this.emPt[nome] ?? this.emPt['The ' + nome] ?? this.emPt[nome + ' Chamber'] ?? '') : ''; }
   estado(r: RegistroMapas | null, texto: string): EstadoMapas {
-    const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), a = this.atlas(r?.atlas ?? new Map<string, PontoAtlas>());
-    return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65).map((m) => this.feito(m, r!)), atlas: a, rota: this.anda(v, r, a),
+    this.pt = r?.pt ?? false;
+    const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), pontos = r?.atlas ?? new Map<string, PontoAtlas>(), prox = this.acha(v, r, pontos), a = this.atlas(pontos);
+    return { ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65).map((m) => this.feito(m, r!)), atlas: a, rota: this.anda(prox, a),
       genesis: this.genesis.estado(r, new Set(a.pegos.flatMap((i) => (this.nos[i].grupo === 'Breach' && !this.nos[i].inicio ? [this.nos[i].nome] : []))), INICIO) };
   }
   private feito(m: Visita, r: RegistroMapas): MapaFeito {
     let mortes = 0, morreu = false;
     for (const [n, q] of m.total) if (r.meu(n)) { mortes += q; morreu ||= (m.agora.get(n) ?? 0) > 0; }
     const dentro = m === r.aqui;
-    return { id: m.id, nome: this.nomes[m.id] ?? m.id, tier: m.nivel - 64, t: m.t, tempo: m.tempo, vezes: m.vezes, mortes, parada: this.rota.paradas.find((p) => p.areas.includes(m.id))?.id ?? '', dentro, desde: dentro ? r.desde : null, morreu: morreu && !dentro, vale: !dentro && !morreu };
+    return { id: m.id, nome: this.nomes[m.id] ?? m.id, pt: this.emP(this.nomes[m.id] ?? ''), tier: m.nivel - 64, t: m.t, tempo: m.tempo, vezes: m.vezes, mortes, parada: this.rota.paradas.find((p) => p.areas.includes(m.id))?.id ?? '', dentro, desde: dentro ? r.desde : null, morreu: morreu && !dentro, vale: !dentro && !morreu };
   }
 
   // ---------- rota ----------
   /** O registro não diz se um mapa foi completado: conta como feito quando a pessoa sai dele sem morrer e abre outro. */
-  private anda(v: Visita[], r: RegistroMapas | null, a: EstadoMapas['atlas']): EstadoMapas['rota'] {
+  private acha(v: Visita[], r: RegistroMapas | null, pontos: Map<string, PontoAtlas>): string {
     const ps = this.rota.paradas, por = new Map(ps.map((p) => [p.id, p])), deArea = new Map(ps.flatMap((p) => p.areas.map((x) => [x, p] as const))), feitas = (this.feitas = new Map<string, string>()), quando = new Map<string, number>();
     for (const id of this.rota.progresso?.feito ?? []) feitas.set(id, 'O registro do jogo mostra que você já fez');
     // a última vez na versão de missão de cada parada: ela só existe enquanto a missão não foi feita
@@ -110,14 +116,19 @@ export class Mapas {
       const morreu = [...m.agora].some(([n, q]) => q > 0 && r!.meu(n));
       if (m.falou || (i < v.length - 1 && !morreu)) feitas.set(p.id, 'Marcada pelo registro: você saiu sem morrer e foi para outro mapa');
     });
+    // um ponto do Atlas que só abre depois de uma parada prova que ela foi feita, mesmo fora deste registro
+    for (const f of this.rec?.fases ?? []) for (const x of f.nos) { const ab = x.abre ?? f.abre ?? []; if (ab.length === 1 && por.has(ab[0]) && !feitas.has(ab[0]) && [...pontos.values()].some((p) => p.pego && p.t >= INICIO && this.porId.get(p.id)?.nome === x.nome)) feitas.set(ab[0], `Marcada pelo Atlas: ${x.nome} só abre depois dela`); }
     const antes = (p: Parada): void => { for (const d of p.depende_de ?? []) { const q = por.get(d); if (q && !feitas.has(d)) feitas.set(d, 'Marcada pelo registro: você já chegou à parada seguinte'); if (q) antes(q); } };
     for (const p of ps) if (quando.has(p.id) || feitas.has(p.id)) antes(p);
     // o clique da pessoa vale, até ela voltar à parada
     for (const [id, x] of Object.entries(this.manual)) if (x.feita) feitas.set(id, 'Marcada por você'); else if (!((quando.get(id) ?? 0) > x.quando)) feitas.delete(id);
-    const prox = ps.find((p) => !feitas.has(p.id) && (p.depende_de ?? []).every((d) => feitas.has(d)));
+    return ps.find((p) => p.areas.length && !feitas.has(p.id) && (p.depende_de ?? []).every((d) => feitas.has(d)))?.id ?? '';
+  }
+  private anda(proxima: string, a: EstadoMapas['atlas']): EstadoMapas['rota'] {
+    const ps = this.rota.paradas, feitas = this.feitas;
     return {
-      patch: this.rota.patch ?? '', total: this.rota.pontos_total ?? 75, gastos: a.principal.tem, proxima: prox?.id ?? '',
-      paradas: ps.map((p) => ({ id: p.id, nome: p.nome, tier: p.tier_minimo ?? 0, texto: p.texto, feita: feitas.has(p.id), como: feitas.get(p.id) ?? '', antes: p.depende_de ?? [] })),
+      patch: this.rota.patch ?? '', total: this.rota.pontos_total ?? 75, gastos: a.principal.tem, proxima,
+      paradas: ps.map((p) => ({ id: p.id, nome: p.nome, pt: this.emP(p.nome), mao: !p.areas.length, tier: p.tier_minimo ?? 0, texto: p.texto, feita: feitas.has(p.id), como: feitas.get(p.id) ?? '', antes: p.depende_de ?? [] })),
       prioridades: this.rota.prioridades ?? [], avisos: this.rota.avisos ?? [],
       ligas: LIGAS.map(([g, t]) => ({ nome: GRUPO[g] ?? g, tem: a.grupos[g]?.tem ?? 0, de: a.grupos[g]?.de ?? 0, texto: t })).filter((x) => x.de),
     };
@@ -137,20 +148,29 @@ export class Mapas {
     const grupos: Record<string, { tem: number; de: number }> = {};
     for (const n of this.nos) if (!n.inicio) { const g = (grupos[n.grupo] ??= { tem: 0, de: 0 }); g.de++; if (tem.has(n)) g.tem++; }
     const pegos = [...tem].map((n) => n.i), rumo: RumoAtlas[] = [], dicas: Record<number, string> = {}, rec = this.rec;
-    const segue = (lado: 1 | 2, l: NoRec[] | undefined, g: string, requisito: string): void => {
+    const poe = (lado: 1 | 2, x: NoRec, n: No, c: No[], requisito: string, aberto: boolean): void => {
+      c.forEach((p) => tem.add(p));
+      rumo.push({ lado, no: n.i, nome: n.nome, pt: this.emP(n.nome), aberto, clica: c[0].nome, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i) });
+    };
+    const segue = (lado: 1 | 2, l: NoRec[] | undefined, g: string): void => {
       for (const x of l ?? []) for (const n of this.nos) {
         if (n.inicio || n.grupo !== g || n.nome !== x.nome) continue;
-        const falta = !tem.has(n);
-        dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque, falta && requisito && `Abre com: ${requisito}`].filter(Boolean).join('. ');
-        const c = falta && caminho(tem, n);
-        if (!c) continue;
-        c.forEach((p) => tem.add(p));
-        rumo.push({ lado, no: n.i, nome: n.nome, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i) });
+        dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque].filter(Boolean).join('. ');
+        const c = tem.has(n) ? null : caminho(tem, n);
+        if (c) poe(lado, x, n, c, '', true);
       }
     };
-    for (const f of rec?.fases ?? []) segue(1, f.nos, 'Main', f.requisito && f.requisito !== 'Nenhum requisito' ? f.requisito : '');
+    // a árvore principal: sempre o primeiro da ordem que já dá para pegar; o que espera uma parada da Rota volta quando ela for feita
+    const doMain = (nome: string): No | undefined => this.nos.find((n) => !n.inicio && n.grupo === 'Main' && n.nome === nome);
+    const lista = (rec?.fases ?? []).flatMap((f) => (f.nos ?? []).flatMap((x) => { const n = doMain(x.nome); return n ? [{ x, n, abre: x.abre ?? f.abre ?? [], requisito: (x.abre ?? f.abre ?? []).map((id) => this.rota.paradas.find((p) => p.id === id)?.nome ?? '').filter(Boolean).join(' ou ') }] : []; })).sort((a, b) => (a.x.ordem ?? 999) - (b.x.ordem ?? 999));
+    const preso = new Set(lista.filter((y) => y.abre.length && !y.abre.some((id) => this.feitas.has(id))).map((y) => y.n));
+    for (const { x, n, requisito } of lista) dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque, preso.has(n) && !tem.has(n) && requisito && `Abre com: ${requisito}`].filter(Boolean).join('. ');
+    for (const aberto of [true, false]) for (let foi = true; foi;) {
+      foi = false;
+      for (const y of lista) { const c = tem.has(y.n) ? null : caminho(tem, y.n, (n) => !aberto || !preso.has(n)); if (c && (!aberto || !preso.has(y.n))) { poe(1, y.x, y.n, c, aberto ? '' : y.requisito, aberto); foi = true; break; } }
+    }
     const lg = rec?.liga_arvore?.nome ?? '', g = lg === 'Temple' ? 'Incursion' : lg;
-    if (g) segue(2, rec!.liga_arvore!.primeiros, g, '');
+    if (g) segue(2, rec!.liga_arvore!.primeiros, g);
     const m = rec?.mestre;
     return {
       data: (rec?.pesquisado_em ?? '').replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), patch: rec?.patch ?? '', pegos, soltos, rumo, dicas, grupos,

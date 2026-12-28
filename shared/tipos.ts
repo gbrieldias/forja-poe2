@@ -359,13 +359,13 @@ export interface OficinaCraft {
 }
 // ---------- mapas ----------
 /** Um mapa aberto pela pessoa. `t` e `desde`: segundos; `desde` nulo: o tempo não corre (fora dele, ou AFK). `vale`: entra nas médias. */
-export interface MapaFeito { id: string; nome: string; tier: number; t: number; tempo: number; vezes: number; mortes: number; /** a parada da Rota que este mapa é; vazio nos outros */ parada: string; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
+export interface MapaFeito { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; tier: number; t: number; tempo: number; vezes: number; mortes: number; /** a parada da Rota que este mapa é; vazio nos outros */ parada: string; dentro: boolean; desde: number | null; morreu: boolean; vale: boolean }
 /** `t`: 0 comum, 1 notável, 2 chave; `g`: posição na folha de ícones */
 export interface NoAtlas { i: number; x: number; y: number; t: 0 | 1 | 2; g: number; grupo: string; inicio: boolean; nome: string; e: string[]; op: string[] }
 /** `fios`: [de, para] em linha reta, ou [de, para, cx, cy] em arco */
 export interface ArvoreAtlas { nos: NoAtlas[]; fios: number[][] }
-export interface RumoAtlas { lado: 1 | 2; no: number; nome: string; opcao: string; porque: string; requisito: string; nos: number[] }
-export interface ParadaRota { id: string; nome: string; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
+export interface RumoAtlas { lado: 1 | 2; no: number; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** já dá para pegar: nada no caminho espera uma parada da Rota */ aberto: boolean; /** o primeiro ponto do caminho, o que se clica agora */ clica: string; opcao: string; porque: string; requisito: string; nos: number[] }
+export interface ParadaRota { id: string; nome: string; /** o nome no jogo em português; vazio nos outros idiomas */ pt: string; /** o registro não mostra: só a pessoa marca */ mao: boolean; tier: number; texto: string; feita: boolean; como: string; antes: string[] }
 export type WombGenesis = 'Currency' | 'Ring' | 'Amulet' | 'Belt';
 /** Ponto da Genesis Tree. `t`: 0 comum, 1 notável, 2 womb; `g`: um ponto com o mesmo desenho, para buscar cada imagem uma vez */
 export interface NoGenesis { i: number; x: number; y: number; t: 0 | 1 | 2; womb: WombGenesis | 'Breachstone'; nome: string; e: string[]; op: string[]; g: number }
