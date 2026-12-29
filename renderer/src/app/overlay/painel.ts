@@ -24,6 +24,7 @@ import { Copiados } from '../shared/copiados';
 import { DicaTela } from '../shared/dica';
 import { VistaPronto } from '../shared/pronto';
 import { VistaWaystone } from '../shared/waystone';
+import { Logo } from '../shared/logo';
 import { Icone } from '../shared/icone';
 import { EscolheObjetivo } from '../shared/objetivo';
 import { NaoBate, Item, Lado, SeletorFase } from '../shared/pecas';
@@ -34,13 +35,13 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
 /** O painel que aparece por cima do jogo. */
 @Component({
   selector: 'f-painel', changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NaoBate, NgTemplateOutlet, Copiados, VistaWaystone, VistaPronto, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
+  imports: [Logo, NaoBate, NgTemplateOutlet, Copiados, VistaWaystone, VistaPronto, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
   host: { '[class.compacto]': '!cheio()' },
   template: `
     @if (loja.pronto()) {
       @let e = loja.e();
       <header #topo>
-        <div class="alca" [class.preso]="loja.aj().preso"><span class="logo"><f-icone n="bigorna" [t]="25" /><b>FORJA</b></span></div>
+        <div class="alca" [class.preso]="loja.aj().preso"><span class="logo"><f-logo [a]="26" /></span></div>
         @if (cena()?.tipo === 'build') {
           @if (e.perfis.length > 1 && cheio()) { <select aria-label="Build" (change)="loja.tenta('build.escolhe', { id: $any($event.target).value })">@for (p of e.perfis; track p.id) { <option [value]="p.id" [selected]="p.id === e.perfil?.id">{{ p.nome }}</option> }</select> }
           <button [title]="cheio() ? 'Encolher' : 'Painel completo'" [attr.aria-label]="cheio() ? 'Encolher' : 'Painel completo'" (click)="loja.tenta('ajustes.muda', { modoPainel: cheio() ? 'compacto' : 'completo' })"><f-icone [n]="cheio() ? 'minimiza' : 'maximiza'" [t]="14" /></button>

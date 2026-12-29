@@ -9,6 +9,7 @@ import { VersaoNova } from '../core/versao';
 import { DicaTela } from '../shared/dica';
 import { Icone } from '../shared/icone';
 import { NovidadesJanela } from './novidades';
+import { Logo } from '../shared/logo';
 
 const MENU: { nome: string; itens: string[][] }[] = [
   { nome: 'No jogo', itens: [['agora', 'O que fazer agora']] },
@@ -19,11 +20,11 @@ const MENU: { nome: string; itens: string[][] }[] = [
   { nome: 'Programa', itens: [['overlay', 'Painéis no jogo'], ['sobre', 'Sobre']] },
 ];
 @Component({
-  selector: 'f-casca', changeDetection: ChangeDetectionStrategy.OnPush, imports: [DicaTela, NovidadesJanela, RouterOutlet, RouterLink, RouterLinkActive, Icone, NumPipe, QuandoPipe],
+  selector: 'f-casca', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Logo, DicaTela, NovidadesJanela, RouterOutlet, RouterLink, RouterLinkActive, Icone, NumPipe, QuandoPipe],
   host: { '[class.curto]': 'curto()' },
   template: `
     <header class="barra">
-      <span class="logo" title="Forja PoE2"><f-icone n="bigorna" [t]="27" /><b>FORJA</b></span>
+      <span class="logo" title="Forja PoE2"><f-logo [a]="28" /><f-icone n="bigorna" [t]="30" /></span>
       @if (loja.pronto()) {
         @let e = loja.e(); @let c = loja.conta();
         @if (e.perfil) {
@@ -71,13 +72,13 @@ const MENU: { nome: string; itens: string[][] }[] = [
     @else if (loja.recado(); as r) { <div class="recado solto surge" [class]="r.tom" role="status"><span>{{ r.texto }}</span><button class="leve so" aria-label="Fechar aviso" (click)="loja.recado.set(null)"><f-icone n="fecha" [t]="13" /></button></div> }`,
   styles: `
     :host { display: grid; grid-template: 50px minmax(0, 1fr) / 208px minmax(0, 1fr); height: 100%; }
-    :host(.curto) { grid-template-columns: 56px minmax(0, 1fr); nav { > * { scrollbar-width: none; } p { height: 1px; margin: 7px 10px; padding: 0; background: var(--linha-2); font-size: 0; &:first-child { display: none; } } a > span, .versao > .corta { display: none; } a, .versao { justify-content: center; padding-inline: 0; } .rodape { flex-direction: column; align-items: stretch; gap: 0; } .encolhe { margin: 0 auto; } } .logo b { display: none; } .logo { width: auto; padding: 0 6px 0 15px; } }
+    :host(.curto) { grid-template-columns: 56px minmax(0, 1fr); nav { > * { scrollbar-width: none; } p { height: 1px; margin: 7px 10px; padding: 0; background: var(--linha-2); font-size: 0; &:first-child { display: none; } } a > span, .versao > .corta { display: none; } a, .versao { justify-content: center; padding-inline: 0; } .rodape { flex-direction: column; align-items: stretch; gap: 0; } .encolhe { margin: 0 auto; } } .logo f-logo { display: none; } .logo f-icone { display: inline-block; } .logo { width: auto; padding: 0 6px 0 13px; } }
     .barra { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; background: var(--g-topo); border-bottom: 1px solid var(--linha-2); box-shadow: var(--reflexo); -webkit-app-region: drag; container-type: inline-size;
       select, button { -webkit-app-region: no-drag; } select { min-height: 30px; font-size: 13px; } .s1 { width: 210px; } .s2 { width: 190px; } .s3 { width: 128px; } .puxa { margin-left: auto; }
       .j { width: 46px; height: 49px; border: 0; background: none; color: var(--texto-2); display: grid; place-items: center; &:hover { background: rgb(255 255 255 / .08); color: var(--titulo); } &:active { background: rgb(255 255 255 / .04); } &.x { margin-left: -8px; &:hover { background: #c4453f; color: #fff; } } } .j + .j { margin-left: -8px; } }
-    .logo { width: 200px; padding-left: 20px; }
+    .logo { width: 200px; padding-left: 20px; f-icone { display: none; } }
     .conta { display: flex; align-items: center; gap: 14px; margin-left: 8px; color: var(--fraco); font-size: 13px; white-space: nowrap; min-width: 0; b { font-size: 15px; color: var(--titulo); } }
-    @container (max-width: 1120px) { .mais1 { display: none; } .s1 { width: 170px !important; } .s2 { width: 150px !important; } .logo b { display: none; } .logo { width: auto; padding-right: 8px; } }
+    @container (max-width: 1120px) { .mais1 { display: none; } .s1 { width: 170px !important; } .s2 { width: 150px !important; } .logo f-logo { display: none; } .logo f-icone { display: inline-block; } .logo { width: auto; padding-right: 8px; } }
     .gira { width: 13px; height: 13px; flex: none; border: 2px solid var(--ouro); border-right-color: transparent; border-radius: 50%; animation: gira .9s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
     nav { display: flex; flex-direction: column; background: var(--menu); border-right: 1px solid var(--linha); min-height: 0;
       .rola { overflow: auto; flex: 1; padding: 6px 8px 8px; }

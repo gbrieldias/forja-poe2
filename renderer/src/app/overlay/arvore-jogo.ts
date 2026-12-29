@@ -3,6 +3,7 @@ import type { AjustesArvore, DadosArvore, FiltroArvore } from '../../../../share
 import { aparencia } from '../core/aparencia';
 import { Loja } from '../core/loja';
 import { CORES, ESPECIAL, monta, pinta, visivel } from '../shared/desenho-arvore';
+import { Logo } from '../shared/logo';
 import { Icone } from '../shared/icone';
 import { Regua } from '../shared/regua';
 import { SeletorFase } from '../shared/pecas';
@@ -10,12 +11,12 @@ import { campos } from './campo';
 
 /** Só o desenho e uma barra; o resto da janela deixa o clique ir para o jogo. */
 @Component({
-  selector: 'f-arvore-jogo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone, Regua, SeletorFase],
+  selector: 'f-arvore-jogo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Logo, Icone, Regua, SeletorFase],
   template: `
     <canvas #cv></canvas>
     @if (loja.pronto()) {
       <div class="barra" #barra>
-        <div class="fila"><span class="logo"><f-icone n="bigorna" [t]="24" /><b>FORJA</b></span><strong>Árvore passiva</strong><f-fase /><span class="puxa"></span><button class="bt" [attr.aria-pressed]="asc()" (click)="asc.set(!asc())">Ascendência</button><button class="bt" (click)="loja.tenta('arvore.fecha', null)">Fechar</button></div>
+        <div class="fila"><span class="logo"><f-logo [a]="26" /></span><strong>Árvore passiva</strong><f-fase /><span class="puxa"></span><button class="bt" [attr.aria-pressed]="asc()" (click)="asc.set(!asc())">Ascendência</button><button class="bt" (click)="loja.tenta('arvore.fecha', null)">Fechar</button></div>
         <div class="fila">
           <button class="bt so" title="Menor" aria-label="Menor" (click)="muda({ escala: escala(1 / 1.04) })"><f-icone n="minimiza" [t]="13" /></button><span class="num">{{ (v().escala * 100).toFixed(0) }}%</span><button class="bt so" title="Maior" aria-label="Maior" (click)="muda({ escala: escala(1.04) })"><f-icone n="mais" [t]="13" /></button>
           @for (s of setas; track s[0]) { <button class="bt so" [attr.aria-label]="'Mover para ' + s[1]" (click)="muda({ x: v().x + s[2], y: v().y + s[3] })"><f-icone [n]="s[0]" [t]="13" /></button> }

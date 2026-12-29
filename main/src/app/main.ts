@@ -609,7 +609,7 @@ function inicia(): void {
   let motivo = '', saindo = false, quedas: number[] = [];
   const volta = (): void => { if (!janela) return; if (janela.isMinimized()) janela.restore(); naTela(janela); janela.show(); janela.focus(); };
   const sai = (por: string): void => { motivo = por; saindo = true; app.quit(); };
-  janela = criaPrincipal(oculta, forja.aj.aparencia);
+  janela = criaPrincipal(oculta, forja.aj.aparencia, forja.aj.animar);
   anota(`abriu, versão ${app.getVersion()}`);
   janela.on('close', (e) => {
     const por = motivo || 'Alt+F4 ou pedido do Windows';
