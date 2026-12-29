@@ -15,3 +15,14 @@ export function resumoNaTela<T extends Resumo>(r: T, tela: Record<string, DpsTel
   if (!Object.keys(tela).length) return r;
   return { ...r, conta: r.conta && naTela(r.conta, tela[gemaDoId(r.usar ?? '')]?.fator), skills: r.skills.map((s) => (s.jogo && tela[s.gema] ? { ...s, jogo: s.jogo * tela[s.gema].fator } : s)) };
 }
+/** Dano ao longo do tempo não entra no DPS do painel do jogo: quem vive dele é julgado pela conta inteira. */
+const DOT = 0.05;
+/**
+ * A comparação de peça julga o dano pelo número que a pessoa vê no jogo. Quem escolheu um inimigo quer saber contra ele, e aí vale a outra conta.
+ * As contas entram juntas: ou todas usam o número do jogo, ou nenhuma.
+ */
+export function julgaPeloJogo(antes: Conta, novos: Conta[], cenario: string): boolean {
+  if (cenario !== 'build' || !(antes.jogo && antes.jogo.dps > 0)) return false;
+  return [antes, ...novos].every((c) => (c.jogo || c.dps <= 0) && (c.of['TotalDotDPS'] ?? 0) <= c.dps * DOT);
+}
+export const peloJogo = (c: Conta): Conta => ({ ...c, peloJogo: true, ...(c.jogo ? {} : { jogo: { dps: 0, medio: 0, velocidade: 0 } }) });

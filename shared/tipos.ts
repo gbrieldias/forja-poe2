@@ -47,6 +47,8 @@ export interface Conta {
   conjunto?: number;
   /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
   jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
+  /** nesta comparação, o dano julgado é o da tela do jogo, e não o contra o inimigo */
+  peloJogo?: boolean;
   ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
   /** O que pede mais atributo do que o personagem tem, e por isso o jogo desliga */
   pede?: SemAtributo[];

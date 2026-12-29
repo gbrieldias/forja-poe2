@@ -70,7 +70,7 @@ function linhasDe(a: Conta, d: Conta, o: Objetivo, cenario: string, medidas: rea
     return { id, nome, nota: 'Dano de uma vez, contra o inimigo escolhido', foco: k === 'total' && !!(o.pesos.dps || o.pesos.ambush), a: num(x), d: num(y), v: y - x, cor: tom(y - x), dif: x ? pct((y / x - 1) * 100) : 'novo' };
   }) : [];
   return [...jogo, ...amb, ...medidas.filter((m) => m.id !== 'outras' && m.id !== 'ambush').map((m) => {
-    const x = m.le(a), y = m.le(d), v = variacao(m, a, d), foco = !!o.pesos[m.id] || o.minimos[m.id] != null;
+    const luta = (c: Conta): Conta => ({ ...c, peloJogo: false }), x = m.le(luta(a)), y = m.le(luta(d)), v = variacao(m, luta(a), luta(d)), foco = !!o.pesos[m.id] || o.minimos[m.id] != null;
     return { id: m.id, nome: m.id === 'dps' ? `DPS contra ${cenario}` : m.nome, nota: m.nota ?? '', foco, a: casas(m, x), d: casas(m, y), v, cor: tom(v), dif: m.escala === 'pontos' ? sinal(v, m.casas ? 1 : 0) : x === 0 ? 'novo' : pct(v) };
   })].filter((l) => todas || l.a !== l.d);
 }

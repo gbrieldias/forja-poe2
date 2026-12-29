@@ -4,6 +4,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## 0.16.0 (28/12/2026)
 
+- **A porcentagem de dano na comparação sai do DPS do painel do jogo**, o mesmo número mostrado. Com um inimigo escolhido, ou em build de dano ao longo do tempo, segue a conta contra o inimigo.
 - **O dano parte do número do jogo.** O DPS lido do painel de habilidades, ou digitado em Resumo, vira o ponto de partida do dano e das comparações de peça.
 - **Ctrl+C já responde.** Copiar um item no jogo abre a comparação sozinha: troque, fique com a sua, ou o que falta para poder trocar. Não precisa de outra tecla. Dá para desligar em Ajustes.
 - **Os dois anéis lado a lado.** Cada diferença contra o Anel 1 e contra o Anel 2 na mesma tabela, e a resposta diz qual deles sai.

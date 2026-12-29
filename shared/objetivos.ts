@@ -2,7 +2,7 @@
 // Nenhum número nasce aqui: cada medida lê um valor já calculado pelo Path of Building ou, no Ambush, pelo motor da Forja (docs/CALCULATIONS.md). Medida nova entra só nesta lista.
 import type { Conta, Medida, Objetivo } from './tipos';
 
-type Numeros = Pick<Conta, 'dps' | 'ficha' | 'of' | 'ambush'> & { outras?: Record<string, number> };
+type Numeros = Pick<Conta, 'dps' | 'ficha' | 'of' | 'ambush' | 'jogo' | 'peloJogo'> & { outras?: Record<string, number> };
 export interface DefMedida {
   id: Medida; nome: string; grupo: 'Dano' | 'Defesa' | 'Resistências' | 'Recursos e atributos' | 'Exploração';
   le: (c: Numeros) => number;
@@ -14,7 +14,7 @@ export interface DefMedida {
 const f = (k: string) => (c: Numeros): number => c.ficha[k] ?? 0;
 const o = (k: string) => (c: Numeros): number => c.of[k] ?? 0;
 export const MEDIDAS: DefMedida[] = [
-  { id: 'dps', nome: 'Dano por segundo', grupo: 'Dano', le: (c) => c.dps, escala: 'rel' },
+  { id: 'dps', nome: 'Dano por segundo', grupo: 'Dano', le: (c) => (c.peloJogo && c.jogo ? c.jogo.dps : c.dps), escala: 'rel' },
   { id: 'medio', nome: 'Dano médio por uso', grupo: 'Dano', le: o('AverageDamage'), escala: 'rel' },
   { id: 'rajada', nome: 'Dano da rajada', grupo: 'Dano', le: o('AverageBurstDamage'), escala: 'rel', nota: 'Só existe em habilidades que o Path of Building calcula em rajada.' },
   { id: 'ambush', nome: 'Ambush completo', grupo: 'Dano', le: (c) => c.ambush?.total ?? 0, escala: 'rel', nota: 'O golpe em Ambush, o Corrupted Blood que ele deixa e a explosão do Engulf, somados. Só existe com o Ambush ligado na conta.' },

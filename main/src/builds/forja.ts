@@ -14,7 +14,7 @@ import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
 import { PARADO, type Ajudante } from '../pob/ajudante';
 import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild, marksDe, semMark } from '../pob/build-xml';
-import { fatorTela, gemaDoId, naTela, resumoNaTela } from '../../../shared/tela';
+import { fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela } from '../../../shared/tela';
 import { atributosIncertos, completude, niveisSomados } from '../../../shared/completude';
 import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
@@ -279,8 +279,12 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (this.b.ativo !== v.p.id) throw new Error('Você abriu outra build antes de a conta terminar. Tente de novo.');
     if (op !== 'comparar' && op !== 'unicos') return r;
     // o antes e o depois partem do mesmo número, o que o jogo mostra
-    const f = v.p.tela?.[gemaDoId(String(a['skill'] ?? ''))]?.fator, um = (c: Cru): Cru => ({ ...c, antes: naTela(c.antes, f), op: lista<Cru['op'][number]>(c.op).map((o) => ({ ...o, novo: naTela(o.novo, f) })) });
-    return f ? ((Array.isArray(r) ? (r as Cru[]).map(um) : um(r as Cru)) as T) : r;
+    const f = v.p.tela?.[gemaDoId(String(a['skill'] ?? ''))]?.fator, um = (c: Cru): Cru => {
+      const op = lista<Cru['op'][number]>(c.op), vale = julgaPeloJogo(c.antes, op.map((o) => o.novo), v.p.cenario), poe = (x: Conta): Conta => (vale ? peloJogo(naTela(x, f)) : naTela(x, f));
+      return { ...c, antes: poe(c.antes), op: op.map((o) => ({ ...o, novo: poe(o.novo) })) };
+    };
+    const x = r as unknown as Cru | Cru[];
+    return (Array.isArray(x) ? x.map(um) : x?.antes ? um(x) : x) as unknown as T;
   }
   /** Habilidade da conta. Vazia numa build sem dano, como suporte ou personagem novo: aí só as defesas contam. */
   private async alvo(todas = this.perfil?.objetivo.pesos.outras, v = this.agora(), de?: string): Promise<{ skill: string; outras: string[]; ambush: boolean }> {
