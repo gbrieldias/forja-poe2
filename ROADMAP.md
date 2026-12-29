@@ -22,12 +22,14 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Ambush contra o jogo: o número da habilidade dentro e fora do Stealth, com a Darkness anotada.
 
 - [ ] Alt+C e Ctrl+Shift+C numa Waystone com o jogo aberto.
+- [ ] Buscar melhorias sem janela, no site oficial com a conta aberta: se os anúncios vêm e se "Sum" ordena. Até aqui foi com uma página de teste.
 - [ ] Melhorar uma peça com anúncios de verdade: quanto o ganho previsto pela pesquisa fica do ganho da peça trazida. Até aqui foi com mercado simulado.
 
 ## Depois
 
 - [ ] Melhorar uma peça: a análise de todas as peças leva cerca de 100 segundos num personagem completo. Dividir entre os dois motores.
-- [ ] Melhorar uma peça: duas trocas ao mesmo tempo (anel e amuleto, por exemplo). Hoje cada espaço é visto sozinho.
+- [ ] Conselheiro: runas e jewels dentro dos conjuntos, e lembrar "Não trocar" ao fechar.
+- [ ] Conselheiro: avisar quando um atributo está a pouco de um salto. Hoje a curva só aparece nos detalhes técnicos.
 - [ ] Preços por cima das recompensas do Ritual e da aba de moedas, por foto: faltam prints das duas telas.
 - [ ] Avisar quando o jogo foi aberto como administrador: os atalhos não chegam à Forja, e hoje ela não diz por quê.
 - [ ] Guia da campanha que anda sozinho pela área, em cima do ato que a Forja já sabe. Precisa de um roteiro próprio, conferido na 1.0.

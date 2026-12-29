@@ -11,6 +11,7 @@
 - **Pôr na build** a peça que está embaixo do mouse, com uma tecla.
 - **Avaliar um item em três partes:** valor de mercado, compatibilidade com a build e potencial de crafting (ITEM_OPTIMIZER.md).
 - **Objetivos por build:** 21 prontos ou próprios, com pesos e mínimos. Valem para comparar, melhorar e buscar.
+- **Conselheiro da Forja:** até três trocas juntas dentro do orçamento, com planos, explicação e ordem de vestir (FORJA_ADVISOR.md).
 - **Melhorar uma peça:** diz o que trocar primeiro e por quê, o que a build pede em cada espaço, e monta pesquisas que não dependem do que a peça em uso tem. Únicos à venda e anúncios trazidos do site são calculados inteiros (ITEM_OPTIMIZER.md).
 - **Perigo da Waystone:** quantos golpes a build aguenta a menos com os modificadores dela, e os que você marcou como "nunca faço".
 - **O craft já saiu?** Escolha o que quer na peça em Craft; Alt+C no jogo diz se ela já tem.

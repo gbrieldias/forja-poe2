@@ -86,7 +86,7 @@ export function agora(d: DadosAgora): PassoAgora[] {
     passos.push(noMapa(m, aqui, ciclo(l)));
   }
   if (naParada) passos.push({ id: 'parada', titulo: `Você está na parada: ${nome(parada!)}`, porque: parada!.texto, faz: riscos(parada!, l), vai: ['rota', 'Ver a Rota'] });
-  if (d.resist?.length) passos.push({ id: 'resist', titulo: `Suba a resistência a ${E(d.resist.map((x) => x.nome))}`, porque: `Está abaixo do mínimo que você marcou: ${E(d.resist.map((x) => `${x.nome} ${Math.round(x.tem)}% de ${x.min}%`))}.`, faz: ['Troque a peça que menos rende por uma com essa resistência.'], vai: ['melhorar', 'Melhorar uma peça'] });
+  if (d.resist?.length) passos.push({ id: 'resist', titulo: `Suba a resistência a ${E(d.resist.map((x) => x.nome))}`, porque: `Está abaixo do mínimo que você marcou: ${E(d.resist.map((x) => `${x.nome} ${Math.round(x.tem)}% de ${x.min}%`))}.`, faz: ['Troque a peça que menos rende por uma com essa resistência.'], vai: ['melhorar', 'Melhorar equipamento'] });
   // nos dois Arbiters a tentativa é livre: morrer nos mapas não é motivo para adiar
   if (mo && !(parada && !parada.tier)) passos.push({ id: 'mortes', titulo: 'Use Waystones de um tier abaixo por alguns mapas', porque: `Você morreu em ${mo.n} dos últimos ${ULTIMOS} mapas de nível ${mo.nivel}.`, faz: ['Sugestão da Forja, pelas mortes do registro. Volte quando parar de morrer.'], vai: ['tempos', 'Ver os mapas'] });
   if (parada && !naParada) {
@@ -144,7 +144,7 @@ function segura(l: MapaFeito[], b: BuildFarm | null, meta: number): PassoAgora |
     if (b.sobra.length) faz.push(`Sobra resistência: ${E(b.sobra.map((y) => `${y.nome} ${y.n}%`))} acima do máximo. É o lugar de encaixar ${g.id === 'raridade' ? 'raridade' : g.id === 'defesa' ? 'vida ou resistência a caos' : 'dano'} sem perder defesa.`);
   }
   const titulo = g.id === 'defesa' ? 'O que segura o seu farm é a defesa' : g.id === 'dano' ? 'O que segura o seu farm é o dano' : `Dano e defesa dão conta. Falta raridade: ${Math.round(b!.raridade)}% de ${meta}%`;
-  return { id: 'build', titulo, porque: base + (g.id === 'raridade' ? ` A meta de ${meta}% para farmar é do Fubgun.` : ' O critério é da Forja.'), faz, vai: ['melhorar', 'Melhorar uma peça'] };
+  return { id: 'build', titulo, porque: base + (g.id === 'raridade' ? ` A meta de ${meta}% para farmar é do Fubgun.` : ' O critério é da Forja.'), faz, vai: ['melhorar', 'Melhorar equipamento'] };
 }
 /** O que pode dar errado na parada, com os números da própria pessoa. */
 function riscos(p: ParadaRota, l: MapaFeito[]): string[] {

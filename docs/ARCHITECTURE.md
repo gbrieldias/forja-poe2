@@ -17,6 +17,7 @@ painel no jogo   ─┼─ ponte ─ processo ────┼─ forja-ajudante 
 | `main/src/overlay`, `windows`, `game` | painel, árvore, janela principal, janela do jogo |
 | `main/src/prices`, `trade`, `clipboard`, `client-log`, `services` | cotações, busca, item copiado, registro do jogo, rede |
 | `main/src/imagens` | lista de imagens, quem acha a de cada item, busca e guarda (IMAGENS.md) |
+| `main/src/builds/conselheiro.ts`, `shared/combina.ts`, `shared/explica.ts` | que peças trocar juntas, os planos e as frases (FORJA_ADVISOR.md) |
 | `main/src/windows/mercado.ts` | janela do mercado: a barra da Forja em cima, o site isolado embaixo |
 | `main/src/services/versao.ts` | procura, confere e instala a versão nova (BUILD.md) |
 | `main/src/overlay/foco.ts` | passa o teclado do jogo para o painel e de volta |

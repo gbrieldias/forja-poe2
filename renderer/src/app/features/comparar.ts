@@ -40,7 +40,7 @@ export class Comparar {
   protected async pega(t: HTMLTextAreaElement): Promise<void> { const x = await this.loja.tenta('item.copiado', null); if (typeof x === 'string' && x) { t.value = x; await this.vai(x); } else this.loja.diz('A última coisa copiada não é um item do jogo.', 'perda'); }
   protected async vai(texto: string): Promise<void> {
     if (!texto.trim()) return this.loja.diz('Cole um item antes.', 'perda');
-    if (texto.length > 20_000) return this.loja.diz('Isso parece a página inteira de anúncios. Para avaliar todos de uma vez, use Melhorar uma peça.', 'perda');
+    if (texto.length > 20_000) return this.loja.diz('Isso parece a página inteira de anúncios. Para avaliar todos de uma vez, use Melhorar equipamento.', 'perda');
     // Waystone não se veste: em vez de comparar, mostra o que ela faz com a build
     const m = await this.loja.tenta('item.waystone', { texto: texto.trim() }, 'Lendo o item');
     // sem resposta útil o `tenta` devolve true; null é erro, que já está escrito na tela

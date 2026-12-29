@@ -57,7 +57,7 @@ export class Precos {
   protected cola(e: ClipboardEvent, t: HTMLTextAreaElement): void { const x = e.clipboardData?.getData('text') ?? ''; if (!x.trim()) return; e.preventDefault(); t.value = x; this.ve(x); }
   protected ve(texto: string): void {
     if (!texto.trim()) return this.loja.diz('Cole um item antes.', 'perda');
-    if (texto.length > 20_000) return this.loja.diz('Isso parece a página inteira de anúncios. Para avaliar todos de uma vez, use Melhorar uma peça.', 'perda');
+    if (texto.length > 20_000) return this.loja.diz('Isso parece a página inteira de anúncios. Para avaliar todos de uma vez, use Melhorar equipamento.', 'perda');
     this.texto.set(texto.trim()); this.vez.update((n) => n + 1);
   }
 }

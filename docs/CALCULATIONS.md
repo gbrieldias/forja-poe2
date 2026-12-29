@@ -84,6 +84,9 @@ A tela do jogo mostra o DPS da habilidade, não a Rage. Com o DPS e o nível lid
 - **Mínimo de pontos:** reta entre pontos e ganho em 36 raras sorteadas e calculadas, no ganho pedido, com folga do tamanho do erro dela.
 - **Regras da Forja, não do Path of Building:** os pesos do objetivo "Recomendado pela Forja" (dano 1, vida efetiva 0,5, maior golpe 0,5) e a troca do maior ganho por um que dê 85% dele por metade do preço.
 - **Troca:** alguma medida com peso no objetivo cai 5% ou mais.
+- **Várias peças juntas:** todas vestidas de uma vez, numa conta só do Path of Building. É igual a vestir uma a uma, e tem teste. O ganho nunca é a soma dos ganhos.
+- **Previsão dos conjuntos:** estimativa da Forja que só escolhe quais calcular. Nunca aparece na tela (OPTIMIZATION_ENGINE.md).
+- **Cortes dos planos:** 50%, 85% e 99,5% do maior ganho, e 70% dele por um décimo do preço, critério da Forja (RECOMMENDATION_ENGINE.md).
 
 ## Perigo da Waystone
 

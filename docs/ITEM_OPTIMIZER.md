@@ -49,10 +49,13 @@ Tudo em `main/src/builds/analise.ts`, com contas do Path of Building:
 
 Estratégia que não viraria pesquisa útil não aparece: a tela diz qual ficou de fora e por quê. Duas que pediriam o mesmo viram uma.
 
-### Os três modos
+### Os modos
 
-- **Recomendação da Forja:** o conselho, a ordem em que vale gastar e o diagnóstico. "Já à venda" é um item com preço, calculado; "Rara possível" é estimativa. As duas colunas nunca se misturam.
-- **Melhorar equipamento:** o que a peça segura, o que a nova precisa trazer, o que rende, o que dá para perder, e as pesquisas.
+As cinco abas estão em FORJA_ADVISOR.md.
+
+- **Conselheiro da Forja:** os planos, a ordem em que vale gastar e o diagnóstico. "Já à venda" é um item com preço, calculado; "Rara possível" é estimativa. As duas colunas nunca se misturam.
+- **Melhorar uma peça:** o que a peça segura, o que a nova precisa trazer, o que rende, o que dá para perder, e as pesquisas.
+- **Exigir atributos,** na Pesquisa avançada: prefixos e sufixos obrigatórios, com valor mínimo. Única ou anúncio sem eles sai da lista e dos planos (`temAtributo`, em `shared/otimiza.ts`).
 - **Pesquisa avançada:** restrições, pesos, o que cada pesquisa pede e "Detalhes da análise".
 
 O texto do conselho sai de regras fixas em `shared/recomenda.ts`. Sem IA: os mesmos números dão sempre a mesma frase.
@@ -66,9 +69,9 @@ O texto do conselho sai de regras fixas em `shared/recomenda.ts`. Sem IA: os mes
 ### Os anúncios
 
 1. **Únicos:** os que o poe.ninja lista na liga e cabem no espaço são simulados um a um, sem ninguém pedir. O preço é o médio.
-2. **Buscar melhorias:** abre a pesquisa oficial com os pesos no endereço. Se ela passar do tamanho que o site aceita, saem os atributos que menos rendem.
-3. **As melhores primeiro:** o endereço não aceita ordem, e o site abre pelo menor preço. Um clique em "Sum", embaixo de um anúncio, ordena pelos pontos. A Forja avisa se a página veio em outra ordem.
-4. **Trazer para a Forja:** botão na janela do mercado, ou Ctrl+A e Ctrl+C no navegador. Cada anúncio é calculado inteiro, sem repetir.
+2. **Buscar melhorias:** carrega a pesquisa oficial fora da vista, com os pesos no endereço, e traz os anúncios. "Ver no mercado" abre a janela. Se ela passar do tamanho que o site aceita, saem os atributos que menos rendem.
+3. **As melhores primeiro:** o endereço não aceita ordem, e o site abre pelo menor preço. Um clique em "Sum", embaixo de um anúncio, ordena pelos pontos. Na busca sem janela é a Forja que clica, uma vez. Ela avisa se a página veio em outra ordem.
+4. **Trazer para a Forja:** com a janela à vista, o botão nela, ou Ctrl+A e Ctrl+C no navegador. Cada anúncio é calculado inteiro, sem repetir.
 5. **Por que a Forja recomenda este item:** o que sobe, o que cai, o que ele cobre e o que da sua deixa de existir.
 
 - **Preferências** ficam gravadas em cada build, e as do lugar valem para a categoria.

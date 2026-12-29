@@ -149,7 +149,7 @@ impl Servico {
             "anuncios" => { let t = txt(a, "texto")?; Ok(json!({ "l": self.anuncios(t), "total": nucleo::tela::total(t) })) }
             "comparar" => self.comparar(a),
             "unicos" => self.unicos(a),
-            "lisa" | "rage" | "suportes" | "partes" | "oficina" | "falta" | "mapa" | "sem" | "varias" => self.lua(op, a),
+            "lisa" | "rage" | "suportes" | "partes" | "oficina" | "falta" | "mapa" | "sem" | "varias" | "conjuntos" => self.lua(op, a),
             "bases" => {
                 let mut r = self.lua(op, a)?;
                 for x in r["l"].as_array_mut().into_iter().flatten() {

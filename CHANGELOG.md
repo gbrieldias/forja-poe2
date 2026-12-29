@@ -2,6 +2,18 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.20.2 (29/12/2026)
+
+- **Conselheiro da Forja:** até três trocas juntas, cada conjunto calculado inteiro, em planos Econômico, Recomendado e Máximo, com o papel de cada peça e a ordem de vestir (docs/FORJA_ADVISOR.md).
+- **Corrigir minha build**, aba nova de Melhorar equipamento. O orçamento é parte do Conselheiro, em "Comparar outras compras". "Não trocar" protege uma peça.
+- **Fortes, mas só acompanhadas:** a peça que sozinha quebra uma resistência aparece, com "Onde repor".
+- **Atributos exigidos pela pessoa,** com valor mínimo, na Pesquisa avançada, mesmo os que a peça de hoje não tem. A Forja completa o resto, e a lista e os planos só usam peças que os têm.
+- **Buscar melhorias vem direto,** sem janela, com um clique da Forja em "Sum". "Ver no mercado" mantém a busca tradicional.
+- Análise Rápida, Inteligente ou Profunda, com botão de parar.
+- Barra de andamento até 100% na análise, na busca no site e na conta dos anúncios, com os marcos medidos por etapa (shared/andamento.ts).
+- Análise completa mede quanto cada atributo rende em vários valores, e ganhou a pesquisa "Para trocar junto com outra peça".
+- Medições em docs/OPTIMIZATION_ENGINE.md; `ferramentas/mede-melhorar.mjs` as repete.
+
 ## 0.19.1 (29/12/2026)
 
 - Corrigido: os painéis pequenos por cima do jogo, como o do preço, cortavam o que passava da altura da tela. Agora rolam, com a barra à direita.

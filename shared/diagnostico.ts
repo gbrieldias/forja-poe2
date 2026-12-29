@@ -34,6 +34,12 @@ export function diagnostica(c: Conta, alvo: MinimosResist): Achado[] {
   if (e >= 30) l.push({ id: 'espirito', tipo: 'sobra', nome: 'Espírito sem uso', prova: `Há ${n(e)} de Espírito livre. Mais Espírito numa peça não ajuda enquanto este não for usado.` });
   return l;
 }
+const PEDEM = [[/\bSpirit\b/i, (c: Conta) => c.ficha['SpiritUnreserved'] ?? 0], [/\bStrength\b/i, (c: Conta) => (c.ficha['Str'] ?? 0) - (c.ficha['ReqStr'] ?? 0)], [/\bDexterity\b/i, (c: Conta) => (c.ficha['Dex'] ?? 0) - (c.ficha['ReqDex'] ?? 0)], [/\bIntelligence\b/i, (c: Conta) => (c.ficha['Int'] ?? 0) - (c.ficha['ReqInt'] ?? 0)], [/\ball Attributes\b/i, (c: Conta) => Math.min(...['Str', 'Dex', 'Int'].map((k) => (c.ficha[k] ?? 0) - (c.ficha[`Req${k}`] ?? 0)))]] as const;
+/** Uma linha da peça que não mexe em nenhuma medida. A que segura Espírito ou um atributo que algo pede não é sobra, mesmo sem mudar dano nem defesa. */
+export function semEfeito(l: { t: string; v: Medidas }, c: Conta): boolean {
+  if (Object.values(l.v).some((x) => Math.abs(x ?? 0) >= 0.05)) return false;
+  const n = Math.max(0, ...(l.t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number)); return !PEDEM.some(([r, livre]) => r.test(l.t) && livre(c) < n);
+}
 /** O ponto fraco que uma peça pode resolver, o primeiro da lista. */
 export const gargalo = (l: Achado[]): Achado | null => l.find((x) => x.tipo === 'fraco' && (x.pede || x.foco)) ?? null;
 export const dizMedida = (id: keyof Medidas, c: Conta): string => { const m = medida(id); return `${m.nome} ${casas(m, m.le(c))}`; };

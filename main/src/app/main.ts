@@ -32,14 +32,14 @@ import { TemploSalvo } from '../mapas/templo';
 import { Ajudante } from '../pob/ajudante';
 import { abreGemas, gemaDe, nomesDeHabilidade, textoDaGema } from '../pob/gemas';
 import { abreAtributos } from '../trade/atributos';
-import { tabletNaLoja } from '../trade/busca';
+import { semNenhum, tabletNaLoja } from '../trade/busca';
 import { abreCategorias } from '../trade/categorias';
 import { leGuardadas, novidades } from '../services/novidades';
 import { projeto, Versao } from '../services/versao';
 import { Teclas } from '../shortcuts/teclas';
 import { abreSite, manda, registraEsquema, serveTelas } from '../windows/comum';
 import { avisaBandeja, bandeja } from '../windows/bandeja';
-import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoLer, quandoSouber, traz, escondeMercado, pesquisaAberta, quandoTrazer } from '../windows/mercado';
+import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoLer, quandoSouber, traz, escondeMercado, pesquisaAberta, quandoAndar, quandoTrazer } from '../windows/mercado';
 import { criaPrincipal } from '../windows/principal';
 import { poeVidro, temVidro } from '../windows/vidro';
 
@@ -111,6 +111,7 @@ function inicia(): void {
   forja.on('muda', (e) => espalha('estado', e));
   forja.on('melhoria', (e) => espalha('melhoria', e));
   forja.on('analise', (e) => espalha('analise', e));
+  forja.on('conselho', (e) => espalha('conselho', e));
   const novas = () => novidades(leGuardadas(path.join(__dirname, 'novidades.json')), app.getVersion(), forja.novidadesVistas);
   const versao = new Versao({
     atual: app.getVersion(), repo: projeto((JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as { repository?: { url?: string } }).repository?.url),
@@ -409,18 +410,20 @@ function inicia(): void {
   });
 
   // ---------- pedidos das telas ----------
-  const mercado = (url: string, mais = false, so = false): Promise<void> => (forja.aj.mercadoEm === 'navegador' ? abreSite(url) : abreMercado(url, jogo.naFrente || (painel.aberto && !painel.teste), (u) => void abreSite(u).catch(() => undefined), mais, so));
+  const mercado = (url: string, mais = false, so = false, porPreco = false): Promise<void> => (forja.aj.mercadoEm === 'navegador' ? abreSite(url) : abreMercado(url, jogo.naFrente || (painel.aberto && !painel.teste), (u) => void abreSite(u).catch(() => undefined), mais, so, porPreco));
   /** O que fazer com os anúncios copiados na janela do mercado: depende de onde a pesquisa saiu. */
-  let destino: { para: 'melhorar' | 'preco'; slot: string; url: string; painel: boolean } = { para: 'melhorar', slot: '', url: '', painel: false };
+  let destino: { para: 'melhorar' | 'preco'; slot: string; url: string; painel: boolean; so: boolean } = { para: 'melhorar', slot: '', url: '', painel: false, so: false };
   /** Do site de volta para onde a pesquisa começou: o painel no jogo ou a janela da Forja. */
-  const mostraResultado = (): void => { if (destino.painel) { escondeMercado(); jogo.volta(); return; } if (destino.para === 'preco') escondeMercado(); volta(); if (destino.para !== 'preco') manda(janela, 'rota', 'melhorar'); };
-  quandoTrazer(() => { if (destino.para === 'preco') mostraResultado(); });
+  const mostraResultado = (): void => { if (destino.painel) { escondeMercado(); jogo.volta(); return; } if (destino.para === 'preco' || destino.so) escondeMercado(); volta(); if (destino.para !== 'preco') manda(janela, 'rota', 'melhorar'); };
+  quandoTrazer(() => { if (destino.para === 'preco' || destino.so) mostraResultado(); });
   const leva = async (t: string): Promise<string> => {
     if (destino.para === 'preco') { const r = await forja.precosCopiados(t, pesquisaAberta() || destino.url); espalha('anuncios', r); return r.itens.length ? `${r.entraram === 1 ? '1 anúncio novo levado' : `${r.entraram} anúncios novos levados`} para a Forja` : r.total === 0 ? 'Nenhum anúncio com estes filtros' : 'Nenhum destes anúncios tem preço'; }
+    if (semNenhum(t)) throw new Error('Nenhum anúncio com estes filtros. Tire um atributo obrigatório, baixe o valor mínimo ou aumente o preço.');
     const r = await forja.melhorias.avalia(t, destino.slot);
     return `${r.novos === 1 ? '1 peça nova' : `${r.novos} peças novas`} na Forja${r.achados > r.novos ? `, ${r.achados - r.novos} já estavam lá` : ''}${r.semOrdem ? '. Para as melhores, clique em "Sum" num anúncio e traga de novo' : ''}`;
   };
   quandoLer(leva);
+  quandoAndar((m) => { if (destino.para === 'melhorar') manda(janela, 'busca', m); });
   quandoCopiar(async () => {
     // o navegador põe o texto na área de transferência depois da tecla, e uma página grande demora
     const era = copia.vezAgora();
@@ -491,6 +494,9 @@ function inicia(): void {
     'melhora.compras': async (a) => { await forja.mercadoVelho(); return forja.compras(a); },
     'melhora.ordem': async ({ fixo }) => { await forja.mercadoVelho().catch(() => undefined); await olhaMapas(); return forja.ordemTroca(estadoMapas(), fixo); },
     'melhora.analisa': (a) => forja.analisa(a),
+    'conselho.monta': (a) => forja.conselho(a),
+    'conselho.compensa': (a) => forja.compensa(a),
+    'conselho.para': () => forja.paraConselho(),
     'melhora.minhas': ({ slot }) => forja.minhas(slot),
     'melhora.filtros': ({ filtros }) => forja.filtros(filtros),
     'melhora.avalia': ({ texto, slot }) => forja.melhorias.avalia(texto, slot),
@@ -531,8 +537,8 @@ function inicia(): void {
     },
     'motor.para': () => forja.para(),
     abre: ({ url }) => abreSite(url),
-    'mercado.abre': ({ url, para, slot, fora, mais }) => { if (fora) return abreSite(url); destino = { para: para ?? 'preco', slot: slot ?? '', url, painel: painel.aberto && !painel.teste }; return mercado(url, mais, forja.aj.trazSo && destino.para === 'preco'); },
-    'mercado.entra': () => { destino = { ...destino, slot: '' }; return mercado(`https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(forja.ligaAtual())}`); },
+    'mercado.abre': ({ url, para, slot, fora, mais, vejo, porPreco }) => { if (fora) return abreSite(url); const so = forja.aj.trazSo && !vejo; destino = { para: para ?? 'preco', slot: slot ?? '', url, painel: painel.aberto && !painel.teste, so }; return mercado(url, mais, so, porPreco); },
+    'mercado.entra': () => { destino = { ...destino, slot: '', so: false }; return mercado(`https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(forja.ligaAtual())}`); },
     'mercado.barra': () => barraMercado(),
     'mercado.traz': () => traz(),
     'mercado.ver': () => mostraResultado(),
@@ -568,7 +574,7 @@ function inicia(): void {
       const t = mapas.escolha({ id: farm, nivel })?.versao.tablets[i];
       if (!t) throw new Error('Este Tablet saiu do guia. Abra a tela Farm de novo.');
       const url = tabletNaLoja(forja.ligaAtual(), t, forja.cotacao());
-      destino = { para: 'preco', slot: '', url, painel: false };
+      destino = { para: 'preco', slot: '', url, painel: false, so: false };
       return mercado(url);
     },
     'mapas.ponto': ({ nos, tem }) => { mapas.ponto(nos, tem); espalha('mapas', estadoMapas()); },
