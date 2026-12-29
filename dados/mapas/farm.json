@@ -1,6 +1,6 @@
 {
  "formato": 1,
- "revisao": 2,
+ "revisao": 3,
  "patch": "1.0.1",
  "pesquisado_em": "2026-12-29",
  "raridade": 100,
@@ -36,7 +36,7 @@
   },
   "Temple": {
    "solto": "passa",
-   "porque": "Pede horas de construção antes de render. Segundo o Fubgun, passou a render uns 40% menos no 1.0.1."
+   "porque": "Pede 25 a 30 horas de construção antes de render. Pronto, o Fubgun mediu uns 60 Div por hora em 10 corridas, metade em Infusers: se o preço deles cair, deixa de valer."
   }
  },
  "outros": {
@@ -46,6 +46,7 @@
  "fontes": [
   "https://www.youtube.com/watch?v=bWgTECplAQQ",
   "https://www.youtube.com/watch?v=GahO1wpslg8",
+  "https://www.youtube.com/watch?v=dCZNnIn14Rk",
   "https://exilesbase.com/blog/poe2-atlas-progression-1-0",
   "https://exile-watch.com/en/articles/2026-12-12-atlas-premieres-maps-fubgun",
   "https://exile-watch.com/en/articles/2026-12-26-quel-farm-apres-1-0-1-temple-breach-abyss-ritual",

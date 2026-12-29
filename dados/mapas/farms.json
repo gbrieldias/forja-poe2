@@ -1,6 +1,6 @@
 {
  "formato": 1,
- "revisao": 3,
+ "revisao": 4,
  "patch": "1.0.1",
  "pesquisado_em": "2026-12-29",
  "fontes": {
@@ -138,6 +138,16 @@
    "nome": "paychak1, Mirror Tier, RarityBot",
    "sobre": "atualizado em 28/12/2026",
    "url": "https://mobalytics.gg/poe-2/builds/rarity-bot-cull-bot-paychak1"
+  },
+  "fub-zona": {
+   "nome": "Fubgun, zona corrompida",
+   "sobre": "201 mil inscritos, 29/12/2026",
+   "url": "https://www.youtube.com/watch?v=uDnH7tmRPMw"
+  },
+  "fub-rit": {
+   "nome": "Fubgun, Ritual",
+   "sobre": "201 mil inscritos, 26/12/2026",
+   "url": "https://www.youtube.com/watch?v=YeWhDxU3HnU"
   }
  },
  "farms": [
@@ -343,15 +353,18 @@
     "Termine nos Remnants com mais runas: 7 ou mais.",
     "Fallen Skies: faça sempre. Garante um Perfect Flux.",
     "Sem Remnant bom na Grand Expedition, detone um explosivo só e vá para a próxima.",
-    "Remnant de bônus permanente aparece uma vez: +1 ponto de passiva, +10 de Spirit ou +5% de resistência elemental. Pegue."
+    "Remnant de bônus permanente aparece uma vez: +1 ponto de passiva, +10 de Spirit ou +5% de resistência elemental. Pegue.",
+    "Zona corrompida, nas ruínas da Weylin Acropolis: os monstros têm 100% mais Effectiveness. Ela já aparece no Atlas de todos, os mapas dela acabam, e a GGG não disse até quando fica. O Fubgun recomenda build pronta e pelo menos 100% de raridade.",
+    "Nessa zona, o Fubgun usa dois Expedition Tablets com Effectiveness e chance de mais um Verisium Remnant, e Waystone com 40% de Effectiveness. Diz tirar 7 a 8 Div por mapa, sem contar quantos fez. Os Tablets dele somavam de 12 a 15 Div em 29/12."
    ],
    "evite": [
     "Pack Size na Waystone e nos Tablets.",
-    "Pagar mais de 3 Div num Tablet.",
+    "Pagar mais de 3 Div num Tablet fora da zona corrompida.",
     "Usar T16 corrompida: venda."
    ],
    "discordam": [
-    "Scorpius usa Jado aqui; Fubgun usa Doryani e guarda Jado para quem está morrendo."
+    "Scorpius usa Jado aqui; Fubgun usa Doryani e guarda Jado para quem está morrendo.",
+    "Na zona corrompida, o próprio Fubgun prefere Jado, com Partial Translations e Unexpected Missions. Testou Doryani com 8 modificadores e não achou muito melhor."
    ],
    "grupo": "Só quem abre precisa de Logbook, Atlas, Master e Tablets. É onde os grupos grandes jogam, com um que mata, um de raridade e suportes. Sem medição em grupo na 1.0.",
    "fontes": [
@@ -361,7 +374,8 @@
     "scorp",
     "foe",
     "snap",
-    "paychak"
+    "paychak",
+    "fub-zona"
    ],
    "noMapa": "Na Grand Expedition, leia todos os Remnants antes de começar: Opulent e as runas com contorno primeiro.",
    "antes": [
@@ -613,6 +627,7 @@
     "Comece com Freedom of Faith e dois Ritual Tablets quaisquer até ter Audience With The King.",
     "No King in the Mist, use Waystone com 140% de Waystone Drop Chance: dá 40% de chance de um segundo Head of the King.",
     "Prenda o Head of the King na corrente de seis mapas e escolha primeiro os Foretold Proliferation: valem em todos os seguintes.",
+    "Na corrente do Rite of the Nameless, vá direto ao chefe do mapa e faça o Ritual dele primeiro: o chefe volta no altar e dá muito Tribute. Depois, o altar com Summoning Circle.",
     "Leve Rogue Exile e chefe de Summoning Circle para dentro do altar: contam como Tribute e voltam em cada Ritual.",
     "Omen caro sem Tribute? Adie e pague num dos próximos mapas.",
     "Guarde de 1.000 a 1.500 de Tribute para depois da última troca de prêmios: dá para adiar até o mais raro.",
@@ -623,7 +638,9 @@
     "Usar T16 corrompida: venda."
    ],
    "discordam": [
-    "FGKorbyn21 usa só um Tablet de mais trocas; Scorpius usa dois ou três."
+    "FGKorbyn21 usa só um Tablet de mais trocas; Scorpius usa dois ou três.",
+    "Invigorated Sacrifices: o Fubgun prefere a opção de 10% mais Favours, com as habilidades do altar batendo 50% mais forte. FGKorbyn21 prefere a que reduz a perda de Tribute.",
+    "Cidade: o Fubgun acha que não é mais preciso. Fora dela, usa Freedom of Faith, um Tablet de mais trocas e um com Omens e Tribute mais barato."
    ],
    "grupo": "Menos vantajoso em grupo: quem não abriu o mapa vê prêmios limitados e não pode trocá-los. Todos precisam ter ouvido a primeira conversa de Aoife.",
    "fontes": [
@@ -631,7 +648,8 @@
     "dead-rit",
     "scorp",
     "foe",
-    "mx-ritual"
+    "mx-ritual",
+    "fub-rit"
    ],
    "noMapa": "Leve Rogue Exile e chefe de Summoning Circle para dentro do altar. Omen caro sem Tribute: adie.",
    "antes": [
@@ -1196,7 +1214,9 @@
     "Dentro das Depths, vá até o fim: o último Rare é quem mais solta Omen.",
     "Ancient Desecrated Currency: venda. Vários valem mais de 1 Div.",
     "Com Amanamu, tire o Rare de dentro da fumaça antes de matar: aumenta a chance de Omen melhor.",
-    "Com a cidade em 200% de Delirium, Maxroll troca os Rogue Exiles por três Tablets de tipos diferentes com um modificador a mais e mais Rare Monsters, ao lado de Unforeseen Consequences."
+    "Com a cidade em 200% de Delirium, Maxroll troca os Rogue Exiles por três Tablets de tipos diferentes com um modificador a mais e mais Rare Monsters, ao lado de Unforeseen Consequences.",
+    "Com Ulaman, espere os últimos Rares das Depths se duplicarem antes de matar: cada cópia solta o próprio item.",
+    "Zona corrompida, nas ruínas da Weylin Acropolis: 100% mais Effectiveness, em número limitado de mapas. O Fubgun usa Tablets com Effectiveness e um modificador a mais, um deles com chance de quatro Abysses, e Doryani com Waystone de 8 modificadores. Sem medição, e ele prefere Expedition ali."
    ],
    "evite": [
     "Pagar caro por Tablet de Abyssal Depths: nos testes, três deles deram só 1 ou 2 Depths a mais em 20 mapas.",
@@ -1205,7 +1225,8 @@
    "discordam": [
     "Facção: Scorpius ainda prefere Amanamu; Redviles, Ulaman. MisoxShiru testou as duas em mais de 75 mapas cada e deu quase igual sem raridade.",
     "Tablets de Depths: Scorpius e Redviles usam na versão barata; MisoxShiru mediu e não viu diferença que pague.",
-    "Maxroll trocou Amanamu por Ulaman em 17/12 na versão de cidade, mas a página geral de Abyss ainda indica Amanamu para Omen of Light."
+    "Maxroll trocou Amanamu por Ulaman em 17/12 na versão de cidade, mas a página geral de Abyss ainda indica Amanamu para Omen of Light.",
+    "Na zona corrompida, o Fubgun usa Ulaman, com raridade na build."
    ],
    "grupo": "Só quem abre o mapa precisa de Atlas, Master e Tablets. Nenhuma fonte grande mediu Abyss em grupo.",
    "fontes": [
@@ -1214,7 +1235,8 @@
     "scorp",
     "foe",
     "fub-atlas",
-    "mx-abyss"
+    "mx-abyss",
+    "fub-zona"
    ],
    "noMapa": "Abriram as Abyssal Depths? Vá até o último Rare: é quem mais solta Omen.",
    "antes": [
@@ -1419,7 +1441,7 @@
    "nome": "Vaal Temple",
    "liga": "Temple",
    "alvo": "Ganho constante em currency do templo, e prêmios muito caros",
-   "resumo": "Os mapas só juntam cristais: quase não tiram tempo. O dinheiro sai dentro do templo, matando Atziri.",
+   "resumo": "Os mapas só juntam cristais: quase não tiram tempo. O dinheiro sai dentro do templo, em currency, Infusers e na vitória sobre Atziri.",
    "precisa": "Entender o tabuleiro. A tela Vaal Temple da Forja mostra onde pôr cada sala.",
    "mestre": {
     "nome": "Jado",
