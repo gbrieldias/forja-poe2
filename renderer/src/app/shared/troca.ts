@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { rotulo } from '../../../../shared/constantes';
+import { nomeLugar } from '../../../../shared/constantes';
 import { nomeObjetivo } from '../../../../shared/objetivos';
 import type { Comparacao } from '../../../../shared/tipos';
 import { num, NumPipe, pct, PctPipe, tom } from '../core/formato';
@@ -15,7 +15,7 @@ import { SeloTela } from './pecas';
   selector: 'f-troca', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Impacto, Moeda, NumPipe, PctPipe, SeloTela],
   template: `
     @let o = op(); @let v = o.veredito; @let m = medida();
-    <div class="alto"><span class="sob">Seu item</span><span class="aux">{{ rotulo(o.slot) }}</span></div>
+    <div class="alto"><span class="sob">Seu item</span><span class="aux">{{ nomeLugar(o) }}</span></div>
     <div class="it"><f-arte class="caixinha" [peca]="o.atual" [t]="66" /><div>@if (o.atual; as a) { <b [class]="a.rar">{{ a.nomePt }}</b> } @else { <b class="fraco">Nada equipado</b> }<span class="num">{{ m.texto(comp().antes) }}</span></div></div>
     <hr>
     <div class="alto"><span class="sob">Novo item</span><f-selo [selo]="v.selo" [nome]="v.nome" /></div>
@@ -35,7 +35,7 @@ export class Troca {
   protected readonly loja = inject(Loja);
   readonly comp = input.required<Comparacao>(); readonly op = input.required<Comparacao['op'][number]>();
   readonly preco = input<{ n: string; v: number } | null>(null);
-  protected readonly rotulo = rotulo; protected readonly tom = tom;
+  protected readonly nomeLugar = nomeLugar; protected readonly tom = tom;
   protected readonly medida = computed(() => principalDe(this.loja.objetivo(), this.comp().antes));
   protected readonly objetivo = computed(() => nomeObjetivo(this.loja.objetivo()));
   protected readonly varias = computed(() => Object.values(this.loja.objetivo().pesos).filter(Boolean).length > 1);

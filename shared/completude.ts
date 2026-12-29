@@ -12,7 +12,7 @@ export const niveisVelhos = (l: Falta[] | null | undefined): boolean => !!l?.som
 const DA_NIVEL = /to Level of (?:all|\w)/i;
 /** O nível de personagem que cada nível de gema pede, do 1 ao 20. É o mesmo para todas as habilidades nos dados do Path of Building. */
 const PEDE_NIVEL = [0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52, 58, 64, 66, 72, 78, 84, 90];
-const velha = (s: Personagem['skills'][number]): boolean => (s.de === 'foto' || s.de === 'copiado') && !s.exato && !s.dada && !s.corr;
+const velha = (s: Personagem['skills'][number]): boolean => (s.de === 'foto' || s.de === 'copiado') && !s.exato && !s.total && !s.dada && !s.corr;
 /**
  * As habilidades guardadas com o bônus das peças dentro do nível, quando dá para ter certeza: uma delas tem um nível de gema que o personagem
  * ainda não pode usar. Todas foram lidas do mesmo jeito, então o nível guardado de todas é o que o jogo mostrava, já somado.
@@ -23,11 +23,12 @@ export function niveisSomados(j: Personagem): Personagem['skills'] {
 }
 /** O que a Forja sabe e o que ela não sabe do personagem, com o que isso muda na conta. Nunca uma porcentagem de precisão: isso ninguém mediu. */
 export function completude(j: Personagem, x: ExtrasJogo): Falta[] {
-  const vazio = (s: string) => !!j.vazios?.includes(s), sem = ESSENCIAIS.filter((s) => !j.pecas[s] && !vazio(s)), tem = Object.keys(j.pecas).length, semSup = j.skills.filter((s) => !s.suportes.length && !s.dada).length;
+  const vazio = (s: string) => !!j.vazios?.includes(s), sem = ESSENCIAIS.filter((s) => !j.pecas[s] && !vazio(s)), joias = x.encaixes.filter((e) => !j.pecas[`Jewel ${e.no}`] && !vazio(`Jewel ${e.no}`)), tem = Object.keys(j.pecas).length, semSup = j.skills.filter((s) => !s.suportes.length && !s.dada).length;
   const r: Falta[] = [
     j.asc || j.nivel < 25 ? { id: 'quem', nome: 'Personagem', estado: 'completo', diz: `${j.asc || j.classe}, nível ${j.nivel}`, efeito: '' } : { id: 'quem', nome: 'Personagem', estado: 'conferir', diz: `${j.classe}, nível ${j.nivel}, sem ascendência`, efeito: 'A ascendência muda bastante o dano e a defesa.' },
     !tem ? { id: 'pecas', nome: 'Equipamento', estado: 'pendente', diz: 'Nenhuma peça registrada', efeito: 'Sem as peças, o dano e a defesa não são os do seu personagem.' }
       : sem.length ? { id: 'pecas', nome: 'Equipamento', estado: 'parcial', diz: `${n(tem, 'peça registrada', 'peças registradas')}, ${n(sem.length, 'espaço principal sem resposta', 'espaços principais sem resposta')}`, efeito: 'O que falta fica fora da conta: dano, vida e resistências aparecem menores.' }
+        : joias.length ? { id: 'pecas', nome: 'Equipamento', estado: 'parcial', diz: `${n(joias.length, 'encaixe de joia sem resposta', 'encaixes de joia sem resposta')}, perto de ${joias.map((e) => e.perto).join(', ')}`, efeito: 'A árvore tem o encaixe, mas a Forja não conhece a joia. Copie cada joia com Ctrl+C, ou diga que o encaixe está vazio.' }
         : { id: 'pecas', nome: 'Equipamento', estado: 'completo', diz: n(tem, 'peça registrada', 'peças registradas'), efeito: '' },
     !j.skills.length ? { id: 'skills', nome: 'Habilidades', estado: 'pendente', diz: 'Nenhuma habilidade registrada', efeito: 'Sem habilidade não há dano para calcular.' }
       : semSup ? { id: 'skills', nome: 'Habilidades', estado: 'parcial', diz: `${n(j.skills.length, 'habilidade', 'habilidades')}, ${semSup} sem suporte`, efeito: 'Os suportes mudam muito o dano. Sem eles, o número fica baixo.' }

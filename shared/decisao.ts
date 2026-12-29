@@ -1,5 +1,5 @@
 // A resposta curta para "troco ou fico com a minha?", em cima do veredito. Nenhum número nasce aqui.
-import { rotulo } from './constantes';
+import { nomeLugar } from './constantes';
 import type { Comparacao, ItemCopiado, Medidas, OpcaoTroca, Peca, Preco } from './tipos';
 
 export interface Decisao { titulo: string; porque: string; tom: 'ganho' | 'perda' | 'alerta' | ''; slot: string }
@@ -13,8 +13,8 @@ const leva = (m: Medidas): string => { const l = [(m.raridade ?? 0) <= -10 ? `${
 const n = (v: number): string => `${Math.abs(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 export function decideEm(c: Comparacao, o: OpcaoTroca): Decisao {
-  const v = o.veredito, slot = o.slot, d = (titulo: string, porque: string, tom: Decisao['tom']): Decisao => ({ titulo, porque, tom, slot }), onde = c.op.length > 1 ? ` no ${rotulo(slot)}` : '';
-  if (mesmaPeca(o.atual, c.item)) return d('Você já usa esta peça', o.atual ? `Está em ${rotulo(slot)}.` : '', '');
+  const v = o.veredito, slot = o.slot, d = (titulo: string, porque: string, tom: Decisao['tom']): Decisao => ({ titulo, porque, tom, slot }), onde = c.op.length > 1 ? ` no ${nomeLugar(o)}` : '';
+  if (mesmaPeca(o.atual, c.item)) return d('Você já usa esta peça', o.atual ? `Está em ${nomeLugar(o)}.` : '', '');
   const melhor = v.pontos >= 3, dano = v.medidas.dps ?? 0, vida = v.medidas.ehp ?? 0;
   if (v.selo === 'Incompativel') return melhor ? d('É melhor, mas ainda não troque', v.quebra[0], 'alerta') : d('Fique com a sua', v.quebra[0], 'perda');
   if (v.selo === 'Minimo') return melhor ? d(v.resist ? 'É melhor, mas cubra a resistência antes' : 'É melhor, mas sai do mínimo que você pediu', v.quebra[0], 'alerta') : d('Fique com a sua', v.quebra[0], 'perda');
@@ -39,7 +39,7 @@ export const COPIADOS = 30;
 export function resumeCopia(texto: string, quando: number, r: { comp: Comparacao } | { preco: Preco }): Omit<ItemCopiado, 'id'> {
   if ('comp' in r) {
     const d = decide(r.comp), o = r.comp.op.find((x) => x.slot === d?.slot);
-    return { texto, quando, nome: r.comp.item.nomePt || r.comp.item.nome, rar: r.comp.item.rar, lugar: d ? rotulo(d.slot) : '', titulo: d?.titulo ?? 'Não entra na sua build', tom: d?.tom ?? '', pontos: o && !mesmaPeca(o.atual, r.comp.item) ? o.veredito.pontos : null };
+    return { texto, quando, nome: r.comp.item.nomePt || r.comp.item.nome, rar: r.comp.item.rar, lugar: o ? nomeLugar(o) : '', titulo: d?.titulo ?? 'Não entra na sua build', tom: d?.tom ?? '', pontos: o && !mesmaPeca(o.atual, r.comp.item) ? o.veredito.pontos : null };
   }
   const p = r.preco;
   return { texto, quando, nome: p.nome || p.item?.nomePt || 'Item', rar: p.item?.rar ?? '', lugar: p.classe, titulo: 'Valor de mercado', tom: '', pontos: null };

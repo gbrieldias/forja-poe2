@@ -2,6 +2,22 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.16.1 (29/12/2026)
+
+- **Corrigido: o DPS no jogo contava efeitos de luta.** Build importada costuma vir com Rage, cargas, banner e condições como "acertou crítico recentemente" ligados, e o número ficava várias vezes maior que o do painel do jogo. Agora ele conta o que está sempre ativo e o que você escolher, e Resumo mostra à parte o valor com o resto.
+- **Corrigido: nível da habilidade somado de novo.** Quem lia as habilidades antes de registrar a peça que dá nível ficava com o bônus duas vezes. Agora vale o nível que o jogo mostra, e a Forja separa o bônus quando a peça entra.
+- **Corrigido: DPS bem menor que o do jogo depois do F8.** Sem o bônus de nível das peças na build, a habilidade caía para o nível 21, e o dano saía de 2 a 5 vezes menor. Agora a conta usa o nível lido.
+- **A conta não bate com o jogo.** Quando o DPS lido fica longe da conta, o aviso continua na tela, com os dois números e o que conferir, até a build fechar.
+- **Corrigido: velocidade de flecha no dano.** Com a passiva que soma a velocidade de projétil ao dano com arcos, "increased Arrow Speed" ficava de fora, e a melhor aljava podia aparecer como pior. Conferido no jogo com duas aljavas.
+- **No jogo e Cálculos extras.** O dano da habilidade tem duas abas. A primeira é o painel do jogo: nível, qualidade, DPS, dano por tipo, velocidade e crítico. A segunda soma à parte o que o jogo não soma, conforme a habilidade: cada inimigo, projéteis, lacaios, totens, as duas armas, dano contínuo e Rage.
+- **A Mark é outra habilidade.** O bônus dela não entra no dano das demais em nenhuma conta, e a opção de ligar saiu.
+- **Leitura que dá para corrigir.** Nível, qualidade e DPS de cada habilidade lida podem ser digitados antes de ir para a build.
+- **Igual ao jogo.** Quadro em Resumo e no painel do jogo para digitar o nível, a qualidade e o DPS de cada habilidade, com a situação de cada uma. Substitui o campo que só valia para a principal.
+- **Joias da árvore pelo Ctrl+C.** A comparação mostra cada encaixe, com a passiva mais próxima, e a joia entra na build pelo painel. Encaixe sem joia registrada aparece no aviso de personagem incompleto.
+- **Corrigido: peça contada duas vezes depois da leitura.** Registrar uma peça num espaço que a Forja não conhecia mede de novo o ajuste para o DPS lido.
+- **Corrigido: a leitura desfazia a parte escolhida da habilidade** e as gemas ligadas dentro de outra. Em gema que ativa outra, o nível lido é o da gema de fora.
+- **Corrigido: suporte faltando aparecia como Rage.** Um DPS no meio da faixa fechava com alguma quantidade de Rage, e a Forja punha essa Rage na conta. Agora só zero e cheia são reconhecidas sozinhas.
+
 ## 0.16.0 (28/12/2026)
 
 - **A porcentagem de dano na comparação sai do DPS do painel do jogo**, o mesmo número mostrado. Com um inimigo escolhido, ou em build de dano ao longo do tempo, segue a conta contra o inimigo.

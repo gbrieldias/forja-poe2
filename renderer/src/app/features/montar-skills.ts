@@ -28,11 +28,12 @@ const MAX = 5;
       @if (sel(); as s) { @let g = de(s.en);
         <section class="quadro"><header><h2 class="tit"><f-arte [gema]="{ nome: s.en, suporte: false }" [t]="34" />{{ g.pt }}</h2><button class="leve so" title="Tirar esta habilidade" [attr.aria-label]="'Tirar ' + g.pt" (click)="tira()"><f-icone n="lixo" [t]="15" /></button></header>
           <div class="fila campos">
-            @if (!s.dada) { <label class="rot">Nível da gema<input type="number" min="1" max="40" [value]="s.nivel" (change)="muda({ nivel: entre(+$any($event.target).value, 1, 40) })"></label>
+            @if (!s.dada) { <label class="rot">Nível da gema<input type="number" min="1" max="40" [value]="s.nivel" (change)="muda({ nivel: entre(+$any($event.target).value, 1, 40), total: undefined })"></label>
               <label class="rot">Qualidade<input type="number" min="0" max="100" [value]="s.qualidade" (change)="muda({ qualidade: entre(+$any($event.target).value, 0, 100) })"></label> }
             <label class="rot">Conjunto de armas<select (change)="muda({ conjunto: $any(+$any($event.target).value) })"><option value="0" [selected]="!s.conjunto">Qualquer um</option><option value="1" [selected]="s.conjunto === 1">Só o 1</option><option value="2" [selected]="s.conjunto === 2">Só o 2</option>@if (s.conjunto === 3) { <option value="3" selected>Só o 3</option> }</select></label>
             @if (!s.dada) { <label class="lin"><input type="checkbox" [checked]="!!s.corr" (change)="muda({ corr: !s.corr })">Corrompida</label> }
           </div>
+          @if (s.total) { <p class="alerta aux">O jogo mostra nível {{ s.total }}, e as peças registradas não chegam nele. A conta já usa o {{ s.total }}. Registre a peça que dá nível, e a Forja separa o bônus sozinha.</p> }
           <p class="aux">Use o nível da gema sem o bônus das peças: a Forja soma o bônus delas.@if (s.de === 'mao' && !s.dada) { O {{ s.nivel }} é o maior que o seu personagem usa, ou o que você digitou: confira no jogo. }</p>
           @if (calcula(); as id) { @if (principal() !== s.en) { <button class="bt" (click)="loja.tenta('build.ajusta', { skill: id })">Usar esta na conta do dano</button> } }
           @if (partes().length > 1) { <label class="rot parte">O que calcular nesta habilidade<select (change)="parte(+$any($event.target).value)">@for (p of partes(); track $index; let i = $index) { <option [value]="i" [selected]="s.parte?.i === p.i && s.parte?.id === p.id && s.parte?.s === p.s">{{ p.nome }}{{ p.dps > 0 ? ': ' + (p.dps | num) + ' DPS' : '' }}</option> }</select></label> }

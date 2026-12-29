@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela } from '../../shared/tela';
+import { fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../shared/tela';
 import { impacto } from '../../shared/impacto';
 import { variacoes } from '../../shared/objetivos';
 import { valida } from '../../shared/validadores';
@@ -10,17 +10,27 @@ const conta = (dps: number) => ({ dps: 900, jogo: { dps, medio: 500, velocidade:
 test('a conta parte do DPS que o jogo mostra, e a troca entra em cima dele', () => {
   const f = fatorTela(48820, 45217)!, antes = naTela(conta(45217), f), depois = naTela(conta(45217 * 1.1), f);
   assert.equal(Math.round(antes.jogo!.dps), 48820); assert.equal(Math.round(depois.jogo!.dps), 53702); assert.equal(Math.round(antes.jogo!.semRage!), 24410);
-  assert.equal(antes.dps, 900); assert.equal(antes.jogo!.medio, 500);
+  // o dano médio acompanha: DPS é o médio vezes os usos por segundo
+  assert.equal(antes.dps, 900); assert.equal(Math.round(antes.jogo!.medio), 540);
 });
 test('longe demais da conta, o número do jogo não é usado', () => {
   assert.equal(fatorTela(48820, 10000), null); assert.equal(fatorTela(100, 45217), null); assert.equal(fatorTela(48820, 0), null);
   const c = conta(10); assert.equal(naTela(c, undefined), c); assert.equal(naTela({ dps: 5 } as Conta, 1.1).jogo, undefined);
 });
+test('longe demais fica marcado até a build fechar com o jogo, e aí a conta parte dele', () => {
+  const t = { Eviscerate: { dps: 180456, fator: 1, quando: 1, longe: 65453 } }, sk = (jogo: number) => [{ gema: 'Eviscerate', jogo }];
+  assert.deepEqual(revisaTela(t, sk(70000)).Eviscerate, { ...t.Eviscerate, longe: 70000 }, 'ainda longe: segue avisando, com a conta de agora');
+  const certa = revisaTela(t, sk(179000)).Eviscerate; assert.equal(certa.longe, undefined); assert.ok(Math.abs(certa.fator - 180456 / 179000) < 1e-9);
+  assert.deepEqual(revisaTela(t, []), t, 'sem a habilidade na conta, nada muda');
+  const antes = { Eviscerate: { dps: 110, fator: 1.1, quando: 1, remede: true } }; assert.deepEqual(revisaTela(antes, sk(110)).Eviscerate, { dps: 110, fator: 1, quando: 1 }, 'peça que já estava no corpo não soma duas vezes');
+  assert.equal(revisaTela({ Eviscerate: { dps: 110, fator: 1.1, quando: 1 } }, sk(110), ['Eviscerate']).Eviscerate.fator, 1, 'nível que esperava a peça');
+  const boa = { Eviscerate: { dps: 100, fator: 1.1, quando: 1 } }; assert.deepEqual(revisaTela(boa, sk(300)), boa, 'trocar de peça depois não desfaz o que já fechou');
+});
 test('cada habilidade tem o seu número, e as outras não mudam', () => {
   assert.equal(gemaDoId('Ice Shot#1'), 'Ice Shot');
   const r = { usar: 'Ice Shot#1', conta: conta(100), skills: [{ gema: 'Ice Shot', jogo: 100 }, { gema: 'Snipe', jogo: 100 }] } as unknown as Resumo, n = resumoNaTela(r, { 'Ice Shot': { dps: 110, fator: 1.1, quando: 1 } });
   assert.deepEqual(n.skills.map((s) => Math.round(s.jogo!)), [110, 100]); assert.equal(Math.round(n.conta!.jogo!.dps), 110); assert.equal(r.skills[0].jogo, 100); assert.equal(resumoNaTela(r), r);
-  assert.deepEqual(valida('build.tela', { dps: null }), { dps: null }); assert.throws(() => valida('build.tela', { dps: 0 }));
+  assert.deepEqual(valida('build.tela', { en: 'Snipe', dps: null }), { en: 'Snipe', dps: null }); assert.throws(() => valida('build.tela', { en: 'Snipe', dps: 0 })); assert.throws(() => valida('build.tela', { en: 'Snipe', nivel: 41 })); assert.throws(() => valida('build.tela', { dps: 10 }));
 });
 test('a porcentagem da troca é a do número que a pessoa vê, e a do inimigo aparece quando é outra', () => {
   const c = (jogo: number, dps: number, dot = 0) => ({ dps, jogo: { dps: jogo, medio: 1, velocidade: 1 }, ficha: {}, of: { TotalDotDPS: dot } }) as unknown as Conta, a = c(48820, 40000), n = c(53702, 48000);

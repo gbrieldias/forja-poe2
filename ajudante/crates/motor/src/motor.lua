@@ -100,12 +100,22 @@ local function poeChayula(env, s)
     end
   end
 end
+-- "Increases and Reductions to Projectile Speed also apply to Damage with Bows": o Path of Building procura a velocidade sem dizer que é flecha,
+-- e "increased Arrow Speed" fica de fora do dano. Conferido no jogo em 29/12/2026 com duas aljavas.
+local function poeFlecha(s)
+  local l = s.skillModList
+  if not l:Flag(nil, "ProjectileSpeedAppliesToBowDamage") then return end
+  for _, v in ipairs(l:Tabulate("INC", { flags = ModFlag.Bow, keywordFlags = KeywordFlag.Arrow }, "ProjectileSpeed")) do
+    local m = v.mod
+    if bit.band(m.keywordFlags or 0, KeywordFlag.Arrow) ~= 0 then l:NewMod("Damage", "INC", m.value, m.source, bit.bor(ModFlag.Bow, ModFlag.Hit), m.keywordFlags, unpack(m)) end
+  end
+end
 function comChayula(c)
   if c.daForja then return c end
   c.daForja = true
   local dele = c.offence
   function c.offence(env, ator, s)
-    if not nosso.cru and ator == env.player and s and not s.daForja then s.daForja = true; poeChayula(env, s) end
+    if not nosso.cru and ator == env.player and s and not s.daForja then s.daForja = true; poeChayula(env, s); poeFlecha(s) end
     return dele(env, ator, s)
   end
   return c
@@ -295,6 +305,18 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
     r.aviso = m.infoMessage and tostring(m.infoMessage) or nil
     r.estimativa, r.soArma = m.estimativa, m.soArma
   end
+  -- o que o painel do jogo não multiplica: só o que esta habilidade tem de verdade
+  local f, al = ms and marcas(ms) or {}, {}
+  local function poe(k, v, min) v = n(v); if v > min then al[k] = v end end
+  -- corpo a corpo ou movimento que também solta projétil: o golpe não se repete por projétil. E o que o Path of Building já multiplicou não se multiplica de novo
+  local tp = ms and ms.skillTypes or {}
+  if f.projectile and not f.melee and not tp[SkillType.Travel] and not tp[SkillType.Movement] and n(ms.skillData and ms.skillData.dpsMultiplier or 1) <= 1 then poe("projeteis", d.ProjectileCount, 1) end
+  if f.projectile then poe("atravessa", d.PierceCount, 0); poe("divide", d.ForkCountMax, 0); poe("separa", d.SplitCount, 0) end
+  if f.chaining then poe("corrente", d.ChainMax, 0) end
+  if f.area then poe("raio", d.AreaOfEffectRadiusMetres, 0) end
+  if f.totem then poe("totens", o.ActiveTotemLimit, 1) end
+  if lac then poe("lacaios", o.ActiveMinionLimit, 1) end
+  if next(al) then r.alcance = al end
   r.rage = { max = n(o.MaximumRage), atual = n(o.Rage) }
   r.cargas = { power = { max = n(o.PowerChargesMax) }, frenzy = { max = n(o.FrenzyChargesMax) }, endurance = { max = n(o.EnduranceChargesMax) } }
   local falta = quemNaoAtende(env)
@@ -307,11 +329,31 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
   return r
 end
 
--- O número que a tela do jogo mostra: sem inimigo, com os bônus e o estado de combate que a build tem agora.
+-- O painel do jogo só conta o que está ativo na hora: aura, herald e passiva entram; carga, Rage, banner no chão e "recentemente" que
+-- vieram ligados na build importada, não. O que a pessoa escolheu na Forja fica (F.cenario anota em nosso.escolhidas).
+local FICA = { conditionFullLife = true, conditionLowLife = true, conditionFullMana = true, conditionLowMana = true, conditionFullEnergyShield = true }
+local function deLuta(k)
+  if FICA[k] then return false end
+  return (k:match("^condition") or k:match("^multiplier") or k:match("^buff%u") or k:match("^banner%u") or k:match("^use%a+Charges$") or k:match("^override%a+Charges$")) and true or false
+end
+local function emRepouso(f)
+  local tab, era = build.configTab, {}
+  for k, v in pairs(tab.input) do if deLuta(k) and not (nosso.escolhidas or {})[k] or k:match("^conditionEnemy") or k:match("^multiplierNearby") then era[k] = v end end
+  if not next(era) then return f(), era end
+  for k in pairs(era) do tab.input[k] = nil end
+  local ok, r = pcall(function() tab:BuildModList(); return f() end)
+  for k, v in pairs(era) do tab.input[k] = v end
+  tab:BuildModList()
+  if not ok then error(r, 0) end
+  return r, era
+end
+local LUTA = { multiplierRage = "Rage", usePowerCharges = "Power Charges", useFrenzyCharges = "Frenzy Charges", useEnduranceCharges = "Endurance Charges", bannerPlanted = "banner" }
+
+-- O número que a tela do jogo mostra: sem inimigo, com os bônus que estão ativos fora de luta e o que a pessoa escolheu.
 -- É o modo "em combate" da aba Calcs do Path of Building. Essa aba guarda as próprias escolhas (parte da habilidade,
 -- estágios, lacaio), então durante a conta elas repetem as da conta principal.
 local ABA = { "skillPart", "skillStageCount", "skillMineCount", "skillMinion", "skillMinionItemSet", "skillMinionSkill", "statSet" }
-local function noJogo(gi, modo, slot, novo, vazio)
+local function noJogo(gi, modo, slot, novo, vazio, luta)
   local g, inp, volta = build.skillsTab.socketGroupList[gi], build.calcsTab.input, {}
   if not g then return nil end
   local function troca(t, k, v) volta[#volta + 1] = { t, k, t[k] }; t[k] = v end
@@ -333,15 +375,24 @@ local function noJogo(gi, modo, slot, novo, vazio)
     -- quando cada uso bate com as duas armas, o Path of Building conta os dois golpes; a tela do jogo mostra a média deles (conferido com Eviscerate)
     local lado = ms and ms.activeEffect and ms.activeEffect.statSetCalcs
     local duas = lado and (lado.skillFlags or {}).bothWeaponAttack and ms.skillData and ms.skillData.doubleHitsWhenDualWielding and 2 or 1
-    return { dps = r.modo == "dps" and n(d.TotalDPS) > 0 and n(d.TotalDPS) / duas or r.dps, medio = n(d.AverageDamage or mh.AverageDamage), velocidade = n(d.Speed or mh.Speed) }
+    local v = { dps = r.modo == "dps" and n(d.TotalDPS) > 0 and n(d.TotalDPS) / duas or r.dps, medio = n(d.AverageDamage or mh.AverageDamage), velocidade = n(d.Speed or mh.Speed), critico = n(d.CritChance or mh.CritChance), multi = n(d.CritMultiplier or mh.CritMultiplier) }
+    if duas == 2 then v.golpes = 2 end
+    -- com duas armas batendo, cada mão tem a sua faixa, e o painel do jogo não mostra uma só
+    if not d.OffHand or not next(d.OffHand) then
+      v.faixa = {}
+      for _, t in ipairs(TIPOS) do local a, b = n(d[t .. "Min"] or mh[t .. "Min"]), n(d[t .. "Max"] or mh[t .. "Max"]); if b > 0 then v.faixa[#v.faixa + 1] = { t = t, min = a, max = b } end end
+    end
+    return v
   end
-  local ok, r = pcall(function()
+  local function tudo()
     if not slot then return conta({}) end
     return comConcedidas(slot, novo, gi, function()
       if slot:match("^Weapon") then return noEspaco(slot, novo, function() return conta({}) end) end
       return conta({ repSlotName = slot, repItem = novo })
     end)
-  end)
+  end
+  local ok, r, fora = pcall(function() if luta then return tudo() end; return emRepouso(tudo) end)
+  if ok and r and fora then r.fora = fora end
   for i = #volta, 1, -1 do local x = volta[i]; x[1][x[2]] = x[3] end
   return ok and r or nil
 end
@@ -518,8 +569,10 @@ end
 -- A mesma conta com outra Rage, sem mexer no resto.
 local function comRage(q, f)
   local tab = build.configTab
-  local era = tab.input.multiplierRage
+  local era, esc = tab.input.multiplierRage, nosso.escolhidas
+  nosso.escolhidas = setmetatable({ multiplierRage = true }, { __index = esc })
   local ok, r = pcall(function() tab.input.multiplierRage = q; tab:BuildModList(); return f() end)
+  nosso.escolhidas = esc
   tab.input.multiplierRage = era; tab:BuildModList()
   if not ok then error(r, 0) end
   return r
@@ -764,19 +817,34 @@ local function aplicaSkills(l)
     ::proxima::
   end
   atualiza()
+  -- numa gema que ativa outra, a escolhida para o dano é a de dentro, mas o nível que o jogo mostra na linha é o da gema de fora
   local function efetivo(g)
-    for i, x in ipairs(st.socketGroupList) do if x == g then return n(passa({ mainSocketGroup = i }, true).nivel) end end
+    local era = g.mainActiveSkill
+    local function propria(i) local s = (g.displaySkillList or {})[i]; return s and s.activeEffect and s.activeEffect.srcInstance == g.gemList[1] end
+    if era and not propria(era) then for i = 1, #(g.displaySkillList or {}) do if propria(i) then g.mainActiveSkill = i; break end end end
+    local r
+    for i, x in ipairs(st.socketGroupList) do if x == g then local ok, v = pcall(passa, { mainSocketGroup = i }, true); r = ok and n(v.nivel) or nil end end
+    if g.mainActiveSkill ~= era then g.mainActiveSkill = era; limpa() end
+    return r
   end
   for _, a in ipairs(alvo) do
     local m = a.g.gemList[1]
+    -- o Path of Building para no nível 40: com bônus alto a primeira conta erra, então repete até o total ser o do jogo.
+    -- Começa numa gema que existe: no teto, qualquer nível daria o mesmo total
+    if m.level > 21 then m.level = 21; st:ProcessSocketGroup(a.g); limpa() end
     local ef = efetivo(a.g)
-    if ef and ef > 0 and ef ~= a.n then
-      local q = m.level + a.n - ef
-      if q < 1 or q > 21 then notas[#notas + 1] = a.nome .. ": o jogo mostra nível " .. a.n .. ", e com as peças desta build isso não fecha. Confira as peças que dão nível."; q = math.max(1, math.min(21, q)) end
-      m.level = q
-      st:ProcessSocketGroup(a.g)
+    for _ = 1, 4 do
+      if not ef or ef <= 0 or ef == a.n then break end
+      local q = math.max(1, math.min(40, m.level + a.n - ef))
+      if q == m.level then break end
+      m.level = q; st:ProcessSocketGroup(a.g); limpa()
+      ef = efetivo(a.g)
     end
-    bases[a.nome] = m.level
+    local falta = m.level > 21
+    if falta then notas[#notas + 1] = a.nome .. ": o jogo mostra nível " .. a.n .. " e as peças da build não chegam nele. Registre as peças que dão nível. Até lá, a conta usa o nível do jogo."
+    elseif ef and ef > 0 and ef ~= a.n then notas[#notas + 1] = a.nome .. ": o jogo mostra nível " .. a.n .. " e as peças da build dão mais do que isso. Confira as peças que dão nível." end
+    -- nível que só fecharia com peça que a build ainda não tem: a conta usa o do jogo, e vai negativo para a Forja saber que falta a peça
+    bases[a.nome] = falta and -m.level or m.level
   end
   -- A leitura pode ter sido feita com peças que a build ainda não tinha. Se, com as peças de agora, o nível que a gema tem
   -- na build é que dá o nível lido no jogo, ele é o certo: são duas fontes dizendo o mesmo.
@@ -854,12 +922,12 @@ function F.cenario(a)
   nosso.ambush, nosso.darkness = v.forjaAmbush == true, type(v.forjaDarkness) == "number" and v.forjaDarkness or nil
   nosso.acertos, nosso.archon = type(v.forjaAcertos) == "number" and v.forjaAcertos or ACERTOS, v.forjaArchon == true
   v.forjaAmbush, v.forjaDarkness, v.forjaAcertos, v.forjaArchon = nil, nil, nil, nil
-  nosso.sit = {}
+  nosso.sit, nosso.escolhidas = {}, {}
   for _, s in ipairs(SITUACOES) do local k = "forja:" .. s.id; local q = v[k]; v[k] = nil
-    if type(q) == "number" then if s.cfg then inp[s.cfg] = q > 0 else nosso.sit[s.id] = q end end
+    if type(q) == "number" then if s.cfg then inp[s.cfg] = q > 0; nosso.escolhidas[s.cfg] = true else nosso.sit[s.id] = q end end
   end
-  if nosso.ambush then inp.conditionInStealth = true end
-  for k, v in pairs(v) do if v == false and k:match("^override") then inp[k] = nil else inp[k] = v end end
+  if nosso.ambush then inp.conditionInStealth = true; nosso.escolhidas.conditionInStealth = true end
+  for k, v in pairs(v) do nosso.escolhidas[k] = true; if v == false and k:match("^override") then inp[k] = nil else inp[k] = v end end
   atualiza()
   return { versao = versao }
 end
@@ -1204,6 +1272,21 @@ function F.conta(a)
   if not gi then error("SKILL", 0) end
   local r = limpo(antes(gi))
   r.jogo = noJogo(gi, r.modo)
+  -- o que veio ligado na build e o painel não conta, quando pesa
+  if r.jogo then
+    local fora = r.jogo.fora or {}
+    r.jogo.fora = nil
+    if next(fora) then
+      local x = noJogo(gi, r.modo, nil, nil, nil, true)
+      if x and r.jogo.dps > 0 and math.abs(x.dps / r.jogo.dps - 1) > 0.01 then
+        local l, resto = {}, false
+        for k in pairs(fora) do if LUTA[k] then l[#l + 1] = LUTA[k] elseif deLuta(k) then resto = true end end
+        table.sort(l)
+        if resto or not l[1] then l[#l + 1] = "condições de luta" end
+        r.jogo.luta, r.jogo.deLuta = x.dps, l
+      end
+    end
+  end
   r.ambush = ambushDe(gi)
   -- quanto a Rage pesa: sem ela e com ela cheia
   if r.jogo and r.dps > 0 and maxRage(gi) > 0 then
@@ -1612,6 +1695,9 @@ function F.encaixa(a)
   end
   if a.todos then
     for _, s in ipairs(MAIS) do local x = build.itemsTab.slots[s]; if x and x:IsShown() and build.itemsTab:IsItemValidForSlot(it, s) then l[#l + 1] = s end end
+  end
+  -- joia vale também na comparação: sem os encaixes, o Ctrl+C nela abria só o preço e não havia como dizer que ela está em uso
+  do
     if it.type == "Jewel" then
       local j, env = {}, build.calcsTab.mainEnv
       -- os que a árvore marca e os que o óleo do amuleto dá; depois, os que ficam dentro de peças

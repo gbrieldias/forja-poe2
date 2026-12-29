@@ -130,10 +130,18 @@ export class Saldo {
 })
 export class LadoALado { readonly saldo = input(false); readonly atual = input.required<Peca | null>(); readonly nova = input.required<Peca>(); readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>(); }
 
+/** O jogo mostrou um DPS e a conta dá outro, bem longe: nenhuma troca calculada aqui é confiável até isso fechar. */
+@Component({
+  selector: 'f-nao-bate', changeDetection: OnPush, imports: [NumPipe],
+  template: `@if (loja.naoBate(); as x) { <div class="faixa erro" role="status"><span class="cresce"><b>A conta não bate com o jogo.</b> O painel mostrou <b class="num">{{ x.jogo | num }}</b> de DPS em {{ loja.skill()?.pt }}, e a conta dá <b class="num">{{ x.conta | num }}</b>. Confira nesta ordem: as peças que dão nível, as armas, os suportes e o grau deles, as passivas e a Rage. Até fechar, não confie nas trocas de dano. Trocou de build? Leia as habilidades de novo.</span></div> }`,
+  styles: ':host { display: contents; }',
+})
+export class NaoBate { protected readonly loja = inject(Loja); }
+
 /** Personagem montado na Forja com partes faltando: avisa antes de a pessoa confiar no número. */
 @Component({
-  selector: 'f-incompleta', changeDetection: OnPush, imports: [RouterLink],
-  template: `@if (falta(); as f) { <div class="faixa"><span class="cresce">Seu personagem está incompleto: {{ f }}. Os números podem ser diferentes dos do jogo.</span><a class="bt" routerLink="/montar">Completar</a></div> }`,
+  selector: 'f-incompleta', changeDetection: OnPush, imports: [RouterLink, NaoBate],
+  template: `<f-nao-bate />@if (falta(); as f) { <div class="faixa"><span class="cresce">Seu personagem está incompleto: {{ f }}. Os números podem ser diferentes dos do jogo.</span><a class="bt" routerLink="/montar">Completar</a></div> }`,
   styles: ':host { display: contents; } .bt { flex: none; }',
 })
 export class Incompleta { private readonly loja = inject(Loja); protected readonly falta = computed(() => (this.loja.e().falta ?? []).filter((f) => f.estado === 'pendente' || f.estado === 'parcial').map((f) => `${f.nome.toLowerCase()} (${f.diz.charAt(0).toLowerCase()}${f.diz.slice(1)})`).join('; ')); }
