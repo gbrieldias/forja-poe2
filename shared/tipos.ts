@@ -46,7 +46,7 @@ export interface Conta {
   /** Conjunto de armas que a habilidade usa: 1, 2 ou 3 */
   conjunto?: number;
   /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
-  jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
+  jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number; /** com o que veio ligado na build e o painel do jogo não conta */ luta?: number; deLuta?: string[]; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
   /** nesta comparação, o dano julgado é o da tela do jogo, e não o contra o inimigo */
   peloJogo?: boolean;
   ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
@@ -153,7 +153,7 @@ export interface ParteSkill { i: number; id: string; s: number; nome: string }
  * `exato`: o nível é o da gema, já sem o que as peças somam; leitura de antes da 0.13.1 não tem, e pode estar com os bônus dentro.
  * `corr`: gema corrompida, que algumas peças e passivas melhoram. `dentro`: habilidades ligadas numa gema de ativação, como Cast on Shock. `parte` vazia: a primeira do Path of Building que causa dano.
  */
-export interface HabilidadeJogo { en: string; nivel: number; qualidade: number; suportes: string[]; conjunto: Conjunto; de: DeOnde; dada?: boolean; corr?: boolean; exato?: boolean; dentro?: { en: string; nivel: number; qualidade: number }[]; parte?: ParteSkill; parteDe?: 'mao' }
+export interface HabilidadeJogo { en: string; nivel: number; qualidade: number; suportes: string[]; conjunto: Conjunto; de: DeOnde; dada?: boolean; corr?: boolean; exato?: boolean; /** o nível que o jogo mostra, quando ainda falta na build a peça que dá parte dele: cada conta tenta de novo */ total?: number; dentro?: { en: string; nivel: number; qualidade: number }[]; parte?: ParteSkill; parteDe?: 'mao' }
 /** O personagem real de quem joga. Não depende do Path of Building: o código dele é feito a partir daqui (main/src/pob/build-nova.ts). */
 export interface Personagem {
   nome: string; classe: string; asc: string; nivel: number;

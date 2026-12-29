@@ -307,11 +307,31 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
   return r
 end
 
--- O número que a tela do jogo mostra: sem inimigo, com os bônus e o estado de combate que a build tem agora.
+-- O painel do jogo só conta o que está ativo na hora: aura, herald e passiva entram; carga, Rage, banner no chão e "recentemente" que
+-- vieram ligados na build importada, não. O que a pessoa escolheu na Forja fica (F.cenario anota em nosso.escolhidas).
+local FICA = { conditionFullLife = true, conditionLowLife = true, conditionFullMana = true, conditionLowMana = true, conditionFullEnergyShield = true }
+local function deLuta(k)
+  if FICA[k] then return false end
+  return (k:match("^condition") or k:match("^multiplier") or k:match("^buff%u") or k:match("^banner%u") or k:match("^use%a+Charges$") or k:match("^override%a+Charges$")) and true or false
+end
+local function emRepouso(f)
+  local tab, era = build.configTab, {}
+  for k, v in pairs(tab.input) do if deLuta(k) and not (nosso.escolhidas or {})[k] or k:match("^conditionEnemy") or k:match("^multiplierNearby") then era[k] = v end end
+  if not next(era) then return f(), era end
+  for k in pairs(era) do tab.input[k] = nil end
+  local ok, r = pcall(function() tab:BuildModList(); return f() end)
+  for k, v in pairs(era) do tab.input[k] = v end
+  tab:BuildModList()
+  if not ok then error(r, 0) end
+  return r, era
+end
+local LUTA = { multiplierRage = "Rage", usePowerCharges = "Power Charges", useFrenzyCharges = "Frenzy Charges", useEnduranceCharges = "Endurance Charges", bannerPlanted = "banner" }
+
+-- O número que a tela do jogo mostra: sem inimigo, com os bônus que estão ativos fora de luta e o que a pessoa escolheu.
 -- É o modo "em combate" da aba Calcs do Path of Building. Essa aba guarda as próprias escolhas (parte da habilidade,
 -- estágios, lacaio), então durante a conta elas repetem as da conta principal.
 local ABA = { "skillPart", "skillStageCount", "skillMineCount", "skillMinion", "skillMinionItemSet", "skillMinionSkill", "statSet" }
-local function noJogo(gi, modo, slot, novo, vazio)
+local function noJogo(gi, modo, slot, novo, vazio, luta)
   local g, inp, volta = build.skillsTab.socketGroupList[gi], build.calcsTab.input, {}
   if not g then return nil end
   local function troca(t, k, v) volta[#volta + 1] = { t, k, t[k] }; t[k] = v end
@@ -335,13 +355,15 @@ local function noJogo(gi, modo, slot, novo, vazio)
     local duas = lado and (lado.skillFlags or {}).bothWeaponAttack and ms.skillData and ms.skillData.doubleHitsWhenDualWielding and 2 or 1
     return { dps = r.modo == "dps" and n(d.TotalDPS) > 0 and n(d.TotalDPS) / duas or r.dps, medio = n(d.AverageDamage or mh.AverageDamage), velocidade = n(d.Speed or mh.Speed) }
   end
-  local ok, r = pcall(function()
+  local function tudo()
     if not slot then return conta({}) end
     return comConcedidas(slot, novo, gi, function()
       if slot:match("^Weapon") then return noEspaco(slot, novo, function() return conta({}) end) end
       return conta({ repSlotName = slot, repItem = novo })
     end)
-  end)
+  end
+  local ok, r, fora = pcall(function() if luta then return tudo() end; return emRepouso(tudo) end)
+  if ok and r and fora then r.fora = fora end
   for i = #volta, 1, -1 do local x = volta[i]; x[1][x[2]] = x[3] end
   return ok and r or nil
 end
@@ -518,8 +540,10 @@ end
 -- A mesma conta com outra Rage, sem mexer no resto.
 local function comRage(q, f)
   local tab = build.configTab
-  local era = tab.input.multiplierRage
+  local era, esc = tab.input.multiplierRage, nosso.escolhidas
+  nosso.escolhidas = setmetatable({ multiplierRage = true }, { __index = esc })
   local ok, r = pcall(function() tab.input.multiplierRage = q; tab:BuildModList(); return f() end)
+  nosso.escolhidas = esc
   tab.input.multiplierRage = era; tab:BuildModList()
   if not ok then error(r, 0) end
   return r
@@ -769,14 +793,20 @@ local function aplicaSkills(l)
   end
   for _, a in ipairs(alvo) do
     local m = a.g.gemList[1]
+    -- o Path of Building para no nível 40: com bônus alto a primeira conta erra, então repete até o total ser o do jogo
     local ef = efetivo(a.g)
-    if ef and ef > 0 and ef ~= a.n then
-      local q = m.level + a.n - ef
-      if q < 1 or q > 21 then notas[#notas + 1] = a.nome .. ": o jogo mostra nível " .. a.n .. ", e com as peças desta build isso não fecha. Confira as peças que dão nível."; q = math.max(1, math.min(21, q)) end
-      m.level = q
-      st:ProcessSocketGroup(a.g)
+    for _ = 1, 4 do
+      if not ef or ef <= 0 or ef == a.n then break end
+      local q = math.max(1, math.min(40, m.level + a.n - ef))
+      if q == m.level then break end
+      m.level = q; st:ProcessSocketGroup(a.g); limpa()
+      ef = efetivo(a.g)
     end
-    bases[a.nome] = m.level
+    local falta = m.level > 21
+    if falta then notas[#notas + 1] = a.nome .. ": o jogo mostra nível " .. a.n .. " e as peças da build não chegam nele. Registre as peças que dão nível. Até lá, a conta usa o nível do jogo."
+    elseif ef and ef > 0 and ef ~= a.n then notas[#notas + 1] = a.nome .. ": o jogo mostra nível " .. a.n .. " e as peças da build dão mais do que isso. Confira as peças que dão nível." end
+    -- nível que só fecharia com peça que a build ainda não tem: a conta usa o do jogo, e vai negativo para a Forja saber que falta a peça
+    bases[a.nome] = falta and -m.level or m.level
   end
   -- A leitura pode ter sido feita com peças que a build ainda não tinha. Se, com as peças de agora, o nível que a gema tem
   -- na build é que dá o nível lido no jogo, ele é o certo: são duas fontes dizendo o mesmo.
@@ -854,12 +884,12 @@ function F.cenario(a)
   nosso.ambush, nosso.darkness = v.forjaAmbush == true, type(v.forjaDarkness) == "number" and v.forjaDarkness or nil
   nosso.acertos, nosso.archon = type(v.forjaAcertos) == "number" and v.forjaAcertos or ACERTOS, v.forjaArchon == true
   v.forjaAmbush, v.forjaDarkness, v.forjaAcertos, v.forjaArchon = nil, nil, nil, nil
-  nosso.sit = {}
+  nosso.sit, nosso.escolhidas = {}, {}
   for _, s in ipairs(SITUACOES) do local k = "forja:" .. s.id; local q = v[k]; v[k] = nil
-    if type(q) == "number" then if s.cfg then inp[s.cfg] = q > 0 else nosso.sit[s.id] = q end end
+    if type(q) == "number" then if s.cfg then inp[s.cfg] = q > 0; nosso.escolhidas[s.cfg] = true else nosso.sit[s.id] = q end end
   end
-  if nosso.ambush then inp.conditionInStealth = true end
-  for k, v in pairs(v) do if v == false and k:match("^override") then inp[k] = nil else inp[k] = v end end
+  if nosso.ambush then inp.conditionInStealth = true; nosso.escolhidas.conditionInStealth = true end
+  for k, v in pairs(v) do nosso.escolhidas[k] = true; if v == false and k:match("^override") then inp[k] = nil else inp[k] = v end end
   atualiza()
   return { versao = versao }
 end
@@ -1204,6 +1234,21 @@ function F.conta(a)
   if not gi then error("SKILL", 0) end
   local r = limpo(antes(gi))
   r.jogo = noJogo(gi, r.modo)
+  -- o que veio ligado na build e o painel não conta, quando pesa
+  if r.jogo then
+    local fora = r.jogo.fora or {}
+    r.jogo.fora = nil
+    if next(fora) then
+      local x = noJogo(gi, r.modo, nil, nil, nil, true)
+      if x and r.jogo.dps > 0 and math.abs(x.dps / r.jogo.dps - 1) > 0.01 then
+        local l, resto = {}, false
+        for k in pairs(fora) do if LUTA[k] then l[#l + 1] = LUTA[k] elseif deLuta(k) then resto = true end end
+        table.sort(l)
+        if resto or not l[1] then l[#l + 1] = "condições de luta" end
+        r.jogo.luta, r.jogo.deLuta = x.dps, l
+      end
+    end
+  end
   r.ambush = ambushDe(gi)
   -- quanto a Rage pesa: sem ela e com ela cheia
   if r.jogo and r.dps > 0 and maxRage(gi) > 0 then

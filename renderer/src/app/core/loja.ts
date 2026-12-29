@@ -22,6 +22,8 @@ export class Loja {
   /** A explosão do Herald of Chayula e a do Engulf in Darkness são dano de uma vez, e não podem passar por DPS. */
   readonly unidade = computed(() => (this.conta()?.estimativa?.tipo === 'herald' || this.skill()?.gema === 'Engulf in Darkness' ? 'por explosão' : 'DPS'));
   readonly rage = computed(() => (this.conta()?.dps ? this.resumo()?.estados?.find((x) => x.id === 'rage') : undefined) ?? null);
+  /** A Rage que entrou no DPS no jogo: a que só veio ligada na build fica de fora. */
+  readonly rageNoJogo = computed(() => (this.conta()?.jogo?.deLuta?.includes('Rage') ? 0 : (this.rage()?.atual ?? 0)));
   readonly fase = computed(() => this.e().referencia?.fases[this.e().fase] ?? null);
   readonly aj = computed(() => this.e().ajustes);
   readonly simples = computed(() => this.aj().modo === 'simples');

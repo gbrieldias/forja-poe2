@@ -156,6 +156,16 @@ test('minha build parte do DPS que o jogo mostra: antes e depois de uma peça sa
   assert.match((await f.telaDaPrincipal(cru * 9)).texto, /longe demais/); assert.equal(Math.round(eu().jogo!.dps), Math.round(cru));
   await f.telaDaPrincipal(alvo); await f.telaDaPrincipal(null); assert.equal(Math.round(eu().jogo!.dps), Math.round(cru));
 });
+test('o DPS no jogo só conta efeito de luta que a pessoa escolheu', { skip: !!process.env['FORJA_BUILD'] }, async () => {
+  // a build pública vem com Rage 30, Frenzy Charges e condições de luta ligadas
+  const jogo = () => f.estado().resumo!.conta!.jogo!, era = jogo(), inimigo = f.estado().resumo!.conta!.dps;
+  assert.ok(era.luta! > era.dps * 2, 'o que veio ligado fica de fora'); assert.ok(era.deLuta!.includes('Rage') && era.deLuta!.includes('Frenzy Charges'));
+  const ajusta = async (combate: Record<string, number>) => { f.ajusta({ combate }); await f.calcula(); };
+  await ajusta({ rage: 30, frenzy: 3 });
+  assert.ok(jogo().dps > era.dps * 2 && jogo().dps <= era.luta! * 1.001, 'escolhido, entra');
+  await ajusta({});
+  assert.equal(Math.round(jogo().dps), Math.round(era.dps)); assert.equal(Math.round(f.estado().resumo!.conta!.dps), Math.round(inimigo), 'contra o inimigo nada muda');
+});
 test('runa que não entra na peça e encaixe demais são recusados', async () => {
   const r = await f.runas('', null);
   await assert.rejects(f.runas(r.slot, ['Runa Inventada']), /não entra/);
@@ -343,6 +353,16 @@ test('ler as habilidades duas vezes seguidas não soma de novo o nível que as p
     assert.deepEqual(dela(), [18, true], 'a tela mostra 20: 18 da gema e 2 do arco');
     await g.aplicaSkills(l); await parada(g, () => !g.perfil!.skills.length);
     assert.deepEqual(dela(), [18, true]);
+    // a leitura veio antes da peça: vale o nível do jogo, e o bônus se separa quando a peça entra, sem somar duas vezes
+    await g.aplicaSkills([{ ...l[0], valores: { nivel: 32 } }]); await parada(g, () => !g.perfil!.skills.length);
+    const x32 = () => g.perfil!.jogo!.skills.find((x) => x.en === 'Ice Shot')!;
+    assert.equal(g.estado().resumo!.conta!.nivel, 32); assert.equal(x32().total, 32);
+    await g.calcula(); assert.equal(g.estado().resumo!.conta!.nivel, 32); assert.equal(x32().total, 32);
+    await g.registra('Item Class: Amulets\nRarity: Rare\nTeste Dois\nCrimson Amulet\n--------\nItem Level: 82\n--------\n+11 to Level of all Projectile Skills', 'Amulet');
+    await parada(g, () => g.estado().resumo?.conta?.nivel === 32 && !x32().total);
+    assert.deepEqual(dela(), [19, true], 'o jogo mostra 32: 19 da gema, 2 do arco e 11 do amuleto');
+    await g.calcula(); assert.equal(g.estado().resumo!.conta!.nivel, 32);
+    delete g.perfil!.jogo!.pecas['Amulet']; await g.poeSkills(g.perfil!.jogo!.skills); await parada(g, () => g.estado().resumo?.conta?.nivel === 21);
     // guardada por uma versão antiga, com o +2 dentro: a gema 20 não cabe no nível 85, e a conta se acerta sozinha
     Object.assign(g.perfil!.jogo!.skills.find((x) => x.en === 'Ice Shot')!, { nivel: 20, de: 'foto', exato: undefined, suportes: ['Fork'] });
     await g.calcula(); assert.deepEqual(dela(), [18, true]); assert.equal(g.estado().resumo!.conta!.nivel, 20);

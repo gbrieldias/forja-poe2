@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.16.1 (29/12/2026)
+
+- **Corrigido: o DPS no jogo contava efeitos de luta.** Build importada costuma vir com Rage, cargas, banner e condições como "acertou crítico recentemente" ligados, e o número ficava várias vezes maior que o do painel do jogo. Agora ele conta o que está sempre ativo e o que você escolher, e Resumo mostra à parte o valor com o resto.
+- **Corrigido: nível da habilidade somado de novo.** Quem lia as habilidades antes de registrar a peça que dá nível ficava com o bônus duas vezes. Agora vale o nível que o jogo mostra, e a Forja separa o bônus quando a peça entra.
+
 ## 0.16.0 (28/12/2026)
 
 - **A porcentagem de dano na comparação sai do DPS do painel do jogo**, o mesmo número mostrado. Com um inimigo escolhido, ou em build de dano ao longo do tempo, segue a conta contra o inimigo.

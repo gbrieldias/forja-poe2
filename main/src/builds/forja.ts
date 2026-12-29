@@ -234,16 +234,20 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     Object.assign(this, { calculando: this.resumo ? 'Refazendo a conta' : 'Abrindo a build no Path of Building', erro: '' });
     this.diz('conta');
     // leitura antiga, com o bônus das peças dentro do nível da gema: a mesma conta da leitura nova separa os dois, sem a pessoa ler de novo
+    // nível lido do jogo que esperava uma peça: com as de agora pode fechar
+    const esperava = !p.skills.length && !!p.jogo?.skills.some((s) => s.total);
+    if (esperava) p.skills = p.jogo!.skills.filter((s) => s.total).map((s) => ({ en: s.en, nivel: s.total!, base: null, qualidade: null, suportes: [] }));
     if (p.jogo && !p.skills.length) p.skills = niveisSomados(p.jogo).map((s) => ({ en: s.en, nivel: s.nivel, base: null, qualidade: null, suportes: [] }));
     try {
       const r = await this.motor.conta<ResumoBruto>(this.sessao(p), 'abrir');
       this.versoes ??= await this.motor.solto<{ pob: string; arvore: string }>('versao', {});
       if (vez !== this.vez) return;
       this.resumo = resumoNaTela(r, p.tela);
-      if (r.bases) for (const s of p.skills) { const x = r.bases[s.en]; /* peça nenhuma tira nível: a gema nunca passa do que o jogo mostra */ if (x != null) s.base = s.nivel != null ? Math.min(x, s.nivel) : x; }
+      if (r.bases) for (const s of p.skills) { const x = r.bases[s.en]; /* peça nenhuma tira nível: a gema nunca passa do que o jogo mostra */ if (x > 0) s.base = s.nivel != null ? Math.min(x, s.nivel) : x; }
       // habilidades lidas da tela: com o nível da gema descoberto, passam a ser do personagem
       if (p.jogo && p.skills.length) {
-        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? s.nivel ?? 1, de: 'foto', ...(s.base != null ? { exato: true } : {}), ...(!p.jogo.skills.some((x) => x.en === s.en && !x.dada) && this.minha?.grupos.some((g) => g.fonte && g.gemas[0]?.nome === s.en) ? { dada: true } : {}), ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
+        if (r.notas?.length && !esperava) this.emit('recado', 'alerta', r.notas.join(' '));
+        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? Math.abs(r.bases?.[s.en] ?? s.nivel ?? 1), de: 'foto', ...(s.base != null ? { exato: true } : s.nivel != null && (r.bases?.[s.en] ?? 0) < 0 ? { total: s.nivel } : {}), ...(!p.jogo.skills.some((x) => x.en === s.en && !x.dada) && this.minha?.grupos.some((g) => g.fonte && g.gemas[0]?.nome === s.en) ? { dada: true } : {}), ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
         p.skills = [];
         this.refaz(p);
       }
@@ -699,9 +703,9 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const p = this.perfil!, s = this.resumo?.skills.find((x) => x.gema === en && (x.jogo ?? 0) > 0), N = (x: number): string => Math.round(x).toLocaleString('pt-BR');
     if (!s) return '';
     if (p.combate?.mark) return ` O painel do jogo não conta a Mark. Desligue "Contar no dano", em Resumo, para a conta partir dos ${N(dps)} de ${s.pt}.`;
-    const conta = s.jogo! / (p.tela?.[en]?.fator ?? 1), fator = fatorTela(dps, conta), { [en]: _, ...resto } = p.tela ?? {};
+    const conta = s.jogo! / (p.tela?.[en]?.fator ?? 1), fator = fatorTela(dps, conta), luta = this.resumo?.usar === s.id ? this.resumo.conta?.jogo?.luta : 0, { [en]: _, ...resto } = p.tela ?? {};
     p.tela = fator ? { ...resto, [en]: { dps, fator, quando: Date.now() } } : resto;
-    return fator ? ` ${s.pt} agora parte dos ${N(dps)} de DPS que o jogo mostra.` : ` Em ${s.pt}, o jogo mostra ${N(dps)} de DPS e a conta dá ${N(conta)}. É longe demais para usar: confira os suportes, o grau deles e as peças.`;
+    return fator ? ` ${s.pt} agora parte dos ${N(dps)} de DPS que o jogo mostra.` : ` Em ${s.pt}, o jogo mostra ${N(dps)} de DPS e a conta dá ${N(conta)}. É longe demais para usar: ${luta && fatorTela(dps, luta) ? 'o seu painel parece ter Rage ou cargas ativas. Diga em Resumo quais você tem.' : 'confira os suportes, o grau deles e as peças.'}`;
   }
   /** O número digitado pela pessoa, para a habilidade da conta. Vazio, volta ao da Forja. */
   async telaDaPrincipal(dps: number | null): Promise<{ texto: string }> {

@@ -33,7 +33,9 @@ Conferido em 25/12/2026 com uma build (Eviscerate nível 32, Rage 44 de 44):
 
 Quando cada uso bate com as duas armas, como o Eviscerate, o Path of Building conta os dois golpes no DPS desde a 0.28. A tela do jogo mostra a média deles, então este número fica pela metade do outro.
 
-Outras builds não foram comparadas com o jogo. Rage e cargas começam no que veio da build, ou em zero, como no Path of Building.
+Outra build conferida em 29/12/2026 (Ice Shot nível 20): 48.820 no jogo e 45.217 na conta (−7,4%), sem a diferença explicada. Por isso o DPS lido ou digitado vira o ponto de partida.
+
+O painel do jogo só conta o que está ativo na hora. Rage, cargas, banner e condições de luta que vieram ligados numa build importada ficam fora do DPS no jogo até a pessoa escolher, e seguem na conta contra o inimigo. Em 40 builds públicas, 31 mostravam um número diferente por isso, até 20 vezes maior.
 
 ### De onde sai a Rage
 
@@ -51,7 +53,7 @@ A tela do jogo mostra o DPS da habilidade, não a Rage. Com o DPS e o nível lid
 
 ## Dados lidos da tela
 
-O nível mostrado no jogo já tem os bônus das peças. O programa testa os níveis de gema no Path of Building até achar o que dá esse valor, e guarda o da gema: trocar de peça continua mudando o nível certo.
+O nível mostrado no jogo já tem os bônus das peças. O programa testa os níveis de gema no Path of Building até achar o que dá esse valor, e guarda o da gema: trocar de peça continua mudando o nível certo. Se nem uma gema de nível 21 chega no valor lido, falta na build uma peça que dá nível: a conta usa o nível do jogo e tenta de novo a cada peça registrada.
 
 ## Limites
 
@@ -61,7 +63,7 @@ O nível mostrado no jogo já tem os bônus das peças. O programa testa os nív
 - Efeito de cada atributo: retira-se um por vez. Eles se multiplicam, então a soma não fecha com o total.
 - Um atributo não reconhecido fica fora da conta e é listado.
 - "Vida efetiva" é o `TotalEHP` do Path of Building.
-- O DPS foi comparado com a tela do jogo em uma build só.
+- O DPS foi comparado com a tela do jogo em duas builds só.
 
 ## Medidas e ganho
 

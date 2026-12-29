@@ -12,7 +12,7 @@ export const niveisVelhos = (l: Falta[] | null | undefined): boolean => !!l?.som
 const DA_NIVEL = /to Level of (?:all|\w)/i;
 /** O nível de personagem que cada nível de gema pede, do 1 ao 20. É o mesmo para todas as habilidades nos dados do Path of Building. */
 const PEDE_NIVEL = [0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52, 58, 64, 66, 72, 78, 84, 90];
-const velha = (s: Personagem['skills'][number]): boolean => (s.de === 'foto' || s.de === 'copiado') && !s.exato && !s.dada && !s.corr;
+const velha = (s: Personagem['skills'][number]): boolean => (s.de === 'foto' || s.de === 'copiado') && !s.exato && !s.total && !s.dada && !s.corr;
 /**
  * As habilidades guardadas com o bônus das peças dentro do nível, quando dá para ter certeza: uma delas tem um nível de gema que o personagem
  * ainda não pode usar. Todas foram lidas do mesmo jeito, então o nível guardado de todas é o que o jogo mostrava, já somado.
