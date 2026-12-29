@@ -205,7 +205,7 @@ function M.linhas()
 	t[1] = table.concat({ "H", onde, it.title or it.name, it.rarity, it.baseName, it.itemLevel or "", p.nova and 1 or 0, p.alvo and 1 or 0, M.falta() and 1 or 0, n.Prefix .. " de " .. max, n.Suffix .. " de " .. max }, "\t")
 	if uni then t[#t + 1] = "I\tItem único não aceita estes crafts. Os caminhos são para uma peça nova com a mesma base."
 	elseif preso then t[#t + 1] = "I\tEsta peça está " .. (it.corrupted and "corrompida" or it.mirrored and "espelhada" or "santificada") .. " e não aceita mais craft. Os caminhos são para uma peça nova com a mesma base."
-	elseif mods.deduzido and #mods > 0 then t[#t + 1] = "I\tO texto copiado não diz o que é prefixo e o que é sufixo. Deduzi pela tabela do jogo." end
+	elseif mods.deduzido and #mods > 0 then t[#t + 1] = "I\tO texto copiado não diz o que é prefixo e o que é sufixo. A Forja deduziu pela tabela do jogo." end
 	for _, a in ipairs(mods) do
 		local tier = ""
 		if a.m then for _, o in ipairs(pedidos(it)) do if o.grupo == a.m.group and o.lado == a.m.type then for k, x in ipairs(o.tiers) do if x.m.level == a.m.level then tier = ("T%d de %d"):format(k, #o.tiers) end end end end end

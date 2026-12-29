@@ -9,8 +9,8 @@ const TOM = { pode: 'ganho', confira: 'alerta', cuidado: 'alerta', perigo: 'perd
   template: `@let a = aviso();
     <header><h2 [class]="tom()">{{ a.titulo }}</h2><p class="fraco num">{{ a.nome }}{{ a.tier ? ', tier ' + a.tier : '' }}{{ a.corrompida ? ', corrompida' : '' }}</p></header>
     @if (soma(); as s) { <p>{{ s }}</p> }
-    @if (a.semBuild) { <p class="fraco">Sem uma build aberta eu só digo o que cada modificador faz. Carregue a sua em Builds salvas para ver o quanto pesa para você.</p> }
-    @if (a.desconhecidas.length) { <div class="alerta"><p>Não conheço {{ a.desconhecidas.length === 1 ? 'este modificador. Leia antes de abrir:' : 'estes modificadores. Leia antes de abrir:' }}</p>@for (d of a.desconhecidas; track $index) { <p>{{ d }}</p> }</div> }
+    @if (a.semBuild) { <p class="fraco">Sem uma build aberta, aparece só o que cada modificador faz. Carregue a sua em Builds salvas para ver o efeito nela.</p> }
+    @if (a.desconhecidas.length) { <div class="alerta"><p>A Forja não conhece {{ a.desconhecidas.length === 1 ? 'este modificador. Leia antes de abrir:' : 'estes modificadores. Leia antes de abrir:' }}</p>@for (d of a.desconhecidas; track $index) { <p>{{ d }}</p> }</div> }
     <ul>@for (l of a.linhas; track l.id) { <li [class]="l.nivel"><div><strong>{{ l.pt }}</strong>@for (m of l.motivos; track $index) { <span>{{ m }}</span> }</div>
       @let n = jaNunca().includes(l.id);
       <button class="leve" [attr.aria-pressed]="n" [attr.aria-label]="(n ? 'Voltar a aceitar: ' : 'Nunca faço: ') + l.pt" (click)="nunca(l.id)">{{ n ? 'Voltar a aceitar' : 'Nunca faço' }}</button></li> } @empty { @if (!a.desconhecidas.length) { <li class="nada"><span>Esta Waystone não tem modificador que atrapalhe.</span></li> } }</ul>

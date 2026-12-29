@@ -57,7 +57,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
             @case ('build') {
               @if (aba() === 'mapa' && !(cheio() && (e.perfil || e.referencia))) { <f-vista-mapa /> }
               @else if (aba() === 'templo' && !(loja.aj().modoPainel === 'completo' && (e.perfil || e.referencia))) { <f-vista-templo [mini]="true" /> }
-              @else if (!e.perfil && !e.referencia) { <div class="p"><h2>Nenhuma build ainda</h2><p class="fraco">Abra a Forja e traga a sua build, ou um guia para seguir.</p><button class="bt prim" (click)="loja.tenta('janela.abre', { rota: 'builds' })">Abrir a Forja</button></div> }
+              @else if (!e.perfil && !e.referencia) { <div class="p"><h2>Nenhuma build carregada</h2><p class="fraco">Abra a Forja e importe a sua build ou um guia.</p><button class="bt prim" (click)="loja.tenta('janela.abre', { rota: 'builds' })">Abrir a Forja</button></div> }
               @else if (cheio()) {
                 <nav class="abas" role="tablist">@for (a of abas; track a[0]) { <button role="tab" [attr.aria-selected]="aba() === a[0]" (click)="aba.set(a[0])">{{ a[1] }}</button> }</nav>
                 @if (['gemas', 'pecas', 'fases', 'diferencas', 'passivas', 'notas'].includes(aba())) { <div class="fila troca">@if (aba() === 'gemas' || aba() === 'pecas') { <f-lado [ref]="ref()" (muda)="ref.set($event)" /> }<f-fase /></div> }
@@ -153,7 +153,7 @@ export class PainelJogo {
   protected readonly conselho = computed(() => { const c = this.cena(); return c?.tipo === 'melhorar' ? aconselha(this.refeita() ?? c.analise, [], { ganho: this.loja.e().perfil?.filtros?.ganho ?? FILTROS.ganho, teto: '', regua: this.loja.aj().regua }) : null; });
   /** com outro objetivo os pesos mudam, e a análise é outra */
   protected readonly refeita = signal<AnaliseSlot | null>(null);
-  protected async refaz(slot: string, nivel: number): Promise<void> { const a = await this.loja.tenta('melhora.analisa', { slot, nivel, completa: false }, 'Calculando de novo'); if (a) this.refeita.set(a); }
+  protected async refaz(slot: string, nivel: number): Promise<void> { const c = this.cena(), a = await this.loja.tenta('melhora.analisa', { slot, nivel, completa: false }, 'Calculando de novo'); if (a && this.cena() === c) this.refeita.set(a); }
   /** A pesquisa que a análise recomenda; para escolher outra, a tela da Forja. */
   protected async procura(slot: string, url: string): Promise<void> { await this.loja.tenta('mercado.abre', { url, para: 'melhorar', slot, vejo: true }); }
   protected readonly vestida = signal('');

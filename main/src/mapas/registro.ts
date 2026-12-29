@@ -99,12 +99,13 @@ export class RegistroMapas {
     if (size === this.pos) return mudou;
     const dec = new StringDecoder('utf8');
     let resto = '', lido = this.pos;
-    for await (const b of createReadStream(arquivo, { start: this.pos, end: size - 1, highWaterMark: 1 << 20 }) as AsyncIterable<Buffer>) {
+    // leitura cortada no meio: da próxima vez começa do zero, para nada ser contado duas vezes
+    try { for await (const b of createReadStream(arquivo, { start: this.pos, end: size - 1, highWaterMark: 1 << 20 }) as AsyncIterable<Buffer>) {
       lido += b.length;
       const l = (resto + dec.write(b)).split('\n');
       resto = l.pop()!;
       for (const x of l) if (this.linha(x.endsWith('\r') ? x.slice(0, -1) : x)) mudou = true;
-    }
+    } } catch (e) { this.arquivo = ''; throw e; }
     this.pos = lido - Buffer.byteLength(resto + dec.end());
     return mudou;
   }

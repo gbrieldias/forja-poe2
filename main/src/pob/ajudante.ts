@@ -3,6 +3,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { appendFileSync, existsSync, statSync, unlinkSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { semNome } from '../database/registro';
 
 interface Pedido { op: string; a: unknown; prazo: number; ok: (v: any) => void; ruim: (e: Error) => void }
 export const PARADO = 'Parado.';
@@ -47,7 +48,7 @@ export class Ajudante {
     if (this.sono) clearTimeout(this.sono);
     const p = (this.agora = this.fila.shift()!);
     const novo = !this.filho;
-    if (novo && !this.liga()) return this.falha('Não consegui ligar o motor de cálculo. O antivírus pode ter bloqueado o forja-ajudante.exe.');
+    if (novo && !this.liga()) return this.falha('Não foi possível ligar o motor de cálculo. O antivírus pode ter bloqueado o forja-ajudante.exe.');
     // a primeira conta espera o Path of Building carregar
     this.relogio = setTimeout(() => this.falha('A conta demorou demais e foi interrompida.', true), p.prazo + (novo ? 60_000 : 0));
     this.filho!.stdin.write(JSON.stringify({ op: p.op, a: p.a, n: ++this.n }) + '\n');
@@ -71,7 +72,7 @@ export class Ajudante {
     const p = this.agora;
     if (!p) return;
     let r: { ok?: unknown; erro?: string; n?: number };
-    try { r = JSON.parse(l); } catch { return this.falha('O motor respondeu algo que não entendi.', true); }
+    try { r = JSON.parse(l); } catch { return this.falha('O motor de cálculo deu uma resposta inválida.', true); }
     if (r.n !== this.n) return;
     this.solta();
     this.agora = null;
@@ -95,7 +96,7 @@ export class Ajudante {
   private anota(d: Buffer): void {
     try {
       if (existsSync(this.registro) && statSync(this.registro).size > 500_000) unlinkSync(this.registro);
-      appendFileSync(this.registro, d);
+      appendFileSync(this.registro, semNome(d.toString('utf8')));
     } catch { /* registro é opcional */ }
   }
 }

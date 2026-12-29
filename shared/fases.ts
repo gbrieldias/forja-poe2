@@ -1,8 +1,8 @@
 // Nível e ato escritos no título de uma fase. Só o que está escrito: nenhuma fase é inventada.
 // Regras adaptadas de follow-model.cjs do Guia do Exilado (MIT, ver THIRD_PARTY_NOTICES.md).
 import type { Fase } from './tipos';
+import { dobra } from './texto';
 
-const dobra = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const limpaTitulo = (t: string) => t.replace(/\{[^{}]*\}/g, ' ').replace(/\^x[0-9a-f]{6}|\^\d/gi, '').replace(/\s+/g, ' ').trim();
 const vale = (n: number) => (Number.isInteger(n) && n >= 1 && n <= 100 ? n : null);
 

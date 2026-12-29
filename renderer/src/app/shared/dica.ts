@@ -36,7 +36,7 @@ const PEDE = ['Força', 'Destreza', 'Inteligência'];
           @if (inteira(); as i) { <f-item [peca]="i" [semNome]="true" /> } @else { <ul>@for (l of linhas(); track $index) { <li>{{ l }}</li> }</ul> }
         }
         @if (gema(); as g) {
-          <header><f-arte [gema]="g.gema" [t]="48" /><div><strong [class]="'c-' + g.gema.cor">{{ g.gema.pt }}</strong><span class="aux">{{ texto()?.marcas }}</span></div></header>
+          <header><f-arte [gema]="g.gema" [t]="48" /><div><strong [class]="'gem c-' + g.gema.cor">{{ g.gema.pt }}</strong><span class="aux">{{ texto()?.marcas }}</span></div></header>
           <p class="num nums">@if (g.gema.nivel != null) { <span>Nível <b>{{ g.gema.nivel }}</b></span> }@if (g.efetivo && g.efetivo !== g.gema.nivel) { <span>Nível efetivo <b>{{ g.efetivo }}</b></span> }@if (g.gema.qualidade) { <span>Qualidade <b>{{ g.gema.qualidade }}%</b></span> }@if (g.conjunto) { <span>{{ g.conjunto }}</span> }</p>
           @if (texto()?.texto; as t) { <p class="fala">{{ t }}</p> }
           @if (pede(); as x) { <p class="aux">Pede {{ x }}</p> }@if (!loja.simples() && texto()?.armas) { <p class="aux">Armas: {{ texto()!.armas }}</p> }

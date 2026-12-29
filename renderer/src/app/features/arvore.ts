@@ -7,16 +7,17 @@ import { pedeExtras } from '../shared/extras';
 import { ArteArvore, CORES_CONJUNTO, montaPoe, pintaPoe, type CenarioPoe } from '../shared/arvore-poe';
 import { CORES, enquadra, ESPECIAL, monta, pinta, raio, visivel, type Vista } from '../shared/desenho-arvore';
 import { Falta, SeletorFase } from '../shared/pecas';
+import { conta, dobra } from '../../../../shared/texto';
+import { Abrindo } from '../shared/abrindo';
 
 /** Fica como a pessoa deixou enquanto o programa está aberto. */
 let comparava = false;
-const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 @Component({
-  selector: 'f-vista-arvore', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Icone],
+  selector: 'f-vista-arvore', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Abrindo, Arte, Icone],
   template: `
     <div class="ferro">
       <input placeholder="Procurar passiva" aria-label="Procurar passiva" [value]="busca()" (input)="busca.set($any($event.target).value)">
-      @if (busca().length > 1) { <span class="aux num">{{ acha().size }} encontradas</span> }
+      @if (busca().length > 1) { <span class="aux num">{{ conta(acha().size, 'encontrada', 'encontradas') }}</span> }
       <button class="bt" [attr.aria-pressed]="asc()" (click)="troca()">Ascendência</button><button class="bt" (click)="asc.set(false); centra()">Enquadrar</button>
       @if (arte() && temRef() && temMinha() && !mini()) { <button class="bt" [attr.aria-pressed]="compara()" (click)="mudaCompara()">Comparar com o guia</button> }
       @if (podeEditar()) { <button class="bt" [class.prim]="editando()" [attr.aria-pressed]="editando()" (click)="editando.set(!editando())"><f-icone n="lapis" [t]="14" />{{ editando() ? 'Editando' : 'Editar' }}</button>
@@ -25,7 +26,7 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
       <ul class="legenda">@if (arte() && !compara()) { @if (comConjunto()) { <li><i [style.background]="corConjunto[1]"></i>só no conjunto 1</li><li><i [style.background]="corConjunto[2]"></i>só no conjunto 2</li>@if (extras()?.saldo?.conjuntos === 3) { <li><i [style.background]="corConjunto[3]"></i>só no conjunto 3</li> } } } @else { @if (temRef()) { @if (temMinha()) { <li><i [style.background]="cor.falta"></i>pegar</li><li><i [style.background]="cor.igual"></i>já tem</li><li><i [style.background]="cor.sobra"></i>só na sua</li> } @else { <li><i [style.background]="cor.falta"></i>referência</li> } @if (outras().length) { <li><i [style.background]="cor.outra"></i>outras fases do guia</li> } } @else { <li><i [style.background]="cor.igual"></i>sua build</li> }@if (!arte()) { <li><i [style.background]="especial"></i>chave, joia ou ascendência</li> } }</ul>
     </div>
     <div class="tela" #caixa><canvas #cv (pointerdown)="pega($event)" (pointermove)="move($event)" [class.clica]="editando()" (pointerup)="solta($event)" (pointercancel)="arrasto = null" (pointerleave)="sai()" (wheel)="roda($event)"></canvas>
-      @if (!dados()) { <p class="fraco meio">Abrindo a árvore…</p> }
+      @if (!dados()) { <f-abrindo class="meio" [erro]="falhou()" (denovo)="traz()">Abrindo a árvore…</f-abrindo> }
       @if (nota(); as t) { <p class="faixa nota">{{ t }}</p> }
       @if (sobre(); as n) { <div class="dica" [style.left.px]="dica().x" [style.top.px]="dica().y"><header>@if (n.g != null) { <f-arte [passiva]="n.i" [t]="40" /> }<strong [class]="n.t === 'chave' || n.t === 'joia' ? 'especial' : 'ouro'">{{ n.p || n.n }}</strong></header>@for (e of n.e; track $index) { <p>{{ e }}</p> }<p class="aux">{{ diz(n) }}</p></div> }
     </div>`,
@@ -36,6 +37,7 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 })
 export class VistaArvore implements OnDestroy {
   protected readonly loja = inject(Loja);
+  protected readonly conta = conta;
   readonly mini = input(false);
   readonly edita = input(false);
   protected readonly podeEditar = computed(() => !this.mini() && !!this.loja.e().perfil?.jogo);
@@ -63,7 +65,7 @@ export class VistaArvore implements OnDestroy {
   protected readonly temRef = computed(() => !!this.loja.fase()?.passivas);
   protected readonly temMinha = computed(() => !!this.loja.e().minha?.passivas);
   protected readonly outras = computed(() => this.loja.e().referencia?.fases.filter((f) => f !== this.loja.fase() && f.passivas) ?? []);
-  protected readonly nota = computed(() => (this.editando() ? this.conjunto() ? `Clique num ponto que só vale com o conjunto ${this.conjunto()}. O que depende dele vai junto.${this.extras()?.saldo?.passam ? ` Ainda ${this.extras()!.saldo.passam === 1 ? 'passa 1' : `passam ${this.extras()!.saldo.passam}`} do que cabe com uma arma na mão.` : ''}` : 'Clique num ponto para marcar com o caminho até ele, ou para desmarcar. Cada clique é salvo.' : this.trazendo() ? 'Baixando as imagens da árvore, do Path of Building. São 73 MB, só na primeira vez.' : this.temRef() && !this.temMinha() ? 'Não sei a sua árvore atual: aqui aparece só a da referência.' : ''));
+  protected readonly nota = computed(() => (this.editando() ? this.conjunto() ? `Clique num ponto que só vale com o conjunto ${this.conjunto()}. O que depende dele vai junto.${this.extras()?.saldo?.passam ? ` Ainda ${this.extras()!.saldo.passam === 1 ? 'passa 1' : `passam ${this.extras()!.saldo.passam}`} do que cabe com uma arma na mão.` : ''}` : 'Clique num ponto para marcar com o caminho até ele, ou para desmarcar. Cada clique é salvo.' : this.trazendo() ? 'Baixando as imagens da árvore, do Path of Building. São 73 MB, só na primeira vez.' : this.temRef() && !this.temMinha() ? 'Sua árvore atual não foi registrada. Aqui aparece só a da referência.' : ''));
   private readonly poe = computed((): CenarioPoe | null => { const d = this.dados(), a = this.arte(); return d && a && montaPoe(d, a, this.loja.e().minha, this.temRef() ? this.loja.fase() : null, this.outras(), this.loja.e().perfil?.jogo?.set3); });
   private readonly cena = computed(() => { const d = this.dados(); return this.poe() ?? (d ? monta(d, this.loja.e().minha, this.temRef() ? this.loja.fase() : null, this.outras(), this.asc()) : null); });
   protected readonly acha = computed(() => { const q = dobra(this.busca().trim()), c = this.cena(); return new Set(q.length < 2 || !c ? [] : c.arv.nos.filter((n) => visivel(c, n) && dobra([n.n, n.p, ...n.e].join(' ')).includes(q)).map((n) => n.i)); });
@@ -71,6 +73,8 @@ export class VistaArvore implements OnDestroy {
   private quadro = 0;
   private tam = { l: 0, a: 0 };
   private readonly ro = new ResizeObserver(() => { const r = this.caixa().nativeElement; this.tam = { l: r.clientWidth, a: r.clientHeight }; const v = this.vista(); if (v) this.vista.set({ ...v, ...this.tam }); else this.centra(); });
+  protected readonly falhou = signal('');
+  protected traz(): void { this.falhou.set(''); void this.loja.arvore().then((d) => this.dados.set(d), (e: Error) => this.falhou.set(e.message)); }
   constructor() {
     // o desenho simples aparece na hora e dá lugar ao do jogo quando as imagens chegam; o painel por cima do jogo não baixa nada
     const demora = setTimeout(() => this.trazendo.set(!this.mini() && this.loja.aj().imagens), 1200);
@@ -81,7 +85,7 @@ export class VistaArvore implements OnDestroy {
       this.arte.set(a); this.asc.set(false);
       if (estava) this.centra();
     }));
-    void this.loja.arvore().then((d) => this.dados.set(d), (e: Error) => this.loja.diz(e.message, 'perda'));
+    this.traz();
     effect(() => { this.ro.observe(this.caixa().nativeElement); });
     effect(() => { if (this.cena() && !untracked(this.vista)) untracked(() => this.centra()); });
     effect(() => { const c = this.cena(), v = this.vista(), acha = new Set([...this.acha(), ...(this.editando() ? (this.extras()?.fora ?? []) : [])]), s = this.sobre()?.i; this.chegou(); this.compara(); if (!c || !v) return; cancelAnimationFrame(this.quadro); this.quadro = requestAnimationFrame(() => {

@@ -17,6 +17,8 @@ export class Painel {
   private movendo = false;
   private rato: { x: number; y: number } | null = null;
   cena: Cena | null = null;
+  /** a que a tela do painel tem de verdade: a resposta pode ter chegado com o jogo fora da frente */
+  private enviada: Cena | null = null;
   aberto = false;
   /** sumiu porque o jogo saiu da frente; volta junto com ele */
   private guardado = false;
@@ -37,7 +39,7 @@ export class Painel {
     w.on('resized', () => this.lembra());
     w.on('blur', () => larga(w));
     caiu(w);
-    w.on('closed', () => { this.w = null; this.pronta = null; this.aberto = false; });
+    w.on('closed', () => { this.w = null; this.pronta = null; this.aberto = false; this.enviada = null; });
     this.pronta = new Promise((ok) => w.webContents.once('did-finish-load', () => ok()));
     void w.loadURL(BASE + 'index.html#/painel');
     return this.pronta;
@@ -51,7 +53,7 @@ export class Painel {
     if (!jogo.naFrente && !this.teste) return;
     this.poe();
     // voltando do site, a tela é a mesma: mandar de novo apagaria os filtros que a pessoa marcou
-    if (!volta) manda(this.w, 'cena', c);
+    if (!volta || this.enviada !== c) { manda(this.w, 'cena', c); this.enviada = c; }
     poeVidro(this.w, this.aj().aparencia, 'painel');
     this.w.setMovable(!this.aj().preso);
     this.w.setResizable(!this.aj().preso);

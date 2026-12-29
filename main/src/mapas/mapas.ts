@@ -1,9 +1,10 @@
 // Tempo por mapa, Atlas e Rota do Atlas, a partir do registro do jogo. A Rota e o caminho do Atlas vêm de dados/mapas, ou da pasta do usuário quando lá houver um mais novo.
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { ArvoreAtlas, EscolhaAtlas, EstadoMapas, GuiaFarm, GuiasFarm, RegrasFarm, MapaFeito, NivelFarm, NoAtlas, RumoAtlas } from '../../../shared/tipos';
 import { Genesis } from './genesis';
 import { PASTA, vale } from './regras';
+import { grava, le } from '../database/arquivo';
 import type { PontoAtlas, RegistroMapas, Visita } from './registro';
 
 /** começo da liga; o que veio antes é de outra */
@@ -74,8 +75,8 @@ export class Mapas {
         this.nos.push(n); this.porId.set(n.id, n);
       } else if (c[0] === 'A') { const f = c.slice(1).map(Number), a = this.nos[f[0]], b = this.nos[f[1]]; a.liga.push(b); b.liga.push(a); this.fios.push(f); }
     }
-    this.manual = json(this.meu('rota-marcada.json')) ?? {};
-    this.pontos = json(this.meu('atlas-marcado.json')) ?? {};
+    this.manual = le(this.meu('rota-marcada.json')) ?? {};
+    this.pontos = le(this.meu('atlas-marcado.json')) ?? {};
     this.carrega();
   }
   /** Nome em inglês de uma área de mapa, pelo código. */
@@ -106,14 +107,12 @@ export class Mapas {
   marca(id: string): void {
     if (!this.rota.paradas.some((p) => p.id === id)) return;
     this.manual[id] = { feita: !this.feitas.has(id), quando: Date.now() / 1000 };
-    mkdirSync(path.dirname(this.meu('x')), { recursive: true });
-    writeFileSync(this.meu('rota-marcada.json'), JSON.stringify(this.manual));
+    grava(this.meu('rota-marcada.json'), this.manual);
   }
   /** Pontos pegos fora deste registro, ou devolvidos sem ele ver. */
   ponto(nos: number[], tem: boolean): void {
     for (const no of nos) { const n = this.nos[no]; if (n && !n.inicio) this.pontos[n.id] = { tem, quando: Date.now() / 1000 }; }
-    mkdirSync(path.dirname(this.meu('x')), { recursive: true });
-    writeFileSync(this.meu('atlas-marcado.json'), JSON.stringify(this.pontos));
+    grava(this.meu('atlas-marcado.json'), this.pontos);
   }
   /** O registro com o que a pessoa corrigiu. O que o jogo escrever depois do clique vale mais que ele. */
   private comMeus(r: Map<string, PontoAtlas>): { pontos: Map<string, PontoAtlas>; meus: string[] } {

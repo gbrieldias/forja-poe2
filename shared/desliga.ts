@@ -1,12 +1,12 @@
 // O que uma troca desliga, por quê e quanto falta para resolver. As contas vêm do motor (quemNaoAtende e cadeia, em motor.lua); aqui só viram texto.
 import { rotulo } from './constantes';
 import type { Conta, SemAtributo } from './tipos';
+import { junta } from './texto';
 
 const ATR = { Str: 'Força', Dex: 'Destreza', Int: 'Inteligência' } as const;
 const GANHOS = [['Str', 'Força', ''], ['Dex', 'Destreza', ''], ['Int', 'Inteligência', ''], ['Spirit', 'Espírito', ''], ['FireResist', 'fogo', '%'], ['ColdResist', 'frio', '%'], ['LightningResist', 'raio', '%'], ['ChaosResist', 'caos', '%']] as const;
 /** O Lua manda lista vazia como objeto. */
 const li = <T>(l: T[] | undefined): T[] => (Array.isArray(l) ? l : []);
-const junta = (l: string[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}`);
 const chave = (x: SemAtributo): string => `${x.de}|${x.slot ?? x.nome}|${x.k}`;
 const nome = (x: SemAtributo): string => (x.de === 'peca' ? `${rotulo(x.slot ?? '')} (${x.nome})` : x.de === 'gema' ? x.nome : `parte dos suportes de ${ATR[x.k]}`);
 /** Com muita coisa de uma vez, as quatro primeiras já contam a história. */

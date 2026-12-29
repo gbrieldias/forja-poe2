@@ -6,24 +6,25 @@ import { Arte, urlPassiva, urlPeca } from '../shared/arte';
 import { caixaDe, pintaGenesis, RAIO_G, type VistaG } from '../shared/desenho-genesis';
 import { Icone } from '../shared/icone';
 import { SemRegistro } from './tempos';
+import { conta as plural, dobra } from '../../../../shared/texto';
+import { Abrindo } from '../shared/abrindo';
 
 const WOMBS: [WombGenesis, string][] = [['Currency', 'Currency'], ['Ring', 'Anéis'], ['Amulet', 'Amuletos'], ['Belt', 'Cintos']];
 const NOMES: Record<string, string> = { Currency: 'Currency Womb', Ring: 'Ring Womb', Amulet: 'Amulet Womb', Belt: 'Belt Womb', Breachstone: 'Breachstone Womb' };
 const GIFT: Record<string, string> = { Currency: 'Lavish Wombgift', Ring: 'Signet Wombgift', Amulet: 'Ornate Wombgift', Belt: 'Banded Wombgift', Breachstone: 'Revelatory Wombgift' };
-const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** A Genesis Tree desenhada como a do jogo: a pessoa escolhe o que quer buscar, e a tela diz qual ponto pegar e aonde ir para ganhar o próximo. */
 @Component({
-  selector: 'f-genesis', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Icone, SemRegistro],
+  selector: 'f-genesis', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Abrindo, Arte, Icone, SemRegistro],
   template: `<div class="pag"><div class="topo"><div><h1>Genesis Tree</h1><p>Escolha o que quer buscar. A árvore mostra qual ponto pegar, e o lado mostra aonde ir para ganhar o próximo.</p></div></div>
     <f-sem-registro />
     <div class="ferro">
       <div class="grupo" role="group" aria-label="O que buscar">@for (w of wombs; track w[0]) { <button [attr.aria-pressed]="womb() === w[0]" (click)="abre(w[0])">{{ w[1] }}</button> }</div>
       @for (f of daWomb(); track f.id) { <button class="bt" [attr.aria-pressed]="f.id === foco()?.id" (click)="escolhe(f)">{{ f.nome }}</button> }
-      <span class="puxa"></span><input placeholder="Procurar na árvore" aria-label="Procurar na árvore" [value]="busca()" (input)="busca.set($any($event.target).value)">@if (busca().length > 1) { <span class="aux num">{{ acha().size }} encontrados</span> }
+      <span class="puxa"></span><input placeholder="Procurar na árvore" aria-label="Procurar na árvore" [value]="busca()" (input)="busca.set($any($event.target).value)">@if (busca().length > 1) { <span class="aux num">{{ plural(acha().size, 'encontrado', 'encontrados') }}</span> }
       <button class="bt" (click)="tudo.set(!tudo()); vai()" [attr.aria-pressed]="tudo()">Árvore inteira</button></div>
     <div class="corpo">
       <div class="tela" #caixa><canvas #cv role="img" aria-label="Genesis Tree. O caminho sugerido está na lista ao lado." (pointerdown)="pega($event)" (pointermove)="move($event)" (pointerup)="solta($event)" (pointercancel)="arrasto = null" (pointerleave)="sobre.set(null)" (wheel)="roda($event)"></canvas>
-        @if (!arv()) { <p class="fraco meio">Abrindo a Genesis Tree…</p> }
+        @if (!arv()) { <f-abrindo class="meio" [erro]="falhou()" (denovo)="traz()">Abrindo a Genesis Tree…</f-abrindo> }
         <div class="lupa"><button class="bt so" title="Afastar" aria-label="Afastar" (click)="zoom(1 / 1.3)"><f-icone n="minimiza" [t]="14" /></button><button class="bt so" title="Aproximar" aria-label="Aproximar" (click)="zoom(1.3)"><f-icone n="mais" [t]="14" /></button></div>
         <ul class="legenda"><li><i class="p"></i>já pegou</li><li><i class="r"></i>pegar, na ordem dos números</li>@if (sobram().length) { <li><i class="s"></i>pode tirar</li> }</ul>
         @if (sobre(); as n) { <div class="dica" [style.left.px]="dica().x" [style.top.px]="dica().y"><strong [class]="n.t ? 'especial' : 'ouro'">{{ n.nome }}</strong>@for (l of n.e; track $index) { <p>{{ l }}</p> }@if (n.op.length) { <p class="fraco">Escolha uma:</p>@for (l of n.op; track $index) { <p>• {{ l }}</p> } }@if (porque(n); as d) { <p class="ganho">{{ d }}.</p> }@if (n.t !== 2) { <p class="aux">{{ pegos().has(n.i) ? 'Já pegou. Clique para desmarcar.' : 'Ainda não pegou. Clique para marcar.' }}</p> }</div> }
@@ -56,6 +57,7 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 })
 export class GenesisTela implements OnDestroy {
   protected readonly loja = inject(Loja);
+  protected readonly plural = plural;
   protected readonly m = inject(LojaMapas);
   protected readonly wombs = WOMBS;
   protected readonly gift = GIFT;
@@ -88,8 +90,10 @@ export class GenesisTela implements OnDestroy {
   protected readonly ida = computed(() => this.fontes().find((x) => !x.feita) ?? null);
   protected readonly acha = computed(() => { const q = dobra(this.busca().trim()); return new Set(q.length < 2 ? [] : (this.arv()?.nos ?? []).filter((n) => n.t !== 2 && dobra([n.nome, ...n.e, ...n.op].join(' ')).includes(q)).map((n) => n.i)); });
   private readonly perto = computed(() => { const a = this.arv(), p = this.pegos(), r = new Set<number>(), tem = (n: NoGenesis) => n.t === 2 || p.has(n.i); for (const f of a?.fios ?? []) { const x = a!.nos[f[0]], y = a!.nos[f[1]]; if (tem(x) && !tem(y)) r.add(y.i); if (tem(y) && !tem(x)) r.add(x.i); } return r; });
+  protected readonly falhou = signal('');
+  protected traz(): void { this.falhou.set(''); void this.loja.pede('genesis.arvore', null).then((a) => { if (this.loja.aj().imagens) this.pedeFiguras(a); this.arv.set(a); }, (e: Error) => this.falhou.set(e.message)); }
   constructor() {
-    void this.loja.pede('genesis.arvore', null).then((a) => { if (this.loja.aj().imagens) this.pedeFiguras(a); this.arv.set(a); }, (x: Error) => this.loja.diz(x.message, 'perda'));
+    this.traz();
     effect(() => { this.ro.observe(this.caixa().nativeElement); });
     effect(() => { if (this.arv() && this.m.e() && this.tam().l && !untracked(this.vista)) untracked(() => this.vai()); });
     effect(() => {

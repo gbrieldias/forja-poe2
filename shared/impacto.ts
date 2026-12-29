@@ -3,6 +3,7 @@
 import { casas, medida, variacoes } from './objetivos';
 import type { Conta, Medida, MinimosResist } from './tipos';
 import { RESISTENCIAS } from './veredito';
+import { junta } from './texto';
 
 export type Tom = 'perda' | 'alerta' | 'ganho' | '';
 /** `valor`: o que vale no jogo; `total`: com o que passa do limite. `falta`: quanto falta para o mínimo; `sobra`: quanto dá para perder sem sair do limite. */
@@ -16,7 +17,6 @@ const NUMEROS: [Medida, string][] = [['dps', 'Dano'], ['ehp', 'Vida efetiva'], [
   ['espirito', 'Espírito'], ['movimento', 'Movimento'], ['mana', 'Mana'], ['raridade', 'Raridade'], ['forca', 'Força'], ['destreza', 'Destreza'], ['inteligencia', 'Inteligência']];
 const SEMPRE = 2, MAX = 8;
 const sinal = (v: number, c = 0): string => (v > 0 ? '+' : v < 0 ? '−' : '') + new Intl.NumberFormat('pt-BR', { maximumFractionDigits: c }).format(Math.abs(v));
-const junta = (l: string[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}`);
 const maiuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function impacto(a: Conta, n: Conta, minimos: MinimosResist): Impacto {

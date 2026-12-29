@@ -20,7 +20,7 @@ export function pronto(nome: string, base: string, c: Craft, alvos: AlvoGuardado
   const r = { nome, base, alvos: vistos, precisa: quer, livres, naoLidos };
   if (tem >= quer) return { ...r, selo: 'saiu', titulo: 'Pare, saiu', texto: alvos.length === 1 ? 'A peça tem o que você quer.' : `A peça tem ${tem} de ${alvos.length} do que você quer.` };
   if (c.corrompido) return { ...r, selo: 'fechada', titulo: 'Peça corrompida', texto: 'Ela não aceita mais currency, e ainda falta o que você quer.' };
-  if (naoLidos.length) return { ...r, selo: 'confira', titulo: 'Confira na peça', texto: 'Não achei tudo o que você quer, mas há linha que não consegui ligar a um modificador só. Olhe as de baixo antes de gastar.' };
+  if (naoLidos.length) return { ...r, selo: 'confira', titulo: 'Confira na peça', texto: 'Falta algo do que você quer, mas há linhas que não foram identificadas. Confira as de baixo antes de gastar.' };
   // o que falta só entra sem tirar nada se houver espaço do lado certo; um tier fraco ocupa o lugar do forte
   const cabe = (['Prefix', 'Suffix'] as const).reduce((s, l) => s + Math.min(livres![l], vistos.filter((v) => v.estado === 'falta' && v.id.endsWith(`|${l}`)).length), 0);
   if (tem + cabe < quer) return { ...r, selo: 'semlugar', titulo: 'Continue, mas sem espaço livre', texto: 'O que falta não entra só adicionando: é preciso tirar ou trocar um modificador antes.' };

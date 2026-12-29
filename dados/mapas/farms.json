@@ -1,6 +1,6 @@
 {
  "formato": 1,
- "revisao": 1,
+ "revisao": 2,
  "patch": "1.0.1",
  "pesquisado_em": "2026-12-29",
  "fontes": {
@@ -473,7 +473,7 @@
       {
        "qt": 2,
        "base": "Ritual Tablet",
-       "porque": "O modificador mais caro: 3 a 4 Div na loja em 29/12, com 1 uso. Use do segundo mapa da corrente em diante",
+       "porque": "O modificador mais caro: 3 a 4 Div no mercado em 29/12, com 1 uso. Use do segundo mapa da corrente em diante",
        "mods": [
         {
          "id": "explicit.stat_120737942",
@@ -1171,7 +1171,7 @@
      ]
     }
    ],
-   "semNivel": "Não achei uma versão mais cara que valha: gastar mais nos mapas não melhora o templo.",
+   "semNivel": "Nenhuma versão mais cara compensa: gastar mais nos mapas não melhora o templo.",
    "passos": [
     "Junte cristais: cada entrada gasta 6, e cabem 60.",
     "No templo, faça uma estrada reta no meio e ponha salas dos dois lados. Assim a sala que leva a Atziri nasce perto da estrada.",

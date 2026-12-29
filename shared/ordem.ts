@@ -5,6 +5,7 @@ import { rotulo } from './constantes';
 import { buildFarm, gargalo, relogioCurto } from './farm';
 import { medida, MEDIDAS, nomeObjetivo, PERDA, PROPRIO } from './objetivos';
 import type { EstadoMapas, Medida, Medidas, MinimosResist, Momento, Objetivo, OrdemTroca, PecaOrdem, RunaOrdem } from './tipos';
+import { junta as E } from './texto';
 
 /** Todas as peças são medidas com o mesmo esforço: dois prefixos e dois sufixos, no menor valor do melhor tier até este nível. */
 export const ESFORCO: [number, number] = [2, 2], NIVEL_ATRIBUTO = 75;
@@ -24,9 +25,9 @@ export function momento(d: DadosMomento): Momento {
   else if (g?.id === 'raridade') { id = 'raridade'; nome = 'Raridade, sem perder força'; pesos.raridade = 0.75; motivos.push(`Dano e defesa dão conta dos seus mapas. Falta raridade: ${N(b.raridade)}% de ${m!.farm.raridade}%, a meta do Fubgun para farmar.`); }
   else if (g) motivos.push('Seus últimos mapas foram rápidos e quase sem mortes: dano e defesa valem o mesmo.');
   else motivos.push(m ? 'Ainda não há 5 mapas de nível 78 ou mais no registro: dano e defesa valem o mesmo.' : 'Dano e defesa valem o mesmo.');
-  if (m && pesos.raridade == null && b.raridade > 0 && b.raridade < m.farm.raridade) { pesos.raridade = 0.25; motivos.push(`A raridade que você já tem (${N(b.raridade)}%) entra na conta, para nenhuma troca jogar ela fora sem compensar.`); }
+  if (m && pesos.raridade == null && b.raridade > 0 && b.raridade < m.farm.raridade) { pesos.raridade = 0.25; motivos.push(`A raridade que você já tem (${N(b.raridade)}%) entra na conta, para nenhuma troca reduzi-la sem compensar.`); }
   for (const [k, c, q, min] of [['fogo', 'FireResist', 'fogo', d.minimos.fire], ['frio', 'ColdResist', 'frio', d.minimos.cold], ['raio', 'LightningResist', 'raio', d.minimos.lightning]] as const)
-    if (min != null && (d.ficha[c] ?? 0) < min) { pesos[k] = 0.5; motivos.push(`Resistência a ${q} em ${N(d.ficha[c] ?? 0)}%, abaixo de ${min}%: subir ela conta pontos.`); }
+    if (min != null && (d.ficha[c] ?? 0) < min) { pesos[k] = 0.5; motivos.push(`Resistência a ${q} em ${N(d.ficha[c] ?? 0)}%, abaixo de ${min}%: aumentá-la conta pontos.`); }
   if (m && b.caos < CAOS_BAIXO && b.golpe.caos > 0 && b.golpe.caos * 2 < b.golpe.elemental) { pesos.caos = 0.25; motivos.push(`Caos é um ponto fraco: resistência em ${N(b.caos)}%, e um golpe de ${N(b.golpe.caos)} já mata, contra ${N(b.golpe.elemental)} de elemental.`); }
   return { id, nome, objetivo: { id: PROPRIO, pesos, minimos: d.objetivo.minimos }, motivos };
 }
@@ -48,7 +49,6 @@ export function runasEmOrdem(l: RunaOrdem[]): RunaOrdem[] { return l.filter((r) 
 
 /** `Weapon 2` diz pouco para quem usa arco: ali é a aljava. */
 export const lugarDe = (slot: string, categoria = ''): string => (/quiver/i.test(categoria) ? 'Aljava' : rotulo(slot));
-const E = (l: string[]): string => l.length < 2 ? (l[0] ?? '') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
 export const dizRuna = (r: RunaOrdem): string => r.sai ? `${r.pt || r.nome} no lugar de ${r.saiPt || r.sai} (${r.lugar})` : `${r.pt || r.nome} no encaixe vazio (${r.lugar})`;
 /** O resumo em um passo, para O que fazer agora e o quadro do jogo. Nulo quando nada vale a troca. */
 export function dizTroca(o: OrdemTroca | null): { titulo: string; porque: string; faz: string[] } | null {

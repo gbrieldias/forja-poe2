@@ -360,7 +360,7 @@ export interface Mercado { liga: string; pedida?: string; ligas: string[]; quand
 export interface Estado {
   versao: string; motorVersao: { pob: string; arvore: string } | null;
   perfis: { id: string; nome: string; detalhe: string }[]; perfil: Perfil | null; conjuntos: Conjuntos | null; minha: Fase | null; resumo: Resumo | null;
-  calculando: string; erro: string;
+  calculando: string; erro: string; /** o que a pessoa muda não está entrando no disco */ semGravar: boolean;
   referencias: { id: string; nome: string; classe: string; ascendencia: string; tipo: Referencia['origem']['tipo']; fases: number }[];
   referencia: Referencia | null; fase: number; resumoFase: Resumo | null; calculandoFase: boolean; faseSugerida: number | null;
   ajustes: Ajustes; /** pesquisas que a pessoa quer repetir */ vigias: Vigia[]; teclasRuins: Acao[]; mercado: Mercado | null; mercadoErro: string;
@@ -624,7 +624,6 @@ export interface Api {
   'craft.pronto': { a: { texto: string }; r: AvisoCraft };
   /** o que melhoraria mais a build num espaço livre da peça */
   'item.cabe': { a: { slot: string; raw: string; tipo: 'Prefix' | 'Suffix'; nivel: number }; r: Rende[] };
-  'melhora.rende': { a: { slot: string; nivel: number }; r: Rende[] };
   'melhora.passos': { a: null; r: Efeito[] };
   'melhora.compras': { a: { slot: string; teto: number; moeda: string; nivel: number }; r: Compras };
   /** o que trocar primeiro, pelo momento da pessoa; nulo sem conta */

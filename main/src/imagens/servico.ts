@@ -86,8 +86,11 @@ export class Imagens {
     try {
       const r = await (this.l.busca ?? fetch)(url, { redirect: 'error', headers: { 'user-agent': 'forja-poe2', accept: 'image/webp,image/png' }, signal: AbortSignal.timeout(PRAZO) });
       if (!r.ok || Number(r.headers.get('content-length') ?? 0) > MAIOR) { await r.body?.cancel(); throw new Error(String(r.status)); }
-      const b = new Uint8Array(await r.arrayBuffer());
-      if (b.length > MAIOR || !tipoDe(b)) throw new Error('não é imagem');
+      const partes: Uint8Array[] = [];
+      let n = 0;
+      for await (const p of r.body as unknown as AsyncIterable<Uint8Array>) { if ((n += p.length) > MAIOR) throw new Error('grande demais'); partes.push(p); }
+      const b = new Uint8Array(Buffer.concat(partes));
+      if (!tipoDe(b)) throw new Error('não é imagem');
       return b;
     } catch (e) {
       // não existe no site: só tenta de novo ao abrir o programa outra vez
@@ -142,7 +145,7 @@ export class Imagens {
       const [indice, bases, unicos, gemas] = j.map((t) => JSON.parse(t) as never), de = (m: Record<string, number>) => Object.fromEntries(Object.entries(m).map(([k, i]) => [k, velho.a[i].slice(1)]));
       novo = monta({ versao: /PoE2 version ([\d.]+)/.exec(pagina)?.[1] ?? velho.versao, hoje: new Date().toISOString().slice(0, 10), arquivos: arquivosDoIndice(indice), bases, unicos, gemas, aMais: Object.fromEntries(Object.entries(velho.unicos).filter(([, l]) => l.length === 1).map(([n, [[i, k]]]) => [n, [velho.a[i].slice(1), k]])), passivas: de(velho.passivas), classes: de(velho.classes) } satisfies Cru);
       erro = problema(novo, velho);
-    } catch { erro = 'veio num formato que não conheço'; novo = velho; }
+    } catch { erro = 'veio num formato desconhecido'; novo = velho; }
     if (erro) throw new Error(`O catálogo novo ${erro}. O atual continua valendo.`);
     await mkdir(this.pasta, { recursive: true });
     const alvo = path.join(this.pasta, 'catalogo.json');

@@ -14,7 +14,7 @@ import { Logo } from '../shared/logo';
 const MENU: { nome: string; itens: string[][] }[] = [
   { nome: 'No jogo', itens: [['agora', 'O que fazer agora']] },
   { nome: 'Minha build', itens: [['resumo', 'Resumo'], ['montar', 'Meu personagem', 'lapis'], ['equipamento', 'Equipamento'], ['gemas', 'Habilidades'], ['arvore', 'Árvore passiva'], ['numeros', 'Números'], ['builds', 'Builds salvas']] },
-  { nome: 'Guia que eu sigo', itens: [['referencia', 'Referência'], ['diferencas', 'Diferenças'], ['progressao', 'Fases']] },
+  { nome: 'Guia', itens: [['referencia', 'Build de referência'], ['diferencas', 'Diferenças'], ['progressao', 'Fases']] },
   { nome: 'Itens', itens: [['comparar', 'Comparar peça'], ['melhorar', 'Melhorar equipamento'], ['runas', 'Runas'], ['craft', 'Craft'], ['currency', 'Currency'], ['precos', 'Preços e moedas'], ['historico', 'Histórico']] },
   { nome: 'Mapas', itens: [['farm', 'Escolher o farm', 'alvo'], ['tempos', 'Tempo por mapa'], ['atlas', 'Atlas'], ['rota', 'Rota do Atlas'], ['genesis', 'Genesis Tree'], ['templo', 'Vaal Temple']] },
   { nome: 'Programa', itens: [['overlay', 'Painéis no jogo'], ['sobre', 'Sobre']] },
@@ -34,7 +34,7 @@ const MENU: { nome: string; itens: string[][] }[] = [
             @for (s of e.resumo?.skills ?? []; track s.id) { <option [value]="s.id" [selected]="e.perfil.skill === s.id">{{ s.pt }}</option> }</select>
           <select class="s3" aria-label="Contra quem" title="Contra quem" (change)="ajusta({ cenario: $any($event.target).value })">@for (x of cenarios; track x.id) { <option [value]="x.id" [selected]="e.perfil.cenario === x.id">{{ x.nome }}</option> }</select>
           @if (e.calculando) { <span class="conta"><i class="gira"></i><span class="corta">{{ e.calculando }}</span><button class="leve" (click)="loja.tenta('motor.para', null)">Parar</button></span> }
-          @else if (c) { <span class="conta num"><span [title]="'O número da tela do jogo. Contra ' + loja.cenario() + ': ' + (c.dps | num)"><b class="ouro">{{ loja.dps() | num }}</b> {{ loja.unidade() }}@if (loja.rage(); as g) { <span [class.alerta]="!g.atual"> {{ loja.rageNoJogo() ? 'com Rage ' + loja.rageNoJogo() + '/' + g.max : 'sem Rage' }}</span> }@if (loja.naoBate(); as x) { <span class="alerta"> (jogo: {{ x.jogo | num }})</span> }</span><span class="mais1"><b>{{ c.ficha['Life'] | num }}</b> vida</span><span class="mais1" title="Quanto dano a build aguenta num golpe só"><b>{{ c.ficha['TotalEHP'] | num }}</b> EHP</span></span> }
+          @else if (c) { <span class="conta num"><span [title]="'O número da tela do jogo. Contra ' + loja.cenario() + ': ' + (c.dps | num)"><b class="ouro">{{ loja.dps() | num }}</b> {{ loja.unidade() }}@if (loja.rage(); as g) { <span [class.alerta]="!g.atual"> {{ loja.rageNoJogo() ? 'com Rage ' + loja.rageNoJogo() + '/' + g.max : 'sem Rage' }}</span> }@if (loja.naoBate(); as x) { <span class="alerta"> (jogo: {{ x.jogo | num }})</span> }</span><span class="mais1"><b>{{ c.ficha['Life'] | num }}</b> vida</span><span class="mais1" title="Vida efetiva: quanto dano a build aguenta com todas as defesas somadas"><b>{{ c.ficha['TotalEHP'] | num }}</b> EHP</span></span> }
         } @else { <span class="fraco">Nenhuma build carregada</span> }
       }
       <span class="puxa"></span>
@@ -63,9 +63,10 @@ const MENU: { nome: string; itens: string[][] }[] = [
       @if (loja.pronto()) {
         @if (loja.e().jogo.estorvo; as x) { <p class="faixa">{{ x }}</p> }
         @if (loja.e().erro; as x) { <div class="faixa perda erro"><span>{{ x }}</span>@if (loja.e().perfil) { <button class="bt" [disabled]="!!loja.e().calculando" (click)="ajusta({})">Calcular de novo</button> }</div> }
+        @if (loja.e().semGravar) { <p class="faixa perda" role="alert">Suas mudanças não estão sendo gravadas. Verifique o espaço no disco e a permissão da pasta de dados.</p> }
         @if (loja.e().mudouPob; as m) { <div class="faixa muda"><span class="cresce">@if (m.certa) { <b>Uma atualização da sua build está disponível.</b> O arquivo {{ m.nome }} mudou no Path of Building {{ m.quando | quando }}. } @else { <b>{{ m.nome }}</b>, no Path of Building, é da mesma classe e mais nova que a sua. É a mesma build? }</span><button class="bt prim" [disabled]="!!loja.ocupado()" (click)="traz(m)">{{ m.certa ? 'Atualizar agora' : 'É ela, atualizar' }}</button><button class="bt" (click)="loja.tenta('build.naoLiga', { caminho: m.caminho })">{{ m.certa ? 'Ignorar' : 'Não é' }}</button></div> }
         <router-outlet (activate)="corpo.scrollTop = 0; mostraItem()" />
-      }
+} @else if (loja.semEstado(); as x) { <p class="faixa perda" role="alert">{{ x }} Feche a Forja e abra de novo.</p> }
     </main>
     @if (loja.pronto()) { <f-dica /><f-novidades /> }
     @if (loja.ocupado(); as o) { <div class="recado solto surge" role="status"><i class="gira"></i>{{ o }}</div> }
@@ -85,14 +86,14 @@ const MENU: { nome: string; itens: string[][] }[] = [
       p { padding: 12px 11px 4px; color: var(--apagado); font-size: 12px; white-space: nowrap; }
       .rola a, .rodape > a { position: relative; display: flex; align-items: center; gap: 12px; min-height: 33px; margin: 1px 0; padding: 0 11px; border-radius: var(--raio); color: var(--texto-2); text-decoration: none; white-space: nowrap; outline-offset: -2px; f-icone { color: var(--fraco); }
         &:hover { color: var(--titulo); background: rgb(255 255 255 / .055); f-icone { color: var(--texto); } } }
-      a.aqui { color: var(--titulo); font-weight: 600; background: var(--marcado) !important; border-radius: 3px var(--raio) var(--raio) 3px; f-icone { color: var(--ouro) !important; } &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: linear-gradient(180deg, var(--champanhe), var(--ouro-medio)); } } }
+      a.aqui { color: var(--titulo); background: var(--marcado) !important; border-radius: 3px var(--raio) var(--raio) 3px; f-icone { color: var(--ouro) !important; } &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: linear-gradient(180deg, var(--champanhe), var(--ouro-medio)); } } }
     .pe { margin: 0 8px; padding: 7px 0 6px; border-top: 1px solid var(--linha-2); }
     .versao { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 32px; margin: 1px 0; padding: 0 11px; border: 0; border-radius: var(--raio); background: none; color: var(--fraco); font-size: 13px; text-align: left; overflow: hidden; &:hover:not(:disabled) { color: var(--titulo); background: rgb(255 255 255 / .055); }
       &.tem { color: var(--ouro-claro); font-weight: 600; background: rgb(227 189 118 / .12); box-shadow: inset 0 0 0 1px var(--borda-ouro); f-icone { color: var(--ouro); } &:hover:not(:disabled) { color: var(--ouro-claro); background: rgb(227 189 118 / .22); } } }
     .sinal { width: 18px; height: 18px; flex: none; display: grid; place-items: center; > i:not(.gira) { width: 8px; height: 8px; border-radius: 50%; background: currentColor; } } .barrinha { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ouro); }
     .rodape { display: flex; align-items: center; gap: 4px; > a { flex: 1; min-width: 0; } }
     .encolhe { width: 30px; height: 30px; display: grid; place-items: center; flex: none; border: 0; border-radius: var(--raio); background: none; color: var(--fraco); &:hover { color: var(--titulo); background: rgb(255 255 255 / .055); } }
-    .muda { background: var(--marcado) !important; border-color: var(--borda-ouro) !important; color: var(--texto) !important; .bt { flex: none; } } main { overflow: auto; min-width: 0; > .faixa { margin: 12px 18px 0; } } .erro { display: flex; align-items: center; justify-content: space-between; gap: 14px; button { flex: none; } }
+    .muda { background: var(--marcado) !important; border-color: var(--borda-ouro) !important; color: var(--texto) !important; .bt { flex: none; } } main { overflow: auto; scrollbar-gutter: stable; min-width: 0; > .faixa { margin: 12px 18px 0; } } .erro { display: flex; align-items: center; justify-content: space-between; gap: 14px; button { flex: none; } }
     .recado { position: fixed; right: 18px; bottom: 18px; max-width: 460px; display: flex; gap: 10px; align-items: center; padding: 9px 14px; z-index: 9; &.perda { border-color: var(--perda-l); color: #ffcdd0; } &.ganho { border-color: var(--ganho-l); color: #ccf6da; } }`,
 })
 export class Casca {

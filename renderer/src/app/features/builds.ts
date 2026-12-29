@@ -16,7 +16,7 @@ class EspacosPipe implements PipeTransform { transform(t: string): string { cons
   selector: 'f-builds', changeDetection: ChangeDetectionStrategy.OnPush, imports: [RouterLink, Arte, Trazer, Icone, QuandoPipe, SeletorConjuntos, EspacosPipe],
   template: `
     <div class="pag">
-      <div class="topo"><div><h1>Builds salvas</h1><p>A marcada é a que a Forja usa para comparar toda peça.</p></div></div>
+      <div class="topo"><div><h1>Builds salvas</h1><p>A build marcada é usada em todas as comparações.</p></div></div>
       <div class="col2">
         <div class="pilha">
           <section class="quadro"><table><thead><tr><th class="fino"></th><th>Build</th><th>De onde veio</th><th></th></tr></thead><tbody>
@@ -25,13 +25,13 @@ class EspacosPipe implements PipeTransform { transform(t: string): string { cons
                 <td>@if (muda() === b.id) { <span class="fila"><input #n class="cresce" [value]="b.nome" maxlength="60" aria-label="Nome da build" (keydown.enter)="nome(b.id, n.value)" (keydown.escape)="muda.set('')"><button class="bt" (click)="nome(b.id, n.value)">Guardar</button></span> } @else { <label [for]="b.id">{{ b.nome }}</label> }</td>
                 <td class="fraco">{{ b.detalhe }}</td>
                 <td class="fino">@if (apaga() === b.id) { <button class="bt perigo" (click)="tira(b.id)">Apagar mesmo</button><button class="leve" (click)="apaga.set('')">Não</button> } @else { <button class="leve so" title="Renomear" [attr.aria-label]="'Renomear ' + b.nome" (click)="muda.set(b.id)"><f-icone n="lapis" [t]="15" /></button><button class="leve so" [attr.aria-label]="'Apagar ' + b.nome" title="Apagar" (click)="apaga.set(b.id)"><f-icone n="lixo" [t]="15" /></button> }</td></tr>
-            } @empty { <tr><td colspan="4" class="fraco">Nenhuma build ainda. Traga a primeira ao lado.</td></tr> }</tbody></table></section>
+            } @empty { <tr><td colspan="4" class="fraco">Nenhuma build salva. Importe a primeira ao lado.</td></tr> }</tbody></table></section>
           @if (loja.e().perfil; as p) {
             <section class="quadro">
               <header><h2 class="quem">@if (loja.resumo(); as r) { <f-arte [classe]="r.asc || r.classe" [t]="44" /> }{{ p.nome }}</h2><span class="aux num">Última vez: {{ p.atualizado | quando }}</span></header>
               @if (p.origem.tipo === 'jogo') { <p class="fraco prosa">Montada na Forja. Nível e passivas vêm do registro do jogo; peças e habilidades, do que você copia.</p> }
               @else if (p.origem.tipo === 'guia') { <p class="fraco prosa">Veio de um guia: as peças são as do autor. Para pegar a versão nova dele, importe o link outra vez.</p> }
-              @else if (p.origem.tipo === 'codigo') { <p class="fraco prosa">Esta veio de um código colado. Para atualizar, copie o código novo no Path of Building (Generate e Copy) e clique em Atualizar agora. Se ela estiver salva num arquivo, a Forja avisa quando ele mudar.</p> }
+              @else if (p.origem.tipo === 'codigo') { <p class="fraco prosa">Importada por código. Para atualizar, copie o código novo no Path of Building (Generate e Copy) e clique em Atualizar agora. Se ela estiver salva num arquivo, a Forja avisa quando ele mudar.</p> }
               @else { <p class="fraco prosa">{{ p.origem.tipo === 'ninja' ? 'Atualiza pelo poe.ninja quando você volta ao jogo, no máximo a cada dez minutos. O próprio poe.ninja leva um tempo para ver a troca.' : 'Atualiza assim que você salva ou importa o personagem no Path of Building.' }}</p> }
               <div class="fila">
                 @if (p.origem.tipo !== 'guia') { <button class="bt" [disabled]="!!loja.ocupado()" (click)="loja.tenta('build.atualiza', null, 'Buscando o personagem', $any(diz))"><f-icone n="renova" [t]="14" />Atualizar agora</button> }
@@ -43,7 +43,7 @@ class EspacosPipe implements PipeTransform { transform(t: string): string { cons
             </section>
           }
         </div>
-        <section class="quadro"><header><h2>Trazer outra</h2><a class="leve" routerLink="/importar">Como fazer</a></header><f-trazer /><hr><a class="bt" routerLink="/montar" [queryParams]="{ passo: 'quem' }">Montar com os meus itens, um a um</a></section>
+        <section class="quadro"><header><h2>Adicionar build</h2><a class="leve" routerLink="/importar">Como fazer</a></header><f-trazer /><hr><a class="bt" routerLink="/montar" [queryParams]="{ passo: 'quem' }">Montar com os meus itens, um a um</a></section>
       </div>
     </div>`,
   styles: `.quem { display: flex; align-items: center; gap: 10px; } .fila { margin: 10px 0; } td .fila { margin: 0; } td.fino { text-align: right; } h3 { margin: 12px 0 2px; }`,

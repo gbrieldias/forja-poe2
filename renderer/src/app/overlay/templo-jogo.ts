@@ -20,7 +20,7 @@ import { tracoPath } from '../shared/carta-templo';
     <section [style.zoom]="z()"><h2>{{ m.passos.length ? 'Coloque nesta ordem' : 'Nenhuma carta ajuda agora' }}</h2>
       <ol>@for (p of m.passos; track p.n) { <li><b>{{ p.n }}</b><div><strong>{{ p.nome }}</strong><small>{{ p.porque }}</small></div></li> }</ol>
       @if (m.sobram.length) { <p>Deixe de fora: {{ sobra() }}.</p> }
-      @if (m.duvidas.length) { <p class="alerta">Não reconheci {{ m.duvidas.join(', ') }}.</p> }
+      @if (m.duvidas.length) { <p class="alerta">Não reconhecido: {{ m.duvidas.join(', ') }}.</p> }
       <p>Objetivo: {{ m.objetivo }}. @if (tecla()) { {{ tecla() }} fecha; de novo, lê outra vez. }</p></section> }`,
   styles: `:host { position: fixed; inset: 0; pointer-events: none; } svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     image { mix-blend-mode: screen; } path { fill: rgb(20 18 14 / .92); stroke: var(--ouro-claro); stroke-width: 3; } circle { fill: var(--ouro); stroke: #17120b; stroke-width: 2; }

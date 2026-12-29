@@ -24,7 +24,7 @@ import { Troca } from '../shared/troca';
         @if (m.busca().itens.length) { <button class="leve" (click)="limpa()">Limpar anúncios</button> }</div>
       <div class="dupla">
         <div class="quadro lista" role="listbox" aria-label="Peças à venda" tabindex="0" (keydown)="tecla($event)">
-          <div class="linha cab" aria-hidden="true"><span class="item">Equipamento</span><span class="preco">Preço</span><span class="dps">{{ principal().nome }}</span><span class="vida">{{ principal().id === 'ehp' ? 'DPS' : 'EHP' }}</span><span class="custo" title="Quanto cada Divine Orb gasto rende">Por divine</span><span class="ganhou">Ganho</span></div>
+          <div class="linha cab" aria-hidden="true"><span class="item">Equipamento</span><span class="preco">Preço</span><span class="dps">{{ principal().nome }}</span><span class="vida">{{ principal().id === 'ehp' ? 'DPS' : 'EHP' }}</span><span class="custo" title="Quanto cada Divine Orb gasto rende">Por Divine</span><span class="ganhou">Ganho</span></div>
           @for (k of vis().slice(0, quantos()); track k.id) {
             @let v = k.c.op[0].veredito;
             <div role="option" class="linha" [attr.aria-selected]="k.id === atual()?.id" [class.velho]="k.velho" (click)="visto.set(k.id)"><span class="item"><f-arte class="caixinha" [peca]="k.c.item" [t]="46" />

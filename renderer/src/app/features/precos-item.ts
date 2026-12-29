@@ -41,7 +41,7 @@ export class VistaPreco {
   readonly noJogo = input(false);
   protected readonly fino = fino;
   protected vale(d: number): { v: string; n: string } { return vale(d, this.loja.e().mercado?.porDivine['exalted']); }
-  protected readonly sobre = computed(() => { const p = this.preco(), i = p.item; return [p.classe || (i ? tipoPeca(i) : ''), i?.ilvl ? `item nível ${i.ilvl}` : '', i?.q ? `qualidade ${i.q}%` : '', i?.corrompido ? 'corrompido' : '', p.espelhado ? 'espelhado' : '', p.identificado ? '' : 'não identificado'].filter(Boolean).join(', '); });
+  protected readonly sobre = computed(() => { const p = this.preco(), i = p.item; return [p.classe || (i ? tipoPeca(i) : ''), i?.ilvl ? `nível do item ${i.ilvl}` : '', i?.q ? `qualidade ${i.q}%` : '', i?.corrompido ? 'corrompido' : '', p.espelhado ? 'espelhado' : '', p.identificado ? '' : 'não identificado'].filter(Boolean).join(', '); });
   protected readonly duvida = computed(() => this.origem()?.duvidas.map((d) => d.texto).join('; '));
 }
 /** A conta dos preços que estavam na tela do mercado. */

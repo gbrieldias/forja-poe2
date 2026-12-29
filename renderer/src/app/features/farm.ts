@@ -5,11 +5,12 @@ import type { GuiaFarm, GuiasFarm, NivelFarm } from '../../../../shared/tipos';
 import { LojaAgora } from '../core/agora';
 import { Loja } from '../core/loja';
 import { LojaMapas } from '../core/mapas';
+import { Abrindo } from '../shared/abrindo';
 
 /** A pessoa diz o que quer farmar e recebe tudo daquele farm: Atlas, Masters, Tablets em até três preços, Waystone e o passo a passo. */
 @Component({
-  selector: 'f-farm', changeDetection: ChangeDetectionStrategy.OnPush, imports: [RouterLink],
-  template: `<div class="pag"><div class="topo"><div><h1>Escolher o farm</h1><p>Diga o que quer farmar. O Atlas, os Tablets e o "O que fazer agora" passam a seguir a sua escolha.</p></div></div>
+  selector: 'f-farm', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Abrindo, RouterLink],
+  template: `<div class="pag"><div class="topo"><div><h1>Escolher o farm</h1><p>O Atlas, os Tablets e "O que fazer agora" seguem a sua escolha.</p></div></div>
     @if (d(); as g) {
       <div class="cartoes" role="radiogroup" aria-label="Farm">@for (f of g.farms; track f.id) { <button role="radio" [attr.aria-checked]="f.id === ver()" (click)="ver.set(f.id)"><strong>{{ f.nome }}</strong>@if (f.id === meu().id) { <span class="marca ouro">Seu farm</span> }<span class="fraco">{{ f.alvo }}</span></button> }</div>
       @if (f(); as f) {
@@ -23,8 +24,8 @@ import { LojaMapas } from '../core/mapas';
             <dl class="ficha"><dt>Custo</dt><dd>{{ x.custo }}</dd><dt>Rende</dt><dd>{{ x.rende }}</dd><dt>Waystone</dt><dd>{{ x.waystone }}</dd><dt>Onde</dt><dd>{{ x.onde }}</dd></dl>
             <ul class="tablets">@for (t of x.tablets; track $index) { <li><div><strong [class.UNIQUE]="t.nome">{{ t.qt }}x {{ t.nome || t.base }}</strong>
               @if (t.mods?.length) { <p>{{ mods(t.mods!) }}</p> }@if (t.ou; as o) { <p>{{ t.mods?.length ? 'E mais ' : 'Com ' }}{{ o.min === 1 ? 'pelo menos um' : 'pelo menos ' + o.min }} destes: {{ mods(o.mods) }}</p> }<p class="fraco">{{ t.porque }}@if (t.teto; as c) {. Pague até {{ c.v }} {{ moeda[c.moeda] }}}.</p></div>
-              <button class="bt" (click)="loja.tenta('mapas.tablet', { farm: f.id, nivel: x.id, i: $index })">Ver na loja</button></li> }</ul>
-            <p class="aux">A busca abre na loja oficial com o preço de agora. Olhe quantos usos o Tablet ainda tem. Com mais de 10 mil anúncios a loja pula alguns dos mais baratos: baixe o preço máximo lá. Fonte: {{ nomes(x.fontes) }}.</p>
+              <button class="bt" (click)="loja.tenta('mapas.tablet', { farm: f.id, nivel: x.id, i: $index })">Ver no mercado</button></li> }</ul>
+            <p class="aux">A busca abre no site oficial, com o preço de agora. Confira quantos usos o Tablet ainda tem. Com mais de 10 mil anúncios, o site pula alguns dos mais baratos: baixe o preço máximo na busca. Fonte: {{ nomes(x.fontes) }}.</p>
           }
           @if (f.semNivel) { <p class="aux">{{ f.semNivel }}</p> }</section>
         <div class="col2 igual">
@@ -41,8 +42,8 @@ import { LojaMapas } from '../core/mapas';
           </div>
         </div>
       }
-      <p class="aux">Pesquisado em {{ g.data }}, para o patch {{ g.patch }}. A Forja busca a versão nova deste guia sozinha. Os ganhos são de quem mediu, com build forte e mapa rápido: servem para comparar, não como promessa.</p>
-    } @else { <p class="fraco">Abrindo o guia de farm.</p> }</div>`,
+      <p class="aux">Pesquisado em {{ g.data }}, para o patch {{ g.patch }}. Os ganhos são de quem mediu, com build forte e mapa rápido: servem só para comparar.</p>
+    } @else { <f-abrindo [erro]="falhou()" (denovo)="traz()">Abrindo o guia de farm…</f-abrindo> }</div>`,
   styles: `.cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; button { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; align-content: start; text-align: left; padding: 10px 12px; border: 1px solid var(--linha-2); border-radius: var(--raio-2); background: var(--painel); color: var(--texto); .fraco { grid-column: 1 / -1; font-size: 13px; } &:hover { border-color: var(--borda-ouro); } &[aria-checked='true'] { border-color: var(--ouro); background: var(--marcado); strong { color: var(--ouro-claro); } } } }
     .quadro > p + p { margin-top: 6px; } .abas { margin-bottom: 10px; } h3 { margin: 14px 0 4px; } header + h3 { margin-top: 0; }
     .ficha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 10px 0; max-width: 90ch; dt { color: var(--fraco); } }
@@ -59,7 +60,9 @@ export class Farm {
   protected readonly f = computed<GuiaFarm | undefined>(() => { const l = this.d()?.farms; return l?.find((x) => x.id === this.ver()) ?? l?.[0]; });
   /** farm sem a versão pedida: a primeira que ele tem */
   protected readonly v = computed(() => { const l = this.f()?.niveis; return l?.find((x) => x.id === this.nivel()) ?? l?.[0]; });
-  constructor() { void this.loja.pede('mapas.farms', null).then((v) => this.d.set(v), (x: Error) => this.loja.diz(x.message, 'perda')); }
+  protected readonly falhou = signal('');
+  constructor() { this.traz(); }
+  protected traz(): void { this.falhou.set(''); void this.loja.pede('mapas.farms', null).then((v) => this.d.set(v), (e: Error) => this.falhou.set(e.message)); }
   protected readonly mods = dizMods;
   protected readonly moeda = { divine: 'Div', exalted: 'Exalted', chaos: 'Chaos' };
   protected nomes(l: string[]): string { return l.map((k) => this.d()?.fontes[k]?.nome ?? '').filter(Boolean).join('; '); }

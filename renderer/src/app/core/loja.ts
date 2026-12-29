@@ -13,6 +13,8 @@ const UMA_VEZ = /^(historico\.guarda|build\.(veste|larga|desfaz|apaga|importa|fa
 @Injectable({ providedIn: 'root' })
 export class Loja {
   private readonly tudo = signal<Estado | null>(null);
+  /** o programa não respondeu ao abrir: sem isto a janela ficaria vazia */
+  readonly semEstado = signal('');
   readonly pronto = computed(() => this.tudo() !== null);
   readonly e = computed(() => this.tudo()!);
   readonly resumo = computed(() => this.tudo()?.resumo ?? null);
@@ -53,7 +55,7 @@ export class Loja {
     window.forja.ouve('copiados', (p) => this.vistos.set(p));
     void window.forja.pede('item.copiados', null).then((l) => this.vistos.set(l), () => undefined);
     window.forja.ouve('estado', (p) => this.tudo.update((v) => (v ? { ...v, ...p } : v)));
-    void window.forja.pede('estado', null).then((v) => this.tudo.set(v));
+    void window.forja.pede('estado', null).then((v) => this.tudo.set(v), (e: Error) => this.semEstado.set(e.message));
   }
   pede<N extends Nome>(n: N, a: Api[N]['a']): Promise<Api[N]['r']> { return window.forja.pede(n, a); }
   /** Pede e mostra o erro na tela; devolve null quando não deu. */

@@ -54,7 +54,7 @@ export class ArvoreJogo {
   });
   protected alterna(id: FiltroArvore): void { const s = new Set(this.oculta()); if (!s.delete(id)) s.add(id); this.muda({ oculta: [...s] }); }
   private readonly cena = computed(() => { const d = this.dados(); return d && this.loja.pronto() ? monta(d, this.loja.e().minha, this.fase(), this.partes().antes, this.asc(), this.partes().depois) : null; });
-  protected readonly nota = computed(() => (!this.temMinha() ? 'Não sei a sua árvore atual: aparece só a da referência. ' : '') + ({ procura: 'Procurando a árvore na tela.', ok: this.v().acompanha ? 'Encaixada, e acompanha quando você arrasta. Mudou o zoom? Aperte Encaixar.' : 'Encaixada. Arrastou a árvore ou mudou o zoom? Aperte Encaixar.', nada: 'Não achei a árvore do jogo na tela. Abra a árvore e aperte Encaixar, ou acerte na mão com as setas, − e +.', '': 'Abra a árvore do jogo e aperte Encaixar.' })[this.encaixe()]);
+  protected readonly nota = computed(() => (!this.temMinha() ? 'Sua árvore atual não foi registrada. Aparece só a da referência. ' : '') + ({ procura: 'Procurando a árvore na tela.', ok: this.v().acompanha ? 'Encaixada, e acompanha quando você arrasta. Mudou o zoom? Aperte Encaixar.' : 'Encaixada. Arrastou a árvore ou mudou o zoom? Aperte Encaixar.', nada: 'A árvore do jogo não foi encontrada na tela. Abra a árvore e aperte Encaixar, ou ajuste à mão com as setas, − e +.', '': 'Abra a árvore do jogo e aperte Encaixar.' })[this.encaixe()]);
   protected readonly encaixe = signal<'' | 'procura' | 'ok' | 'nada'>('');
   private antes: AjustesArvore | null = null;
   private quadro = 0;

@@ -84,13 +84,16 @@ export class Historia {
     if (arquivo !== this.arquivo || size < this.pos) { this.arquivo = arquivo; this.pos = 0; this.ev = []; }
     if (size > this.pos) {
       const dec = new StringDecoder('utf8');
+      // só entra na história quando o trecho inteiro foi lido: uma leitura cortada no meio seria contada de novo
+      const novos: Evento[] = [];
       let resto = '', lido = this.pos;
       for await (const b of createReadStream(arquivo, { start: this.pos, end: size - 1, highWaterMark: 1 << 20 }) as AsyncIterable<Buffer>) {
         lido += b.length;
         const l = (resto + dec.write(b)).split('\n');
         resto = l.pop()!;
-        for (const x of l) { const e = linhaHistoria(x); if (e) this.ev.push(e); }
+        for (const x of l) { const e = linhaHistoria(x); if (e) novos.push(e); }
       }
+      for (const e of novos) this.ev.push(e);
       // o jogo pode estar no meio de uma linha: ela é lida inteira da próxima vez
       this.pos = lido - Buffer.byteLength(resto + dec.end());
     }

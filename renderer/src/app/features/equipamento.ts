@@ -16,7 +16,7 @@ const RAROS = ['Ring 3', 'Weapon 1 Set 3', 'Weapon 2 Set 3'];
 /** Onde está a peça que a referência usa em outro espaço. */
 export const noConjunto = (s: string): string => `${/Swap$/.test(s) ? 'no set 2' : /Set 3$/.test(s) ? 'no set 3' : /^Weapon/.test(s) ? 'no set 1' : 'em ' + rotulo(s).toLowerCase()}`;
 @Component({
-  selector: 'f-vista-pecas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Item, Arte, ComDica, PctPipe], host: { '[class.mini]': 'mini()' },
+  selector: 'f-vista-pecas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Item, Arte, ComDica, PctPipe], host: { '[class.mini]': 'mini()', '[class.duas]': '!outra() && !compara()' },
   template: `
     <section class="quadro bon" aria-label="Equipamento">
       @if (temSegundo()) { <div class="grupo" role="group" aria-label="Conjunto de armas"><button [attr.aria-pressed]="!dois()" (click)="troca(false)">Armas 1</button><button [attr.aria-pressed]="dois()" (click)="troca(true)">Armas 2</button></div> }
@@ -30,7 +30,7 @@ export const noConjunto = (s: string): string => `${/Swap$/.test(s) ? 'no set 2'
       @if (joias().length) { <div class="joias" aria-label="Jewels">@for (j of joias(); track j.no) { <button class="nicho joia" [class]="j.peca.rar" [attr.aria-label]="j.nome" [fDica]="{ peca: j.peca, slot: 'Jewel' }" [attr.aria-pressed]="aberto() === 'joia ' + j.no" (click)="aberto.set('joia ' + j.no)"><f-arte [peca]="j.peca" [t]="mini() ? 26 : 34" [diz]="mini() ? '' : 'Jewel'" /></button> }</div> }
     </section>
     <section class="quadro">
-      <header><h2>{{ aberto().startsWith('joia') ? 'Jewel' : rotulo(aberto()) }}</h2>@if (!mini() && !ref() && peca() && trocavel()) { <button class="bt" (click)="vai('/comparar')">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="preco()">Ver preço</button><button class="bt" (click)="vai('/melhorar')">Melhorar</button>@if (aceitaRuna()) { <button class="bt" (click)="vai('/runas')">Trocar runas</button> } }</header>
+      <header><h2>{{ aberto().startsWith('joia') ? 'Jewel' : rotulo(aberto()) }}</h2>@if (!mini() && !ref() && peca() && trocavel()) { <button class="bt" (click)="vai('/comparar')">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="preco()">Consultar preço</button><button class="bt" (click)="vai('/melhorar')">Melhorar</button>@if (aceitaRuna()) { <button class="bt" (click)="vai('/runas')">Trocar runas</button> } }</header>
       @if (inteira(); as p) {
         <f-item [peca]="p" />
         @if (!mini()) {
@@ -41,14 +41,15 @@ export const noConjunto = (s: string): string => `${/Swap$/.test(s) ? 'no set 2'
       } @else if (peca(); as p) { <div class="cabe"><f-arte [peca]="p" [l]="70" [a]="88" /><div><strong [class]="p.rar">{{ p.nome || nomePeca(p) }}</strong>@if (p.basePt && p.basePt !== p.nome) { <span class="fraco">{{ p.basePt }}</span> }</div></div><ul class="mods">@for (l of p.pt; track $index) { <li>{{ l }}</li> }</ul>
       } @else { <p class="fraco">Nada equipado aqui.</p> }
     </section>
-    @if (!mini() || outra()) { <section class="quadro">
+    @if (outra() || compara()) { <section class="quadro">
       <header><h2>{{ ref() ? 'A sua' : 'Na referência' }}</h2></header>
       @if (outra(); as o) { <div class="cabe"><f-arte [peca]="o" [l]="70" [a]="88" /><div><strong [class]="o.rar">{{ nomePeca(o) }}</strong>@if (o.basePt && o.basePt !== nomePeca(o)) { <span class="fraco">{{ o.basePt }}</span> }</div></div><ul class="mods">@for (l of o.pt; track $index) { <li>{{ l }}</li> }</ul> }
-      @else { <p class="fraco">{{ ref() ? 'Você não tem peça neste espaço, ou ela é igual.' : loja.fase() ? 'A referência não traz outra peça para este espaço.' : 'Nenhuma referência escolhida.' }}</p> }
+      @else { <p class="fraco">{{ ref() ? 'Você não tem peça neste espaço, ou ela é igual.' : loja.fase() ? 'A referência não traz outra peça para este espaço.' : '' }}</p> }
     </section> }`,
   styles: `
     :host { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-    @container (min-width: 780px) { :host { grid-template-columns: 432px minmax(0, 1fr); } } @container (min-width: 1180px) { :host { grid-template-columns: 432px minmax(0, 1fr) minmax(0, 1fr); } }
+    @container (min-width: 780px) { :host { grid-template-columns: 432px minmax(0, 1fr); } } @container (min-width: 1180px) { :host(:not(.duas)) { grid-template-columns: 432px minmax(0, 1fr) minmax(0, 1fr); } }
+    :host(.duas) f-item { max-width: 560px; }
     .bon { display: grid; gap: 10px; justify-items: center; padding: 10px; }
     .boneco { display: grid; gap: 6px; justify-content: center; grid-template-columns: repeat(8, var(--c)); grid-auto-rows: var(--c); --c: 46px; grid-template-areas: 'a1 a1 . el el . a2 a2' 'a1 a1 . el el am a2 a2' 'a1 a1 r1 pe pe r2 a2 a2' 'a1 a1 . pe pe . a2 a2' 'lu lu . pe pe . bo bo' 'lu lu . ci ci . bo bo' 'f1 . c1 c2 c3 . . f2' 'f1 . . . . . . f2'; }
     .nicho { position: relative; display: grid; place-items: center; padding: 3px; border: 1px solid var(--linha-2); border-radius: 4px; background: var(--campo); min-width: 0; min-height: 0; overflow: hidden;
@@ -90,6 +91,8 @@ export class VistaPecas {
   });
   protected readonly peca = computed((): PecaRef | null => this.joias().find((j) => 'joia ' + j.no === this.aberto())?.peca ?? this.fase()?.pecas.find((x) => x.slot === this.aberto()) ?? null);
   protected readonly inteira = computed(() => (this.ref() ? null : this.loja.resumo()?.pecas[this.aberto()] ?? null));
+  /** sem referência escolhida não há o que pôr na terceira coluna, e a peça fica com o espaço */
+  protected readonly compara = computed(() => !this.mini() && (this.ref() || !!this.loja.fase()));
   protected readonly outra = computed(() => (this.ref() ? this.loja.e().minha : this.loja.fase())?.pecas.find((x) => x.slot === this.aberto() && x.linhas.join() !== this.peca()?.linhas.join()) ?? null);
   protected readonly joias = computed(() => (this.fase()?.passivas?.joias ?? []).map((j) => ({ ...j, peca: { slot: 'Jewel', nome: j.nome, base: j.base, basePt: j.base, rar: j.rar ?? '', linhas: j.linhas, pt: j.pt, runas: 0 } satisfies PecaRef })));
   protected readonly efeitos = computed(() => (this.peso()?.de === this.deQuem() ? this.peso()!.l : null));

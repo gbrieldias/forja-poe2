@@ -15,7 +15,7 @@ export class IconesAprendidos {
   /** A última resposta vale: quem errou a gema corrige escolhendo de novo. */
   aprende(en: string, amostra: string): void {
     const v = vetorDe(amostra);
-    if (!v) throw new Error('Não consegui guardar este desenho.');
+    if (!v) throw new Error('Não foi possível guardar este desenho.');
     this.l = [...this.l.filter((x) => !mesmoDesenho(vetorDe(x.amostra)!, v)), { en, amostra }].slice(-MAX);
     this.pronto = null;
     grava(this.arq, this.l);

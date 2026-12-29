@@ -86,9 +86,10 @@ try {
   await comp(item); ve('compara', (await texto('f-resultado')).includes('DPS')); await j.foto(`${pasta}/comparar-item.png`);
   // preço
   await j.rota('precos'); await espera(300); await j.js(`document.querySelector('.ent textarea').value = ${JSON.stringify(item)}`); await clica('.ent button'); await espera(1200); ve('preço do raro mostra os filtros', (await texto('f-vista-preco')).includes('Filtros do item'));
-  const conta = async () => parseInt(await texto('.dobra .aux')), c0 = await conta(), min = () => j.js(`document.querySelector('.linha input[aria-label^="Mínimo"]').value`), m0 = await min();
+  const conta = async () => parseInt(await texto('.dobra .aux')), c0 = await conta(), min = () => j.js(`document.querySelector('.linha input[aria-label^="Mínimo"]').value.replace(',', '.')`), m0 = await min();
   await clica('.linha:not(.ligada) input[type=checkbox]'); await espera(100); ve('marcar um filtro conta', (await conta()) === c0 + 1);
   await clica('.grupo button', '−10%'); await espera(100); const m1 = +(await min()); ve('−10% baixa o mínimo em 10%', Math.abs(m1 - m0 * 0.9) < 0.11, m0 + ' para ' + m1); await clica('.grupo button', 'Exata'); await espera(100); ve('exata volta', (await min()) === m0);
+  ve('1.200 digitado tecla por tecla fica 1.200', (await j.js(`(async () => { const c = () => document.querySelector('.linha input[aria-label^="Mínimo"]'); c().value = ''; for (const k of '1.200') { c().value += k; c().dispatchEvent(new Event('input', { bubbles: true })); await new Promise((r) => setTimeout(r, 40)); } return c().value; })()`)) === '1.200');
   await poe('.linha input[aria-label^="Mínimo"]', 'abc', 'input'); await espera(100); ve('texto no lugar de número não estraga', !(await texto('f-filtros')).includes('NaN'));
   await poe('.q:not([aria-label])', '40'); await espera(400); await j.ate(`!document.querySelector('.q:not([aria-label])').disabled`); ve('qualidade refaz o DPS', +(await min()) > +m0, m0 + ' para ' + (await min()));
   await clica('.estado', 'Corrompido'); await espera(100); ve('corrompido troca de não para sim', (await texto('.estado')).includes('sim'));

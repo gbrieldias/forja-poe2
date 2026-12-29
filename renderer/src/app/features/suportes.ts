@@ -8,8 +8,8 @@ import { Arte } from '../shared/arte';
 import { ComDica } from '../shared/dica';
 import { EscolheObjetivo } from '../shared/objetivo';
 import { Saldo, SeloTela } from '../shared/pecas';
+import { dobra } from '../../../../shared/texto';
 
-const dobra = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Encaixe sem suporte. */
 const VAZIO = '';
 @Component({
@@ -44,7 +44,7 @@ const VAZIO = '';
           <section class="quadro lista"><header><h2>Suportes para o encaixe {{ i() + 1 }}</h2><button class="bt" [disabled]="!em()[i()]" (click)="escolhe(vazio)">Deixar vazio</button></header>
             <input class="busca" placeholder="Procurar suporte" aria-label="Procurar suporte" [value]="busca()" (input)="busca.set($any($event.target).value)">
             <p class="aux">@if (medindo()) { Medindo cada suporte na sua build. } @else { Ganho contra o encaixe vazio, no objetivo {{ objetivo() }}. Os que não podem ficar juntos vão para o fim. }</p>
-            <div class="rolagem">@for (x of vistas(); track x.s.nome) { <button class="linhaS" [attr.aria-pressed]="x.s.nome === em()[i()]" [fDica]="{ gema: comoGema(x.s) }" (click)="escolhe(x.s.nome)"><f-arte [gema]="{ nome: x.s.nome, suporte: true }" [t]="34" /><span><b [class]="'c-' + x.s.cor">{{ x.s.pt }}</b>@if (x.s.linhagem) { <small class="fraco">Linhagem: só um no personagem</small> }@if (x.ja) { <small class="perda">{{ x.ja }}</small> }</span>
+            <div class="rolagem">@for (x of vistas(); track x.s.nome) { <button class="linhaS" [attr.aria-pressed]="x.s.nome === em()[i()]" [fDica]="{ gema: comoGema(x.s) }" (click)="escolhe(x.s.nome)"><f-arte [gema]="{ nome: x.s.nome, suporte: true }" [t]="34" /><span><b [class]="'gem c-' + x.s.cor">{{ x.s.pt }}</b>@if (x.s.linhagem) { <small class="fraco">Linhagem: só um no personagem</small> }@if (x.ja) { <small class="perda">{{ x.ja }}</small> }</span>
                 <span class="ganhos num">@if (x.v; as v) { <b [class]="tom(x.g)">{{ x.g | pct }}</b><small class="fraco">DPS {{ v.dps ?? 0 | pct }}</small> } @else if (!medindo()) { <small class="fraco">sem conta</small> }</span></button> } @empty { <p class="fraco">{{ busca() ? 'Nenhum suporte com esse nome.' : 'Nenhum suporte muda a conta neste encaixe.' }}</p> }
               @if (escondidas(); as n) { <button class="bt" (click)="todas.set(true)">Mostrar também os {{ n }} que não mudam a conta</button> }</div>
           </section>
@@ -130,10 +130,10 @@ export class TestaSuportes {
   /** `meus`: volta aos suportes da build. */
   protected async pede(meus = false): Promise<void> {
     const l = this.skills(), alvo = l.find((s) => s.id === this.alvo())?.id ?? l.find((s) => s.id === this.principal())?.id ?? l[0]?.id;
-    if (!alvo) return;
+    if (!alvo) { this.pedida++; this.r.set(null); return; }
     const vez = ++this.pedida, r = await this.loja.tenta('suportes.ve', { alvo, suportes: meus ? null : this.cheios(), de: this.deQuemE() });
     if (vez !== this.pedida) return;
-    if (!r) { if (!this.r()) this.falha.set('Não deu para ler os suportes desta habilidade.'); return; }
+    if (!r) { if (!this.r()) this.falha.set('Não foi possível ler os suportes desta habilidade.'); return; }
     this.r.set(r);
     if (meus) { this.em.set(r.atuais.length ? r.atuais : [VAZIO]); this.i.update((i) => Math.min(i, Math.max(0, r.atuais.length - 1))); }
   }

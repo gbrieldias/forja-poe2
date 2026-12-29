@@ -1,9 +1,10 @@
 // O Vaal Temple: as regras das salas (dados/mapas/templo.json) e o tabuleiro que a pessoa marcou, guardado entre uma visita e outra.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { guardaCasas, indice, tabuleiro, Templo, vazio } from '../../../shared/templo';
 import type { DadosTemplo, EstadoTemplo, MarcasTemplo } from '../../../shared/tipos';
 import { valida } from '../../../shared/validadores';
+import { grava, le } from '../database/arquivo';
 import { naTela, type TemploLido } from '../game/templo-tela';
 
 export class TemploSalvo {
@@ -13,7 +14,7 @@ export class TemploSalvo {
   constructor(dados: string, usuario: string) {
     this.dados = JSON.parse(readFileSync(path.join(dados, 'mapas', 'templo.json'), 'utf8')) as DadosTemplo;
     this.arq = path.join(usuario, 'mapas', 'templo.json');
-    try { this.estado = this.limpa(valida('templo.guarda', JSON.parse(readFileSync(this.arq, 'utf8'))) as EstadoTemplo); } catch { /* primeira vez, ou o arquivo se estragou */ }
+    try { this.estado = this.limpa(valida('templo.guarda', le(this.arq)) as EstadoTemplo); } catch { /* primeira vez, ou o arquivo se estragou */ }
   }
   /** Sala que saiu dos dados numa versão nova não pode travar a tela. */
   private limpa(e: EstadoTemplo): EstadoTemplo {
@@ -35,5 +36,5 @@ export class TemploSalvo {
     const passos = p.passos.map((q, k) => { const [x, y] = naTela(t.lugar, indice(q.casa)); usadas.add(q.mao); return { n: k + 1, id: q.carta, nome: T.nome(q.carta), casa: q.casa, x, y, carta: mao[q.mao].y, porque: q.porque.join('. ') }; });
     return { l, a, k: t.lugar.k, passos, sobram: mao.filter((_, i) => !usadas.has(i)).map((c) => ({ nome: T.nome(c.id), carta: c.y })), duvidas: t.duvidas, objetivo: o.nome };
   }
-  guarda(e: EstadoTemplo): void { this.estado = this.limpa(e); mkdirSync(path.dirname(this.arq), { recursive: true }); writeFileSync(this.arq, JSON.stringify(this.estado)); }
+  guarda(e: EstadoTemplo): void { this.estado = this.limpa(e); grava(this.arq, this.estado); }
 }

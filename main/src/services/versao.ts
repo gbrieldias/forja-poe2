@@ -21,7 +21,7 @@ export function maisNova(a: string, b: string): boolean {
 export const projeto = (u: unknown): string => /^(?:git\+)?https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(typeof u === 'string' ? u : '')?.[1] ?? '';
 const tar = (zip: string, para: string) => new Promise<void>((ok, ruim) => {
   const p = spawn(path.join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', zip, '-C', para], { windowsHide: true, stdio: 'ignore' });
-  p.on('error', ruim); p.on('exit', (c) => (c === 0 ? ok() : ruim(new Error('Não consegui abrir o arquivo baixado.'))));
+  p.on('error', ruim); p.on('exit', (c) => (c === 0 ? ok() : ruim(new Error('Não foi possível abrir o arquivo baixado.'))));
 });
 
 /** O Electron abre todo app.asar que aparece num caminho, e um que não é o dele derruba o programa. Aqui ele é só um arquivo. */
@@ -66,12 +66,16 @@ export class Versao {
     // sozinha, ela procura sem mexer no que está na tela
     if (!calada) this.poe({ etapa: 'procurando', texto: '' });
     try {
-      const l = await baixaJson<Lancamento>(`${GITHUB}/repos/${this.o.repo}/releases/latest`, 'versão publicada'), nova = String(l.tag_name ?? '').replace(/^v/i, '');
+      const l = await baixaJson<Lancamento>(`${GITHUB}/repos/${this.o.repo}/releases/latest`, 'versão publicada');
+      // a pessoa mandou instalar enquanto a resposta vinha
+      if (this.fazendo) return this.e;
+      const nova = String(l.tag_name ?? '').replace(/^v/i, '');
       const tem = maisNova(nova, this.o.atual);
       this.anotado = '';
       this.l = tem ? l : null;
       this.poe({ etapa: tem ? 'tem' : 'emdia', nova: tem ? nova : '', link: l.html_url ?? '', notas: tem ? String(l.body ?? '').slice(0, 12000) : '', quando: Date.now() });
     } catch (x) {
+      if (this.fazendo) return this.e;
       if (x instanceof ErroSite && x.codigo === 404) this.poe({ etapa: 'emdia', nova: '', quando: Date.now() });
       else {
         const texto = (x as Error).message;

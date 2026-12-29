@@ -6,28 +6,28 @@ import { Loja } from '../core/loja';
 import { Arte } from '../shared/arte';
 import { nomePeca } from '../shared/pecas';
 import { VistaPronto } from '../shared/pronto';
+import { dobra } from '../../../../shared/texto';
 
 type Escolha = Pick<PedidoCraft, 'alvo' | 'nivel' | 'sai' | 'nova'>;
 const VAZIA: Escolha = { sai: [], nova: false };
 const TIPOS = /^(Weapon|Helmet|Body Armour|Gloves|Boots|Belt|Amulet|Ring)/;
-const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Do atributo desejado aos caminhos até ele: que currency usar, em que ordem, quanto custa e o que pode dar errado. */
 @Component({
   selector: 'f-oficina', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, VistaPronto],
-  template: `<div class="pag"><div class="topo"><div><h1>Craft</h1><p>Escolha a peça e o atributo que quer nela. Eu mostro os caminhos, do mais certo ao mais arriscado.</p></div></div>
+  template: `<div class="pag"><div class="topo"><div><h1>Craft</h1><p>Escolha a peça e o atributo. Os caminhos vão do mais seguro ao mais arriscado.</p></div></div>
     <div class="tres">
       <div class="col">
         <section class="quadro"><header><h2>Peça</h2></header>
           <div class="pecas">@for (p of pecas(); track p.slot) { <button [attr.aria-pressed]="!colada() && slot() === p.slot" (click)="abre(p.slot)"><f-arte class="caixinha" [peca]="p.peca" [t]="36" /><span><small>{{ rotulo(p.slot) }}</small><b class="corta" [class]="p.peca.rar">{{ nomePeca(p.peca) }}</b></span></button> } @empty { <p class="fraco">Traga a sua build em Builds salvas, ou cole uma peça aqui embaixo.</p> }</div>
           <textarea #t rows="2" spellcheck="false" placeholder="Ou cole uma peça copiada no jogo com Ctrl+C" aria-label="Peça copiada no jogo" (input)="cola(t.value)"></textarea>@if (colada()) { <button class="bt" (click)="t.value = ''; colada.set('')">Voltar às minhas peças</button> }</section>
         @if (o(); as o) { <section class="quadro"><header><h2 [class]="o.rar">{{ o.nome }}</h2></header>
-          <p class="fraco num">{{ o.base }}, item level {{ o.ilvl }}. Prefixos {{ o.prefixos }}, sufixos {{ o.sufixos }}.</p>
+          <p class="fraco num">{{ o.base }}, nível do item {{ o.ilvl }}. Prefixos {{ o.prefixos }}, sufixos {{ o.sufixos }}.</p>
           <label class="lin"><input type="checkbox" [checked]="esc().nova" (change)="muda({ nova: !esc().nova })">Aceito começar de outra base</label>
           @if (!esc().nova) { <h3>O que pode sair da peça</h3><ul class="mods">@for (m of o.mods; track m.id + $index) { <li><button [disabled]="m.estado === 2" [attr.aria-pressed]="m.estado === 1" (click)="solta(m.id)"><span class="chip">{{ m.estado === 2 ? 'travado' : m.estado === 1 ? 'pode sair' : 'fica' }}</span><span>{{ m.texto }}<small class="fraco">{{ m.lado }}{{ m.tier ? ', ' + m.tier : '' }}{{ m.marca ? ', ' + m.marca : '' }}</small></span></button></li> } @empty { <li class="fraco">Esta peça não tem modificador.</li> }</ul> }
           @if (o.aviso) { <p class="aux">{{ o.aviso }}</p> }</section> }
       </div>
-      <section class="quadro col atr"><header><h2>Atributo que eu quero</h2></header><input placeholder="Procurar atributo" aria-label="Procurar atributo" [value]="busca()" (input)="busca.set($any($event.target).value)">
-        <div class="rolagem">@for (g of grupos(); track g.nome) { <h3>{{ g.nome }}</h3>@for (a of g.l; track a.id) { <button class="atrib" [attr.aria-pressed]="esc().alvo === a.id" (click)="muda({ alvo: a.id, nivel: undefined })"><span><b>{{ a.nome }}</b><small class="fraco">até {{ a.ate }}</small></span><span class="lado"><small>{{ a.lado }}{{ a.so ? ', ' + a.so : '' }}</small><small [class]="a.rende.includes('+') ? 'ganho' : 'fraco'">{{ a.tem ? 'já tem' : a.rende }}</small></span></button> } } @empty { <p class="fraco">{{ o() ? 'Nada com esse nome nesta base.' : 'Escolha uma peça.' }}</p> }</div></section>
+      <section class="quadro col atr"><header><h2>Atributo desejado</h2></header><input placeholder="Procurar atributo" aria-label="Procurar atributo" [value]="busca()" (input)="busca.set($any($event.target).value)">
+        <div class="rolagem">@for (g of grupos(); track g.nome) { <h3>{{ g.nome }}</h3>@for (a of g.l; track a.id) { <button class="atrib" [attr.aria-pressed]="esc().alvo === a.id" (click)="muda({ alvo: a.id, nivel: undefined })"><span><b>{{ a.nome }}</b><small class="fraco">até {{ a.ate }}</small></span><span class="lado"><small>{{ a.lado }}{{ a.so ? ', ' + a.so : '' }}</small><small [class]="a.rende.includes('+') ? 'ganho' : 'fraco'">{{ a.tem ? 'já tem' : a.rende }}</small></span></button> } } @empty { <p class="fraco">{{ o() ? 'Nada com esse nome nesta base.' : indo() ? 'A lista aparece quando a peça for medida.' : 'Escolha uma peça.' }}</p> }</div></section>
       <div class="col">
         @if (loja.aj().meta; as m) { <section class="quadro meta"><header><h2>Avisar quando sair</h2><button class="bt" (click)="loja.tenta('ajustes.muda', { meta: null })">Limpar</button></header>
           <ul>@for (x of m.alvos; track x.id) { <li><span class="cresce"><b>{{ x.nome }}</b><small class="fraco num">T{{ x.tier }} ou melhor</small></span><button class="leve" [attr.aria-label]="'Tirar ' + x.nome" (click)="tira(x.id)">Tirar</button></li> }</ul>
@@ -45,7 +45,7 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
           @else { <section class="quadro"><p class="fraco">Escolha um atributo na lista do meio para ver como chegar nele.</p></section> }
           <section class="quadro"><header><h2>Truques que funcionam</h2><span class="aux">os que servem aqui vêm primeiro</span></header>@for (x of truques(); track x.nome) { <details class="tr"><summary><span [class.ouro]="x.serve">{{ x.nome }}</span></summary><p>{{ x.texto }}</p><p class="aux">{{ x.confianca }}</p></details> }</section>
           <section class="quadro"><header><h2>Não funciona mais</h2></header>@for (x of o.mortos; track x.nome) { <details class="tr"><summary class="fraco">{{ x.nome }}</summary><p>{{ x.texto }}</p></details> }</section>
-        } @else if (erro()) { <p class="faixa alerta">{{ erro() }}</p> } @else if (indo()) { <p class="fraco">Medindo cada atributo na sua build…</p> }
+        } @else if (erro()) { <p class="faixa alerta">{{ erro() }}</p> } @else if (indo()) { <section class="quadro"><p class="fraco" role="status">Medindo cada atributo na sua build…</p></section> }
       </div>
     </div></div>`,
   styles: `.meta { display: grid; gap: 8px; > header { margin-bottom: 0; } li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--linha); } } .avisa { margin-top: 8px; } .tres { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } @media (min-width: 900px) { .tres { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); > :last-child { grid-column: 1 / -1; } } } @media (min-width: 1360px) { .tres { grid-template-columns: 290px minmax(0, 5fr) minmax(0, 7fr); > :last-child { grid-column: auto; } } } .col { display: grid; gap: 12px; min-width: 0; } .atr { gap: 8px; > header { margin-bottom: 0; } }
@@ -59,6 +59,7 @@ export class OficinaCraftTela {
   protected readonly rotulo = rotulo;
   protected readonly nomePeca = nomePeca;
   protected readonly pecas = computed(() => { const c = this.loja.conta()?.conjunto ?? 1; return (this.loja.e().minha?.pecas ?? []).filter((p) => TIPOS.test(p.slot) && p.rar !== 'UNIQUE').map((p) => ({ slot: p.slot, peca: p })).sort((a, b) => Number(reserva(a.slot, c)) - Number(reserva(b.slot, c))); });
+  private readonly minha = computed(() => this.loja.e().minha);
   private readonly pedido = signal('');
   protected readonly slot = computed(() => { const l = this.pecas(); return l.some((p) => p.slot === this.pedido()) ? this.pedido() : (l[0]?.slot ?? ''); });
   protected readonly colada = signal('');
@@ -91,7 +92,7 @@ export class OficinaCraftTela {
   constructor() {
     let antes = '';
     effect(() => {
-      const c = this.chave(), e = this.esc(), raw = this.colada(), slot = this.slot(); this.loja.e().minha; this.loja.conta();
+      const c = this.chave(), e = this.esc(), raw = this.colada(), slot = this.slot(); this.minha(); this.loja.conta();
       if (c !== antes) { antes = c; untracked(() => this.o.set(null)); }
       untracked(() => { if (c) void this.pede({ slot, ...(raw ? { raw } : {}), ...e }); });
     });

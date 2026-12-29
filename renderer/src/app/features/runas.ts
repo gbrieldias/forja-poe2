@@ -8,9 +8,9 @@ import { Arte } from '../shared/arte';
 import { Resultado } from '../shared/comparacao';
 import { EscolheObjetivo, Modo } from '../shared/objetivo';
 import { Falta, Incompleta } from '../shared/pecas';
+import { dobra } from '../../../../shared/texto';
 
 const VAZIO = 'None', TIPO: Record<string, string> = { Rune: 'Runa', SoulCore: 'Soul Core', Idol: 'Idol', AbyssalEye: 'Abyssal Eye', CongealedMist: 'Congealed Mist' };
-const dobra = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 /** Troca as runas de uma peça em uso só para ver a conta. A build muda apenas em "Usar na build". */
 @Component({
   selector: 'f-tela-runas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, EscolheObjetivo, Falta, Incompleta, Modo, PctPipe, Resultado],
@@ -23,7 +23,7 @@ const dobra = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').
               @if (r.teto) {
                 <div class="soquetes" role="radiogroup" aria-label="Encaixes">@for (x of r.runas; track $index) { <button role="radio" [attr.aria-checked]="$index === i()" (click)="i.set($index)"><f-arte class="caixinha" [peca]="x === vazio ? null : { nome: x }" [t]="40" /><span><small>Encaixe {{ $index + 1 }}@if (r.atuais[$index] !== x) { <b class="ouro"> trocado</b> }</small><b>{{ nomeRuna(x) }}</b></span></button> } @empty { <p class="fraco">Esta peça está sem encaixes. Adicione um para testar.</p> }</div>
                 <div class="fila"><button class="bt" [disabled]="r.runas.length >= r.teto" (click)="poe([...r.runas, vazio], r.runas.length)">Adicionar encaixe</button><button class="bt" [disabled]="!r.runas.length" (click)="poe(r.runas.slice(0, -1))">Tirar o último</button><button class="bt" [disabled]="!r.comp" (click)="volta()">Voltar às minhas</button></div>
-                @if (r.semNome.length) { <p class="alerta aux">Não deu para saber qual runa está na peça. Ela tem: {{ r.semNome.join('; ') }}. Ao trocar, essas linhas saem.</p> }
+                @if (r.semNome.length) { <p class="alerta aux">Não foi possível identificar a runa desta peça. Ela tem: {{ r.semNome.join('; ') }}. Ao trocar, essas linhas saem.</p> }
                 @for (x of demais(); track x) { <p class="perda aux">{{ x }} No jogo esta combinação não vale.</p> }
                 @for (x of presas(); track x) { <p class="alerta aux">{{ nomeRuna(x) }} fica presa na peça: no jogo, não dá para trocar.</p> }
                 @if (r.runas.length > r.atuais.length) { <p class="aux">A sua peça tem {{ r.atuais.length }} {{ r.atuais.length === 1 ? 'encaixe' : 'encaixes' }}. Este teste usa {{ r.runas.length }}.</p> }
@@ -113,7 +113,7 @@ export class TelaRunas {
   private async pede(slot: string, runas: string[] | null): Promise<void> {
     const vez = ++this.pedida, r = await this.loja.tenta('runas.ve', { slot, runas });
     if (vez !== this.pedida) return;
-    if (r) this.r.set(r); else if (!this.r()) this.falha.set('Não deu para ler as runas desta build.');
+    if (r) this.r.set(r); else if (!this.r()) this.falha.set('Não foi possível ler as runas desta build.');
   }
   private async mede(de: string): Promise<void> {
     if (this.medidas()?.de === de) return;

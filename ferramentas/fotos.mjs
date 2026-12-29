@@ -11,6 +11,8 @@ try {
   if (!e.perfis.length) { await j.foto(`${pasta}/vazio-${l}.png`); console.log(await j.pede('build.importa', { texto: readFileSync(xml, 'utf8') })); }
   if (ref && !e.referencias.length) console.log(await j.pede('ref.importa', { texto: ref === 'xml' ? readFileSync(xml, 'utf8') : ref }));
   await j.ate('forja.pede("estado", null).then((e) => !e.calculando && (!!e.resumo || !!e.erro))');
-  for (const r of rotas.split(',')) { await j.rota(r); if (r === 'arvore') await espera(700); await j.foto(`${pasta}/${r}-${l}.png`); }
+  for (const r of rotas.split(',')) { await j.rota(r); if (r === 'arvore') await espera(700);
+    // a conta da tela termina antes da foto; o que passar de 25 s sai como estiver
+    for (let i = 0; i < 50 && await j.ate('!/Lendo as suas|Medindo cada|Abrindo |Calculando: /.test(document.querySelector("main").innerText)', 500).then(() => false, () => true); i++); await j.foto(`${pasta}/${r}-${l}.png`); }
   console.log('erros', j.erros);
 } finally { await app.fecha(); if (app.log()) console.log(app.log().slice(0, 1500)); }

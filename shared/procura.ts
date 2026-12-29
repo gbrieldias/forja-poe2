@@ -1,5 +1,5 @@
 // Procura por nome, em português ou inglês, sem ligar para acento nem maiúscula.
-const dobra = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+import { dobra } from './texto';
 /** "2" e "II" são o mesmo grau. */
 const GRAU: Record<string, string> = { '1': 'i', '2': 'ii', '3': 'iii', '4': 'iv', '5': 'v' }, GRAUS = new Set(['ii', 'iii', 'iv']);
 const comeca = (s: string, t: string): boolean => s.startsWith(t) || s.includes(' ' + t);

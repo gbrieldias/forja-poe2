@@ -35,7 +35,7 @@ export const tipoPeca = (p: Pick<Peca, 'tipo'>): string => TIPO[p.tipo] ?? p.tip
     @if (defesas().length) { <p class="num arma">@for (d of defesas(); track d[0]) { <span><b>{{ d[1] | num }}{{ d[2] }}</b> {{ d[0] }}</span> }</p> }
     <ul>@for (x of linhas(); track $index) { @let l = x.l; <li [class]="l.k + ' ' + x.p" [title]="diz(x.p)"><span>{{ l.pt || l.t }}</span>@if (l.faixa; as f) { <small class="marca" [title]="'Faixa ' + f.tier + ' de ' + f.de + (f.tipo === 'Prefix' ? ', prefixo' : ', sufixo')">T{{ f.tier }}</small> }</li> }</ul>
     @if (p.concede.length) { <p class="aux">Concede a habilidade {{ p.concede.join(', ') }}</p> }
-    <p class="aux num">Pede nível {{ p.nivelReq | num }}@if (p.ilvl) {, item nível {{ p.ilvl | num }}}@if (p.q) {, qualidade {{ p.q | num }}%}@if (p.corrompido) {, <span class="perda">corrompido</span>}</p>
+    <p class="aux num">Pede nível {{ p.nivelReq | num }}@if (p.ilvl) {, nível do item {{ p.ilvl | num }}}@if (p.q) {, qualidade {{ p.q | num }}%}@if (p.corrompido) {, <span class="perda">corrompido</span>}</p>
     @if (p.naoLidas.length) { <p class="alerta aux">O Path of Building não calcula: {{ p.naoLidas.join('; ') }}</p> }`,
   styles: `
     :host { display: grid; gap: 6px; }
@@ -151,7 +151,7 @@ export class Incompleta { private readonly loja = inject(Loja); protected readon
   selector: 'f-falta', changeDetection: OnPush, imports: [RouterLink],
   template: `<div class="quadro"><div class="vazio"><h2>{{ titulo() }}</h2><p>{{ texto() }}</p><a class="bt prim" [routerLink]="rota()">{{ botao() }}</a></div></div>`,
 })
-export class Falta { readonly titulo = input('Falta uma build'); readonly texto = input('Conecte o seu personagem ou traga uma build, e esta tela se preenche.'); readonly botao = input('Começar'); readonly rota = input('/resumo'); }
+export class Falta { readonly titulo = input('Nenhuma build selecionada'); readonly texto = input('Conecte o seu personagem ou importe uma build.'); readonly botao = input('Começar'); readonly rota = input('/resumo'); }
 
 /** Minha build ou a de referência. */
 @Component({

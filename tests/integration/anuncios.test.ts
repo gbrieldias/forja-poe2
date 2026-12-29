@@ -27,6 +27,6 @@ test('a página vira lista, trazer de novo soma, e a pesquisa acompanhada conta 
     assert.ok(!/NomeSecreto|OutroNome|#7777/.test(JSON.stringify([b, f.b.vigias])));
     f.esquecePreco(L); assert.equal(f.guardados(L), null);
     f.largaVigia(f.vigias()[0].id); assert.equal(f.vigias().length, 0);
-    await assert.rejects(f.precosCopiados('uma linha\nqualquer\nsem peça\nnenhuma', L), /Não achei nenhuma peça/);
+    await assert.rejects(f.precosCopiados('uma linha\nqualquer\nsem peça\nnenhuma', L), /Nenhuma peça encontrada/);
   } finally { fecha(); }
 });

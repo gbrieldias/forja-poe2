@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import type { EstadoMoedas, PrecoMoeda } from '../../../../shared/tipos';
 import { PctPipe, QuandoPipe, tom } from '../core/formato';
 import { Loja } from '../core/loja';
@@ -10,13 +10,13 @@ import { fino } from './preco-partes';
 const GRUPOS: [string, string][] = [['Currency', 'Orbs e moedas'], ['Runes', 'Runas'], ['Essences', 'Essências'], ['Ritual', 'Omens e Ritual'], ['Breach', 'Breach e catalysts'], ['Abyss', 'Abyss'], ['Delirium', 'Delirium'], ['Verisium', 'Verisium e alloys'], ['Expedition', 'Expedition'], ['SoulCores', 'Soul cores'], ['Idols', 'Idols'], ['Fragments', 'Fragmentos e chaves'], ['UncutGems', 'Gemas não lapidadas'], ['LineageSupportGems', 'Suportes de linhagem']];
 const NOME_GRUPO = new Map(GRUPOS);
 /** Onde a runa se encaixa, como o Path of Building escreve. O que não está aqui aparece como veio. */
-const ONDE: Record<string, string> = { helmet: 'Capacete', gloves: 'Luvas', boots: 'Botas', 'body armour': 'Peitoral', shield: 'Escudo', weapon: 'Armas', armour: 'Armaduras', caster: 'Wand ou staff' };
+const ONDE: Record<string, string> = { helmet: 'Capacete', gloves: 'Luvas', boots: 'Botas', 'body armour': 'Peitoral', shield: 'Escudo', weapon: 'Armas', armour: 'Armaduras', caster: 'Varinha ou cajado' };
 /** Menos que isto em Divine Orb trocado: o preço saiu de poucas trocas. */
 const POUCO = 1;
 
 @Component({
   selector: 'f-currency', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Moeda, Icone, ColOrdem, PctPipe, QuandoPipe],
-  template: `<div class="pag"><div class="topo"><div><h1>Currency</h1><p>O preço de tudo o que se troca em pilha{{ e()?.liga ? ', na liga ' + e()!.liga : '' }}.</p></div>
+  template: `<div class="pag"><div class="topo"><div><h1>Currency</h1>@if (e()?.liga) { <p>Liga {{ e()!.liga }}</p> }</div>
       @if (e()?.exalted) { <span class="chip num" title="Quanto vale 1 Divine Orb"><f-moeda n="divine" [v]="1" [so]="true" /> = <f-moeda n="exalted" [v]="fino(e()!.exalted)" [so]="true" /> = <f-moeda n="chaos" [v]="fino(e()!.chaos)" [so]="true" /></span> }
       <button class="bt prim" [disabled]="indo()" (click)="atualiza()"><f-icone n="renova" [t]="14" />{{ indo() ? 'Baixando' + (passo() ? ' ' + (passo()!.feitas + 1) + ' de ' + passo()!.total : '') : 'Atualizar agora' }}</button></div>
     @if (e(); as m) {
@@ -39,7 +39,7 @@ const POUCO = 1;
             <p class="aux num">{{ p.oficial ? 'Trocas oficiais até' : 'Média do poe.ninja,' }} {{ p.quando | quando }}</p></aside> }
         </div>
         <p class="aux num">@if (oficial()) { Trocas oficiais até {{ m.quando | quando }}. A GGG publica uma lista por hora; item sem troca nas últimas horas fica com o preço anterior. } @else { Médias do poe.ninja, {{ m.quando | quando }}. Atualizar agora busca as trocas das últimas horas, publicadas pela GGG. }</p>
-      } @else { <section class="quadro vazio"><p>Ainda não há preços{{ m.liga ? ' da liga ' + m.liga : '' }}. Aperte Atualizar agora: a Forja baixa as trocas das últimas horas, publicadas pela GGG.</p></section> }
+      } @else { <section class="quadro vazio"><p>Ainda não há preços{{ m.liga ? ' da liga ' + m.liga : '' }}. Clique em Atualizar agora: a Forja baixa as trocas das últimas horas, publicadas pela GGG.</p></section> }
     }</div>`,
   styles: `.grupos { display: flex; flex-wrap: wrap; gap: 6px; .bt { padding-inline: 10px; min-height: 28px; } }
     .duas { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } .duas > aside { order: -1; } @container (min-width: 860px) { .duas.com { grid-template-columns: minmax(0, 1fr) 320px; } .duas > aside { order: 0; position: sticky; top: 14px; } }
@@ -72,7 +72,7 @@ export class Currency {
     return this.ordem.poe(q ? l.filter((p) => p.nome.toLowerCase().includes(q) || this.nomeGrupo(p).toLowerCase().includes(q)) : g === 'todos' ? l : l.filter((p) => (g === 'favoritas' ? f.has(p.nome) : p.grupo === g)));
   });
   constructor() {
-    window.forja.ouve('moedas', (p) => this.passo.set(p));
+    inject(DestroyRef).onDestroy(window.forja.ouve('moedas', (p) => this.passo.set(p)));
     void this.carrega();
   }
   private async carrega(): Promise<void> { const v = await this.loja.tenta('moedas.estado', null); if (v) this.e.set(v); }
