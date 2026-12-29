@@ -27,7 +27,7 @@ import { Regua } from '../shared/regua';
         <section class="quadro grade"><header><h2>O que fazer agora</h2></header>
           <label class="lin tudo"><input type="checkbox" [checked]="a.agora.abre" (change)="muda({ agora: { abre: !a.agora.abre, mini: a.agora.mini, x: a.agora.x, y: a.agora.y } })">Abrir sozinho com o jogo</label>
           <span>Tamanho</span><span class="grupo"><button [attr.aria-pressed]="!a.agora.mini" (click)="muda({ agora: { abre: a.agora.abre, mini: false, x: a.agora.x, y: a.agora.y } })">Completo</button><button [attr.aria-pressed]="a.agora.mini" (click)="muda({ agora: { abre: a.agora.abre, mini: true, x: a.agora.x, y: a.agora.y } })">Só uma linha</button></span>
-          <span>Posição</span><button class="leve ini" (click)="muda({ agora: { abre: a.agora.abre, mini: a.agora.mini, x: canto.x, y: canto.y } })">Voltar ao canto inicial</button>
+          <span>Posição</span><button class="leve ini rente" (click)="muda({ agora: { abre: a.agora.abre, mini: a.agora.mini, x: canto.x, y: canto.y } })">Voltar ao canto inicial</button>
           <p class="aux">Um quadro pequeno no canto do jogo, com o passo de agora e os avisos. O clique passa por ele: só o cabeçalho e os botões recebem o mouse. O X tira até o jogo abrir de novo{{ a.teclas.agora ? ', e ' + a.teclas.agora + ' mostra ou tira na hora' : '' }}. A transparência é a do painel.</p></section>
         <section class="quadro grade"><header><h2>Leitura do item</h2></header>
           <span>Jogo instalado em</span><select aria-label="Idioma em que o jogo está instalado" (change)="muda({ idioma: $any($event.target).value })">@for (i of idiomas; track i.id) { <option [value]="i.id" [selected]="i.id === a.idioma">{{ i.nome }}</option> }</select>

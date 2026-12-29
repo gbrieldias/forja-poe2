@@ -22,6 +22,13 @@ const Tecla = user.func('int16_t __stdcall GetAsyncKeyState(int k)');
 const Aperta = user.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t f, uintptr_t e)');
 const Codigo = user.func('uint32_t __stdcall MapVirtualKeyW(uint32_t c, uint32_t t)');
 const VezCopia = user.func('uint32_t __stdcall GetClipboardSequenceNumber()');
+const FormatoCopia = user.func('uint32_t __stdcall RegisterClipboardFormatW(str16 nome)');
+const TemFormato = user.func('bool __stdcall IsClipboardFormatAvailable(uint32_t f)');
+const AbreCopia = user.func('bool __stdcall OpenClipboard(intptr_t j)');
+const FechaCopia = user.func('bool __stdcall CloseClipboard()');
+const DadoCopia = user.func('void* __stdcall GetClipboardData(uint32_t f)');
+const Prende = kernel.func('void* __stdcall GlobalLock(void* h)');
+const Solta = kernel.func('bool __stdcall GlobalUnlock(void* h)');
 const Moldura = dwm.func('int32_t __stdcall DwmGetWindowAttribute(intptr_t j, uint32_t a, _Out_ RETANGULO* r, uint32_t t)');
 const Abre = kernel.func('intptr_t __stdcall OpenProcess(uint32_t a, bool h, uint32_t pid)');
 const Fecha = kernel.func('bool __stdcall CloseHandle(intptr_t h)');
@@ -141,6 +148,15 @@ export const jogo = new Jogo();
 export function mouse(): { x: number; y: number } { const p = { x: 0, y: 0 }; Mouse(p); return p; }
 export const apertada = (vk: number): boolean => (Tecla(vk) & 0x8000) !== 0;
 export const vezDaCopia = (): number => Number(VezCopia());
+/** Marcas que os gerenciadores de senha põem no que copiam, para o Windows não guardar no histórico (Win+V) nem mandar para a nuvem. */
+export const copiaSecreta = (): boolean => ['ExcludeClipboardContentFromMonitorProcessing', 'Clipboard Viewer Ignore'].some((n) => TemFormato(FormatoCopia(n)))
+  // estas duas trazem um número: 0 proíbe e 1 permite. Sem conseguir ler, vale o mais seguro
+  || ['CanIncludeInClipboardHistory', 'CanUploadToCloudClipboard'].some((n) => { const f = FormatoCopia(n); return TemFormato(f) && !numeroCopiado(f); });
+/** O número de 32 bits de um formato da área de transferência; null se o Windows não entregar. */
+export function numeroCopiado(f: number): number | null {
+  if (!AbreCopia(0)) return null;
+  try { const h = DadoCopia(f), p = h && Prende(h); if (!p) return null; try { return koffi.decode(p, 'uint32_t') as number; } finally { Solta(h); } } finally { FechaCopia(); }
+}
 
 /** Um Ctrl+C, por um toque da pessoa, só com o jogo na frente e só com esse ajuste ligado. */
 export function copiaNoJogo(): boolean {

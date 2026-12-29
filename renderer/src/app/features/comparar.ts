@@ -11,7 +11,7 @@ import type { AvisoMapa } from '../../../../shared/waystone';
 
 @Component({
   selector: 'f-comparar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Incompleta, VistaWaystone, Avaliacao, Copiados, EscolheObjetivo, Falta, Icone, Modo],
-  template: `<div class="pag"><div class="topo"><div><h1>Comparar peça</h1><p>Um item novo contra o que está em uso.</p></div><f-modo /></div><f-incompleta />
+  template: `<div class="pag"><div class="topo"><div><h1>Comparar peça</h1></div><f-modo /></div><f-incompleta />
     @if (loja.e().perfil) {
       <div class="col2 lado">
         <section class="quadro ent"><header><h2>Item</h2></header><textarea #t [rows]="texto() ? 6 : 12" spellcheck="false" placeholder="No jogo, aperte Ctrl+C em cima do item e cole aqui. Também vale o texto de um anúncio do site, selecionado com o mouse" aria-label="Item copiado" (paste)="cola($event, t)"></textarea>
@@ -21,7 +21,7 @@ import type { AvisoMapa } from '../../../../shared/waystone';
           @if (loja.vistos().length) { <hr><h3>Copiados no jogo</h3><f-copiados (escolhe)="t.value = $event; void vai($event)" /> }</section>
         @if (mapa(); as m) { <section class="quadro"><f-waystone [aviso]="m" /></section> }
         @else if (texto(); as x) { <f-avaliacao [texto]="x" [slots]="slots()" [vez]="vez()" /> }
-        @else { <section class="quadro"><div class="vazio"><p>Cole uma peça ou uma Waystone. Na peça, o resultado aparece aqui em três partes: quanto o item vale, quanto ele ajuda esta build e o que ainda dá para fazer nele. A build só muda quando você mandar.</p><p>Dentro do jogo é mais rápido: {{ loja.aj().aoCopiar ? 'aperte Ctrl+C em cima do item e a resposta já aparece.' : 'mouse em cima do item e ' + (loja.aj().teclas.comparar || 'a tecla de comparar') + '.' }}</p></div></section> }
+        @else { <section class="quadro"><div class="vazio"><p>Cole uma peça ou uma Waystone para avaliar. A build só muda quando você mandar.</p><p>Dentro do jogo é mais rápido: {{ loja.aj().aoCopiar ? 'aperte Ctrl+C em cima do item e a resposta já aparece.' : 'mouse em cima do item e ' + (loja.aj().teclas.comparar || 'a tecla de comparar') + '.' }}</p></div></section> }
       </div>
     } @else { <f-falta /> }</div>`,
   styles: '.ent { display: grid; gap: 10px; > header { margin-bottom: 0; } }',

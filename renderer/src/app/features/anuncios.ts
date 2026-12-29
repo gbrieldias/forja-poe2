@@ -1,6 +1,6 @@
 // Os anúncios da pesquisa dentro da Forja: quantos há, quanto o item vale, a lista, e o que cada um faz na build.
 // Os anúncios vêm da página do site oficial, quando a pessoa clica em "Pesquisar" ou em "Trazer para a Forja". A GGG não tem consulta de anúncios para programas (docs/API_GGG.md).
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { agrupa, cotacaoVelha, DATAS, emDivine, estima, haQuanto, mostra, naMoeda, SEM_FILTRO } from '../../../../shared/anuncios';
 import type { Anuncio, Comparacao, FiltroAnuncios, MoedaRef, Preco, PrecosCopiados } from '../../../../shared/tipos';
 import { PctPipe, QuandoPipe, tom } from '../core/formato';
@@ -50,14 +50,14 @@ const PAG = 20, BUSCANDO = 'Buscando os preços no site oficial';
               <tr [class.novo]="novos().has(x.id)"><td class="fino"><button class="leve so" [fDica]="dicaDe(x)" [attr.aria-expanded]="aberto() === x.id" [attr.aria-label]="'Ver ' + (x.nome || x.base)" (click)="aberto.set(aberto() === x.id ? '' : x.id)"><f-icone n="olho" [t]="16" /></button></td>
                 <td><span class="pr"><f-moeda [n]="x.preco[1] in curtas ? x.preco[1] : x.preco[2]" [v]="fino(x.preco[0])" />@if (y) { <span class="fraco">({{ fino(y.v) }} <f-moeda [n]="y.n" [so]="true" [t]="15" />)</span> } @else if (x.divine == null) { <span class="fraco" title="Não há cotação desta moeda na liga">sem cotação</span> }@if (x.imediata) { <f-icone class="ouro" n="raio" [t]="13" title="Compra imediata" /> }@if (x.vezes > 1) { <span class="marca" title="A mesma pessoa anunciou várias iguais">{{ x.vezes }}×</span> }</span></td>
                 <td class="n">{{ x.ilvl || '' }}</td><td class="n" [class.fraco]="x.desde == null">{{ ha(x.desde) || 'não diz' }}</td>
-                @if (compara()) { <td class="n">@if (k?.c?.op?.[0]; as o) { <button class="leve" [class]="tom(o.veredito.pontos)" [title]="o.veredito.quebra.join(' ') || 'Ver a comparação'" (click)="aberto.set(x.id)">@if (o.veredito.quebra.length) { <f-icone class="perda" n="aviso" [t]="13" /> }{{ o.veredito.pontos | pct }}</button> } @else if (k?.erro) { <span class="fraco" [title]="k!.erro">não deu</span> } @else { <button class="leve" [disabled]="fazendo()" (click)="faz([x])">Comparar</button> }</td> }
+                @if (compara()) { <td class="n">@if (k?.c?.op?.[0]; as o) { <button class="leve" [class]="tom(o.veredito.pontos)" [title]="o.veredito.quebra.join(' ') || 'Ver a comparação'" (click)="aberto.set(x.id)">@if (o.veredito.quebra.length) { <f-icone class="perda" n="aviso" [t]="13" /> }{{ o.veredito.pontos | pct }}</button> } @else if (k?.erro) { <span class="fraco" [title]="k!.erro">não calculado</span> } @else { <button class="leve" [disabled]="fazendo()" (click)="faz([x])">Comparar</button> }</td> }
                 <td class="fino"><button class="leve so" title="Copiar o item para colar no Path of Building" [attr.aria-label]="'Copiar ' + (x.nome || x.base)" (click)="loja.copia(limpo(x), 'Item copiado.')"><f-icone n="copia" [t]="15" /></button></td></tr>
               @if (aberto() === x.id) { <tr class="det"><td [attr.colspan]="compara() ? 6 : 5"><strong [class]="x.rar">{{ x.nome || x.base }}</strong> <span class="fraco">{{ x.nome ? x.base : '' }}{{ x.corrompido ? ', corrompido' : '' }}</span><ul>@for (l of x.pt; track $index) { <li>{{ l }}</li> }</ul>
                 @if (k?.c; as z) { @if (z.op[0]; as o) { @for (q of o.veredito.quebra; track q) { <p class="perda">{{ q }}</p> }<f-impacto [antes]="z.antes" [depois]="o.novo" /> } @else { <p class="fraco">Esta peça não entra em nenhum espaço da build.</p> } }</td></tr> }
             }</tbody></table>
           <div class="fila entre">@if (vista().length > quantos()) { <button class="leve" (click)="quantos.set(quantos() + pag)">Mostrar mais {{ min(pag, vista().length - quantos()) }}</button> } @else { <span class="aux">{{ num(vista().length) }} {{ vista().length === 1 ? 'linha' : 'linhas' }}</span> }
             @if (compara()) { @if (fazendo()) { <button class="bt" (click)="para()">Parar a comparação</button> } @else if (faltam().length) { <button class="bt" title="O Path of Building calcula cada um na sua build. O preço não entra nesta conta." (click)="faz(faltam())"><f-icone n="comparar" [t]="14" />Comparar {{ faltam().length === 1 ? 'o que falta' : 'os ' + faltam().length + ' que aparecem' }}</button> } }</div>
-        } @else { <div class="vazio"><p>Nenhum dos {{ num(c.itens.length) }} anúncios passa nestes filtros.</p><button class="bt" (click)="f.set(sem)">Limpar os filtros da lista</button></div> }
+        } @else { <div class="vazio"><p>Nenhum dos {{ num(c.itens.length) }} anúncios passa nestes filtros.</p><button class="bt" (click)="f.set(sem)">Limpar filtros</button></div> }
       } @else { <p class="fraco">{{ c.semPreco ? 'Os anúncios trazidos estavam todos sem preço.' : 'A pesquisa não trouxe nenhum anúncio. Aceite uma folga maior ou desmarque algum filtro.' }}</p> }
       @if (c.itens.length && c.semPreco) { <p class="aux">{{ c.semPreco === 1 ? 'Um anúncio estava sem preço e ficou de fora.' : c.semPreco + ' anúncios estavam sem preço e ficaram de fora.' }}</p> }
       <div class="fila entre"><button class="leve" (click)="esquece()">Limpar os resultados</button>@if (janela && loja.aj().trazSo) { <button class="bt" [disabled]="!!loja.ocupado()" title="Traz os próximos anúncios da mesma pesquisa" (click)="traMais(c)">Trazer mais</button> } @else if (janela) { <button class="bt" title="Volta à mesma lista. Role até onde quiser e traga: os novos entram junto." (click)="loja.tenta('mercado.abre', { url: c.link || busca().link(), para: 'preco', mais: true })">{{ c.total != null && c.total > c.itens.length ? 'Ver os ' + num(c.total) + ' no site e trazer mais' : 'Trazer mais do site' }}</button> } @else { <button class="bt" [disabled]="!!loja.ocupado()" (click)="pega()">Já copiei mais</button> }</div>
@@ -100,12 +100,16 @@ export class Anuncios {
   protected readonly vista = computed(() => agrupa(mostra(this.itens(), this.f())));
   protected readonly moedas = computed((): [string, string][] => { const m = new Map(this.itens().map((x) => [x.preco[1], x.preco[2]])); return [['', 'Qualquer moeda'], ...[...m].sort((a, b) => a[1].localeCompare(b[1]))]; });
   protected readonly compara = computed(() => this.preco().naBuild && !!this.loja.e().perfil);
+  /** muda só com outra build ou outro objetivo, e não a cada aviso do programa */
+  private readonly dona = computed(() => { const p = this.loja.e().perfil; return p ? JSON.stringify([p.id, p.objetivo]) : ''; });
   constructor() {
+    // com a tela fechada, a conta dos anúncios que faltam para
+    inject(DestroyRef).onDestroy(() => this.rodada++);
     // repetir a pesquisa que já foi feita mostra na hora o que veio dela
     effect(() => { const l = this.busca().link(); if (!l) return; untracked(() => { if (this.res()?.link === l) return; void this.loja.pede('preco.guardados', { link: l }).then((r) => { if (r && this.busca().link() === l) this.poe(r); }, () => undefined); }); });
     effect(() => { const c = this.loja.copiados(); if (!c) return; untracked(() => { if (this.espera() || c.link === this.busca().link() || (c.link && c.link === this.res()?.link)) this.poe(c); }); });
     // outra build ou outro objetivo: a comparação antiga não vale mais
-    effect(() => { const p = this.loja.e().perfil; p?.id; p?.objetivo; this.loja.conta(); untracked(() => { this.para(); this.contas.set({}); }); });
+    effect(() => { this.dona(); this.loja.conta(); untracked(() => { this.para(); this.contas.set({}); }); });
   }
   private poe(r: PrecosCopiados): void { const antes = new Set(this.res()?.link === r.link ? this.res()!.itens.map((x) => x.id) : []); this.novos.set(new Set(antes.size ? r.itens.filter((x) => !antes.has(x.id)).map((x) => x.id) : [])); this.res.set(r); }
   protected muda(a: Partial<FiltroAnuncios>): void { this.f.update((x) => ({ ...x, ...a })); }

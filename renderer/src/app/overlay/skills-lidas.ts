@@ -1,14 +1,14 @@
 // As habilidades lidas do painel do jogo, com os suportes de cada uma. O desenho de um suporte é o mesmo nos graus I, II e III, então o grau é a pessoa que confere.
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import type { EncaixeLido, GemaLista, SkillLida } from '../../../../shared/tipos';
-import { num, NumPipe } from '../core/formato';
+import { NumPipe, inteiro, num } from '../core/formato';
 import { Loja } from '../core/loja';
 import { Arte } from '../shared/arte';
 import { procuraNome } from '../../../../shared/procura';
 
 @Component({
   selector: 'f-skills-lidas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, NumPipe],
-  template: `<ul class="linhas">@for (s of skills(); track s.en) { <li><f-arte [gema]="{ nome: s.en, suporte: s.suporte }" [t]="32" /><span class="cresce">{{ s.nome }}@if (s.certeza < 2) { <span class="alerta aux"> não tenho certeza</span> }</span>@if (!s.suporte) { <span class="vals num">
+  template: `<ul class="linhas">@for (s of skills(); track s.en) { <li><f-arte [gema]="{ nome: s.en, suporte: s.suporte }" [t]="32" /><span class="cresce">{{ s.nome }}@if (s.certeza < 2) { <span class="alerta aux"> leitura incerta</span> }</span>@if (!s.suporte) { <span class="vals num">
         <label [class.falta]="valor(s, 'nivel') == null">Nível<input type="number" min="1" max="40" [value]="valor(s, 'nivel') ?? ''" placeholder="?" (change)="poe(s, 'nivel', $any($event.target), 1, 40)"></label>
         <label>Qualidade<input type="number" min="0" max="100" [value]="valor(s, 'qualidade') ?? ''" placeholder="0" (change)="poe(s, 'qualidade', $any($event.target), 0, 100)">%</label>
         @if (s.valores['dps']; as d) { <label>DPS<input class="dps" type="text" inputmode="numeric" [value]="valor(s, 'dps') ?? d | num" (change)="poe(s, 'dps', $any($event.target), 1, 1e12)"></label> }</span> }
@@ -18,7 +18,7 @@ import { procuraNome } from '../../../../shared/procura';
           <ul class="ops">@for (n of opcoes(s, i, e); track n) { <li><button type="button" [attr.aria-pressed]="n === usa(s, i, e)" (mousedown)="$event.preventDefault()" (click)="muda(s, i, n)"><f-arte [gema]="{ nome: n, suporte: true }" [t]="24" /><span>{{ pt(n) }}@if (outro(n); as x) { <small class="aux"> {{ x }}</small> }</span></button></li> } @empty { <li class="fraco">Nenhum suporte com esse nome.</li> }</ul>
           <button type="button" class="leve" (mousedown)="$event.preventDefault()" (click)="muda(s, i, '')">Deixar sem</button></div> } } }</li> }</ul>
     <p class="aux">Confira o nível e o DPS com o painel do jogo e corrija aqui o que estiver diferente. A qualidade não aparece no painel: ela está na gema.</p>
-    @if (semNivel(); as n) { <p class="alerta">{{ n === 1 ? 'O nível de 1 habilidade não deu' : 'O nível de ' + n + ' habilidades não deu' }} para ler. Digite o que o jogo mostra.</p> }
+    @if (semNivel(); as n) { <p class="alerta">{{ n === 1 ? 'O nível de 1 habilidade' : 'O nível de ' + n + ' habilidades' }} não foi lido. Digite o que o jogo mostra.</p> }
     @if (duvidas(); as n) { <p class="alerta">{{ n === 1 ? '1 suporte ficou' : n + ' suportes ficaram' }} em dúvida. Diga qual é, uma vez só: a Forja guarda o desenho e reconhece os iguais, aqui e nas próximas leituras.</p> }
     @if (temGrau()) { <p class="aux">Os graus I, II e III têm o mesmo desenho no jogo. Clique no nome para trocar o grau, ou o suporte.</p> }
     @if (cortadas(); as n) { <p class="aux">{{ n === 1 ? 'Os suportes de 1 habilidade não apareceram' : 'Os suportes de ' + n + ' habilidades não apareceram' }} inteiros na tela. Role a lista no jogo e aperte de novo para ler o resto.</p> }
@@ -46,7 +46,7 @@ export class SkillsLidas {
   protected readonly temGrau = computed(() => this.conta((_s, _i, e) => e.certo && e.op.length > 1) > 0);
   protected readonly cortadas = computed(() => { const l = this.skills().filter((s) => !s.suporte); return l.some((s) => s.encaixes) ? l.filter((s) => !s.encaixes).length : 0; });
   constructor() {
-    void this.loja.pede('gemas.lista', null).then((l) => this.gemas.set(l));
+    void this.loja.pede('gemas.lista', null).then((l) => this.gemas.set(l), (e: Error) => this.loja.diz(e.message, 'perda'));
     effect(() => {
       const l = this.skills();
       untracked(() => { this.guarda(l); this.fecha(); });
@@ -99,7 +99,7 @@ export class SkillsLidas {
   /** O corrigido à mão, o lido na foto ou, na qualidade, a que a build já tem. */
   protected valor(s: SkillLida, k: 'nivel' | 'qualidade' | 'dps'): number | null { return this.mao()[`${s.en}|${k}`] ?? s.valores[k] ?? (k === 'qualidade' ? (this.loja.resumo()?.skills.find((x) => x.gema === s.en)?.qualidade ?? null) : null); }
   protected poe(s: SkillLida, k: 'nivel' | 'qualidade' | 'dps', c: HTMLInputElement, min: number, max: number): void {
-    const v = Number(k === 'dps' ? c.value.replace(/\D/g, '') : c.value), n = this.valor(s, k);
+    const v = k === 'dps' ? inteiro(c.value) : Number(c.value), n = this.valor(s, k);
     if (c.value.trim() === '' || !Number.isFinite(v) || v < min) { c.value = n == null ? '' : k === 'dps' ? num(n) : String(n); return; }
     const x = Math.min(max, Math.round(v)); c.value = k === 'dps' ? num(x) : String(x);
     this.mao.update((m) => ({ ...m, [`${s.en}|${k}`]: x }));

@@ -8,15 +8,16 @@ Your Path of Exile 2 build on top of the game, calculated by Path of Building. I
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Status:** in development, version 0.22.2. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
+> **Status:** in development, version 0.23.0. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
 
 ![Build summary](docs/imagens/resumo.png)
 
 ## Features
 
-- **Two ways to start:** with your own items, one by one (class, ascendancy, level and passives come from the log the game writes on your PC; items and skills go in with Ctrl+C in game and Ctrl+V in Forja), or by importing a ready build at once: poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in, pastebin and poe2db. Forja tells you when the build changes in Path of Building.
+- **Two ways to start:** with your own items, one by one (class, ascendancy, level and passives come from the log the game writes on your PC; items and skills go in with Ctrl+C in game and Ctrl+V in Forja), or by importing a ready build at once: poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in, pastebin and poe2db. Forja lets you know when the build changes in Path of Building.
 - **The guide you follow:** Mobalytics, Maxroll and the sources above, with the author's stages, next to your own build.
-- **Upgrade a slot:** simulates the uniques on sale, and the listings you bring from the trade site, on your build and ranks them by your own goal.
+- **Advisor:** picks up to three items to replace together within your budget, and explains what each one is for.
+- **Upgrade your gear:** tells you which item to replace first and what to look for. Uniques on sale and listings from the trade site are calculated in full on your build and ranked by your own goal.
 - **Compare:** the new item next to the equipped one, with every damage and defence change.
 - **Prices:** currency, uniques, runes, essences and gems from poe.ninja, plus a prefilled search on the official trade site for any item.
 - **In game:** overlay panels and passive tree with hotkeys.
@@ -29,7 +30,7 @@ The screenshots use a public character from poe.ninja. The ring in the compariso
 
 ## Requirements
 
-Windows 10 or 11, 64-bit (tested on Windows 11). About 500 MB of disk and 440 MB of memory with a build loaded, more while many listings are being calculated. The game must run windowed or borderless. Path of Building does not need to be installed.
+Windows 10 or 11, 64-bit (tested on Windows 11). About 500 MB of disk and 500 MB of memory with a build loaded, more while many listings are being calculated. The game must run windowed or borderless. Path of Building does not need to be installed.
 
 ## Install
 
@@ -46,9 +47,9 @@ npm run dist
 ## Usage
 
 1. Click **Usar os meus itens, um a um** and pick your character from the game log. Copy items and skills in game, paste them in Forja, and choose the supports. Or click **Importar uma build pronta** and paste a link or code. A guide brings its author's items, not yours.
-2. In **Melhorar uma peça**, pick a goal. Uniques are calculated on their own.
-3. For rares, **Buscar melhorias** opens the official trade site in a window with the search ready. When the list loads, click **Trazer para a Forja** (bring to Forja). Every listing is simulated on your build. The price check (**Ctrl+D**) works the same way: one click brings the listings into Forja, with an estimated value.
-4. In game, hover an item and press **Ctrl+Shift+C** to compare or **Ctrl+D** for its price. **Alt+B** opens your build, **Alt+T** the passive tree.
+2. In **Melhorar equipamento**, pick a goal and a budget. Uniques are calculated automatically.
+3. For rares, click **Buscar melhorias**. The listings come from the official trade site into Forja and each one is calculated on your build. Sign in on the site if it asks you to. To browse the list yourself, use **Ver no mercado**. The price check (**Ctrl+D**) works the same way and adds an estimated value.
+4. In game, hover over an item and press **Ctrl+Shift+C** to compare or **Ctrl+D** for its price. **Alt+B** opens your build, **Alt+T** the passive tree.
 
 ## Known limitations
 

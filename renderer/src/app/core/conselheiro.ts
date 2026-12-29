@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { rotulo } from '../../../../shared/constantes';
 import type { Nomeia } from '../../../../shared/explica';
 import type { Compensa, Montado, Profundidade } from '../../../../shared/tipos';
@@ -24,7 +24,12 @@ export class Conselheiro {
   readonly compensado = signal<{ de: string; r: Compensa } | null>(null);
   private vez = 0;
   /** a conta em andamento, para não começar a mesma duas vezes */ indo = '';
-  constructor() { window.forja.ouve('conselho', (e) => this.anda.set(e)); }
+  private readonly dona = computed(() => this.loja.e()?.perfil?.id ?? '');
+  constructor() {
+    window.forja.ouve('conselho', (e) => this.anda.set(e));
+    // o que foi travado ou pedido numa build não vale em outra
+    effect(() => { this.dona(); untracked(() => { this.travadas.set([]); this.compensado.set(null); }); });
+  }
   trava(slot: string): void { this.travadas.update((l) => (l.includes(slot) ? l.filter((x) => x !== slot) : [...l, slot])); }
 
   readonly teto = computed(() => { const f = this.m.filtros(); return f.teto > 0 ? this.m.emDivine([f.teto, f.moeda, '']) : 0; });
@@ -58,8 +63,10 @@ export class Conselheiro {
   readonly falhou = signal<{ chave: string; porque: string } | null>(null);
   /** O que falta para uma peça entrar, ou onde corrigir um ponto fraco. */
   async compensa(de: string, a: { peca: { slot: string; raw: string } | null; pede: Record<string, number>; lugares: string[] }): Promise<void> {
+    const id = this.dona();
     this.fazendo.set('compensa'); this.anda.set(null); this.compensado.set(null);
-    try { const r = await this.loja.tenta('conselho.compensa', { ...a, lugares: a.lugares.filter((s) => !this.travadas().includes(s)).slice(0, 6), nivel: this.loja.nivel() }); if (r) this.compensado.set({ de, r }); }
+    try { const r = await this.loja.pede('conselho.compensa', { ...a, lugares: a.lugares.filter((s) => !this.travadas().includes(s)).slice(0, 6), nivel: this.loja.nivel() }); if (id === this.dona()) this.compensado.set({ de, r }); }
+    catch (e) { if ((e as Error).message !== 'Parado.') this.loja.diz((e as Error).message, 'perda'); }
     finally { this.fazendo.set(''); }
   }
   para(): void { void this.loja.pede('conselho.para', null); void this.loja.pede('melhora.cancela', null); }

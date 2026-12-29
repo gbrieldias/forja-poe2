@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, screen, nativeTheme } from 'electron';
+import { app, BrowserWindow, dialog, Menu, screen, nativeTheme } from 'electron';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { poeCopia, resumeCopia } from '../../../shared/decisao';
@@ -81,6 +81,8 @@ else void app.whenReady().then(inicia).catch((e: Error) => {
 });
 
 function inicia(): void {
+  // o menu de fábrica do Electron traz recarregar, zoom e ferramentas de desenvolvedor pelo teclado
+  Menu.setApplicationMenu(null);
   const dados = path.join(raiz, 'dados'), exe = app.isPackaged ? path.join(raiz, 'forja-ajudante.exe') : path.join(raiz, 'ajudante', 'target', 'release', 'forja-ajudante.exe');
   abreGemas(dados);
   abreAtributos(dados);
@@ -150,7 +152,7 @@ function inicia(): void {
   const duvidas = (t: TelaLida): Duvida[] => (t.item?.campos ?? []).filter((c) => c.certeza <= 1).map((c) => ({ lido: c.lido, texto: c.texto }));
   /** O item: primeiro o que a pessoa copiou, que é exato; sem cópia nova, uma foto. */
   type Achado = { texto: string; origem: OrigemItem; ms: number };
-  const NADA = 'Não achei um item embaixo do mouse. Deixe a descrição dele aberta, ou aperte Ctrl+C em cima dele antes da tecla.';
+  const NADA = 'Nenhum item encontrado embaixo do mouse. Deixe a descrição dele aberta, ou aperte Ctrl+C em cima dele antes da tecla.';
   /** `tela`: devolve a foto quando não há item nela, para quem sabe ler outra coisa. */
   async function item(): Promise<Achado>;
   async function item(tela: true): Promise<Achado | { tela: TelaLida }>;
@@ -160,7 +162,7 @@ function inicia(): void {
     const t = await foto('item');
     if (!t.item?.texto && tela) return { tela: t };
     if (!t.item?.texto) throw new Error(NADA);
-    if (!t.item.base) throw new Error('Não achei o nome da base na descrição do item. Afaste o mouse um pouco, para as dicas do jogo não taparem o texto, ou aperte Ctrl+C em cima dele antes da tecla.');
+    if (!t.item.base) throw new Error('O nome da base não foi encontrado na descrição do item. Afaste o mouse um pouco, para as dicas do jogo não taparem o texto, ou aperte Ctrl+C em cima dele antes da tecla.');
     return { texto: t.item.texto, origem: { de: 'foto', duvidas: duvidas(t) }, ms: t.total_ms };
   }
   let vez = 0;
@@ -186,7 +188,7 @@ function inicia(): void {
     else {
       await forja.mercadoVelho().catch(() => undefined);
       const preco = await forja.preco(texto).catch((e: Error) => { anota(`item copiado sem leitura: ${e.message}`); return null; });
-      if (!preco) return;
+      if (!preco) { if (n === vez && painel.cena?.tipo === 'espera') painel.esconde(); return; }
       guarda({ preco }); c = { tipo: 'preco', preco, origem };
     }
     if (n !== vez || !jogo.naFrente) return;
@@ -224,7 +226,7 @@ function inicia(): void {
       // com o mouse em cima de uma carta ou de uma sala, a descrição dela tapa parte do console
       if (tapado(lido, ((m.x - a.x) * f.l) / a.l, ((m.y - a.y) * f.a) / a.a)) return void painel.mostra(aviso('Vaal Temple', 'Tire o mouse de cima das cartas e das salas e aperte de novo: a descrição tapa o tabuleiro.', 'alerta'));
       espalha('templo', templo.leu(lido));
-      if (!lido.cartas.length) return void painel.mostra(aviso('Vaal Temple', 'Li o tabuleiro, mas não vi nenhuma carta. Quando o console der as cartas, aperte de novo.', 'alerta'));
+      if (!lido.cartas.length) return void painel.mostra(aviso('Vaal Temple', 'O tabuleiro foi lido, mas nenhuma carta apareceu. Quando o console der as cartas, aperte de novo.', 'alerta'));
       await temploJogo.abre(templo.marcas(lido, f.l, f.a));
     } catch (e) { if (n === vez) await painel.mostra(aviso('Vaal Temple', (e as Error).message, 'alerta')); }
     finally { lendoTemplo = false; }
@@ -243,7 +245,7 @@ function inicia(): void {
       return void painel.mostra({ tipo: 'build', aba });
     }
     switch (a) {
-      case 'hideout': return void copia.comando('/hideout').catch((e: Error) => console.error('hideout', e.message));
+      case 'hideout': return void copia.comando('/hideout').catch((e: Error) => { anota(`hideout: ${e.message}`); if (jogo.naFrente) void painel.mostra(aviso('Ir para o hideout', 'Não foi possível escrever o comando no jogo. Tente de novo.', 'alerta')); });
       case 'painel': vez++; return painel.aberto ? painel.esconde() : void painel.mostra(painel.cena && painel.cena.tipo !== 'espera' ? painel.cena : { tipo: 'build', aba: 'geral' });
       case 'arvore':
         if (!forja.estado().referencia && !forja.estado().minha) return void painel.mostra(aviso('Árvore', 'Carregue a sua build ou uma referência no programa. A árvore mostra os pontos dela por cima da do jogo.', 'alerta'));
@@ -297,7 +299,7 @@ function inicia(): void {
         const skills = t.painel === 'skills' ? await comSuportes(t) : t.skills;
         if (skills.length) return { tipo: 'skills', skills, rage: await forja.identifica(t.skills).catch((e: Error) => { console.error('rage', e.message); return null; }) };
         if (Object.keys(t.ficha).length) return { tipo: 'ficha', ficha: t.ficha };
-        throw new Error('Não reconheci item, habilidades nem a ficha do personagem nesta tela. Abra um deles e aperte de novo.');
+        throw new Error('Nenhum item, habilidade ou ficha de personagem foi reconhecido nesta tela. Abra um deles e aperte de novo.');
       });
     }
   };
@@ -319,7 +321,7 @@ function inicia(): void {
   // ---------- jogo na frente ----------
   const registro = new RegistroJogo((l) => forja.subiram(l), (ok) => {
     if (ok === forja.registro.ok && forja.registro.texto) return;
-    forja.registro = { ...forja.registro, ok, texto: ok ? 'Acompanhando o nível pelo registro do jogo.' : 'Não consegui abrir o registro do jogo.' };
+    forja.registro = { ...forja.registro, ok, texto: ok ? 'Acompanhando o nível pelo registro do jogo.' : 'Não foi possível abrir o registro do jogo.' };
     espalha('estado', { registro: forja.registro });
   }, () => void forja.segueRegistro());
   const registroLiga = async (): Promise<void> => {
@@ -342,8 +344,8 @@ function inicia(): void {
     if (!forja.aj.registro) textoMapas = 'desligado';
     else try {
       const a = await forja.arquivoLog();
-      if (a) { mudou = (await regMapas.segue(a)) || mudou; textoMapas = ''; } else textoMapas = 'Não achei o registro do jogo. Escolha o Client.txt em Ajustes.';
-    } catch (e) { textoMapas = `Não consegui ler o registro do jogo: ${(e as Error).message}`; }
+      if (a) { mudou = (await regMapas.segue(a)) || mudou; textoMapas = ''; } else textoMapas = 'O registro do jogo não foi encontrado. Escolha o Client.txt em Ajustes.';
+    } catch (e) { textoMapas = `Não foi possível ler o registro do jogo: ${(e as Error).message}`; }
     if (mudou || antes !== textoMapas) espalha('mapas', estadoMapas());
     if (mudou || antes !== textoMapas || onde !== regMapas.area?.t || quem !== regMapas.eu?.t) avisaContexto();
   })().finally(() => { lendoMapas = null; }));
@@ -489,7 +491,6 @@ function inicia(): void {
     'item.waystone': ({ texto }) => forja.waystone(texto),
     'craft.pronto': ({ texto }) => forja.pronto(texto),
     'item.cabe': (a) => forja.cabe(a),
-    'melhora.rende': ({ slot, nivel }) => forja.rende(slot, nivel),
     'melhora.passos': () => forja.passos(),
     'melhora.compras': async (a) => { await forja.mercadoVelho(); return forja.compras(a); },
     'melhora.ordem': async ({ fixo }) => { await forja.mercadoVelho().catch(() => undefined); await olhaMapas(); return forja.ordemTroca(estadoMapas(), fixo); },
@@ -572,7 +573,7 @@ function inicia(): void {
     'mapas.farms': () => mapas.farms(),
     'mapas.tablet': ({ farm, nivel, i }) => {
       const t = mapas.escolha({ id: farm, nivel })?.versao.tablets[i];
-      if (!t) throw new Error('Este Tablet saiu do guia. Abra a tela Farm de novo.');
+      if (!t) throw new Error('Este Tablet saiu do guia. Abra Escolher o farm de novo.');
       const url = tabletNaLoja(forja.ligaAtual(), t, forja.cotacao());
       destino = { para: 'preco', slot: '', url, painel: false, so: false };
       return mercado(url);
@@ -587,7 +588,7 @@ function inicia(): void {
       const f = await copia.imagem();
       if (!f) throw new Error('Não há um print copiado. No jogo, com o console aberto, aperte Windows + Shift + S, marque a tela e cole aqui.');
       const lido = leTemplo(f, (salas ??= abreIconesTemplo(dados)));
-      if (!lido) throw new Error('Não achei o console do Vaal Temple nesta imagem. O print precisa mostrar o tabuleiro inteiro, até a Atziri, e a coluna das cartas à esquerda.');
+      if (!lido) throw new Error('O console do Vaal Temple não foi encontrado nesta imagem. O print precisa mostrar o tabuleiro inteiro, até a Atziri, e a coluna das cartas à esquerda.');
       const e = templo.leu(lido);
       espalha('templo', e);
       return { salas: Object.keys(e.casas).length, cartas: e.cartas.length, duvidas: lido.duvidas };

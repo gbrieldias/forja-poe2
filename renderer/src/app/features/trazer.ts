@@ -17,7 +17,7 @@ import { Loja } from '../core/loja';
       <h3>Salvas no Path of Building deste PC</h3>
       <ul class="linhas">@for (a of arquivos().slice(0, todas() ? 200 : 5); track a.caminho) { <li><span class="cresce nm" [title]="a.caminho"><b class="corta">{{ a.nome }}</b>@if (a.classe) { <small class="aux">{{ a.asc || a.classe }}{{ a.nivel ? ', nível ' + a.nivel : '' }}</small> }</span><span class="aux num">{{ a.quando | quando }}</span><button class="bt" [disabled]="!!loja.ocupado()" (click)="usa(a)">Usar</button></li> }</ul>
       @if (arquivos().length > 5 && !todas()) { <button class="leve" (click)="todas.set(true)">Mostrar as {{ arquivos().length }}</button> }
-    } @else if (lida()) { <p class="fraco">Nenhuma build salva pelo Path of Building na pasta de sempre.</p> }
+    } @else if (lida()) { <p class="fraco">Nenhuma build salva pelo Path of Building na pasta padrão.</p> }
     <button class="leve" (click)="pasta()">Escolher outra pasta</button>`,
   styles: ':host { display: grid; gap: 12px; justify-items: stretch; } .leve { justify-self: start; padding-left: 0; } .nm { display: grid; } .fases { padding: 10px 12px; border: 1px solid var(--ouro); border-radius: var(--raio); h3 { margin: 0; } ul { max-height: 260px; overflow: auto; } }',
 })
@@ -26,7 +26,7 @@ export class Trazer {
   private readonly rota = inject(Router);
   protected readonly arquivos = signal<ArquivoPob[]>([]);
   protected readonly todas = signal(false);
-  constructor() { void this.loja.pede('build.arquivos', null).then((a) => { this.arquivos.set(a); this.lida.set(true); }); }
+  constructor() { void this.loja.pede('build.arquivos', null).then((a) => { this.arquivos.set(a); this.lida.set(true); }, (e: Error) => { this.lida.set(true); this.loja.diz(e.message, 'perda'); }); }
   protected readonly lida = signal(false);
   protected async pasta(): Promise<void> { if (await this.loja.tenta('ajustes.pastaPob', null)) this.arquivos.set(await this.loja.pede('build.arquivos', null)); }
   protected async cola(t: HTMLTextAreaElement): Promise<void> {

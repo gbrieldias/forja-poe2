@@ -15,7 +15,7 @@ const POS: Record<string, [number, number]> = { torre: [200, 520], entrada: [200
         <section class="quadro"><header><h2>Missão do Atlas</h2><a class="bt" routerLink="/atlas">{{ r.gastos }} de {{ r.total }} pontos vistos</a></header>
           <svg viewBox="0 0 400 570" role="group" aria-label="Paradas da missão">
             @for (f of fios(); track $index) { <path [attr.d]="f.d" [class.feito]="f.feito" /> }
-            @for (p of r.paradas; track p.id) { @if (pos[p.id]; as c) { <g role="button" tabindex="0" [attr.aria-label]="p.nome + (p.feita ? ', feita' : ', falta')" [class.feita]="p.feita" [class.prox]="p.id === r.proxima" [class.on]="p.id === aberta()" (click)="aberta.set(p.id)" (keydown.enter)="aberta.set(p.id)">
+            @for (p of r.paradas; track p.id) { @if (pos[p.id]; as c) { <g role="button" tabindex="0" [attr.aria-label]="p.nome + (p.feita ? ', feita' : ', falta')" [class.feita]="p.feita" [class.prox]="p.id === r.proxima" [class.on]="p.id === aberta()" (click)="aberta.set(p.id)" (keydown.enter)="aberta.set(p.id)" (keydown.space)="$event.preventDefault(); aberta.set(p.id)">
               <circle [attr.cx]="c[0]" [attr.cy]="c[1]" r="19" /><text [attr.x]="c[0]" [attr.y]="c[1] + 5" class="n">{{ p.feita ? '✓' : $index + 1 }}</text><text [attr.x]="c[0]" [attr.y]="c[1] + 36">{{ p.nome }}</text></g> } }
           </svg></section>
         <div class="dir">
@@ -26,7 +26,7 @@ const POS: Record<string, [number, number]> = { torre: [200, 520], entrada: [200
           <section class="quadro"><header><h2>Pontos das ligas</h2><span class="aux">cada uma tem a árvore dela</span></header><ul class="linhas ligas">@for (l of r.ligas; track l.nome) { <li><strong>{{ l.nome }}</strong><span class="num" [class.ganho]="l.tem === l.de">{{ l.tem }} de {{ l.de }}</span><i><b [style.width.%]="l.tem / l.de * 100"></b></i><p class="fraco">{{ l.texto }}</p></li> }</ul></section>
         </div>
       </div>
-      <p class="aux">Rota pesquisada para o patch {{ r.patch }}. O registro não diz se um mapa foi completado: conto como feito quando você sai sem morrer e abre outro.</p>
+      <p class="aux">Rota pesquisada para o patch {{ r.patch }}. O registro não diz se um mapa foi completado: a Forja conta como feito quando você sai sem morrer e abre outro.</p>
     }</div>`,
   styles: `.duas { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } @media (min-width: 1000px) { .duas { grid-template-columns: minmax(360px, 480px) minmax(0, 1fr); } } .dir { display: grid; gap: 12px; }
     svg { display: block; width: 100%; max-width: 520px; margin: auto; } path { fill: none; stroke: var(--linha-2); stroke-width: 3; &.feito { stroke: var(--ganho); } }

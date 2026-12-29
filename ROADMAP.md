@@ -20,13 +20,15 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Com o jogo aberto: mexer nos campos e listas do Alt+B, Ctrl+D com o personagem parado, F8 com a Rage pela metade, filtros do painel ao voltar do site, nome inteiro do item mágico, árvore acompanhando o arrasto.
 - [ ] Comparar o DPS com o jogo em mais builds: hoje foi uma.
 - [ ] Ambush contra o jogo: o número da habilidade dentro e fora do Stealth, com a Darkness anotada.
-
+- [ ] Correções da 0.23.0 nos painéis, com o jogo aberto.
 - [ ] Alt+C e Ctrl+Shift+C numa Waystone com o jogo aberto.
 - [ ] Buscar melhorias sem janela, no site oficial com a conta aberta: se os anúncios vêm e se "Sum" ordena. Até aqui foi com uma página de teste.
 - [ ] Melhorar uma peça com anúncios de verdade: quanto o ganho previsto pela pesquisa fica do ganho da peça trazida. Até aqui foi com mercado simulado.
 
 ## Depois
 
+- [ ] Assinar o programa: sem isso o Windows avisa ao instalar, e a atualização se apoia só no GitHub e no SHA-256.
+- [ ] Ferramentas de montagem (só de quem desenvolve): `npm audit` aponta avisos no tar que vem com elas. Não vão no programa. Atualizar com calma, com `npm run dist` conferido.
 - [ ] Melhorar uma peça: a análise de todas as peças leva cerca de 100 segundos num personagem completo. Dividir entre os dois motores.
 - [ ] Conselheiro: runas e jewels dentro dos conjuntos, e lembrar "Não trocar" ao fechar.
 - [ ] Conselheiro: avisar quando um atributo está a pouco de um salto. Hoje a curva só aparece nos detalhes técnicos.

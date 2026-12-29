@@ -12,6 +12,7 @@ import { Icone } from '../shared/icone';
 import { pedeExtras } from '../shared/extras';
 import { Registro } from '../shared/registro';
 import { MontarSkills } from './montar-skills';
+import { conta } from '../../../../shared/texto';
 
 const OnPush = ChangeDetectionStrategy.OnPush;
 type Passo = 'quem' | 'pecas' | 'skills' | 'passivas' | 'bonus' | 'pronto';
@@ -24,11 +25,11 @@ export const ESTADO: Record<Falta['estado'], [string, string]> = { completo: ['C
   template: `
     <section class="quadro"><header><h2>Personagens que jogaram neste PC</h2><button class="bt" [disabled]="lendo()" (click)="procura()">Procurar de novo</button></header>
       @if (lendo()) { <p class="fraco">Lendo o registro do jogo. Num arquivo grande leva alguns segundos.</p> }
-      @else if (!arquivo()) { <div class="vazio"><p>Não achei o registro do jogo neste PC. Ele se chama Client.txt e fica na pasta logs, dentro da pasta do Path of Exile 2.</p><button class="bt prim" (click)="escolhe()">Escolher o arquivo</button></div> }
+      @else if (!arquivo()) { <div class="vazio"><p>O registro do jogo não foi encontrado neste PC. Ele se chama Client.txt e fica na pasta logs, dentro da pasta do Path of Exile 2.</p><button class="bt prim" (click)="escolhe()">Escolher o arquivo</button></div> }
       @else {
         <ul class="linhas">@for (x of lista(); track x.nome) { <li>
-          <f-arte [classe]="x.asc || x.classe" [l]="62" [a]="46" /><span class="cresce"><b class="corta">{{ x.nome }}</b><small class="aux">{{ x.asc || x.classe }}, nível {{ x.nivel }}. {{ x.pontos ? x.pontos + ' passivas no registro' : 'Sem passivas no registro' }}. Visto {{ x.quando | quando }}</small>@if (x.desde > 2) { <small class="aux">O registro começa no nível {{ x.desde }}: o que veio antes você completa.</small> }</span>
-          @if (x.perfil) { <button class="bt" [disabled]="!!loja.ocupado()" (click)="monta(x.nome)">{{ x.perfil === loja.e().perfil?.id ? 'Aberto' : 'Abrir' }}</button> } @else { <button class="bt prim" [disabled]="!!loja.ocupado()" (click)="monta(x.nome)">É este</button> }</li>
+          <f-arte [classe]="x.asc || x.classe" [l]="62" [a]="46" /><span class="cresce"><b class="corta">{{ x.nome }}</b><small class="aux">{{ x.asc || x.classe }}, nível {{ x.nivel }}. {{ x.pontos ? conta(x.pontos, 'passiva', 'passivas') + ' no registro' : 'Sem passivas no registro' }}. Visto {{ x.quando | quando }}</small>@if (x.desde > 2) { <small class="aux">O registro começa no nível {{ x.desde }}: o que veio antes você completa.</small> }</span>
+          @if (x.perfil) { <button class="bt" [disabled]="!!loja.ocupado()" (click)="monta(x.nome)">{{ x.perfil === loja.e().perfil?.id ? 'Aberto' : 'Abrir' }}</button> } @else { <button class="bt" [class.prim]="$first" [disabled]="!!loja.ocupado()" (click)="monta(x.nome)">É este</button> }</li>
         } @empty { <li class="fraco">O registro existe, mas nenhum personagem subiu de nível nele. Diga ao lado quem ele é.</li> }</ul>
         <p class="aux arq">Lido de <span class="copia">{{ arquivo() }}</span></p><button class="leve" (click)="escolhe()">Usar outro arquivo</button>
       }</section>
@@ -45,6 +46,7 @@ export const ESTADO: Record<Falta['estado'], [string, string]> = { completo: ['C
 })
 export class MontarQuem {
   protected readonly loja = inject(Loja);
+  protected readonly conta = conta;
   private readonly rota = inject(Router);
   protected readonly lendo = signal(true); protected readonly arquivo = signal(''); protected readonly lista = signal<AchadoLog[]>([]);
   protected readonly classe = signal(''); protected readonly asc = signal(''); private readonly dados = signal<DadosArvore | null>(null);
@@ -67,7 +69,7 @@ interface Nicho { slot: string; area: string; p: PecaRef | null; estado: string;
   selector: 'f-montar-pecas', changeDetection: OnPush, imports: [Arte, ComDica, Registro],
   template: `
     <div class="pilha"><f-registro [slot]="aberto()" modo="peca" (feito)="aberto.set('')" />
-      <section class="quadro"><header><h2>O que falta</h2><span class="aux num">{{ registradas() }} registradas</span></header>
+      <section class="quadro"><header><h2>O que falta</h2><span class="aux num">{{ conta(registradas(), 'registrada', 'registradas') }}</span></header>
         @if (faltam().length) { <p class="fraco">Clique no que você não usa e marque como vazio. O resto pode ficar para depois: cada peça é salva na hora.</p><div class="chips">@for (s of faltam(); track s) { <button class="chip" (click)="aberto.set(s)">{{ rotulo(s) }}</button> }</div> }
         @else { <p class="ganho">Todos os espaços principais estão respondidos.</p> }
         @if (!encaixes().length) { <p class="fraco">As joias aparecem aqui quando o encaixe delas estiver marcado na sua árvore.</p> }</section></div>
@@ -87,6 +89,7 @@ interface Nicho { slot: string; area: string; p: PecaRef | null; estado: string;
 })
 export class MontarPecas {
   protected readonly loja = inject(Loja);
+  protected readonly conta = conta;
   protected readonly rotulo = rotulo;
   protected readonly aberto = signal('');
   private readonly j = computed(() => this.loja.e().perfil?.jogo);
@@ -114,7 +117,7 @@ export class MontarPecas {
   template: `@if (extras(); as x) { @let j = loja.e().perfil!.jogo!;
     <section class="quadro"><header><h2>O que já está marcado</h2><button class="bt" [disabled]="!!loja.ocupado()" (click)="le()"><f-icone n="renova" [t]="14" />Ler o registro agora</button></header>
       <dl class="par"><dt>Passivas na árvore</dt><dd>{{ x.pontos }}</dd><dt>Da ascendência</dt><dd>{{ x.ascendencia }}</dd>@if (j.set1.length || j.set2.length || j.set3?.length) { <dt>Só com um conjunto de armas</dt><dd>{{ j.set1.length + j.set2.length + (j.set3?.length ?? 0) }}</dd> }<dt>Cabem com uma arma na mão</dt><dd>{{ x.saldo.cabem }}: {{ x.saldo.nivel }} do nível, {{ x.saldo.missao }} de missão{{ x.saldo.ascendencia ? ', ' + x.saldo.ascendencia + ' da ascendência' : '' }}</dd><dt>Podem ser de conjunto</dt><dd>{{ x.saldo.doConjunto }} em cada um dos {{ x.saldo.conjuntos }} conjuntos{{ x.saldo.virou ? ': ' + x.saldo.missao + ' de missão e ' + x.saldo.virou + ' da ascendência' : '' }}</dd><dt>De onde veio</dt><dd>{{ j.nosDe === 'registro' ? 'Registro do jogo' : 'Marcadas por você' }}</dd></dl>
-      @if (x.faltam > 0) { <p class="faixa">O nível {{ j.nivel }} já deu pelo menos {{ x.pontos + x.faltam }} pontos, sem contar os de missão. Faltam {{ x.faltam }}. Ou você ainda não gastou, ou o registro não tem o começo.</p> }
+      @if (x.faltam > 0) { <p class="faixa">O nível {{ j.nivel }} já deu pelo menos {{ x.pontos + x.faltam }} pontos, sem contar os de missão. {{ x.faltam === 1 ? 'Falta 1' : 'Faltam ' + x.faltam }}. Ou você ainda não gastou, ou o registro não tem o começo.</p> }
       @if (x.soltos) { <div class="faixa sol"><p>{{ x.soltos === 1 ? '1 ponto do registro não liga' : x.soltos + ' pontos do registro não ligam' }} na sua árvore e {{ x.soltos === 1 ? 'fica' : 'ficam' }} fora da conta. O jogo grava o clique antes de você confirmar: se desistiu, pode descartar. Se você tem mesmo esses pontos, falta marcar o caminho: na árvore eles aparecem com um anel claro.</p><button class="bt" [disabled]="!!loja.ocupado()" (click)="loja.tenta('jogo.esquece', null)">Descartar</button></div> }
       <div class="fila"><a class="bt prim" routerLink="/arvore" [queryParams]="{ edita: 1 }"><f-icone n="arvore" [t]="14" />{{ x.pontos ? 'Conferir na árvore' : 'Marcar na árvore' }}</a></div>
       @if (x.saldo.passam) { <p class="faixa">Você tem {{ x.pontos }} marcadas, e com uma arma na mão cabem {{ x.saldo.cabem }}. As de um conjunto de armas não valem junto com as de outro, e a conta está somando todas. Em Conferir na árvore, escolha cada conjunto e clique nas que são dele: o que depende de cada uma vai junto. Este aviso some quando couber.</p> }
@@ -122,7 +125,7 @@ export class MontarPecas {
     <div class="pilha">
       <section class="quadro"><header><h2>Nível e ascendência</h2></header><div class="fila"><label class="rot">Nível<input type="number" min="1" max="100" [value]="j.nivel" (change)="muda({ nivel: entre(+$any($event.target).value, 1, 100) })"></label><label class="rot">Ascendência<select (change)="muda({ asc: $any($event.target).value })"><option value="" [selected]="!j.asc">Ainda não tem</option>@for (a of ascs(); track a.id) { <option [value]="a.nome" [selected]="a.nome === j.asc">{{ a.nome }}</option> }</select></label>
         <label class="rot">Armas na mão<select (change)="muda({ arma: $any(+$any($event.target).value) })"><option value="1" [selected]="(j.arma ?? 1) === 1">Conjunto 1</option><option value="2" [selected]="j.arma === 2">Conjunto 2</option></select></label></div></section>
-      @if (x.atributos.total) { <section class="quadro"><header><h2>Pontos de atributo</h2><span class="aux num">{{ x.atributos.total }} pontos</span></header><p class="fraco">O registro mostra que você marcou, mas não para qual atributo. No jogo, abra a ficha do personagem e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela' }}: com as suas peças já na build, a Forja descobre sozinha. Ou conte na sua árvore.</p>
+      @if (x.atributos.total) { <section class="quadro"><header><h2>Pontos de atributo</h2><span class="aux num">{{ conta(x.atributos.total, 'ponto', 'pontos') }}</span></header><p class="fraco">O registro mostra que você marcou, mas não para qual atributo. No jogo, abra a ficha do personagem e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela' }}: com as suas peças já na build, a Forja descobre sozinha. Ou conte na sua árvore.</p>
         <div class="fila">@for (a of ATR; track a[0]) { <label class="rot"><span [class]="a[2]">{{ a[1] }}</span><input type="number" min="0" [max]="x.atributos.total" [value]="atr()[a[0]]" (change)="poe(a[0], +$any($event.target).value)"></label> }<button class="bt" [disabled]="soma() !== x.atributos.total" (click)="muda({ atributos: atr() })">Guardar</button></div>
         @if (soma() !== x.atributos.total) { <p class="alerta aux">A soma está em {{ soma() }}. Precisa dar {{ x.atributos.total }}.</p> }</section> }
       @if (x.escolhas.length) { <section class="quadro"><header><h2>Passivas com escolha</h2></header>@for (e of x.escolhas; track e.no) { <label class="rot esc">{{ e.nome }}<select (change)="escolha(e, +$any($event.target).value)"><option value="0">Escolha</option>@for (o of e.op ?? []; track o.id) { <option [value]="o.id" [selected]="op(e.no) === o.id">{{ o.nome }}: {{ (o.p ?? o.e).join(', ') }}</option> }</select></label> }</section> }
@@ -131,6 +134,7 @@ export class MontarPecas {
 })
 export class MontarPassivas {
   protected readonly loja = inject(Loja);
+  protected readonly conta = conta;
   protected readonly ATR = [['str', 'Força', 'c-forca'], ['dex', 'Destreza', 'c-destreza'], ['int', 'Inteligência', 'c-inteligencia']] as const;
   protected readonly extras = pedeExtras(this.loja);
   private readonly dados = signal<DadosArvore | null>(null);

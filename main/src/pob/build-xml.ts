@@ -5,20 +5,21 @@ import { limpaTitulo, pistas } from '../../../shared/fases';
 import type { Conjuntos, Fase, Gema, Grupo, Passivas, PecaRef } from '../../../shared/tipos';
 import { gemaDe } from './gemas';
 
-const MAX = 8_000_000;
+/** O mesmo limite do motor (ajudante/crates/nucleo/src/codigo.rs): acima dele a build abriria e nunca calcularia. */
+const MAX = 4_000_000;
 export function decodifica(codigo: string): string {
   const c = codigo.trim();
   const ruim = 'Esse código não é do Path of Building. Copie de novo, inteiro.';
   if (c.startsWith('<')) { if (!ehBuild(c)) throw new Error(ruim); return c; }
   if (!/^[A-Za-z0-9_\-+/=\s]+$/.test(c)) throw new Error(ruim);
   let x: string;
-  try { x = inflateSync(Buffer.from(c.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/'), 'base64'), { maxOutputLength: MAX }).toString('utf8'); } catch { throw new Error(ruim); }
+  try { x = inflateSync(Buffer.from(c.replace(/\s/g, '').replace(/-/g, '+').replace(/_/g, '/'), 'base64'), { maxOutputLength: MAX }).toString('utf8'); } catch (e) { throw new Error((e as { code?: string }).code === 'ERR_BUFFER_TOO_LARGE' ? 'Esta build é grande demais para a Forja abrir. No Path of Building, apague os conjuntos de peças e as árvores que não usa e copie o código de novo.' : ruim); }
   if (/<PathOfBuilding\b/.test(x.slice(0, 400))) throw new Error('Essa build é do Path of Exile 1. A Forja só calcula o Path of Exile 2.');
   if (!ehBuild(x)) throw new Error(ruim);
   return x;
 }
 export const codifica = (xml: string): string => deflateSync(Buffer.from(xml, 'utf8')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
-const MARK = /<Gem\b[^>]*?\bnameSpec="((?:Freezing|Voltaic|Sniper(?:'|&apos;|&#39;)s|Bloodhound(?:'|&apos;|&#39;)s) Mark)"[^>]*>/g;
+const MARK = /<Gem\b[^<>]*?\bnameSpec="((?:Freezing|Voltaic|Sniper(?:'|&apos;|&#39;)s|Bloodhound(?:'|&apos;|&#39;)s) Mark)"[^<>]*>/g;
 /** As Marks da build. O Eternal Mark é suporte, e não entra. */
 export function marksDe(codigo: string): string[] { try { return [...new Set([...decodifica(codigo).matchAll(MARK)].filter((m) => !/\benabled="false"/.test(m[0])).map((m) => solta(m[1])))]; } catch { return []; } }
 /** A mesma build sem o que a Mark dá em luta. A gema continua lá, com o que ela pede e reserva: só o efeito fica desligado, e o dano vira o da habilidade em si, como na tela do jogo. */

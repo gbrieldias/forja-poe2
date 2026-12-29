@@ -1,8 +1,9 @@
 // A Genesis Tree (Breach): a árvore, os focos sugeridos, de onde vêm os pontos e o que o registro do jogo já mostrou.
 // Os dados vêm de dados/mapas/genesis.json (ferramentas/gera-genesis.mjs) e genesis-focos.json, escrito à mão a partir dos guias citados em docs/FEATURES.md.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ArvoreGenesis, EstadoGenesis, FocoGenesis, NoGenesis, WombGenesis } from '../../../shared/tipos';
+import { grava, le as leSalvo } from '../database/arquivo';
 import type { RegistroMapas } from './registro';
 
 interface Fonte { id: string; nome: string; onde: string; como: string; ganha: number; womb?: WombGenesis; atlas?: string }
@@ -25,12 +26,10 @@ export class Genesis {
     const le = <T>(n: string): T => JSON.parse(readFileSync(path.join(dados, 'mapas', n), 'utf8')) as T, a = le<{ nos: (NoGenesis & { id: string })[]; fios: ArvoreGenesis['fios'] }>('genesis.json');
     this.nos = a.nos; this.fios = a.fios; this.f = le('genesis-focos.json');
     this.arq = path.join(usuario, 'mapas', 'genesis.json');
-    let s: Salvo = {};
-    try { s = (JSON.parse(readFileSync(this.arq, 'utf8')) as Salvo | null) ?? {}; } catch { /* primeira vez, ou o arquivo se estragou */ }
-    this.salvo = s;
+    this.salvo = leSalvo<Salvo>(this.arq) ?? {};
   }
   arvore(): ArvoreGenesis { return { nos: this.nos.map(({ id: _, ...n }) => n), fios: this.fios, focos: this.f.focos, max: this.f.max, patch: this.f.patch, data: this.f.data }; }
-  private guarda(): void { mkdirSync(path.dirname(this.arq), { recursive: true }); writeFileSync(this.arq, JSON.stringify(this.salvo)); }
+  private guarda(): void { grava(this.arq, this.salvo); }
   foco(id: string): void { if (this.f.focos.some((x) => x.id === id)) { this.salvo.foco = id; this.guarda(); } }
   marcaNo(i: number): void {
     const n = this.nos.find((x) => x.i === i);

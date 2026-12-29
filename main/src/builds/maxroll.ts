@@ -117,7 +117,7 @@ export function doPlanner(planner: J, url: string, arv: DadosArvore, dados: stri
     cat = { ...c, mods: { ...extra.mods, ...c.mods } };
   }
   let d: J;
-  try { d = typeof planner?.['data'] === 'string' ? JSON.parse(planner['data']) : planner?.['data']; } catch { throw new Error('O Maxroll mandou um planner que não consegui ler.'); }
+  try { d = typeof planner?.['data'] === 'string' ? JSON.parse(planner['data']) : planner?.['data']; } catch { throw new Error('Não foi possível ler o planner enviado pelo Maxroll.'); }
   const perfis = arr(d?.['profiles']);
   if (!perfis.length) throw new Error('Esse planner do Maxroll está vazio.');
   const cod = String(perfis[0]['ascendancy'] ?? '');
@@ -145,7 +145,7 @@ export async function maxroll(f: { url: string; id: string | null }, arv: DadosA
     // links de itens no texto também citam planners: vale primeiro o que está no quadro do planner
     for (const m of h.matchAll(/<[a-z][^>]*\bdata-poe2-profile=["']([A-Za-z0-9_-]{1,80})["'][^>]*>/gi)) if (/data-poe2-id=["']planner["']/i.test(m[0])) { id = m[1]; break; }
     id ??= /data-poe2-profile=["']([A-Za-z0-9_-]{1,80})["']/.exec(h)?.[1] ?? null;
-    if (!id) throw new Error('Não achei a build dentro desse guia do Maxroll. Abra o planner do guia e copie o link dele.');
+    if (!id) throw new Error('Nenhuma build encontrada nesse guia do Maxroll. Abra o planner do guia e copie o link dele.');
   }
   return doPlanner(await baixaJson<J>(`https://planners.maxroll.gg/profiles/poe2/${id}`), f.url, arv, dados);
 }

@@ -58,7 +58,7 @@ async function umaVez(url: string, oque: string, { max = MAX, ms = PRAZO }: Folg
 }
 export async function baixaJson<T>(url: string, oque?: string, folga?: Folga): Promise<T> {
   const t = await baixa(url, oque, folga);
-  try { return JSON.parse(t) as T; } catch { throw new ErroSite(`${new URL(url).hostname} respondeu algo que não consegui ler.`); }
+  try { return JSON.parse(t) as T; } catch { throw new ErroSite(`${new URL(url).hostname} deu uma resposta que não pôde ser lida.`); }
 }
 /** Arquivo grande, direto para o disco. Só fica se o tamanho e o SHA-256 forem os informados; sem dados por um minuto, desiste. */
 export async function baixaArquivo(url: string, destino: string, o: { tamanho: number; sha256: string; anda: (parte: number) => void }): Promise<void> {

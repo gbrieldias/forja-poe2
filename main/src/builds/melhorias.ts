@@ -49,7 +49,7 @@ export class Melhorias<C> {
     if (vez !== this.vez) return { achados: 0, novos: 0, semOrdem };
     if (!l.length) {
       if (!this.rodando) { this.conta.etapa = this.itens.length ? 'pronto' : ''; this.f.diz(this.info()); }
-      throw new Error('Não achei nenhuma peça. Espere a lista de anúncios abrir, clique numa parte vazia da página e tente de novo.');
+      throw new Error('Nenhuma peça encontrada. Espere a lista de anúncios abrir, clique numa parte vazia da página e tente de novo.');
     }
     const agora = Date.now(), k = this.f.chave();
     let novos = 0;

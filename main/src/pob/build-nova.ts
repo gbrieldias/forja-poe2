@@ -58,7 +58,7 @@ const lacaio = (en: string): string => en.startsWith('Companion: ') ? ' gemId="M
 export const suportesDados = (j: Personagem): SkillSalva[] => j.skills.filter((s) => s.dada).map((s) => ({ en: s.en, nivel: null, base: null, qualidade: null, suportes: s.suportes, ...(s.dentro ? { dentro: s.dentro } : {}), ...(s.parte ? { parte: s.parte } : {}) }));
 export function xmlDoJogo(j: Personagem, d: DadosArvore, p: Pontos): { xml: string; soltos: number } {
   const c = d.classes.find((x) => x.nome === j.classe);
-  if (!c) throw new Error('Não reconheci a classe desse personagem.');
+  if (!c) throw new Error('A classe desse personagem não foi reconhecida.');
   const { nos, soltos } = ligados(d, j.nos, j.classe, j.asc, regrasDe(d, j)), tem = new Set(nos), at = atributosDe(j, nos, p), bonus = j.bonus.filter((b) => p.bonus.some((x) => x.no === b.no));
   const troca = [...bonus, ...j.escolhas.filter((e) => tem.has(e.no))].filter((x) => x.op).map((x) => `<VariantOverride nodeId="${x.no}" effectId="${x.op}"/>`).join('');
   // soquete sem ligação com a árvore é dado por peça (óleo no amuleto): quem diz se vale é o motor

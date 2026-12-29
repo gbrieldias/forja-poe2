@@ -74,7 +74,7 @@ button:disabled { cursor: default; }
 
 // ---------- painel ----------
 .quadro { background: var(--g-quadro); border: 1px solid var(--linha-2); border-radius: var(--raio-2); padding: 12px 14px; min-width: 0; box-shadow: var(--reflexo), var(--sombra);
-  > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -12px -14px 10px; padding: 5px 8px 5px 14px; min-height: 42px; border-bottom: 1px solid var(--linha); border-radius: 9px 9px 0 0; background: var(--g-topo); > :first-child { margin-right: auto; } }
+  > header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -12px -14px 10px; padding: 5px 8px 5px 14px; min-height: 42px; border-bottom: 1px solid var(--linha); border-radius: 9px 9px 0 0; background: var(--g-topo); > :first-child { margin-right: auto; } > .aux:last-child, > .fraco:last-child { padding-right: 6px; } }
   > table:last-child, > .rolagem:last-child { margin-bottom: -4px; } }
 hr { height: 1px; border: 0; margin: 10px 0; background: var(--linha); }
 
@@ -117,6 +117,8 @@ label.lin { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .ganho { color: var(--ganho); } .perda { color: var(--perda); } .alerta { color: var(--alerta); } .info { color: var(--info); } .especial { color: var(--especial); } .ouro { color: var(--ouro); }
 .UNIQUE { color: var(--unico); } .RARE { color: var(--raro); } .MAGIC { color: var(--magico); } .NORMAL { color: var(--comum); }
 .c-forca { color: var(--forca); } .c-destreza { color: var(--destreza); } .c-inteligencia { color: var(--inteligencia); }
+// a cor da gema vai num ponto antes do nome: nome vermelho parece erro
+.gem { color: inherit; white-space: nowrap; &.c-forca { --gem: var(--forca); } &.c-destreza { --gem: var(--destreza); } &.c-inteligencia { --gem: var(--inteligencia); } &.c-forca, &.c-destreza, &.c-inteligencia { color: inherit; &::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--gem); vertical-align: .1em; } } }
 .prosa { max-width: 72ch; text-wrap: pretty; }
 details.faixa { display: block; ul { margin: 6px 0 0 16px; } }
 .faixa { display: flex; gap: 10px; padding: 7px 12px; background: var(--alerta-f); border: 1px solid var(--alerta-l); border-radius: var(--raio); color: #f5dfb4; align-items: center; &.perda { background: var(--perda-f); border-color: var(--perda-l); color: #ffcdd0; } &.ganho { background: var(--ganho-f); border-color: var(--ganho-l); color: #ccf6da; } }
@@ -147,6 +149,9 @@ table { width: 100%; border-collapse: collapse; line-height: 1.35;
   td { padding: 6px 8px; border-top: 1px solid var(--linha); } tbody tr:first-child td { border-top: 0; } tbody tr:hover > td { background: rgb(255 255 255 / .05); } .n { text-align: right; } td.fino, th.fino { width: 1%; white-space: nowrap; } }
 .zebra tbody tr:nth-child(even) > td { background: var(--zebra); } .zebra tbody tr:hover > td { background: rgb(255 255 255 / .05); }
 .abas { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--linha-2); button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; margin-bottom: -1px; padding: 7px 12px; color: var(--fraco); &:hover { color: var(--texto); background: rgb(255 255 255 / .04); } &[aria-selected='true'] { color: var(--ouro-claro); border-color: var(--ouro); background: linear-gradient(0deg, rgb(227 189 118 / .12), transparent); } } }
+.quadro.vazio { padding: 12px 14px; max-width: none; > p { max-width: 72ch; } }
+// botão de texto no começo de uma linha: a letra, e não a caixa, fica na margem
+.leve.rente { margin-left: -8px; }
 .vazio { display: grid; justify-items: start; gap: 10px; padding: 8px 0; max-width: 60ch; color: var(--fraco); }
 /** O que flutua: dica, lista aberta, aviso. */
 .solto { background: var(--g-quadro); border: 1px solid var(--borda-ouro); border-radius: var(--raio-2); box-shadow: var(--reflexo), var(--sombra-alta); }

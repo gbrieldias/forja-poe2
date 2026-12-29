@@ -2,6 +2,8 @@
 // Só guarda endereços. Nenhuma imagem vem no programa: elas são da Grinding Gear Games e são buscadas quando aparecem na tela.
 // A ideia de separar bases, únicos e gemas pelo nome em inglês vem do Guia do Exilado (dataParser/build-*-icons.mjs, MIT).
 
+import { doAtlas } from './atlas';
+
 type Arte = [number, string];
 /** `a`: arquivos, com a fonte na primeira letra. O resto aponta para a posição nessa lista. */
 export interface Catalogo {
@@ -103,6 +105,7 @@ export function resolve(c: Catalogo, q: Pergunta): string | null {
     case 'gema': return gema(n);
     case 'passiva': return f(c.passivas[q.nome]);
     case 'classe': return f(c.classes[n]);
+    case 'atlas': return doAtlas(q.nome);
     case 'sala': return Object.hasOwn(SALAS, n) ? `pArt/2DArt/UIImages/InGame/Incursion2/RoomIcons/Icon${SALAS[n]}` : null;
     case 'item': {
       if (q.rar === 'UNIQUE' || q.rar === 'RELIC') return um(c.unicos[n]);

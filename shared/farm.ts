@@ -2,6 +2,7 @@
 // O que se sabe de cada liga, os números e as fontes estão em dados/mapas/farm.json, que se atualiza sem versão nova. Aqui fica só a decisão.
 // O que é conta ou critério da Forja é dito como tal na tela.
 import type { EstadoMapas, MapaFeito, ModTablet, TabletFarm } from './tipos';
+import { conta } from './texto';
 
 export type Veredito = 'faz' | 'caminho' | 'passa';
 export interface Decisao { id: string; nome: string; v: Veredito; /** o motivo em poucas palavras, para o quadro do jogo */ curto?: string; porque: string; /** quando a resposta muda */ muda: string }
@@ -60,7 +61,7 @@ export function decisoes(m: EstadoMapas): Decisao[] {
     if (!x) return;
     const pontos = `${x.tem} de ${x.de} pontos na árvore`, minha = lg?.nome === nome && (f === 'liga' || f === 'farm');
     if (minha) d.push({ id: nome, nome, v: 'faz', curto: f === 'farm' ? 'é o seu farm' : 'conta para os pontos', porque: f === 'farm' ? `É o seu farm: todas, antes do chefe. ${pontos}.` : `É a sua liga: cada uma conta para os pontos que faltam. ${pontos}.`, muda: '' });
-    else d.push({ id: nome, nome, v: solto, porque: `${pontos}. ${porque}`, muda: [cheio, n?.falta ? `${cheio ? 'mais ' : 'Com '}${n.falta} pontos aqui (${n.nomes.slice(0, 3).join(', ')})` : ''].filter(Boolean).join(' e ') });
+    else d.push({ id: nome, nome, v: solto, porque: `${pontos}. ${porque}`, muda: [cheio, n?.falta ? `${cheio ? 'mais ' : 'Com '}${conta(n.falta, 'ponto', 'pontos')} aqui (${n.nomes.slice(0, 3).join(', ')})` : ''].filter(Boolean).join(' e ') });
   };
   for (const [nome, x] of Object.entries(m.farm.ligas)) liga(nome, x.solto, x.porque);
   d.push(tem.has('Treasured Caches') ? { id: 'Strongbox', nome: 'Strongboxes', v: 'caminho', porque: 'Você tem Treasured Caches: aparecem mais. Abra as da rota.', muda: '' }

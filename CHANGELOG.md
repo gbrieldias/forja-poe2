@@ -2,6 +2,16 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.23.0 (29/12/2026)
+
+- **Árvore do Atlas com a arte do jogo:** ícones, molduras, começo e fundo de cada liga, baixados do poe2db quando a tela abre. Com as imagens desligadas, continua o desenho simples (docs/IMAGENS.md).
+- **Revisão geral,** sem função nova nem retirada. Regras que ficam valendo em CLAUDE.md, "Qualidade".
+- Textos: repetições cortadas, um nome só para cada coisa, português neutro.
+- Telas: margens e cabeçalhos na mesma medida, lugar da barra de rolagem reservado, cor da gema num ponto, coluna vazia fora de Equipamento, estados de abrir e de erro iguais (`f-abrindo`).
+- Segurança: leitura de código do Path of Building com limite e sem expressão lenta, área de transferência marcada como secreta ignorada, nome do usuário fora do registro, ferramentas de desenvolvedor fechadas no programa pronto, sem privilégio extra para `file://`.
+- Corrigido: resposta de uma build gravada em outra, gravação que falhava em silêncio, eventos do registro do jogo contados duas vezes, resultado de busca antiga na tela nova, vírgula decimal nos filtros, diferença sobre zero.
+- Funções repetidas de texto juntas em `shared/texto.ts`; pedido `melhora.rende`, que ninguém usava, fora.
+
 ## 0.22.2 (29/12/2026)
 
 - **Logo novo** em vetor (`f-logo`) no topo da janela, nos painéis do jogo e em Sobre; a bigorna dele é o ícone do programa. A letra Cinzel saiu.

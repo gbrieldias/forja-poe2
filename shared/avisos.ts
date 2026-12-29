@@ -50,7 +50,7 @@ export function avisos(d: DadosAvisos): Aviso[] {
   // sem os níveis certos ou sem os pontos de atributo, dizer que algo desliga seria um palpite
   if (d.reler) poe('reler', 'info', 'Leia suas habilidades de novo', 'Uma versão anterior podia somar duas vezes o nível que as peças dão. O dano aparece maior que o real.', `Abra o painel de habilidades no jogo e ${ler}.`);
   else if (d.incerto && d.quebrado.length) poe('atributos', 'info', 'Seus atributos não foram conferidos', 'A Forja não sabe para onde foram seus pontos de atributo, e por isso não dá para dizer se algo está desligado.', `Abra a ficha do personagem no jogo e ${ler}.`);
-  else for (const [i, x] of d.quebrado.entries()) poe(`quebrado${i}`, 'grave', 'Tem coisa desligada na sua build', `${x}.`, '');
+  else for (const [i, x] of d.quebrado.entries()) poe(`quebrado${i}`, 'grave', 'Há algo desligado na sua build', `${x}.`, '');
   for (const r of d.resist ?? []) {
     const n = Math.round(r.tem), nome = `Resistência a ${r.nome}`, faz = `Troque uma peça por outra com essa resistência.${tecla(d.teclas.melhorar, 'Com o mouse numa peça sua, % mostra o que buscar.')}`;
     if (n < 0) poe(`res-${r.nome}`, r.min == null ? 'alerta' : 'grave', `${nome} negativa: ${n}%`, `Você recebe mais dano de ${r.nome} do que o normal.`, faz);
@@ -67,7 +67,7 @@ export function avisos(d: DadosAvisos): Aviso[] {
   const mo = m && morrendo(m.lista);
   if (mo) poe('mortes', 'alerta', `Mortes em ${mo.n} dos últimos ${ULTIMOS} mapas`, `Todos de nível ${mo.nivel}.`, 'Sugestão da Forja: use Waystones de um tier abaixo por alguns mapas.');
   if (!d.temBuild) poe('build', 'info', 'Sem a sua build aberta', 'A Forja não tem como conferir resistências nem o que está desligado.', 'Abra a Forja e traga o seu personagem.');
-  else if (d.falta.length) poe('falta', 'info', 'Falta registrar parte do personagem', `${d.falta.join(', ')}. Por isso as resistências não são conferidas aqui.`, 'Complete em Personagem, na Forja.');
+  else if (d.falta.length) poe('falta', 'info', 'Falta registrar parte do personagem', `${d.falta.join(', ')}. Por isso as resistências não são conferidas aqui.`, 'Complete em Meu personagem, na Forja.');
   if (d.teclasRuins.length) poe('teclas', 'info', 'Atalho que não está valendo', `${d.teclasRuins.join(', ')}: repetido ou usado por outro programa.`, 'Troque em Painéis no jogo, na Forja.');
   return l.sort((a, b) => ORDEM[a.tom] - ORDEM[b.tom]);
 }

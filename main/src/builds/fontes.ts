@@ -36,7 +36,7 @@ export function reconhece(bruto: string): Fonte {
     if (p[1] === 'planner' && id(p[2])) return { tipo: 'maxroll', url: `https://maxroll.gg/poe2/planner/${p[2]}`, id: p[2] };
     if (p[1] === 'build-guides' && id(p[2])) return { tipo: 'maxroll', url: `https://maxroll.gg/poe2/build-guides/${p[2]}`, id: null };
   }
-  throw new Error('Não conheço esse link. Servem: personagem do poe.ninja, pobb.in, pastebin, poe2db, guia do Mobalytics, guia ou planner do Maxroll, ou o código do Path of Building.');
+  throw new Error('Link não reconhecido. Servem: personagem do poe.ninja, pobb.in, pastebin, poe2db, guia do Mobalytics, guia ou planner do Maxroll, ou o código do Path of Building.');
 }
 
 const seg = (s: string) => encodeURIComponent(s);

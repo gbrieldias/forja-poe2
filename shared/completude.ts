@@ -1,9 +1,9 @@
 import { NIVEL_GEMA } from './constantes';
 import type { ExtrasJogo, Falta, Personagem } from './tipos';
+import { conta as n } from './texto';
 
 /** O que quase todo personagem usa. Segunda mão, frascos, patuás e o segundo conjunto de armas dependem da build. */
 export const ESSENCIAIS = ['Weapon 1', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2'];
-const n = (q: number, um: string, mais: string): string => `${q} ${q === 1 ? um : mais}`;
 const PONTOS = 'Pontos de atributo';
 /** Sem saber para onde foram os pontos, a Força, a Destreza e a Inteligência da conta são um palpite: não dá para afirmar que algo desliga. */
 export const atributosIncertos = (l: Falta[] | null | undefined): boolean => !!l?.some((f) => f.id === 'atributos' && f.nome === PONTOS);
@@ -45,7 +45,7 @@ export function completude(j: Personagem, x: ExtrasJogo, principal = ''): Falta[
       : pesa ? { id: 'skills', nome: 'Habilidades', estado: 'parcial', diz: daConta ? 'a principal está sem suporte' : `${n(j.skills.length, 'habilidade', 'habilidades')}, ${semSup} sem suporte`, efeito: 'Os suportes mudam muito o dano. Sem eles, o número fica baixo.' }
         : { id: 'skills', nome: 'Habilidades', estado: 'completo', diz: semSup ? `${n(j.skills.length, 'habilidade', 'habilidades')}. A principal tem suportes; ${n(semSup, 'outra não tem', 'outras não têm')}` : `${n(j.skills.length, 'habilidade com suportes', 'habilidades com suportes')}. Se você usa outra, adicione`, efeito: '' },
     !x.pontos && !x.soltos ? { id: 'passivas', nome: 'Passivas', estado: 'pendente', diz: 'Nenhuma passiva identificada', efeito: 'As passivas ainda não foram identificadas. A estimativa de DPS fica bem diferente da real.' }
-      : x.faltam > 0 || x.soltos ? { id: 'passivas', nome: 'Passivas', estado: 'parcial', diz: x.faltam > 0 ? `${x.pontos} marcadas, e o nível já deu pelo menos ${x.pontos + x.faltam}` : `${x.pontos} marcadas, ${n(x.soltos, 'fora do caminho', 'fora do caminho')}`, efeito: 'Algumas passivas ainda não foram identificadas. A estimativa de DPS poderá apresentar diferenças.' }
+      : x.faltam > 0 || x.soltos ? { id: 'passivas', nome: 'Passivas', estado: 'parcial', diz: x.faltam > 0 ? `${n(x.pontos, 'marcada', 'marcadas')}, e o nível já deu pelo menos ${x.pontos + x.faltam}` : `${n(x.pontos, 'marcada', 'marcadas')}, ${n(x.soltos, 'fora do caminho', 'fora do caminho')}`, efeito: 'Algumas passivas ainda não foram identificadas. A estimativa de DPS poderá apresentar diferenças.' }
         : x.saldo.passam ? { id: 'passivas', nome: 'Passivas', estado: 'conferir', diz: `${x.pontos} marcadas, e com uma arma só cabem ${x.saldo.cabem}`, efeito: `${n(x.saldo.passam, 'ponto passa', 'pontos passam')} do limite: as passivas de um conjunto de armas não valem junto com as de outro, e a conta está somando todas. O registro do jogo não diz quais são de cada um: marque na árvore.` }
         : { id: 'passivas', nome: 'Passivas', estado: 'completo', diz: `${x.pontos} na árvore, ${x.ascendencia} da ascendência`, efeito: '' },
   ];

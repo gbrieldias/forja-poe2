@@ -48,9 +48,16 @@ O programa é para o público geral de Path of Exile 2. Isto vale sobre qualquer
   - Sem imagem é melhor que imagem errada. Único nunca usa a arte da base.
   - A identidade é o nome em inglês (`shared/identidade.ts`), nunca o traduzido.
   - A arte é da GGG: nenhuma imagem vai dentro do programa (nem as que vêm no Path of Building: o pacote as deixa de fora), nada sai dos arquivos do jogo instalado, nada de raspar site. Licença de código não vale para a arte.
-  - Imagem inteira, na proporção dela, sem textura, moldura ou brilho em volta. Exceção, a pedido (27/12/2026): a tela da árvore passiva é igual à do jogo, com as molduras e os fundos dele (docs/IMAGENS.md).
+  - Imagem inteira, na proporção dela, sem textura, moldura ou brilho em volta. Exceção, a pedido (27/12/2026): a tela da árvore passiva é igual à do jogo, com as molduras e os fundos dele (docs/IMAGENS.md). A do Atlas também, desde 29/12/2026.
   - Só baixar o que aparece na tela. Catálogo que funciona não é trocado por um incompleto.
   - Mexeu no catálogo: `npm test` (cobertura e pasta certa) e olhar as telas.
+- **Qualidade (0.23.0, regra permanente, pedido do usuário):**
+  - Texto objetivo. Frase que repete o título, o botão ou outra frase sai. Fica o que evita erro: primeiro uso, segurança, privacidade, limite, dado incompleto e ação sem volta.
+  - Português do Brasil neutro, com "você". Nada de gíria, emoji, exclamação de propaganda ou texto provisório. Um nome para cada coisa, o de docs/DESIGN_SYSTEM.md. Moedas em inglês. README.en.md em inglês natural; a interface só existe em português.
+  - Medidas e peças de docs/DESIGN_SYSTEM.md. Tela só está pronta depois de aberta e olhada.
+  - Segurança e privacidade não se resolvem tirando função. Sem saída, documentar a limitação.
+  - Erro diz o que houve e o que fazer. Resposta que chega depois de trocar de build, peça ou tela é descartada.
+  - Defeito corrigido ganha teste que falha sem a correção.
 - Cores, letras e peças só de `renderer/src/estilos.scss` (docs/DESIGN_SYSTEM.md). Mudou o painel ou o vidro: `ferramentas/fotos-vidro.mjs`, nos três níveis, sobre fundo claro, escuro e cheio. Mudou a tela: `ferramentas/tamanhos.mjs` e olhar as fotos em 1100x640 e 2560x1440. Mudou o que ela faz: `ferramentas/percorre.mjs`.
 - No Bash: `unset NoDefaultCurrentDirectoryInExePath` antes do `cargo`. Depois de `cargo test`, `npm run build:ajudante` de novo antes de empacotar: o teste recompila o ajudante com os caminhos da máquina dentro.
 - `ferramentas/testa-painel.mjs` usa a tela e o teclado: só com o PC parado. As imagens de `ajudante/testes/telas` são simuladas; não apresentar como do jogo.

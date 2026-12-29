@@ -21,7 +21,7 @@ type Modo = '' | 'caiu' | 'architect';
       <section class="quadro"><header><h2>1. Mostre o console</h2><button class="bt" [class.prim]="!p.passos.length" [disabled]="lendo()" (click)="cola()">{{ lendo() ? 'Lendo…' : 'Colar print' }}</button></header>
         @if (tecla()) { <p><strong>No jogo:</strong> abra o console e aperte {{ tecla() }}. Os números aparecem em cima dele.</p> }
         <p><strong>Ou por print:</strong> Windows + Shift + S no console, e Ctrl+V aqui.</p>
-        @if (duvidas().length) { <p class="faixa">Não reconheci {{ duvidas().join(', ') }}. Marque à mão.</p> }
+        @if (duvidas().length) { <p class="faixa">Não reconhecido: {{ duvidas().join(', ') }}. Marque à mão.</p> }
         @if (e.cartas.length) { <div class="mao"><span class="aux">Suas cartas. Clique para tirar.</span><button class="leve" (click)="l.muda({ cartas: [], nao: [] })">Limpar</button></div><div class="baralho">@for (c of e.cartas; track $index) { <button class="carta com" [title]="'Tirar ' + t.nome(c)" (click)="larga(c)"><f-carta-templo [id]="c" [t]="24" />{{ t.nome(c) }}</button> }</div> }
         <details><summary>Marcar as cartas à mão</summary>
         <div class="baralho">@for (f of formas; track f) { <button class="carta so" title="Path com este formato" [attr.aria-label]="'Path, formato ' + $index" (click)="recebe('path' + f)"><f-carta-templo [id]="'path' + f" [t]="24" /></button> }@for (s of cartas(); track s.id) { <button class="carta" [title]="s.curto + '. ' + sobe(s)" (click)="recebe(s.id)">{{ s.nomes[0] }}</button> }</div></details>
@@ -49,7 +49,7 @@ type Modo = '' | 'caiu' | 'architect';
       <div class="mesa">
       <svg viewBox="-364 -44 728 728" role="group" aria-label="Tabuleiro do templo">
         <text class="porta" x="-215" y="535">Entrada</text><text class="porta" x="215" y="118">Atziri</text>
-        @for (q of quadro(); track q.i) { <g role="button" tabindex="0" [attr.transform]="'translate(' + q.x + ' ' + q.y + ')'" [class]="q.classe" [class.on]="sobre() === q.i || aberta() === q.i" [attr.aria-label]="q.diz" (click)="toca(q.i)" (keydown.enter)="toca(q.i)" (mouseenter)="sobre.set(q.i)" (mouseleave)="sobre.set(-1)"><title>{{ q.diz }}</title>
+        @for (q of quadro(); track q.i) { <g role="button" tabindex="0" [attr.transform]="'translate(' + q.x + ' ' + q.y + ')'" [class]="q.classe" [class.on]="sobre() === q.i || aberta() === q.i" [attr.aria-label]="q.diz" (click)="toca(q.i)" (keydown.enter)="toca(q.i)" (keydown.space)="$event.preventDefault(); toca(q.i)" (mouseenter)="sobre.set(q.i)" (mouseleave)="sobre.set(-1)"><title>{{ q.diz }}</title>
           <path d="M0 -37 37 0 0 37 -37 0Z" />@if (q.n) { <text class="gr" y="-7">{{ q.n }}</text><text class="em" y="8">{{ q.nome }}</text> } @else if (q.traco) { <path class="traco" [attr.d]="q.traco" /> } @else if (q.arte && !semArte().has(q.arte)) { <image [attr.href]="q.arte" x="-19" y="-21" width="38" height="38" (error)="falta(q.arte)" />@if (q.nivel !== 'I') { <text class="nv" x="17" y="19">{{ q.nivel }}</text> } } @else if (q.nome) { <text y="1">{{ q.nome }}</text><text class="ni" y="16">{{ q.nivel }}</text> } @else { <text class="ca" y="4">{{ q.casa }}</text> }</g> }
       </svg>
       @if (aberta() >= 0) { @let c = l.casas()[aberta()]; <section class="quadro solto surge" [class.dir]="direita()"><header><h2>{{ c ? qual(aberta()) : 'O que está em ' + nomeDe(aberta()) + '?' }}</h2><button class="leve so" aria-label="Fechar" (click)="aberta.set(-1)"><f-icone n="fecha" [t]="13" /></button></header>

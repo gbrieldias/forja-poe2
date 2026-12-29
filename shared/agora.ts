@@ -4,6 +4,7 @@
 // Nada aqui depende de classe, habilidade ou build.
 import { custoDaParada, decisoes, dizTablet, faseFarm, gargalo, ligaFarm, planoLiga, relogioCurto, type BuildFarm } from './farm';
 import type { EstadoMapas, MapaFeito, ParadaRota } from './tipos';
+import { conta, junta as E } from './texto';
 
 export interface PassoAgora {
   id: 'registro' | 'campanha' | 'mapa' | 'resist' | 'mortes' | 'tier' | 'parada' | 'conq' | 'encher' | 'build' | 'troca' | 'liga' | 'farm' | 'mestres' | 'atlas' | 'guia';
@@ -52,7 +53,6 @@ export function ciclo(l: MapaFeito[]): number | null {
   return v.length < 4 ? null : v[v.length >> 1];
 }
 const nome = (x: { nome: string; pt: string }): string => (x.pt && x.pt !== x.nome ? `${x.nome} (${x.pt})` : x.nome);
-const E = (l: string[]): string => l.length < 2 ? (l[0] ?? '') : l.slice(0, -1).join(', ') + ' e ' + l.at(-1);
 const tempo = (s: number): string => { const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.round(m / 60)} h`; };
 
 /** Em que ponto do endgame a pessoa está. */
@@ -102,7 +102,7 @@ export function agora(d: DadosAgora): PassoAgora[] {
     const x = m.escolha, fase = faseFarm(m);
     if (x && (fase === 'liga' || fase === 'farm')) passos.push({ id: 'farm', titulo: `Seu farm: ${x.guia.nome}, versão ${x.versao.nome.toLowerCase()}`, porque: x.versao.porque, faz: [`Waystone: ${x.versao.waystone}.`, `Onde: ${x.versao.onde}.`, ...x.versao.tablets.map((t) => dizTablet(t) + '.')], vai: ['farm', 'Ver o farm'] });
     const pl = planoLiga(m);
-    if (falta('liga') && lg && pl) passos.push({ id: 'liga', titulo: pl.falta ? `${n > 0 ? 'Depois do Atlas, abra' : 'Abra'} ${pl.nome}: rende a partir de ${pl.falta} pontos` : `Farme ${pl.nome} e feche a árvore`, porque: `Você tem ${lg.tem} de ${lg.de} pontos nela.${pl.rende ? ` Rende ${pl.rende} Div por hora com build muito forte (${m.farm.rende['fonte']}).` : ''}`,
+    if (falta('liga') && lg && pl) passos.push({ id: 'liga', titulo: pl.falta ? `${n > 0 ? 'Depois do Atlas, abra' : 'Abra'} ${pl.nome}: rende a partir de ${conta(pl.falta, 'ponto', 'pontos')}` : `Farme ${pl.nome} e feche a árvore`, porque: `Você tem ${lg.tem} de ${lg.de} pontos nela.${pl.rende ? ` Rende ${pl.rende} Div por hora com build muito forte (${m.farm.rende['fonte']}).` : ''}`,
       faz: [...(pl.falta ? [`O mínimo, pela conta da Forja: ${E(pl.nomes)}.`] : []), lg.texto, ...(pl.nome === m.farm.comeco && !lg.tem && !m.escolha ? [`Expedition (${m.farm.rende['Expedition']}) e Ritual (${m.farm.rende['Ritual']}) rendem mais, mas pedem Logbooks, vários Tablets e uma build que não morre em T15 carregado. Uma liga só: os pontos se somam.`] : [])], vai: ['atlas', 'Ver o Atlas'] });
     if (mestres && !mestres.feita) passos.push({ id: 'mestres', titulo: 'Por último, os Masters of the Atlas', porque: 'São os que mais demoram e os que menos mudam os seus mapas.', faz: ['Comece pela Hilda, que é a mais rápida: três chefes que ela marca no mapa.', 'Doryani: três Corrupted Nexus e o chefe. Jado: os mapas de anomalia, a partir do Sealed Vault.'], vai: null, marca: 'mestres' });
   }
@@ -116,7 +116,7 @@ function noMapa(m: EstadoMapas, aqui: MapaFeito, c: number | null): PassoAgora {
   if (/^MapPrecursorTower|^MapUniqueInitialTower/.test(aqui.id)) l.push(`Dentro da Fortress, a torre vale 2 pontos.${tem.has('Spires of the Precursors') ? ' Faça antes dos mapas em volta: Spires of the Precursors põe Ancient Modifiers em 3 deles.' : ''}`);
   if (faz.length) l.push(`Pare em ${E(faz.map((x) => (x.curto ? `${x.nome} (${x.curto})` : x.nome)))}.`);
   if (passa.length) l.push(`Passe reto: ${E(passa.map((x) => x.nome))}.${c && f !== 'farm' ? ` Parar 3 min em cada mapa tira ${custoDaParada(c)} mapas por hora do seu ritmo.` : ''}`);
-  if (f !== 'farm' && pl) l.push(f === 'liga' ? `Faltam ${pl.falta} pontos de ${pl.nome} para o farm render.` : `Muda com ${f === 'missao' ? 'a missão da Fortress feita e o Atlas cheio' : `o Atlas em ${pr.de}`}: aí entra ${pl.nome}${pl.falta ? `, a partir de ${pl.falta} pontos` : ''}.`);
+  if (f !== 'farm' && pl) l.push(f === 'liga' ? `${pl.falta === 1 ? 'Falta 1 ponto' : `Faltam ${pl.falta} pontos`} de ${pl.nome} para o farm render.` : `Muda com ${f === 'missao' ? 'a missão da Fortress feita e o Atlas cheio' : `o Atlas em ${pr.de}`}: aí entra ${pl.nome}${pl.falta ? `, a partir de ${conta(pl.falta, 'ponto', 'pontos')}` : ''}.`);
   if (m.escolha && (f === 'liga' || f === 'farm')) l.push(m.escolha.guia.noMapa);
   if (rota.length) l.push(`Só se estiver na rota: ${E(rota.map((x) => x.nome))}.`);
   if (aqui.mortes) l.push(aqui.nivel > 65 ? 'Você já morreu aqui. Se acontecer de novo, saia e use uma Waystone de um tier abaixo.' : 'Você já morreu aqui. Olhe as resistências antes de voltar.');

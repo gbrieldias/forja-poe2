@@ -43,7 +43,7 @@ import { Aparencia } from './aparencia';
           <p class="aux">A janela mostra o próprio site do jogo e quem usa é você. A Forja abre a pesquisa pronta e só copia os anúncios quando você manda, uma vez por clique. Não compra nada e não vê a sua senha. {{ loja.e().contaMercado ? 'A sua conta está conectada. Só será preciso entrar de novo se o site desconectar você.' : 'O mercado só mostra os itens para quem entrou na conta do jogo. Você entra uma vez, na página oficial, e a janela lembra.' }}</p>
           <div class="fila">@if (loja.e().contaMercado) { <button class="bt" (click)="loja.tenta('mercado.entra', null)">Abrir o mercado</button> } @else { <button class="bt prim" (click)="loja.tenta('mercado.entra', null)">Entrar na conta</button> }
             <button class="bt" (click)="loja.tenta('mercado.esquece', null, '', esqueceu)">Sair do site e apagar os dados dele</button></div></section>
-        <section class="quadro"><header><h2>Nomes do resultado</h2></header><p class="aux">A partir de quanto dano a mais cada nome aparece numa comparação.</p>
+        <section class="quadro"><header><h2>Nomes do resultado</h2></header><p class="aux">Ganho mínimo de dano para cada nome aparecer numa comparação.</p>
           <div class="regua">@for (r of reguas; track r[0]) { <label class="rot">{{ r[1] }}<span class="fila"><input type="number" step="0.5" [value]="a.regua[r[0]]" (change)="regua(r[0], $any($event.target))">%</span></label> }</div></section>
       </div>
       <div class="pilha">
@@ -51,15 +51,15 @@ import { Aparencia } from './aparencia';
           <label class="par2"><span>Itens, habilidades e passivas</span><select (change)="muda({ itensEm: $any($event.target).value })"><option value="en" [selected]="a.itensEm === 'en'">Inglês, como no jogo</option><option value="pt" [selected]="a.itensEm === 'pt'">Português</option></select></label>
           <p class="aux">Vale para nomes e atributos em toda a Forja e nos painéis. Botões e menus ficam sempre em português.</p></section>
         <section class="quadro"><header><h2>Ao fechar a janela</h2></header>
-          <label class="par2"><span>O X da janela</span><select (change)="muda({ aoFechar: $any($event.target).value })"><option value="bandeja" [selected]="a.aoFechar === 'bandeja'">Guarda perto do relógio</option><option value="sair" [selected]="a.aoFechar === 'sair'">Encerra a Forja</option></select></label>
-          <p class="aux">Guardada, as teclas e os painéis continuam valendo no jogo. Para sair de vez, clique com o botão direito no ícone dela.</p></section>
+          <label class="par2"><span>O X da janela</span><select (change)="muda({ aoFechar: $any($event.target).value })"><option value="bandeja" [selected]="a.aoFechar === 'bandeja'">Manter perto do relógio</option><option value="sair" [selected]="a.aoFechar === 'sair'">Encerrar a Forja</option></select></label>
+          <p class="aux">Perto do relógio, as teclas e os painéis continuam funcionando no jogo. Para sair, clique com o botão direito no ícone.</p></section>
         <section class="quadro"><header><h2>Imagens do jogo</h2></header>
           <label class="lin"><input type="checkbox" [checked]="a.imagens" (change)="muda({ imagens: !a.imagens })">Mostrar as imagens de itens, habilidades e moedas</label>
           <p class="aux">As imagens são da Grinding Gear Games e não vêm no programa. Cada uma é baixada do RePoE ou do poe2db quando aparece pela primeira vez e fica guardada neste PC. As da árvore passiva vêm do Path of Building (73 MB), quando ela abre.</p>
-          @if (im(); as i) { <p class="aux num">{{ i.guardadas | num }} guardadas, {{ i.ocupa / 1048576 | num: 1 }} MB de no máximo 120. Lista de {{ i.gerado }}, da versão {{ i.versao }} do jogo.</p>
+          @if (im(); as i) { <p class="aux num">{{ i.guardadas | num }} guardadas, {{ i.ocupa / 1048576 | num: 1 }} MB de no máximo 120. Lista de {{ i.gerado.split('-').reverse().join('/') }}, da versão {{ i.versao }} do jogo.</p>
             @if (i.faltam.length) { <details class="aux"><summary>{{ i.faltam.length === 1 ? '1 nome sem imagem' : i.faltam.length + ' nomes sem imagem' }}</summary><p class="copia">{{ i.faltam.join(', ') }}</p></details> } }
           <div class="fila"><button class="bt" [disabled]="!!loja.ocupado()" (click)="imagens('imagens.atualiza')">Atualizar a lista</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="imagens('imagens.limpa')">Apagar as guardadas</button></div></section>
-        <section class="quadro"><header><h2>Memória</h2></header><label class="par2"><span>Desligar o Path of Building depois de parado, em minutos</span><input type="number" min="1" max="120" [value]="a.ociosoMin" (change)="ocioso($any($event.target))"></label><p class="aux">Desligado, ele devolve a memória e leva uns segundos para voltar.</p></section>
+        <section class="quadro"><header><h2>Memória</h2></header><label class="par2"><span>Desligar o Path of Building depois de parado, em minutos</span><input type="number" min="1" max="120" [value]="a.ociosoMin" (change)="ocioso($any($event.target))"></label><p class="aux">Libera memória. A conta seguinte leva alguns segundos a mais.</p></section>
       </div>
     </div></div>`,
   styles: `.log { display: inline-flex; align-items: center; gap: 5px; } .quadro { display: grid; gap: 8px; justify-items: start; > header { justify-self: stretch; margin-bottom: 0; } } .aux { max-width: 72ch; } .regua { display: flex; flex-wrap: wrap; gap: 12px; } .par2 { display: flex; align-items: center; gap: 12px; } .notas { max-height: 320px; overflow: auto; margin-top: 8px; padding-right: 10px; } p.notas { white-space: pre-line; } .mudou { justify-self: stretch; summary { cursor: pointer; } }`,

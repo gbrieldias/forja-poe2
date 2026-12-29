@@ -10,6 +10,8 @@ export const pct = (v: N, casas: 0 | 1 | 2 = 1): string => (tem(v) ? sinal(v, ca
 export const tom = (v: N): string => (!tem(v) ? 'fraco' : v > 0.05 ? 'ganho' : v < -0.05 ? 'perda' : 'fraco');
 /** Número digitado num campo, sempre dentro do que o programa aceita. */
 export const entre = (v: string | number, min: number, max: number, padrao: number): number => { const n = typeof v === 'number' ? v : v.trim() === '' ? NaN : Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : padrao; };
+/** "44.226", "44,226" (o jogo em inglês) e "44226,5" viram 44226: a casa decimal some, o separador de milhar não conta. */
+export const inteiro = (v: string): number => Number(v.trim().replace(/[.,]\d{1,2}$/, '').replace(/\D/g, ''));
 /** Tamanho automático: o mesmo desenho num monitor grande sem ampliação do Windows ficaria miúdo. */
 export const escalaTela = (largura: number): number => (largura >= 3400 ? 1.5 : largura >= 2400 ? 1.15 : largura < 980 ? Math.max(0.6, largura / 980) : 1);
 

@@ -3,7 +3,7 @@
 // O único clique dela na página é em "Sum", em Melhorar uma peça, para as peças de mais pontos virem primeiro (0.20.0, pedido do usuário).
 // Um clique em "Pesquisar" ou "Buscar melhorias" abre a página fora da vista, lê a lista uma vez e pronto; "Trazer mais" rola uma vez e lê de novo.
 // Quem faz os pedidos é a página do site, os mesmos de quem a abre no navegador. Nada se repete sozinho. A janela só aparece quando o site precisa da pessoa.
-import { BrowserWindow, dialog, Menu, screen, session, WebContentsView, type Session, type WebContents } from 'electron';
+import { app, BrowserWindow, dialog, Menu, screen, session, WebContentsView, type Session, type WebContents } from 'electron';
 import type { Marco } from '../../../shared/andamento';
 import type { BarraMercado } from '../../../shared/tipos';
 import { anota } from '../database/registro';
@@ -103,7 +103,7 @@ function trazQuandoAbrir(porCima: boolean, porPontos: boolean): Promise<void> {
         era = q;
       }
     };
-    void anda().then(solta, (e: Error) => { diz(e.message, 'perda'); falha(e); });
+    void anda().then(solta, (e: Error) => { diz(e.message, 'perda'); if (sumida) deixa(); falha(e); });
   });
 }
 /** Escondida, a janela não desenha, e sem desenhar a página não percebe que rolou. Aqui ela existe por um instante, transparente, sem foco e sem receber o mouse. */
@@ -162,7 +162,8 @@ async function copiou(): Promise<void> {
 /** Lê a lista aberta uma vez. O texto não passa pela área de transferência: o que a pessoa tinha copiado continua lá. */
 async function le(): Promise<void> {
   const c = pagina();
-  if (!c || !aoLer || trazendo) return;
+  if (!c || !aoLer) return;
+  if (trazendo) throw new Error('A pesquisa anterior ainda está sendo lida. Tente de novo em instantes.');
   if (!naLista(c.getURL())) throw new Error('Abra a lista de anúncios primeiro.');
   espreita++; trazendo = true; diz('Lendo os anúncios.'); marca('Lendo os anúncios.', 0.9, 1);
   try {
@@ -263,7 +264,7 @@ export async function abreMercado(url: string, porCima: boolean, fora: (u: strin
     }));
     tranca(j);
     j.setMenu(null);
-    const site = (vista = new WebContentsView({ webPreferences: { session: sessao(), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, spellcheck: false, backgroundThrottling: false } })), c = site.webContents;
+    const site = (vista = new WebContentsView({ webPreferences: { session: sessao(), sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, spellcheck: false, backgroundThrottling: false, devTools: !app.isPackaged } })), c = site.webContents;
     site.setBackgroundColor('#0b0c0f');
     j.contentView.addChildView(site);
     const cabe = () => { const b = j.getContentBounds(); site.setBounds({ x: 0, y: ALTO, width: b.width, height: Math.max(0, b.height - ALTO) }); };

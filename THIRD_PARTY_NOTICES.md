@@ -32,7 +32,7 @@ A Forja PoE2 é um projeto independente. O código próprio usa a licença MIT (
 
 ## Arte
 
-- **Imagens de itens, habilidades, moedas, passivas e classes**: da Grinding Gear Games. Não vêm no programa. São baixadas uma a uma, quando aparecem na tela, do RePoE (https://repoe-fork.github.io/poe2/) e do poe2db (https://poe2db.tw), e ficam só no PC de quem usa. Detalhes em `docs/IMAGENS.md` (no pacote, `IMAGENS.md`).
+- **Imagens de itens, habilidades, moedas, passivas, classes e da árvore do Atlas**: da Grinding Gear Games. Não vêm no programa. São baixadas uma a uma, quando aparecem na tela, do RePoE (https://repoe-fork.github.io/poe2/) e do poe2db (https://poe2db.tw), e ficam só no PC de quem usa. Detalhes em `docs/IMAGENS.md` (no pacote, `IMAGENS.md`).
 - **Lista de nomes das imagens** (`dados/imagens.json`): nomes e endereços montados a partir do RePoE e do poe2db; 14 pares de nome e arquivo de únicos vieram do Guia do Exilado, MIT. Sem nenhuma imagem dentro.
 - **Ícones da interface**: Lucide, ISC, https://github.com/lucide-icons/lucide. Texto em `licencas/Lucide-ISC.txt`.
 - **Letra**: Source Sans 3, da Adobe, SIL Open Font License 1.1, https://github.com/adobe-fonts/source-sans. Texto em `licencas/SourceSans3-OFL.txt`.

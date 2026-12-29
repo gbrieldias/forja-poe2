@@ -9,12 +9,12 @@ export type Classe = 'forja' | 'dano' | 'defesa' | 'custo' | 'equilibrio' | 'eco
 export const CLASSES: Record<Classe, { nome: string; diz: string }> = {
   forja: { nome: 'Recomendada', diz: 'A que mais compensa: o maior ganho, ou quase o mesmo ganho por bem menos.' },
   dano: { nome: 'Mais dano', diz: 'A que mais aumenta o dano, entre as que melhoram a build.' }, defesa: { nome: 'Mais defesa', diz: 'A que mais aumenta a vida efetiva, entre as que melhoram a build.' },
-  custo: { nome: 'Melhor custo', diz: 'O maior ganho por Divine Orb gasto.' }, equilibrio: { nome: 'Equilíbrio', diz: 'A que mais aumenta o lado que menos ganha: dano e defesa sobem juntos.' }, economica: { nome: 'Mais barata', diz: 'O menor preço entre as que dão o ganho mínimo pedido.' },
+  custo: { nome: 'Melhor custo-benefício', diz: 'O maior ganho por Divine Orb gasto.' }, equilibrio: { nome: 'Equilíbrio', diz: 'A que mais aumenta o lado que menos ganha: dano e defesa sobem juntos.' }, economica: { nome: 'Mais barata', diz: 'O menor preço entre as que dão o ganho mínimo pedido.' },
   significativo: { nome: 'Melhora bastante', diz: '' }, marginal: { nome: 'Melhora pouco', diz: '' }, condicionado: { nome: 'Condicionada', diz: 'Melhora, desde que você resolva o que ela desliga ou aceite o que ela piora.' },
   situacional: { nome: 'Situacional', diz: 'É do conjunto de armas que esta habilidade não usa: só ajuda se você trocar de conjunto.' }, incompativel: { nome: 'Não funciona', diz: '' }, downgrade: { nome: 'Piora', diz: '' }, equivalente: { nome: 'Equivalente', diz: '' },
 };
 const n = (v: number, c = 0): string => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: c }).format(v);
-const pct = (v: number): string => `${v > 0 ? '+' : ''}${n(v, 1)}%`;
+const pct = (v: number): string => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n(Math.abs(v), 1)}%`;
 /** O que ela é sozinha, sem olhar para as outras. */
 export function classe(k: Oferta, regua: Regua): Classe {
   if (k.selo === 'Incompativel') return 'incompativel';

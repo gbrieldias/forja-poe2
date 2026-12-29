@@ -20,7 +20,7 @@ try {
   const tem = (t) => j.js(`document.querySelector('main').innerText.includes(${JSON.stringify(t)})`), cola = (t) => j.js(`(() => { const d = new DataTransfer(); d.setData('text/plain', ${JSON.stringify(t)}); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); })()`);
   const calmo = () => j.ate(`forja.pede('estado', null).then((e) => !e.calculando && !!e.resumo)`, 60000), est = () => j.pede('estado');
   await j.ate(`!!document.querySelector('main h1')`); await espera(500);
-  ok(await tem('Bem-vindo ao Forja') && await tem('Usar os meus itens, um a um') && await tem('Importar uma build pronta'), 'primeira tela, com os dois caminhos'); await j.foto(F('1-boas-vindas'));
+  ok(await tem('Bem-vindo à Forja') && await tem('Usar os meus itens, um a um') && await tem('Importar uma build pronta'), 'primeira tela, com os dois caminhos'); await j.foto(F('1-boas-vindas'));
   await j.rota('importar'); ok(await clica('[aria-label="De onde vem a build"] button', 'Path of Building') && (await espera(150), await tem('Pelo Path of Building, passo a passo')), 'passo a passo do Path of Building'); for (let i = 0; i < 3; i++) await clica('.faz .prim', 'Próximo'); await clica('.faz .leve', 'Preciso'); await espera(200); await j.foto(F('2-passo-a-passo'));
   if ((await j.pede('jogo.acha')).arquivo !== path.join(logs, 'Client.txt')) throw new Error('a Forja não usou o registro inventado: parei antes de abrir o de verdade na tela');
   await j.rota('montar'); await j.ate(`document.querySelectorAll('f-montar-quem li b').length > 1`); await espera(500); await j.foto(F('4-personagens'));

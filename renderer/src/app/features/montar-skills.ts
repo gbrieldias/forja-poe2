@@ -2,27 +2,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { NIVEL_GEMA } from '../../../../shared/constantes';
 import type { Gema, GemaLista, HabilidadeJogo, ParteSkill, Registrado } from '../../../../shared/tipos';
-import { NumPipe } from '../core/formato';
+import { NumPipe, entre } from '../core/formato';
 import { Loja } from '../core/loja';
 import { Arte } from '../shared/arte';
 import { ComDica } from '../shared/dica';
 import { Icone } from '../shared/icone';
 import { Registro } from '../shared/registro';
+import { dobra } from '../../../../shared/texto';
 
-const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const MAX = 5;
 @Component({
   selector: 'f-montar-skills', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, ComDica, Icone, NumPipe, Registro],
   template: `
     <div class="pilha">
       <section class="quadro"><header><h2>Suas habilidades</h2><span class="aux num">{{ l().length }}</span></header>
-        <ul class="linhas">@for (s of l(); track s.en) { @let g = de(s.en); <li [class.aqui]="s.en === aberta()"><button class="ab" [attr.aria-expanded]="s.en === aberta()" (click)="abre(s.en)"><f-arte [gema]="{ nome: s.en, suporte: false }" [t]="38" /><span class="nm"><b [class]="'c-' + g.cor">{{ g.pt }}</b><small class="aux">{{ s.dada ? 'Vem de peça ou passiva' : 'nível ' + s.nivel }}{{ s.qualidade ? ', ' + s.qualidade + '%' : '' }}{{ s.suportes.length ? '' : ', sem suporte' }}</small></span></button>
+        <ul class="linhas">@for (s of l(); track s.en) { @let g = de(s.en); <li [class.aqui]="s.en === aberta()"><button class="ab" [attr.aria-expanded]="s.en === aberta()" (click)="abre(s.en)"><f-arte [gema]="{ nome: s.en, suporte: false }" [t]="38" /><span class="nm"><b [class]="'gem c-' + g.cor">{{ g.pt }}</b><small class="aux">{{ s.dada ? 'Vem de peça ou passiva' : 'nível ' + s.nivel }}{{ s.qualidade ? ', ' + s.qualidade + '%' : '' }}{{ s.suportes.length ? '' : ', sem suporte' }}</small></span></button>
             <span class="sups">@for (x of s.suportes; track x) { <f-arte [gema]="{ nome: x, suporte: true }" [t]="24" [title]="de(x).pt" /> }</span>@if (principal() === s.en) { <span class="marca ouro">principal</span> }</li> } @empty { <li class="fraco">Nenhuma ainda. Cole uma gema do jogo ou procure pelo nome.</li> }</ul>
         @if (dadas().length) { <h3>Vêm das suas peças ou passivas</h3><div class="chips">@for (g of dadas(); track g.nome) { <button class="chip" (click)="poe(g.nome, true)"><f-arte [gema]="{ nome: g.nome, suporte: false }" [t]="22" />{{ g.pt }}</button> }</div><p class="aux">Já estão na conta. Clique para dizer os suportes delas.</p> }
       </section>
       <section class="quadro"><header><h2>Ler tudo de uma vez</h2></header><p class="fraco prosa">No jogo, abra o painel de habilidades e aperte <kbd>{{ loja.aj().teclas.ler || 'a tecla de ler a tela' }}</kbd>. A Forja tira uma foto da janela, reconhece as habilidades, o nível e os suportes, e você só confere.@if (!loja.aj().teclas.ler) { Escolha a tecla em Painéis no jogo. }</p></section>
       <section class="quadro"><header><h2>Adicionar pelo nome</h2></header><input class="busca" placeholder="Nome da habilidade, em português ou inglês" aria-label="Procurar habilidade" [value]="busca()" (input)="busca.set($any($event.target).value)">
-        @if (busca().trim().length > 1) { <ul class="linhas ach">@for (g of achadas(); track g.en) { <li><f-arte [gema]="{ nome: g.en, suporte: false }" [t]="30" /><span class="cresce nm"><b [class]="'c-' + g.cor">{{ g.pt }}</b>@if (g.pt !== g.en) { <small class="aux">{{ g.en }}</small> }</span><button class="bt" (click)="poe(g.en, false)">Adicionar</button></li> } @empty { <li class="fraco">Nenhuma habilidade com esse nome.</li> }</ul> }</section>
+        @if (busca().trim().length > 1) { <ul class="linhas ach">@for (g of achadas(); track g.en) { <li><f-arte [gema]="{ nome: g.en, suporte: false }" [t]="30" /><span class="cresce nm"><b [class]="'gem c-' + g.cor">{{ g.pt }}</b>@if (g.pt !== g.en) { <small class="aux">{{ g.en }}</small> }</span><button class="bt" (click)="poe(g.en, false)">Adicionar</button></li> } @empty { <li class="fraco">Nenhuma habilidade com esse nome.</li> }</ul> }</section>
     </div>
     <div class="pilha">
       @if (sel(); as s) { @let g = de(s.en);
@@ -39,10 +39,10 @@ const MAX = 5;
           @if (partes().length > 1) { <label class="rot parte">O que calcular nesta habilidade<select (change)="parte(+$any($event.target).value)">@for (p of partes(); track $index; let i = $index) { <option [value]="i" [selected]="s.parte?.i === p.i && s.parte?.id === p.id && s.parte?.s === p.s">{{ p.nome }}{{ p.dps > 0 ? ': ' + (p.dps | num) + ' DPS' : '' }}</option> }</select></label> }
         </section>
         <section class="quadro"><header><h2>Suportes</h2><span class="aux num">{{ s.suportes.length }} de {{ MAX }}</span></header>
-          <ul class="linhas">@for (x of s.suportes; track x) { <li><f-arte [gema]="{ nome: x, suporte: true }" [t]="32" [fDica]="{ gema: comoGema(x) }" /><span class="cresce" [class]="'c-' + de(x).cor">{{ de(x).pt }}</span>@if (servem().size && !servem().has(x)) { <span class="marca alerta">não combina</span> }<button class="leve so" [attr.aria-label]="'Tirar ' + de(x).pt" title="Tirar" (click)="muda({ suportes: sem(s, x) })"><f-icone n="fecha" [t]="14" /></button></li> } @empty { <li class="fraco">Escolha abaixo os suportes que estão ligados nela no jogo.</li> }</ul>
+          <ul class="linhas">@for (x of s.suportes; track x) { <li><f-arte [gema]="{ nome: x, suporte: true }" [t]="32" [fDica]="{ gema: comoGema(x) }" /><span class="cresce" [class]="'gem c-' + de(x).cor">{{ de(x).pt }}</span>@if (servem().size && !servem().has(x)) { <span class="marca alerta">não combina</span> }<button class="leve so" [attr.aria-label]="'Tirar ' + de(x).pt" title="Tirar" (click)="muda({ suportes: sem(s, x) })"><f-icone n="fecha" [t]="14" /></button></li> } @empty { <li class="fraco">Escolha abaixo os suportes que estão ligados nela no jogo.</li> }</ul>
           <div class="fila proc"><input class="cresce" placeholder="Procurar suporte por nome ou tipo" aria-label="Procurar suporte" [value]="buscaS()" (input)="buscaS.set($any($event.target).value)"><label class="lin"><input type="checkbox" [checked]="soServem()" (change)="soServem.set(!soServem())">Só os que combinam</label></div>
           @if (lendo()) { <p class="fraco">Vendo quais suportes combinam…</p> }
-          <ul class="grade">@for (x of suportes(); track x.en) { <li><button [disabled]="s.suportes.length >= MAX" [fDica]="{ gema: comoGema(x.en) }" (click)="muda({ suportes: [...s.suportes, x.en] })"><f-arte [gema]="{ nome: x.en, suporte: true }" [t]="34" /><span [class]="'c-' + x.cor">{{ x.pt }}</span></button></li> } @empty { <li class="fraco">Nenhum suporte com esse nome{{ soServem() ? ' que combine com esta habilidade' : '' }}.</li> }</ul>
+          <ul class="grade">@for (x of suportes(); track x.en) { <li><button [disabled]="s.suportes.length >= MAX" [fDica]="{ gema: comoGema(x.en) }" (click)="muda({ suportes: [...s.suportes, x.en] })"><f-arte [gema]="{ nome: x.en, suporte: true }" [t]="34" /><span [class]="'gem c-' + x.cor">{{ x.pt }}</span></button></li> } @empty { <li class="fraco">Nenhum suporte com esse nome{{ soServem() ? ' que combine com esta habilidade' : '' }}.</li> }</ul>
           @if (sobram() > 0) { <button class="leve" (click)="mais.set(mais() + 60)">Mostrar mais {{ sobram() }}</button> }
         </section>
         @if (meta(s)) { <section class="quadro"><header><h2>Habilidades dentro dela</h2></header><p class="fraco">Esta gema usa outras habilidades sozinha. Diga quais estão ligadas nela.</p>
@@ -83,11 +83,11 @@ export class MontarSkills {
   private readonly todosS = computed(() => { const s = this.sel(), v = this.servem(); return this.acha(this.buscaS(), true).filter((g) => !s?.suportes.includes(g.en) && (!this.soServem() || !v.size || v.has(g.en))); });
   protected readonly suportes = computed(() => this.todosS().slice(0, this.mais()));
   protected readonly sobram = computed(() => this.todosS().length - this.mais());
-  constructor() { void this.loja.pede('gemas.lista', null).then((l) => this.gemas.set(l)); }
+  constructor() { void this.loja.pede('gemas.lista', null).then((l) => this.gemas.set(l), (e: Error) => this.loja.diz(e.message, 'perda')); }
   protected de(en: string): GemaLista { return this.por().get(en) ?? { en, pt: en, jogo: en, sup: false, cor: '' as never, marcas: '' }; }
   protected comoGema(en: string): Gema { const g = this.de(en); return { nome: en, pt: g.pt, suporte: g.sup, nivel: null, qualidade: 0, cor: g.cor, familia: en, grau: 0, ligada: true }; }
   protected meta(s: HabilidadeJogo): boolean { return !!s.dentro?.length || /\bMeta\b/.test(this.de(s.en).marcas); }
-  protected readonly entre = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, Math.round(v) || a));
+  protected readonly entre = (v: number, a: number, b: number): number => Math.round(entre(v || a, a, b, a));
   protected sem(s: HabilidadeJogo, x: string): string[] { return s.suportes.filter((y) => y !== x); }
   protected abre(en: string): void {
     if (this.aberta() === en) return this.aberta.set('');
@@ -100,8 +100,9 @@ export class MontarSkills {
     if (!en) return;
     this.lendo.set(true);
     const [s, p] = await Promise.all([this.loja.pede('jogo.suportes', { en }).catch(() => []), this.loja.pede('jogo.partes', { en }).catch(() => [])]);
+    // a pessoa já abriu outra habilidade: quem desliga o aviso é a conferência dela
+    if (this.sel()?.en !== en) { if (!this.sel()) this.lendo.set(false); return; }
     this.lendo.set(false);
-    if (this.sel()?.en !== en) return;
     this.servem.set(new Set(s)); this.partes.set(p);
     // a primeira parte não causa dano e outra causa: começa nessa, e a escolha fica à vista para a pessoa trocar
     const com = p.find((x) => x.dps > 0);

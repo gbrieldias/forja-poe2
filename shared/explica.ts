@@ -3,6 +3,7 @@
 import { casas, medida } from './objetivos';
 import type { Conselho } from './recomenda';
 import type { Medida, Montado, NomePlano, Objetivo, PlanoCompra } from './tipos';
+import { junta } from './texto';
 
 export const PLANOS: Record<NomePlano, { nome: string; diz: string }> = {
   economico: { nome: 'Econômico', diz: 'O mais barato que já dá pelo menos metade do maior ganho.' }, recomendado: { nome: 'Recomendado', diz: 'O mais barato com 85% do maior ganho. Se um dez vezes mais barato der 70% do que ele dá, é esse.' }, maximo: { nome: 'Máximo', diz: 'O maior ganho entre os conjuntos calculados.' },
@@ -12,7 +13,6 @@ export const PLANOS: Record<NomePlano, { nome: string; diz: string }> = {
 const n = (v: number, c = 1): string => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: c }).format(v);
 const pct = (v: number): string => `${v > 0 ? '+' : v < 0 ? '−' : ''}${n(Math.abs(v))}%`;
 export const divines = (v: number | null): string => (v == null ? 'sem preço' : v >= 1 ? `${n(v)} Divine` : v > 0 ? 'menos de 1 Divine' : 'de graça');
-const junta = (l: string[]): string => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`);
 export type Nomeia = (id: string) => { nome: string; lugar: string };
 export interface Explicado { bom: string[]; junto: string[]; ruim: string[]; ordem: string }
 /** A partir de quantos pontos de diferença vale a pena dizer que as peças se ajudam, ou se atrapalham. */

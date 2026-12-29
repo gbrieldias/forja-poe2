@@ -117,6 +117,6 @@ export function julga(o: { nome: string; tier: number | null; corrompida: boolea
   const vida = mods.reduce((s, m) => s + m.vida, 0), fator = (1 + vida / 100) / (dps == null ? 1 : Math.max(0.01, 1 + dps / 100));
   const nunca = linhas.filter((l) => l.nunca), pior = linhas.reduce<Nivel>((n, l) => maior(n, l.nivel), porGolpes(golpes));
   const selo: SeloMapa = pior === 'perigo' ? 'perigo' : desconhecidas.length || (!c && mods.length) ? 'confira' : pior === 'cuidado' ? 'cuidado' : 'pode';
-  const titulo = nunca.length ? 'Tem um modificador que você nunca faz' : selo === 'perigo' ? 'Perigoso para a sua build' : selo === 'confira' ? (c ? 'Confira: há modificador que não conheço' : 'Carregue a sua build para eu medir') : selo === 'cuidado' ? 'Dá para fazer, com cuidado' : 'Pode fazer';
+  const titulo = nunca.length ? 'Tem um modificador que você nunca faz' : selo === 'perigo' ? 'Perigoso para a sua build' : selo === 'confira' ? (c ? 'Confira: há modificador desconhecido' : 'Carregue a sua build para medir') : selo === 'cuidado' ? 'Dá para fazer, com cuidado' : 'Pode fazer';
   return { nome: o.nome, tier: o.tier, selo, titulo, golpes, dps, tempo: c && (vida || dps) ? (fator - 1) * 100 : null, linhas, premios, desconhecidas, corrompida: o.corrompida, semBuild: !c };
 }

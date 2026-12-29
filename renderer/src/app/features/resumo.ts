@@ -5,7 +5,7 @@ import { atributosIncertos } from '../../../../shared/completude';
 import { doPainel } from '../../../../shared/tela';
 import { quebrado } from '../../../../shared/desliga';
 import type { Cenario, Conjuntos, EstadoCombate, ExtrasDano, ForaDaConta } from '../../../../shared/tipos';
-import { NumPipe, num, PctPipe, QuandoPipe, entre, tom } from '../core/formato';
+import { NumPipe, PctPipe, QuandoPipe, entre, inteiro, num, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { Arte } from '../shared/arte';
 import { ComDica } from '../shared/dica';
@@ -50,10 +50,10 @@ export class DanoSkills {
     @if (escondidas()) { <button class="leve" type="button" [attr.aria-expanded]="todas()" (click)="todas.set(!todas())">{{ todas() ? 'Mostrar menos' : 'Mostrar mais ' + escondidas() }}</button> }</div>
     @if (painel(); as v) { <p class="aux">O painel do jogo não conta Ambush, estado do inimigo nem a velocidade do Crescendo. Lá deve aparecer <b class="num">{{ v | num }}</b>{{ loja.conta()!.jogo!.painelUso ? ' de dano por uso' : ' de DPS' }}.</p> }
     @if (temSituacao()) { <p class="aux">Marque o que vale na sua luta. Só aparece o que alguma linha desta build usa, e o que está em zero ou desmarcado não conta. Parte dessas linhas o Path of Building não lê: a conta delas é da Forja.</p> }
-    @if (loja.conta()?.jogo?.deLuta; as l) { <p class="num">O DPS no jogo não conta o que veio ligado na build e só vale em luta ({{ l.join(', ') }}). Com isso, <b>{{ loja.conta()!.jogo!.luta ?? 0 | num }}</b>.@if (cargas().length) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="contaCargas()">Contar {{ nomes() }}</button> }</p> }
+    @if (loja.conta()?.jogo?.deLuta; as l) { <p class="num">O DPS no jogo não conta o que veio ligado na build e só vale em luta ({{ l.join(', ') }}). Com isso, <b>{{ loja.conta()!.jogo!.luta ?? 0 | num }}</b>.@if (cargas().length) { <br><button class="leve rente" type="button" [disabled]="!!loja.e().calculando" (click)="contaCargas()">Contar {{ nomes() }}</button> }</p> }
     @if (loja.rage(); as g) { @if (loja.conta()?.jogo?.comRage; as cheia) { <p class="num">Sem Rage <b>{{ loja.conta()!.jogo!.semRage ?? 0 | num }}</b>, com ela cheia <b>{{ cheia | num }}</b> de DPS no jogo.</p> }
-      @if (lida(); as x) { <p class="aux">Rage identificada pela tela do jogo {{ x.quando | quando }}.</p> } @else { <p class="aux" [class.alerta]="!g.atual">{{ g.atual ? '' : 'A conta está sem Rage. ' }}Para a Forja identificar a sua, abra a tela de habilidades no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela, que você escolhe em Sobreposição' }}.</p> } }</section> }`,
-  styles: `:host { display: block; &:empty { display: none; } } header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; } h2 { font-size: 15px; margin: 0; } .campos { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; margin: 8px 0; } label { display: flex; align-items: center; gap: 7px; font-size: 13px; } label > span:first-child { color: var(--fraco); } input { width: 58px; min-height: 26px; } .liga input { width: 17px; min-height: 0; } p { margin: 4px 0 0; } b { color: var(--titulo); }`,
+      @if (lida(); as x) { <p class="aux">Rage identificada pela tela do jogo {{ x.quando | quando }}.</p> } @else { <p class="aux" [class.alerta]="!g.atual">{{ g.atual ? '' : 'A conta está sem Rage. ' }}Para a Forja identificar a sua, abra a tela de habilidades no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela, que você escolhe em Painéis no jogo' }}.</p> } }</section> }`,
+  styles: `:host { display: block; &:empty { display: none; } } section:not(.quadro) > header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; } section:not(.quadro) h2 { font-size: 15px; } .campos { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; margin: 8px 0; } label { display: flex; align-items: center; gap: 7px; font-size: 13px; } label > span:first-child { color: var(--fraco); } input { width: 58px; min-height: 26px; } .liga input { width: 17px; min-height: 0; } p { margin: 4px 0 0; } b { color: var(--titulo); }`,
 })
 export class Combate {
   protected readonly loja = inject(Loja);
@@ -83,13 +83,13 @@ export class Combate {
   selector: 'f-igual', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, NumPipe, RouterLink],
   template: `@if (l().length) { <section [class.quadro]="!mini()"><header><h2>Igual ao jogo</h2><span class="aux">{{ certas() }} de {{ l().length }} conferidas</span></header>
     <p class="aux">Abra o painel de habilidades no jogo, fora de luta, e copie o nível e o DPS de cada uma. A qualidade está na gema. O painel não conta Ambush nem o estado do inimigo, e aqui eles também ficam de fora. {{ loja.aj().teclas.ler ? loja.aj().teclas.ler + ' com o painel aberto preenche sozinho.' : '' }}</p>
-    <table class="num"><thead><tr><th></th><th scope="col">Nível</th><th scope="col">Qualidade</th><th scope="col">DPS no jogo</th><th scope="col">Situação</th></tr></thead><tbody>
-    @for (x of l(); track x.en) { <tr><th scope="row"><f-arte [gema]="{ nome: x.en, suporte: false }" [t]="26" /><span>{{ x.pt }}@if (x.sup === 0) { <a class="alerta" routerLink="/montar">sem suportes, escolher</a> }</span></th>
+    <table class="num"><thead><tr><th scope="col">Habilidade</th><th scope="col">Nível</th><th scope="col">Qualidade</th><th scope="col">DPS no jogo</th><th scope="col">Situação</th></tr></thead><tbody>
+    @for (x of l(); track x.en) { <tr><th scope="row"><div><f-arte [gema]="{ nome: x.en, suporte: false }" [t]="26" /><span>{{ x.pt }}@if (x.sup === 0) { <a class="alerta" routerLink="/montar">sem suportes, escolher</a> }</span></div></th>
       <td>@if (x.fixo) { {{ x.nivel }} } @else { <input type="number" min="1" max="40" [attr.aria-label]="'Nível de ' + x.pt + ' no jogo'" [value]="x.nivel" [disabled]="!!loja.e().calculando" (change)="nivel(x, $any($event.target))"> }</td>
       <td><input type="number" min="0" max="100" [attr.aria-label]="'Qualidade de ' + x.pt + ', em %'" [value]="x.qualidade" [disabled]="!!loja.e().calculando" (change)="quali(x, $any($event.target))"> %</td>
       <td><input class="dps" type="text" inputmode="numeric" [attr.aria-label]="'DPS de ' + x.pt + ' no jogo'" [value]="x.tela ? (x.tela.dps | num) : ''" [placeholder]="x.conta | num" [disabled]="!!loja.e().calculando" (change)="dps(x, $any($event.target))">@if (x.uso) { <small class="fraco">por uso</small> }</td>
       <td [class]="x.tom">{{ x.diz }}@if (x.tela) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="solta(x.en)">Limpar</button> }</td></tr> }</tbody></table></section> }`,
-  styles: `:host { display: block; &:empty { display: none; } } header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } h2 { font-size: 15px; margin: 0; } p { margin: 4px 0 8px; } table { width: 100%; border-collapse: collapse; font-size: 13.5px; } th, td { padding: 4px 6px; text-align: left; font-weight: 400; vertical-align: middle; } thead th { color: var(--fraco); font-size: 12px; } tbody tr { border-top: 1px solid var(--linha); } tbody th { display: flex; align-items: center; gap: 8px; padding-left: 0; text-transform: none; letter-spacing: 0; font-size: 13.5px; color: var(--texto); span { display: grid; line-height: 1.25; } a { font-size: 12px; } } input { width: 56px; min-height: 28px; } .dps { width: 100px; } .leve { margin-left: 6px; }`,
+  styles: `:host { display: block; &:empty { display: none; } } section:not(.quadro) > header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } section:not(.quadro) h2 { font-size: 15px; } p { margin: 4px 0 8px; } table { width: 100%; border-collapse: collapse; font-size: 13.5px; } th, td { padding: 4px 6px; text-align: left; font-weight: 400; vertical-align: middle; } thead th { color: var(--fraco); font-size: 12px; } tbody tr { border-top: 1px solid var(--linha); } small { margin-left: 6px; } tbody th { position: static; background: none; box-shadow: none; padding-left: 0; > div { display: flex; align-items: center; gap: 8px; } text-transform: none; letter-spacing: 0; font-size: 13.5px; color: var(--texto); span { display: grid; line-height: 1.25; } a { font-size: 12px; } } input { width: 56px; min-height: 28px; } .dps { width: 100px; } .leve { margin-left: 6px; }`,
 })
 export class Igual {
   protected readonly loja = inject(Loja);
@@ -107,7 +107,7 @@ export class Igual {
   private manda(a: { en: string; nivel?: number; qualidade?: number; dps?: number | null }): void { void this.loja.tenta('build.tela', a, '', (r) => r.texto); }
   protected nivel(x: { en: string; nivel: number }, c: HTMLInputElement): void { const v = Math.round(entre(c.value, 1, 40, x.nivel)); c.value = String(v); if (v !== x.nivel) this.manda({ en: x.en, nivel: v }); }
   protected quali(x: { en: string; qualidade: number }, c: HTMLInputElement): void { const v = Math.round(entre(c.value, 0, 100, x.qualidade)); c.value = String(v); if (v !== x.qualidade) this.manda({ en: x.en, qualidade: v }); }
-  protected dps(x: { en: string; tela?: { dps: number } }, c: HTMLInputElement): void { const v = Number(c.value.replace(/\D/g, '')); c.value = x.tela ? num(x.tela.dps) : ''; if (v || x.tela) this.manda({ en: x.en, dps: v || null }); }
+  protected dps(x: { en: string; tela?: { dps: number } }, c: HTMLInputElement): void { const v = inteiro(c.value); c.value = x.tela ? num(x.tela.dps) : ''; if (v || x.tela) this.manda({ en: x.en, dps: v || null }); }
   protected solta(en: string): void { this.manda({ en, dps: null }); }
 }
 /** O golpe que sai do Stealth e o que ele deixa. Só aparece com o Ambush ligado na conta. */
@@ -144,10 +144,11 @@ export class Dano {
   protected readonly extra = signal(false);
   protected readonly vem = signal<ExtrasDano | null>(null);
   protected readonly falhou = signal('');
+  private readonly calculando = computed(() => this.loja.e().calculando);
   private vez = 0;
   constructor() {
     effect(() => {
-      const r = this.loja.resumo(), pronto = this.extra() && !!r?.usar && !this.loja.e().calculando;
+      const r = this.loja.resumo(), pronto = this.extra() && !!r?.usar && !this.calculando();
       untracked(() => {
         const vez = ++this.vez;
         this.vem.set(null); this.falhou.set('');
@@ -225,7 +226,7 @@ export class ForaConta {
 })
 export class SeletorConjuntos { protected readonly loja = inject(Loja); protected readonly l = computed(() => this.loja.e().conjuntos); protected readonly tipos: [keyof Conjuntos, string][] = [['gemas', 'Gemas'], ['pecas', 'Peças'], ['arvore', 'Árvore']];
   protected troca(tipo: keyof Conjuntos, i: number): void {
-    const p = this.loja.e().perfil, mexida = tipo === 'pecas' ? Object.keys(p?.pecas ?? {}).length : tipo === 'gemas' && p?.mudancas.some((m) => /skills? lidas?/.test(m.texto)) ? 1 : 0;
+    const p = this.loja.e().perfil, mexida = tipo === 'pecas' ? Object.keys(p?.pecas ?? {}).length : tipo === 'gemas' && p?.mudancas.some((m) => /(skills?|habilidades?) lidas?/.test(m.texto)) ? 1 : 0;
     void this.loja.tenta('build.conjunto', { tipo, i }, '', () => (mexida ? 'Conjunto trocado. O que você tinha posto à mão no outro saiu da conta; dá para desfazer em Builds salvas.' : ''));
   }
 }
@@ -291,18 +292,18 @@ export class VistaGeral {
             <table class="zebra"><tbody>@for (s of skills(); track $index) { <tr><td><div class="gm"><f-arte [gema]="s.g" [t]="34" [fDica]="{ gema: s.g }" />{{ s.g.pt }}</div></td><td class="n fraco fino num">{{ s.g.nivel == null ? '' : 'nível ' + s.g.nivel }}</td><td><div class="sups">@for (x of s.sup; track $index) { <f-arte [gema]="x" [t]="26" [fDica]="{ gema: x }" /> }</div></td></tr> }</tbody></table></section> }</div>
         <div class="pilha">
           @if (!p.jogo) { <section class="quadro"><header><h2>Conjuntos do Path of Building</h2></header><f-conjuntos /></section> }
-          <section class="quadro"><header><h2 class="corta gn">{{ ref ? ref.nome : 'Guia que eu sigo' }}</h2>@if (ref) { <a class="leve" routerLink="/diferencas">Diferenças</a> }</header>
+          <section class="quadro"><header><h2 class="corta gn">{{ ref ? ref.nome : 'Build de referência' }}</h2>@if (ref) { <a class="leve" routerLink="/diferencas">Diferenças</a> }</header>
             @if (ref) { <div class="fila fs"><f-fase />@if (loja.e().resumoFase?.conta; as k) { @if (c && k.dps > 0) { @let meu = loja.dps() / (c.jogo?.fator ?? 1); <span class="num fraco">você tem <span [class]="tom(meu - (k.jogo?.dps ?? k.dps))">{{ (meu / (k.jogo?.dps ?? k.dps) - 1) * 100 | pct: 0 }}</span> do DPS dela</span> } }</div><f-prioridades [max]="9" /> }
             @else { <div class="vazio"><p>Escolha um guia ou a build de outra pessoa. A Forja compara com a sua e mostra o que falta, do mais importante para o menos.</p><a class="bt" routerLink="/referencia">Escolher referência</a></div> }</section>
         </div>
       </div>
     } @else {
-      <section class="inicio"><header><h1>Bem-vindo ao Forja</h1><p>Como você quer trazer a sua build?</p></header>
+      <section class="inicio"><header><h1>Bem-vindo à Forja</h1><p>Como você quer trazer a sua build?</p></header>
         <div class="dois">
           <a class="porta gr" routerLink="/montar"><f-icone n="lapis" [t]="24" /><b>Usar os meus itens, um a um</b><small>A Forja lê classe, nível e passivas do registro que o jogo grava. Cada peça e habilidade você copia no jogo com Ctrl+C e cola aqui com Ctrl+V.</small><small class="ed">É o seu personagem de verdade, sem outro programa.</small></a>
           <a class="porta gr" routerLink="/importar"><f-icone n="importa" [t]="24" /><b>Importar uma build pronta</b><small>Cole um link ou código e vem tudo de uma vez: poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in e outros.</small><small class="ed">É o mais rápido. De um guia, vêm as peças do autor.</small></a></div>
         <a class="porta" routerLink="/referencia"><f-icone n="referencia" [t]="20" /><span><b>Só adicionar um guia para seguir</b><small>Fica ao lado da sua build, para comparar. Não é obrigatório.</small></span><f-icone n="direita" /></a>
-        <a class="porta" routerLink="/precos"><f-icone n="lupa" [t]="20" /><span><b>Explorar o Forja</b><small>Ver o preço de um item, as moedas e os painéis por cima do jogo já funcionam sem personagem.</small></span><f-icone n="direita" /></a></section>
+        <a class="porta" routerLink="/precos"><f-icone n="lupa" [t]="20" /><span><b>Explorar a Forja</b><small>Ver o preço de um item, as moedas e os painéis por cima do jogo já funcionam sem personagem.</small></span><f-icone n="direita" /></a></section>
     }</div>`,
   styles: `.inicio { display: grid; gap: 8px; width: min(720px, 100%); margin: clamp(0px, 5vh, 60px) auto 0; header { display: grid; gap: 4px; margin-bottom: 10px; } h1 { font-size: 26px; } header p { color: var(--fraco); font-size: 15px; } } .inicio .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; } .porta { display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: var(--painel); border: 1px solid var(--linha); border-radius: var(--raio); color: var(--texto); text-decoration: none; span { flex: 1; display: grid; gap: 2px; } b { font-size: 15px; color: var(--titulo); } small { font-size: 13px; color: var(--fraco); } f-icone { color: var(--fraco); } &:hover { background: var(--passa); border-color: var(--linha-2); } } .porta.gr { flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; background: var(--marcado); border-color: var(--ouro); f-icone { color: var(--ouro-claro); } b { font-size: 17px; } small { color: var(--texto-2); } .ed { margin-top: auto; padding-top: 6px; color: var(--fraco); } } .dps { font-size: 17px; padding-right: 6px; } .sup { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; .chip { padding: 2px 8px 2px 3px; } } .vai { cursor: pointer; } .quem { align-items: center !important; flex-wrap: nowrap !important; } .prin, .gm, .pc { display: flex; align-items: center; gap: 10px; min-width: 0; } .pc .marca { margin-left: auto; } .sups { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; } .gn { max-width: 70%; } .fs { margin-bottom: 6px; justify-content: space-between; } h2 { min-width: 0; }
     .res { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; div { background: var(--fundo-2); border: 1px solid var(--linha); border-radius: 4px; padding: 3px 0 5px; text-align: center; } dt { font-size: 12px; color: var(--fraco); } dd { font-weight: 600; font-size: 15px; } .r0 dt { color: var(--fogo); } .r1 dt { color: var(--frio); } .r2 dt { color: var(--raio-c); } .r3 dt { color: var(--caos); } }`,

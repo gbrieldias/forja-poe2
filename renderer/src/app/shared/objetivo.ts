@@ -16,10 +16,10 @@ type Chave = 'pesos' | 'minimos';
     @if (parte() !== 'pesos') { @if (semAmbush(); as x) { <p class="aux alerta">{{ x }}@if (podeLigar()) { <button class="leve" [disabled]="!!loja.e().calculando" (click)="liga()">Ligar o Ambush</button> }</p> } }
     @if (parte() !== 'lista' && aberto() && !loja.simples()) {
       <div class="editor">
-        <div><h3>Quanto cada coisa pesa</h3>
+        <div><h3>Peso de cada medida</h3>
           @for (p of pesos(); track p.m.id) { <div class="reg"><span class="cresce" [title]="p.m.nota ?? ''">{{ p.m.nome }}</span><input type="number" min="0" max="10" step="0.5" [value]="p.v" [attr.aria-label]="'Peso de ' + p.m.nome" (change)="poe('pesos', p.m.id, $any($event.target))"><button class="leve so" [attr.aria-label]="'Tirar ' + p.m.nome" (click)="tira('pesos', p.m.id)"><f-icone n="fecha" [t]="12" /></button></div> }
-          <select aria-label="Juntar outra medida" (change)="junta('pesos', $any($event.target))"><option value="">Juntar outra medida</option>@for (g of grupos('pesos'); track g.nome) { <optgroup [label]="g.nome">@for (m of g.l; track m.id) { <option [value]="m.id">{{ m.nome }}</option> }</optgroup> }</select></div>
-        <div><h3>O que não pode ficar abaixo de</h3>
+          <select aria-label="Adicionar medida" (change)="junta('pesos', $any($event.target))"><option value="">Adicionar medida</option>@for (g of grupos('pesos'); track g.nome) { <optgroup [label]="g.nome">@for (m of g.l; track m.id) { <option [value]="m.id">{{ m.nome }}</option> }</optgroup> }</select></div>
+        <div><h3>Mínimos exigidos</h3>
           @for (p of minimos(); track p.m.id) { <div class="reg"><span class="cresce" [title]="p.m.nota ?? ''">{{ p.m.nome }}{{ p.m.unidade ? ' (' + p.m.unidade.trim() + ')' : '' }}</span><input type="number" step="any" [value]="p.v" [attr.aria-label]="'Mínimo de ' + p.m.nome" (change)="poe('minimos', p.m.id, $any($event.target))"><button class="leve so" [attr.aria-label]="'Tirar ' + p.m.nome" (click)="tira('minimos', p.m.id)"><f-icone n="fecha" [t]="12" /></button></div> }
           <select aria-label="Exigir um mínimo" (change)="junta('minimos', $any($event.target))"><option value="">Exigir um mínimo</option>@for (g of grupos('minimos'); track g.nome) { <optgroup [label]="g.nome">@for (m of g.l; track m.id) { <option [value]="m.id">{{ m.nome }}</option> }</optgroup> }</select></div>
         <p class="aux tudo">O ganho é a média das variações, com esses pesos. Uma troca que deixa a build abaixo de um mínimo vai para o fim da lista. O mínimo novo começa no valor que a build tem agora.</p>

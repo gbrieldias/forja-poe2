@@ -1,6 +1,6 @@
 {
  "formato": 1,
- "revisao": 3,
+ "revisao": 4,
  "patch": "1.0.1",
  "missao": "Legacy of the Precursors",
  "pontos_total": 75,
@@ -40,7 +40,7 @@
    "depende_de": [
     "entrada"
    ],
-   "texto": "Chefe: Precursor Separator. É o lado que falta e abre o caminho para o Count Geonor. Um Waystone T6 basta, não precisa gastar T15."
+   "texto": "Chefe: Precursor Separator. Abre o caminho para o Count Geonor. Uma Waystone T6 basta, não precisa gastar T15."
   },
   {
    "id": "ge",

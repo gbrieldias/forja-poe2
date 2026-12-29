@@ -2,25 +2,28 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, injec
 import type { ArvoreAtlas, NoAtlas, RumoAtlas } from '../../../../shared/tipos';
 import { Loja } from '../core/loja';
 import { LojaMapas } from '../core/mapas';
+import { ArteAtlas, type EstadoAtlas } from '../shared/arte-atlas';
+import { LINHA } from '../shared/arvore-poe';
 import { Icone } from '../shared/icone';
 import { SemRegistro } from './tempos';
+import { conta as plural, dobra } from '../../../../shared/texto';
+import { Abrindo } from '../shared/abrindo';
 
 interface Vista { u: number; x: number; y: number }
-const RAIO = [46, 70, 100], PEGO = '#e3bd76', LIVRE = '#454954', RUMO = ['#75eda0', '#86b9f5'], AGORA = '#fff0cc';
+const RAIO = [52, 70, 104], PEGO = '#e3bd76', LIVRE = '#454954', RUMO = ['#75eda0', '#86b9f5'], AGORA = '#fff0cc';
 const NOMES: Record<string, string> = { Main: 'Árvore principal', Incursion: 'Temple' };
-const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** A árvore do Atlas desenhada como a do jogo, com o que já está pego e o caminho recomendado numerado. */
 @Component({
-  selector: 'f-atlas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Icone, SemRegistro],
+  selector: 'f-atlas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Abrindo, Icone, SemRegistro],
   template: `<div class="pag"><div class="topo"><div><h1>Atlas</h1><p>{{ frase() }}</p></div></div>
     <f-sem-registro />
-    <div class="ferro"><input placeholder="Procurar no Atlas" aria-label="Procurar no Atlas" [value]="busca()" (input)="busca.set($any($event.target).value)">@if (busca().length > 1) { <span class="aux num">{{ acha().size }} encontradas</span> }
+    <div class="ferro"><input placeholder="Procurar no Atlas" aria-label="Procurar no Atlas" [value]="busca()" (input)="busca.set($any($event.target).value)">@if (busca().length > 1) { <span class="aux num">{{ plural(acha().size, 'encontrada', 'encontradas') }}</span> }
       <div class="grupo" role="group" aria-label="Parte do Atlas">@for (g of partes(); track g[0]) { <button [attr.aria-pressed]="parte() === g[0]" (click)="vai(g[0])">{{ g[1] }}</button> }</div>
       <button class="bt so" title="Afastar" aria-label="Afastar" (click)="zoom(1 / 1.3)"><f-icone n="minimiza" [t]="14" /></button><button class="bt so" title="Aproximar" aria-label="Aproximar" (click)="zoom(1.3)"><f-icone n="mais" [t]="14" /></button>
       <ul class="legenda"><li><i [style.background]="cores[0]"></i>já pegou</li><li><i [style.background]="cores[1]"></i>pegar a seguir</li><li><i [style.background]="cores[2]"></i>prioridade na liga</li></ul></div>
     <div class="corpo">
       <div class="tela" #caixa><canvas #cv (pointerdown)="pega($event)" (pointermove)="move($event)" (pointerup)="arrasto = null" (pointercancel)="arrasto = null" (pointerleave)="sobre.set(null)" (wheel)="roda($event)"></canvas>
-        @if (!arv()) { <p class="fraco meio">Abrindo o Atlas…</p> }
+        @if (!arv()) { <f-abrindo class="meio" [erro]="falhou()" (denovo)="traz()">Abrindo o Atlas…</f-abrindo> }
         @if (sobre(); as n) { <div class="dica" [style.left.px]="dica().x" [style.top.px]="dica().y"><strong [class]="n.t === 2 ? 'especial' : 'ouro'">{{ n.nome }}</strong>@for (l of n.e; track $index) { <p>{{ l }}</p> }@if (n.op.length) { <p class="fraco">Escolha uma:</p>@for (l of n.op; track $index) { <p>• {{ l }}</p> } }@if (e()?.dicas?.[n.i]; as d) { <p class="ganho">{{ d }}</p> }<p class="aux">{{ diz(n) }}</p></div> }
       </div>
       @if (e(); as a) { <aside>
@@ -42,17 +45,18 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
         @if (liga()) { @if (onde(); as o) { <section class="quadro"><header><h2>Onde ganhar pontos</h2></header><p>{{ o }}</p></section> } }
         @else { <section class="quadro"><header><h2>Árvores das ligas</h2></header><ul class="linhas">@for (l of ligas(); track l.grupo) { <li><button (click)="vai(l.grupo)"><span class="todo"><strong>{{ l.nome }}</strong><small class="fraco">{{ l.prox ? 'Pegue agora: ' + l.prox : 'Tudo pego' }}</small></span><span class="aux num">{{ l.tem }} de {{ l.de }}</span></button></li> }</ul></section> }
         @if (!liga() && a.mestre; as s) { <section class="quadro"><header><h2>Mestre: {{ s.nome }}</h2></header><p>{{ s.texto }}.</p></section> }
-        @if (a.soltos.length) { <p class="aux">{{ a.soltos.length }} pontos não aparecem no registro, mas precisam estar pegos para os outros ligarem.</p> }
+        @if (a.soltos.length) { <p class="aux">{{ a.soltos.length === 1 ? '1 ponto não aparece no registro, mas precisa estar pego' : a.soltos.length + ' pontos não aparecem no registro, mas precisam estar pegos' }} para os outros ligarem.</p> }
         <p class="aux">Pesquisado em {{ a.data }}, patch {{ a.patch }}.</p></aside> }
     </div></div>`,
   styles: `:host { display: block; height: 100%; } .pag { height: 100%; padding-bottom: 14px; } .ferro { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; font-size: 13px; color: var(--fraco); li { display: flex; gap: 6px; align-items: center; } i { width: 10px; height: 10px; border-radius: 50%; } }
     .corpo { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; } aside { .todo { flex: 1; } overflow: auto; display: grid; gap: 12px; align-content: start; button { display: flex; gap: 10px; width: 100%; padding: 4px; border: 0; border-radius: 4px; background: none; text-align: left; &:hover { background: var(--passa); } > b { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #121418; display: grid; place-items: center; font-size: 12px; } } small { display: block; } }
-    .agora { display: grid; gap: 5px; > strong { font-size: 17px; color: var(--titulo); } .etq { color: var(--ouro); font-size: 13px; font-weight: 600; } .fila { margin-top: 4px; } .bt { width: auto; padding: 3px 12px; } } li .leve { width: auto; flex: none; padding: 4px 6px; } .tem li { padding: 2px 0; }
-    .tela { position: relative; min-height: 260px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo-0); overflow: hidden; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; &:active { cursor: grabbing; } } .meio { position: absolute; inset: 45% 0 auto; text-align: center; }
+    .agora { display: grid; gap: 5px; > strong { font-size: 17px; color: var(--titulo); } .etq { color: var(--ouro); font-size: 13px; font-weight: 600; } .fila { margin-top: 4px; } .bt { width: auto; padding: 0 12px; border: 1px solid var(--ouro-escuro); border-radius: 6px; } } li .leve { width: auto; flex: none; padding: 4px 6px; } .tem li { padding: 2px 0; }
+    .tela { position: relative; min-height: 260px; border: 1px solid var(--linha); border-radius: var(--raio); background: radial-gradient(ellipse at 50% 45%, #101a26, #080c11 70%); overflow: hidden; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; &:active { cursor: grabbing; } } .meio { position: absolute; inset: 45% 0 auto; text-align: center; }
     .dica { position: absolute; width: 320px; pointer-events: none; padding: 8px 12px; background: var(--elevado); border: 1px solid var(--linha-2); border-radius: var(--raio); display: grid; gap: 3px; }`,
 })
 export class Atlas implements OnDestroy {
   private readonly loja = inject(Loja);
+  protected readonly plural = plural;
   private readonly m = inject(LojaMapas);
   protected readonly cores = [PEGO, ...RUMO];
   protected readonly e = computed(() => this.m.e()?.atlas ?? null);
@@ -67,6 +71,10 @@ export class Atlas implements OnDestroy {
   private readonly caixa = viewChild.required<ElementRef<HTMLElement>>('caixa');
   protected arrasto: { x: number; y: number } | null = null;
   private quadro = 0;
+  private readonly chegou = signal(0);
+  private readonly arte = new ArteAtlas(() => this.chegou.update((n) => n + 1), () => this.loja.aj().imagens);
+  /** dá para pegar agora: encosta em algo que a pessoa já tem */
+  private readonly perto = computed(() => { const a = this.arv(), p = this.pegos(), r = new Set<number>(), tem = (i: number) => p.has(i) || a!.nos[i].inicio; for (const [x, y] of a?.fios ?? []) { if (tem(x) && !tem(y)) r.add(y); if (tem(y) && !tem(x)) r.add(x); } return r; });
   private readonly ro = new ResizeObserver(() => { const r = this.caixa().nativeElement; this.tam.set({ l: r.clientWidth, a: r.clientHeight }); });
   protected readonly frase = computed(() => { const a = this.e(), c = this.conta(); return a ? `${c.tem} de ${c.de} pontos ${this.liga() ? `em ${this.liga()}` : 'na árvore principal'}. Arraste para mover e use a roda do mouse para aproximar.` : 'A árvore do jogo, com o caminho recomendado.'; });
   protected readonly partes = computed((): [string, string][] => [...new Set((this.arv()?.nos ?? []).map((n) => n.grupo))].sort((a, b) => Number(b === 'Main') - Number(a === 'Main') || a.localeCompare(b)).map((g): [string, string] => [g, NOMES[g] ?? g]).concat([['', 'Tudo']]));
@@ -85,30 +93,47 @@ export class Atlas implements OnDestroy {
   protected readonly conta = computed(() => { const a = this.e(); return (this.liga() ? a?.grupos[this.parte()] : a?.principal) ?? { tem: 0, de: 0 }; });
   protected readonly onde = computed(() => this.m.e()?.rota.ligas.find((x) => x.nome === this.liga())?.texto ?? '');
   protected readonly ligas = computed(() => this.partes().filter(([g]) => g && g !== 'Main').map(([grupo, nome]) => ({ grupo, nome, ...(this.e()?.grupos[grupo] ?? { tem: 0, de: 0 }), prox: this.e()?.rumo.find((x) => x.liga === nome)?.clica ?? '' })));
+  protected readonly falhou = signal('');
+  protected traz(): void { this.falhou.set(''); void this.loja.pede('mapas.arvore', null).then((a) => this.arv.set(a), (e: Error) => this.falhou.set(e.message)); }
   constructor() {
-    void this.loja.pede('mapas.arvore', null).then((a) => this.arv.set(a), (x: Error) => this.loja.diz(x.message, 'perda'));
+    this.traz();
     effect(() => { this.ro.observe(this.caixa().nativeElement); });
     effect(() => { if (this.arv() && this.tam().l && !untracked(this.vista)) untracked(() => this.vai('Main')); });
-    effect(() => { const a = this.arv(), v = this.vista(), t = this.tam(), p = this.pegos(), r = this.rumo(), acha = this.acha(), s = this.sobre()?.i, ja = this.lista()[0]?.agora ?? -1; if (!a || !v || !t.l) return; cancelAnimationFrame(this.quadro); this.quadro = requestAnimationFrame(() => this.pinta(a, v, t, p, r, acha, ja, s)); });
+    effect(() => { const a = this.arv(), v = this.vista(), t = this.tam(), p = this.pegos(), r = this.rumo(), acha = this.acha(), s = this.sobre()?.i, ja = this.lista()[0]?.agora ?? -1; this.chegou(); if (!a || !v || !t.l) return; cancelAnimationFrame(this.quadro); this.quadro = requestAnimationFrame(() => this.pinta(a, v, t, p, r, acha, ja, s)); });
   }
   ngOnDestroy(): void { this.ro.disconnect(); cancelAnimationFrame(this.quadro); }
   private pinta(a: ArvoreAtlas, v: Vista, t: { l: number; a: number }, pegos: Set<number>, rumo: Map<number, { lado: 1 | 2; n: number }>, acha: Set<number>, ja: number, sobre?: number): void {
     const k = this.cv().nativeElement, d = devicePixelRatio, l = Math.round(t.l * d), h = Math.round(t.a * d), x = k.getContext('2d')!;
     if (k.width !== l || k.height !== h) { k.width = l; k.height = h; }
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, l, h); x.setTransform(v.u * d, 0, 0, v.u * d, v.x * d, v.y * d);
-    const cor = (i: number): string => (pegos.has(i) ? PEGO : rumo.has(i) ? RUMO[rumo.get(i)!.lado - 1] : LIVRE);
+    const cor = (i: number): string => (pegos.has(i) ? PEGO : rumo.has(i) ? RUMO[rumo.get(i)!.lado - 1] : LIVRE), esc = v.u * d, perto = this.perto(), tem = (n: NoAtlas) => n.inicio || pegos.has(n.i);
+    x.imageSmoothingQuality = 'medium';
+    for (const n of a.nos) if (n.inicio) this.arte.fundo(x, n, esc);
+    // cada tipo de linha num traço só, com as camadas das linhas do jogo; o caminho recomendado leva a cor da legenda por cima
+    const fios = { solta: new Path2D(), pega: new Path2D(), r1: new Path2D(), r2: new Path2D() };
     for (const f of a.fios) {
-      const p = a.nos[f[0]], q = a.nos[f[1]], tp = pegos.has(p.i), tq = pegos.has(q.i), r = (rumo.has(p.i) || tp) && (rumo.has(q.i) || tq);
-      x.beginPath();
-      if (f.length > 2) { const i = Math.atan2(p.y - f[3], p.x - f[2]), j = Math.atan2(q.y - f[3], q.x - f[2]), g = (((j - i) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); x.arc(f[2], f[3], Math.hypot(p.x - f[2], p.y - f[3]), i, j, g > Math.PI); } else { x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); }
-      x.strokeStyle = tp && tq ? PEGO : r ? (rumo.get(p.i) ?? rumo.get(q.i))!.lado === 1 ? RUMO[0] : RUMO[1] : LIVRE; x.lineWidth = tp && tq ? 16 : r ? 14 : 9; x.stroke();
+      const p = a.nos[f[0]], q = a.nos[f[1]], tp = tem(p), tq = tem(q), r = (rumo.has(p.i) || tp) && (rumo.has(q.i) || tq), k = fios[tp && tq ? 'pega' : r ? ((rumo.get(p.i) ?? rumo.get(q.i))!.lado === 1 ? 'r1' : 'r2') : 'solta'];
+      if (f.length > 2) { const i = Math.atan2(p.y - f[3], p.x - f[2]), j = Math.atan2(q.y - f[3], q.x - f[2]), g = (((j - i) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); k.moveTo(p.x, p.y); k.arc(f[2], f[3], Math.hypot(p.x - f[2], p.y - f[3]), i, j, g > Math.PI); } else { k.moveTo(p.x, p.y); k.lineTo(q.x, q.y); }
     }
+    const risca = (p: Path2D, camadas: [number, string][]) => { for (const [w, c] of camadas) if (w * v.u > 0.5 || w === camadas[0][0]) { x.strokeStyle = c; x.lineWidth = Math.max(w, 1.1 / v.u); x.stroke(p); } };
+    risca(fios.solta, LINHA.solta);
+    for (const [p, c] of [[fios.r1, RUMO[0]], [fios.r2, RUMO[1]]] as const) risca(p, [[20, '#0b0a04'], [12, c]]);
+    risca(fios.pega, v.u < 0.09 ? [[20, '#ffd784']] : LINHA.pega);
     x.textAlign = 'center'; x.textBaseline = 'middle';
     for (const n of a.nos) {
-      const r = RAIO[n.t], c = cor(n.i), livre = c === LIVRE && !acha.has(n.i);
-      if ((n.x + r) * v.u + v.x < 0 || (n.x - r) * v.u + v.x > t.l || (n.y + r) * v.u + v.y < 0 || (n.y - r) * v.u + v.y > t.a) continue;
-      if (n.inicio) { x.beginPath(); x.arc(n.x, n.y, 110, 0, 7); x.fillStyle = '#1a1c21'; x.fill(); x.lineWidth = 12; x.strokeStyle = PEGO; x.stroke(); x.fillStyle = '#f2f0ec'; x.font = '600 60px Forja, sans-serif'; x.fillText(n.nome, n.x, n.y + 160); continue; }
-      x.save(); x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.fillStyle = livre ? '#121418' : '#2a2822'; x.fill(); x.restore();
+      const r = RAIO[n.t], c = cor(n.i), livre = c === LIVRE && !acha.has(n.i), folga = n.inicio ? 260 : r + 40;
+      if ((n.x + folga) * v.u + v.x < 0 || (n.x - folga) * v.u + v.x > t.l || (n.y + folga) * v.u + v.y < 0 || (n.y - folga) * v.u + v.y > t.a) continue;
+      if (n.inicio) {
+        if (!this.arte.inicio(x, n, esc)) { x.beginPath(); x.arc(n.x, n.y, 110, 0, 7); x.fillStyle = '#1a1c21'; x.fill(); x.lineWidth = 12; x.strokeStyle = PEGO; x.stroke(); }
+        x.font = '600 64px Forja, sans-serif'; x.lineWidth = 14; x.strokeStyle = '#080c11'; x.strokeText(n.nome, n.x, n.y + 175); x.fillStyle = '#f5dda8'; x.fillText(n.nome, n.x, n.y + 175); continue;
+      }
+      const estado: EstadoAtlas = pegos.has(n.i) || n.i === sobre ? 2 : perto.has(n.i) || rumo.has(n.i) ? 1 : 0;
+      if (this.arte.no(x, n, estado, esc)) {
+        // por fora da moldura, só o que a do jogo não diz: o caminho recomendado e o que a busca achou
+        if (acha.has(n.i) || (rumo.has(n.i) && !pegos.has(n.i))) { x.beginPath(); x.arc(n.x, n.y, r + 10, 0, 7); x.strokeStyle = acha.has(n.i) ? '#fff0cc' : c; x.lineWidth = Math.max(acha.has(n.i) ? 18 : 10, 1.8 / v.u); x.stroke(); }
+        continue;
+      }
+      x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.fillStyle = livre ? '#121418' : '#2a2822'; x.fill();
       x.beginPath(); x.arc(n.x, n.y, r, 0, 7); x.strokeStyle = acha.has(n.i) ? '#fff0cc' : n.i === sobre ? '#faf9f6' : c; x.lineWidth = acha.has(n.i) ? 26 : livre ? 9 : 15; x.stroke();
     }
     // o ponto que se clica agora, com um tamanho que se acha mesmo com a árvore inteira na tela

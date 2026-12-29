@@ -1,6 +1,7 @@
 // O que separa a minha build da build de referência. Só compara; quem decide se importa é a pessoa.
 import { rotulo } from './constantes';
 import type { Fase, Gema, PecaRef, Resumo } from './tipos';
+import { conta } from './texto';
 
 export type Estado = 'igual' | 'falta' | 'menor' | 'maior' | 'extra';
 export interface DifGema { gema: Gema; estado: Estado; tenho?: Gema }
@@ -84,7 +85,7 @@ export function diferencas(minha: Fase, ref: Fase, resumo: Resumo | null, nivelM
     }
   }
   for (const u of unicasFaltando) poe(60, 'peca', `Peça única: ${u.nome}`, `A referência usa em ${rotulo(u.slot)}`, { peca: u });
-  if (passivas?.falta.length) poe(50, 'passiva', `${passivas.falta.length} passivas da referência que você ainda não tem`, passivas.sobra.length ? `E ${passivas.sobra.length} suas que ela não usa` : 'Abra a árvore para ver o caminho');
+  if (passivas?.falta.length) poe(50, 'passiva', `${conta(passivas.falta.length, 'passiva', 'passivas')} da referência que você ainda não tem`, passivas.sobra.length ? passivas.sobra.length === 1 ? 'E uma sua que ela não usa' : `E ${passivas.sobra.length} suas que ela não usa` : 'Abra a árvore para ver o caminho');
   if (ref.nivel != null && ref.nivel > nivelMeu) poe(20, 'nivel', `Esta fase começa no nível ${ref.nivel}`, `Você está no ${nivelMeu}`);
   prioridades.sort((a, b) => b.peso - a.peso);
 

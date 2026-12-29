@@ -42,7 +42,7 @@ export class VistaDiferencas { protected readonly loja = inject(Loja); protected
 
 @Component({
   selector: 'f-diferencas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [VistaDiferencas, Falta, SeletorFase],
-  template: `<div class="pag"><div class="topo"><div><h1>Diferenças</h1><p>A sua build ao lado de {{ loja.e().referencia?.nome ?? 'uma referência' }}. Diferença não é erro: a sua pode ter motivo para fugir do guia.</p></div><f-fase /></div>
-    @if (loja.dif()) { <f-vista-dif /> } @else if (!loja.e().minha) { <f-falta /> } @else { <f-falta titulo="Falta a referência" texto="Escolha o guia que você segue para ver o que muda entre ele e a sua build." botao="Escolher referência" rota="/referencia" /> }</div>`,
+  template: `<div class="pag"><div class="topo"><div><h1>Diferenças</h1><p>A sua build ao lado de {{ loja.e().referencia?.nome ?? 'uma referência' }}. Nem toda diferença é um erro.</p></div><f-fase /></div>
+    @if (loja.dif()) { <f-vista-dif /> } @else if (!loja.e().minha) { <f-falta /> } @else { <f-falta titulo="Nenhuma build de referência" texto="Escolha o guia que você segue para ver o que muda entre ele e a sua build." botao="Escolher referência" rota="/referencia" /> }</div>`,
 })
 export class Diferencas { protected readonly loja = inject(Loja); }

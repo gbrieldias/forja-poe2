@@ -1,5 +1,6 @@
 // Os quadros do Conselheiro da Forja: os planos de compra, onde o dinheiro para de render, como corrigir a build e o que foi calculado.
 // Nenhum calcula nada: os números chegam prontos do processo principal, e as frases de shared/explica.ts.
+import { Abrindo } from '../shared/abrindo';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { rotulo } from '../../../../shared/constantes';
 import { semEfeito, type Achado } from '../../../../shared/diagnostico';
@@ -102,7 +103,7 @@ export class Presas {
 
 /** O que o diagnóstico achou, com o caminho para resolver. */
 @Component({
-  selector: 'f-corrige', changeDetection: OnPush, imports: [Arte, CompensaTela, PctPipe],
+  selector: 'f-corrige', changeDetection: OnPush, imports: [Abrindo, Arte, CompensaTela, PctPipe],
   template: `<section class="quadro"><header><h2>O que corrigir</h2></header>
       @for (a of l(); track a.id) { <article><span class="marca" [class.perda]="a.tipo === 'falha'" [class.alerta]="a.tipo === 'fraco'">{{ a.tipo === 'falha' ? 'Não funciona' : a.tipo === 'fraco' ? 'Ponto fraco' : 'Sobra' }}</span><div class="cresce"><b>{{ a.nome }}</b><p>{{ a.prova }}</p></div>
         @if (a.pede?.length) { <button class="bt" [disabled]="!!c.fazendo() || parado()" [title]="parado() ? 'Espere a análise das peças terminar' : ''" (click)="corrige.emit(a)">Onde corrigir</button> }</article>
@@ -112,12 +113,13 @@ export class Presas {
         <p class="aux">Medido tirando a linha da peça e refazendo a conta. Resistência que sobra e atributo que nada pede entram aqui; Espírito e atributo que algo usa, não. Uma linha ainda pode servir para algo que a conta não vê.</p> } @else { <p class="aux">{{ parado() ? 'Medindo cada peça.' : 'Todas as linhas das suas peças mudam alguma coisa na conta.' }}</p> }</section>
     <section class="quadro"><header><h2>O que faz esta build crescer</h2></header>
       @if (cresce(); as x) { <div class="cols"><div><h3>Rende agora</h3><ul>@for (y of x.sim; track $index) { <li><span>{{ y.pt }}</span><b class="ganho num">{{ y.g | pct }}</b></li> } @empty { <li>Nenhum dos aumentos testados mexe no seu objetivo.</li> }</ul></div>
-        <div><h3>Não muda nada</h3><p class="aux">{{ x.nao.join('; ') || 'Tudo que foi testado muda alguma coisa.' }}</p></div></div><p class="aux">Cada aumento foi posto sozinho no personagem e a build inteira recalculada. É assim que a Forja descobre do que a build vive, em vez de adivinhar pela classe.</p> } @else { <p class="aux">Testando um aumento de cada vez.</p> }</section>`,
+        <div><h3>Não muda nada</h3><p class="aux">{{ x.nao.join('; ') || 'Tudo que foi testado muda alguma coisa.' }}</p></div></div><p class="aux">Cada aumento foi testado sozinho, com a build inteira recalculada.</p> } @else if (falha()) { <f-abrindo [erro]="falha()" (denovo)="denovo.emit()" /> } @else { <p class="aux">Testando um aumento de cada vez.</p> }</section>`,
   styles: `:host { display: grid; gap: 12px; container-type: inline-size; } article { display: flex; align-items: flex-start; gap: 14px; padding: 9px 0; border-top: 1px solid var(--linha); &:first-of-type { border-top: 0; } > .marca { min-width: 92px; text-align: center; } b { color: var(--titulo); font-weight: 600; } .cresce { min-width: 0; } p { max-width: 90ch; } } .cols { display: grid; gap: 14px 34px; @container (min-width: 760px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } } h3 { font-size: 13px; color: var(--texto-2); font-weight: 600; margin: 0 0 5px; } ul { display: grid; gap: 4px; } .cols li { display: flex; justify-content: space-between; gap: 12px; } .fila { flex-wrap: nowrap; } p.aux { margin-top: 8px; max-width: 96ch; }`,
 })
 export class Corrige {
   protected readonly c = inject(Conselheiro); protected readonly m = inject(Melhoria); protected readonly rotulo = rotulo;
   readonly l = input.required<Achado[]>(); readonly lugares = input.required<string[]>(); readonly parado = input(false); readonly passos = input<(Efeito & { g: number })[] | null>(null);
+  readonly falha = input(''); readonly denovo = output();
   readonly corrige = output<Achado>(); readonly busca = output<{ slot: string; plano: PlanoBusca }>();
   protected readonly gastos = computed(() => this.lugares().flatMap((slot) => { const a = this.m.analise(slot), l = (a?.minhas ?? []).filter((x) => semEfeito(x, a!.antes)).map((x) => x.pt || x.t); return l.length ? [{ slot, l }] : []; }));
   protected readonly cresce = computed(() => { const l = this.passos(); return l && { sim: l.filter((x) => x.g > 0.05).sort((a, b) => b.g - a.g).slice(0, 8).map((x) => ({ pt: x.pt || x.t, g: x.g })), nao: l.filter((x) => Math.abs(x.g) <= 0.05).slice(0, 14).map((x) => x.pt || x.t) }; });

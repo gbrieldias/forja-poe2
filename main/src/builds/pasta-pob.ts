@@ -39,7 +39,7 @@ export async function abre(raiz: string, arquivo: string): Promise<string> {
   const c = path.resolve(arquivo);
   if (!c.toLowerCase().startsWith(path.resolve(raiz).toLowerCase() + path.sep) || !/\.xml$/i.test(c)) throw new Error('Só abro builds da pasta do Path of Building.');
   const s = await fs.stat(c).catch(() => null);
-  if (!s) throw new Error('Não achei mais o arquivo dessa build. Escolha-a de novo em Builds salvas.');
+  if (!s) throw new Error('O arquivo dessa build não foi encontrado. Escolha-a de novo em Builds salvas.');
   if (s.size > 4_000_000) throw new Error('Esse arquivo é grande demais para ser uma build.');
   const x = await fs.readFile(c, 'utf8');
   if (!x.trimEnd().endsWith('</PathOfBuilding2>')) throw new Error('O Path of Building ainda está gravando esse arquivo, ou ele está incompleto.');

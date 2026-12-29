@@ -1,6 +1,6 @@
 // O Mobalytics só responde a um navegador. A página abre numa janela à vista, como num navegador comum; quando termina de carregar,
 // a build é lida dela uma vez e a janela fecha. Verificação do site, se aparecer, é a pessoa quem faz.
-import { BrowserWindow, session } from 'electron';
+import { app, BrowserWindow, session } from 'electron';
 
 const DELE = (h: string) => h === 'mobalytics.gg' || h.endsWith('.mobalytics.gg') || /(?:^|\.)challenges\.cloudflare\.com$/.test(h);
 const PRAZO = 180_000;
@@ -16,6 +16,7 @@ function sessao() {
       cb({ cancel: !/^(data|blob):/.test(d.url) && !(d.url.startsWith('https:') && DELE(h)) });
     });
     s.setPermissionRequestHandler((_, __, cb) => cb(false));
+    s.setPermissionCheckHandler(() => false);
     s.on('will-download', (e) => e.preventDefault());
   }
   return s;
@@ -23,7 +24,7 @@ function sessao() {
 export async function pagina(url: string, dona: BrowserWindow | null): Promise<string> {
   const w = new BrowserWindow({
     width: 1100, height: 760, title: 'Abrindo o guia do Mobalytics', autoHideMenuBar: true, backgroundColor: '#101113', ...(dona ? { parent: dona, x: dona.getPosition()[0] + 40, y: dona.getPosition()[1] + 40 } : {}),
-    webPreferences: { session: sessao(), sandbox: true, contextIsolation: true, nodeIntegration: false },
+    webPreferences: { session: sessao(), sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: !app.isPackaged },
   });
   w.webContents.setAudioMuted(true);
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

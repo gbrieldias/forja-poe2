@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { NumPipe, PctPipe, tom } from '../core/formato';
+import { NumPipe, PctPipe, SinalPipe, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { Arte } from '../shared/arte';
 import { Icone } from '../shared/icone';
@@ -8,10 +8,10 @@ import { SeletorFase } from '../shared/pecas';
 
 export const SITE = { pob: 'Path of Building', ninja: 'poe.ninja', mobalytics: 'Mobalytics', maxroll: 'Maxroll' };
 @Component({
-  selector: 'f-referencia', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Icone, SeletorFase, NumPipe, PctPipe, RouterLink],
+  selector: 'f-referencia', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Icone, SeletorFase, NumPipe, PctPipe, SinalPipe, RouterLink],
   template: `
     <div class="pag">
-      <div class="topo"><div><h1>Referência</h1><p>O guia que você segue. Ele nunca troca a sua build: os dois ficam lado a lado.</p></div></div>
+      <div class="topo"><div><h1>Build de referência</h1><p>Serve para comparar. Não altera a sua build.</p></div></div>
       <div class="col2">
         <div class="pilha">
           @if (loja.e().referencia; as r) {
@@ -23,7 +23,7 @@ export const SITE = { pob: 'Path of Building', ninja: 'poe.ninja', mobalytics: '
                   <dl class="par"><dt>Habilidades</dt><dd>{{ f.grupos.length }}</dd><dt>Peças</dt><dd>{{ f.pecas.length }}</dd><dt>Passivas</dt><dd>{{ f.passivas?.nos?.length ?? 0 }}</dd></dl></div>
                 @if (f.calcula) {
                   @if (loja.e().resumoFase?.conta; as c) { <table class="num"><thead><tr><th></th><th class="n">Referência</th><th class="n">Sua build</th><th class="n">Diferença</th></tr></thead><tbody>
-                    @for (l of lado(); track l[0]) { <tr><td class="fraco">{{ l[0] }}</td><td class="n">{{ l[1] | num }}</td><td class="n">{{ l[2] | num }}</td><td class="n" [class]="tom(l[2] - l[1])">{{ (l[2] / l[1] - 1) * 100 | pct: 0 }}</td></tr> }</tbody></table> }
+                    @for (l of lado(); track l[0]) { <tr><td class="fraco">{{ l[0] }}</td><td class="n">{{ l[1] | num }}</td><td class="n">{{ l[2] | num }}</td><td class="n" [class]="tom(l[2] - l[1])">{{ l[1] ? ((l[2] / l[1] - 1) * 100 | pct: 0) : (l[2] - l[1] | sinal: 0) }}</td></tr> }</tbody></table> }
                   <div class="fila"><button class="bt" [class.prim]="!loja.e().resumoFase" [disabled]="loja.e().calculandoFase" (click)="loja.tenta('ref.calcula', null)"><f-icone n="calcula" [t]="14" />{{ loja.e().calculandoFase ? 'Calculando…' : 'Calcular o dano desta fase' }}</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="loja.tenta('ref.usa', null, 'Copiando', $any(usou))">Copiar para as minhas builds</button></div>
                 } @else { <p class="aux prosa">O Path of Building não conseguiu montar esta fase, então aqui não há dano. Gemas, peças e passivas dá para comparar. Se você guardou este guia numa versão antiga da Forja, cole o link de novo.</p> }
                 @if (f.avisos.length) { <details class="alerta"><summary>{{ f.avisos.length === 1 ? 'Uma coisa do guia ficou' : f.avisos.length + ' coisas do guia ficaram' }} de fora da conta</summary><ul>@for (a of f.avisos; track a) { <li>{{ a }}</li> }</ul></details> }
@@ -54,7 +54,7 @@ export class Referencia {
   protected readonly site = SITE;
   protected readonly tom = tom;
   protected readonly apaga = signal('');
-  protected readonly lado = computed((): [string, number, number][] => { const r = this.loja.e().resumoFase?.conta, m = this.loja.conta(); return !r || !m ? [] : [['Dano por segundo', r.jogo?.dps ?? r.dps, (m.jogo?.dps ?? m.dps) / (m.jogo?.fator ?? 1)], ...([['Vida', 'Life'], ['Escudo de energia', 'EnergyShield'], ['Aguenta por golpe', 'TotalEHP'], ['Mana', 'Mana']] as const).map(([n, k]): [string, number, number] => [n, r.ficha[k], m.ficha[k]])]; });
+  protected readonly lado = computed((): [string, number, number][] => { const r = this.loja.e().resumoFase?.conta, m = this.loja.conta(); return !r || !m ? [] : [['Dano por segundo', r.jogo?.dps ?? r.dps, (m.jogo?.dps ?? m.dps) / (m.jogo?.fator ?? 1)], ...([['Vida', 'Life'], ['Escudo de energia', 'EnergyShield'], ['Vida efetiva (EHP)', 'TotalEHP'], ['Mana', 'Mana']] as const).map(([n, k]): [string, number, number] => [n, r.ficha[k], m.ficha[k]])]; });
   protected readonly usou = (r: { nome: string }): string => `${r.nome} agora é a sua build ativa.`;
   protected async traz(t: HTMLTextAreaElement): Promise<void> {
     if (!t.value.trim()) return this.loja.diz('Cole um link ou um código antes.', 'perda');

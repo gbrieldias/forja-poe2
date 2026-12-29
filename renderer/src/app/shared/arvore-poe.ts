@@ -19,7 +19,7 @@ interface Indice {
 }
 const pegador = (baixa: boolean) => async (nome: string): Promise<ArrayBuffer> => { const r = await fetch(`${RAIZ}${nome}${baixa ? '' : '?guardada'}`); if (!r.ok) throw new Error(nome); return r.arrayBuffer(); };
 /** A mesma folha em tamanhos cada vez menores: de longe, reduzir de uma vez só deixaria os desenhos serrilhados. */
-interface Folha { lado: number; niveis: CanvasImageSource[] }
+export interface Folha { lado: number; niveis: CanvasImageSource[] }
 const RAIZ = '/arte-arvore/', POR_LINHA = 16;
 /** Peças ainda comprimidas (BC1 e BC7): quem abre é a placa de vídeo, que também junta todas numa folha só. */
 class Placa {
@@ -61,7 +61,7 @@ class Placa {
   fecha(): void { this.g.getExtension('WEBGL_lose_context')?.loseContext(); }
 }
 const larg = (i: CanvasImageSource): [number, number] => [(i as ImageBitmap).width, (i as ImageBitmap).height];
-function menores(i: CanvasImageSource, lado: number, escura = false): Folha {
+export function menores(i: CanvasImageSource, lado: number, escura = false): Folha {
   const niveis: CanvasImageSource[] = [];
   let antes = i;
   for (let l = lado; l >= 8; l /= 2) {
@@ -69,7 +69,7 @@ function menores(i: CanvasImageSource, lado: number, escura = false): Folha {
     const [w, h] = larg(i), c = document.createElement('canvas'), g = c.getContext('2d')!;
     c.width = Math.round((w * l) / lado); c.height = Math.round((h * l) / lado);
     g.imageSmoothingQuality = 'high'; g.drawImage(antes, 0, 0, c.width, c.height);
-    if (escura && l === lado) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#808080'; g.fillRect(0, 0, c.width, c.height); }
+    if (escura && l === lado) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#808080'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(antes, 0, 0, c.width, c.height); }
     niveis.push(c); antes = c;
   }
   return { lado, niveis };
@@ -126,7 +126,7 @@ const MOLDURA = { comum: 0, atributo: 0, notavel: 3, chave: 6, joia: 9 } as cons
 /** Pontos de conjunto de armas, nas cores que o Path of Building usa. */
 export const CORES_CONJUNTO = { 1: '#dd4b3e', 2: '#3fbf4f', 3: '#4f8fe8' } as const;
 /** Linha do jogo, de fora para dentro: [largura, cor], medidas nas imagens de ligação dele. */
-const LINHA: Record<'solta' | 'pega' | 'solta-asc' | 'pega-asc', [number, string][]> = {
+export const LINHA: Record<'solta' | 'pega' | 'solta-asc' | 'pega-asc', [number, string][]> = {
   solta: [[11, '#5e5846'], [7, '#0b0a04'], [4, '#2c200e']],
   pega: [[29, 'rgb(120 98 56 / .22)'], [21, 'rgb(159 129 74 / .55)'], [13, '#8e5d24'], [11, '#ffd784'], [7, '#5f4509'], [5, '#f3e4b8'], [2.4, '#fff']],
   'solta-asc': [[29, 'rgb(41 41 41 / .3)'], [17, '#101010'], [11, '#050504'], [5, '#2a261d']],

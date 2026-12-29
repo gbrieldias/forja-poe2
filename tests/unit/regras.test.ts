@@ -77,7 +77,7 @@ test('links conhecidos', () => {
   assert.equal((reconhece('pobb.in/AbC') as { url: string }).url, 'https://pobb.in/pob/AbC');
   assert.equal((reconhece('https://mobalytics.gg/poe-2/builds/x-y?a=activeVariantId%2C8') as { fase: string }).fase, '8');
   assert.equal(reconhece('https://maxroll.gg/poe2/planner/ab12').tipo, 'maxroll');
-  assert.throws(() => reconhece('https://exemplo.com/abc'), /Não conheço/);
+  assert.throws(() => reconhece('https://exemplo.com/abc'), /Link não reconhecido/);
 });
 test('só abre sites da lista', () => {
   assert.ok(siteLiberado('https://www.pathofexile.com/trade2/search/poe2/Standard/x'));

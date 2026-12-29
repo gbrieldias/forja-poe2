@@ -1,5 +1,5 @@
 // Achar um atributo pelo nome que a pessoa usa. Os nomes vêm no idioma dos itens, que quase sempre é o inglês, e quem digita pode escrever em português.
-const limpa = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+import { dobra as limpa } from './texto';
 /** Palavras soltas do português e como o jogo as escreve em inglês. Nenhuma tradução de linha inteira: isso é da tabela do jogo. */
 const EM_INGLES: Record<string, string[]> = {
   vida: ['life'], mana: ['mana'], escudo: ['energy shield'], energia: ['energy'], armadura: ['armour'], evasao: ['evasion'], resistencia: ['resistance'], fogo: ['fire'], frio: ['cold'], gelo: ['cold'], raio: ['lightning'], caos: ['chaos'], fisico: ['physical'], elemental: ['elemental'], elementais: ['elemental'],

@@ -44,6 +44,21 @@ De 100 a 180 ms, só como resposta ao que a pessoa fez, e nenhum com Animações
 - `.col2`, `.col2.lado`, `.col3`: colunas que se juntam pela largura do espaço, não da janela.
 - Ícones de função: traço do Lucide em `arte/linha`, na cor do texto. Item, habilidade, moeda e passiva nunca têm ícone genérico: só a imagem do jogo.
 
+- `f-abrindo` (`erro`, `denovo`): enquanto a tela abre, e o erro com "Tentar de novo". Nada de texto solto fora de um quadro.
+- Cor da gema: classe `gem` com `c-forca`, `c-destreza` ou `c-inteligencia`. Vira um ponto antes do nome; o nome fica na cor do texto, para não parecer erro.
+- Uma ação dourada (`.prim`) por tela. Ação que se repete em cada linha é `.leve`.
+
+## Medidas
+
+- Espaços de 4 em 4: 4, 8, 12, 16 e 24. Entre quadros, 12. Dentro do quadro, 14 dos lados.
+- Título, texto e tabela do quadro começam na mesma margem. `.leve` no começo da linha leva `rente`, para alinhar a letra e não a caixa.
+- O lugar da barra de rolagem fica reservado, para a página não andar. Item ativo do menu muda de cor, não de peso.
+- Número em coluna à direita, com `num`. Linha longa de texto para em 72 letras.
+
+## Nomes
+
+Um só para cada coisa: Minha build, Build de referência, Importar uma build pronta, Equipamento, Melhorar equipamento, Comparar peça, Consultar preço, Habilidade principal, Árvore passiva, Ajustes, Painéis no jogo, Histórico, Limpar filtros, Valor estimado. "A Forja", no feminino.
+
 ## Imagens do jogo
 
 - `f-arte` (`peca`, `gema`, `passiva` ou `classe`; `t` é o lado): caixa fixa, imagem inteira, na proporção dela. Sem imagem, contorno tracejado. Classe `caixinha` põe fundo mais claro: usar em miniatura de peça, porque arma escura some no painel.

@@ -139,7 +139,6 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'item.waystone': obj({ texto: item }),
   'craft.pronto': obj({ texto: item }),
   'item.cabe': obj({ slot, raw: item, tipo: um(['Prefix', 'Suffix'] as const), nivel: num(1, 100) }),
-  'melhora.rende': obj({ slot, nivel: num(1, 100) }),
   'melhora.passos': nada,
   'melhora.ordem': obj({ fixo: sim }),
   'melhora.compras': obj({ slot, teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100) }),

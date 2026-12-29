@@ -56,7 +56,7 @@ function religa(j: Personagem, l: PersonagemLog, d: DadosArvore, p: Pontos): num
 }
 export function doRegistro(l: PersonagemLog, d: DadosArvore, p: Pontos): Personagem {
   const c = classeDe(d, numeros(anda(new Set(), l.passos), p), l.classe);
-  if (!c) throw new Error('O registro mostra esse personagem, mas não consegui descobrir a classe dele. Escolha a classe em "Meu personagem não está na lista".');
+  if (!c) throw new Error('O registro mostra esse personagem, mas não a classe dele. Escolha a classe em "Meu personagem não está na lista".');
   const j = novo(l.nome, c.classe, c.asc, l.nivel);
   segue(j, l, d, p);
   j.nosDe = 'registro';
@@ -87,7 +87,7 @@ export function ponto(j: Personagem, no: number, conjunto: Conjunto, d: DadosArv
     return foi > 1 ? `${nome} e mais ${foi - 1} que dependiam dele, desmarcados` : `${nome}, desmarcado`;
   }
   const l = caminho(d, [...tem], no);
-  if (!l.length) throw new Error('Não achei caminho até esse ponto.');
+  if (!l.length) throw new Error('Nenhum caminho encontrado até esse ponto.');
   j.nos = [...new Set([...tem, ...l, ...fora])];
   if (conjunto) soNo(j, l, conjunto);
   return l.length > 1 ? `${nome} e ${l.length - 1} no caminho, marcados` : `${nome}, marcado`;

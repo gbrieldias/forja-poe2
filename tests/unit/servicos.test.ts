@@ -47,7 +47,7 @@ test('queda rápida da internet e site reiniciando são tentados mais uma vez', 
 test('resposta que para no meio, resposta ilegível e site fora da lista viram mensagem', async () => {
   const quebra = () => new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array([1])); }, pull(c) { c.error(new Error('caiu')); } }));
   site(quebra); await assert.rejects(baixa(U), /parou no meio/);
-  site(diz(200, '<html>')); await assert.rejects(mercado(''), /não consegui ler/);
+  site(diz(200, '<html>')); await assert.rejects(mercado(''), /não pôde ser lida/);
   pedidos = []; site(diz(200)); await assert.rejects(baixa('https://exemplo.com/'), /não está na lista/); await assert.rejects(baixa('http://poe.ninja/'), /não está na lista/);
   assert.equal(pedidos.length, 0);
   site(diz(302, '', { location: 'https://exemplo.com/' })); await assert.rejects(baixa(U), /não está na lista/);
@@ -240,5 +240,5 @@ test('versão: arquivo trocado, sem conferência ou de outro site é recusado, e
   assert.match(await tenta(a({ browser_download_url: 'https://mal.com/x.zip' }), bom), /endereço/);
   assert.match(await tenta(a({ name: 'outro.txt' }), bom), /sem o arquivo/);
   // o arquivo certo, mas que não é um pacote da Forja: também não troca nada
-  assert.match(await tenta(a({}), bom), /Não consegui abrir/);
+  assert.match(await tenta(a({}), bom), /Não foi possível abrir/);
 });
