@@ -2,7 +2,7 @@
 import type { CaminhoCraft, OficinaCraft } from '../../../shared/tipos';
 
 export function leOficina(t: string, nivel: number | null): OficinaCraft {
-  const r: OficinaCraft = { nome: '', rar: '', base: '', ilvl: '', nova: false, prefixos: '', sufixos: '', aviso: '', nivel, tipo: '', mods: [], grupos: [], alvo: null, caminhos: [], truques: [], mortos: [] };
+  const r: OficinaCraft = { nome: '', rar: '', base: '', ilvl: '', nova: false, prefixos: '', sufixos: '', aviso: '', nivel, tipo: '', mods: [], grupos: [], alvo: null, caminhos: [], pesos: '', situacoes: [], truques: [], mortos: [] };
   let c: CaminhoCraft | undefined, alvo = '';
   for (const l of t.split('\n')) {
     const [k, ...v] = l.split('\t');
@@ -18,6 +18,11 @@ export function leOficina(t: string, nivel: number | null): OficinaCraft {
     else if (k === 'X') c?.riscos.push(v[0]);
     else if (k === 'O') c?.notas.push(v[0]);
     else if (k === 'B') c?.outras.push(v[0]);
+    else if (k === 'E') r.pesos = v[0];
+    else if (k === 'S') r.situacoes.push({ nome: v[0], texto: v[1], l: [], todas: [], travas: [] });
+    else if (k === 'W') r.situacoes.at(-1)?.todas.push({ passos: v[0], chance: v[1], vezes: Number(v[2]) || 0, custo: v[3], medio: v[4], ilvl: v[5] ?? '' });
+    else if (k === 'L') r.situacoes.at(-1)?.travas.push({ nome: v[0], texto: v[1], lado: v[2], custo: v[3] });
+    else if (k === 'V') r.situacoes.at(-1)?.l.push({ qual: v[0], passos: v[1].split(' + '), chance: v[2], garantido: v[2] === 'garantido', vezes: Number(v[3]) || 0, custo: v[4], medio: v[5], ilvl: v[6], confianca: v[7], aviso: v[8] ?? '' });
     else if (k === 'D') r.truques.push({ nome: v[0], texto: v[1], confianca: v[2], serve: v[3] === '1' });
     else if (k === 'F') r.mortos.push({ nome: v[0], texto: v[1] });
   }

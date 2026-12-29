@@ -567,6 +567,7 @@ function inicia(): void {
     'novidades.vista': () => { forja.viuNovidades(); return novas(); },
     'janela.faz': ({ o }) => { if (o === 'fecha') { motivo = 'X da janela'; janela?.close(); } else if (o === 'minimiza') janela?.minimize(); else if (janela?.isMaximized()) janela.unmaximize(); else janela?.maximize(); },
     'janela.abre': ({ rota }) => { volta(); manda(janela, 'rota', rota); },
+    'craft.bases': () => forja.basesDeCraft(),
     'craft.caminhos': async (a) => { await forja.mercadoVelho(); return forja.caminhos(a); },
     'mapas.estado': async () => { await olhaMapas(); return estadoMapas(); },
     'mapas.arvore': () => mapas.arvore(),

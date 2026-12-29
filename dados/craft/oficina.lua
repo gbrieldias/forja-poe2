@@ -2,9 +2,11 @@
 -- M.linhas: H id, nome, raridade, base, item level, base nova (0/1), tem alvo, medindo, prefixos, sufixos   N recado   I recado sobre a peça
 -- M id, lado, texto, tier, marca, estado (0 fica, 1 pode sair, 2 não sai)   G título   A id, nome, até, lado, de onde, rende, guia, tem, escolhido
 -- T nome, tier pedido, texto do tier, quantos tiers   R nome, variante, base, chance, de onde vem a chance, custo, confiança, falta preço
+-- E de onde vêm os pesos   S situação da peça, explicação   V qual (chance, custo ou os dois), receita, chance, tentativas, custo de uma, custo médio, item level, confiança, aviso
+-- W receita, chance, tentativas, custo de uma, custo médio, item level: todas as formas daquela situação   L o que dá para travar antes: currency, modificador, lado, custo médio
 -- P passo, custo   X risco   O nota   B alternativa   D truque, texto, confiança, serve aqui   F não funciona mais, motivo
 local M = {}
-local regras, CRAFT -- craft.lua e craft.json, lidos quando a aba abre
+local regras, melhores, CRAFT -- craft.lua, melhores.lua e craft.json, lidos quando a aba abre
 local ajuda, chave, valorDe, PT, grupoDe, GRUPOS
 local pecas = {} -- por lugar: { alvo, nivel, sai = {[id]=true}, nova }
 local onde, avulso, rende, sujo, rotas, motivo = nil, nil, nil, true, {}, nil
@@ -21,7 +23,20 @@ local function carregar()
 	if CRAFT then return end
 	local json = require("dkjson")
 	local function ler(n) local f = io.open(PASTA .. n, "rb") local s = f:read("*a") f:close() return (json.decode(s)) end
-	regras, CRAFT = dofile(PASTA .. "craft.lua"), ler("craft.json")
+	regras, melhores, CRAFT = dofile(PASTA .. "craft.lua"), dofile(PASTA .. "melhores.lua"), ler("craft.json")
+	-- sem as listas no craft.json, as essências saem da tabela do Path of Building; as que dão um atributo sorteado ficam de fora
+	local tem = {} for _, m in ipairs(CRAFT.metodos) do tem[m.nome] = true end
+	local l = {} for _, e in pairs(data.essences or {}) do if not tem[e.name] then l[#l + 1] = e end end
+	table.sort(l, function(a, b) return a.name < b.name end)
+	for _, e in ipairs(l) do
+		local mods, classes = {}, {}
+		for c, id in pairs(e.mods or {}) do local m = data.itemMods.Item[id]
+			if m and m.group and (m.type == "Prefix" or m.type == "Suffix") and not id:find("^EssenceDisplay") then c = CRAFT.apelidos[c] or c classes[#classes + 1] = c
+				mods[c] = { { id = id, grupo = m.group, lado = m.type, nivel = m.level, texto = { m[1], m[2] }, conflita = CRAFT.familias[m.group] or { m.group } } } end end
+		table.sort(classes)
+		local troca = not (e.name:find("^Lesser Essence of") or e.name:find("^Greater Essence of")) and (e.name:find("^Perfect ") or e.tierLevel == 1) and true or false
+		if #classes > 0 then CRAFT.metodos[#CRAFT.metodos + 1] = { id = "pob-" .. e.name:lower():gsub("[^%w]+", "-"), nome = e.name, tipo = troca and "troca" or "essencia", familia = "essencia", raridadeEntra = troca and "RARE" or "MAGIC", raridadeSai = troca and "igual" or "RARE", poe = 1, tira = troca and 1 or 0, classes = classes, mods = mods } CRAFT.doPob = true end
+	end
 end
 local function meu() local k = onde or "" pecas[k] = pecas[k] or { sai = {} } return pecas[k] end
 local function item() if onde == "avulso" then return avulso and avulso.item end local s = onde and ajuda.slots()[onde] return s and ajuda.itens()[s.selItemId] end
@@ -148,6 +163,47 @@ local function calcular()
 	rotas, motivo = regras.rotas(CRAFT, x, { grupo = o.grupo, lado = o.lado, nivel = p.nivel }, { mods = data.itemMods, preco = ajuda.preco })
 	if p.nova then for _, r in ipairs(rotas) do r.base = "nova" end end
 end
+------------------------------------------------------------------ do zero e por situação da peça
+local todas
+function M.bases() -- uma base para cada conjunto de modificadores que pode cair: as outras do mesmo tipo dão a mesma conta
+	if todas then return todas end
+	carregar()
+	local tem, usa = { Jewel = true }, {}
+	for _, m in ipairs(CRAFT.metodos) do if m.tipo == "osso" then for _, c in ipairs(m.classes or {}) do tem[c] = true end end end
+	for _, f in ipairs({ "Item", "Jewel", "Desecrated", "Bloodmarked" }) do for _, m in pairs(data.itemMods[f] or {}) do for _, k in ipairs(type(m) == "table" and m.weightKey or {}) do usa[k] = true end end end
+	local por, l, rotulos = {}, {}, {}
+	for _, b in pairs(data.itemBases) do
+		local nome, cl = b.name, CRAFT.apelidos[b.type] or b.type
+		if nome and tem[cl] and not b.hidden and b.tags and (cl == "Jewel" or not b.tags.not_for_sale) then
+			local t = {} for k in pairs(b.tags) do if usa[k] then t[#t + 1] = k end end table.sort(t)
+			local k, nv = cl .. "|" .. (b.subType or "") .. "|" .. table.concat(t, ","), b.req and b.req.level or 0
+			local g = por[k] if not g then g = { tipo = cl, sub = b.subType or "", n = 0, nv = -1 } por[k] = g l[#l + 1] = g end
+			g.n = g.n + 1 if nome:find("^Rune%a+ed ") then nv = -.5 end
+			if nv > g.nv or nv == g.nv and nome < g.nome then g.nv, g.nome = nv, nome end
+		end
+	end
+	for _, g in ipairs(l) do local k = g.tipo .. "|" .. g.sub rotulos[k] = (rotulos[k] or 0) + 1 end
+	for _, g in ipairs(l) do g.unico = rotulos[g.tipo .. "|" .. g.sub] == 1 end
+	table.sort(l, function(a, b) if a.tipo ~= b.tipo then return a.tipo < b.tipo end if a.sub ~= b.sub then return a.sub < b.sub end return a.nome < b.nome end)
+	todas = l
+	return l
+end
+local SITUACOES = {
+	{ "base", "Peça nova, do zero", "Use bases Normal e recomece a cada erro. É onde um modificador raro costuma sair mais barato: comece por ele." },
+	{ "trava", "Travar este atributo com Fracturing Orb", "Um modificador Fractured nunca mais sai: depois dele, o resto da peça pode ser refeito à vontade. Cada tentativa gasta uma base." },
+	{ "aposta", "Apostar com Chaos, com outro modificador travado", "Garanta outro atributo com uma Essence, trave-o com Fracturing Orb (1 em 4) e repita Chaos até sair o que você quer. O travado fica." },
+	{ "livre", "Apostar com Chaos numa Rare sem nada bom", "Repita até sair. Qualquer modificador da peça pode sumir a cada uso." },
+	{ "solto", "Só um modificador pode sair", "O resto da peça está vazio ou Fractured, então só o erro sai. Repita até acertar." },
+	{ "vazio", "Lado do atributo sem nada a proteger", "O outro lado já está bom. O erro sai com Orb of Annulment e o omen desse lado." },
+	{ "travado", "Os outros dois desse lado estão Fractured", "O erro sai com um Alloy ou uma Essence barata, sem Omen of Light.", "O outro desse lado está Fractured" },
+	{ "ultimo", "Último modificador, com cinco bons soltos", "É a situação mais cara. Deixe para o fim só o que é garantido ou exclusivo de Desecration.", "Último modificador, com três bons soltos" },
+	{ "forja", "Reforge, uma vez por peça", "A marca vira um modificador novo, já Fractured, bom ou ruim. Não há segunda tentativa na mesma peça." },
+}
+local function porSituacao(it, o, nivel) -- a de maior chance e a de menor custo médio, em cada estado em que a peça pode estar
+	local base, alvo, h = { classe = it.type, tags = it.base.tags }, { grupo = o.grupo, lado = o.lado, nivel = nivel }, { mods = data.itemMods, preco = ajuda.preco }
+	local R = melhores.calcular(CRAFT, base, alvo, h)
+	return melhores.resumo(R), R, melhores.travas(CRAFT, base, h, alvo)
+end
 function M.falta() return onde and item() and item().rarity ~= "UNIQUE" and rende == nil and onde ~= "avulso" and true or false end
 function M.medir() -- quanto cada atributo, no melhor tier que a peça alcança, soma à peça de hoje
 	local it = item()
@@ -241,6 +297,27 @@ function M.linhas()
 			for _, x in ipairs({ r.nota or false, r.notaErro or false }) do if x then t[#t + 1] = "O\t" .. limpo(x) end end
 			for _, x in ipairs(r.alternativas or {}) do t[#t + 1] = "B\t" .. limpo(x.nome) .. ": " .. pcento(x.chance) .. (x.custoMedio and ", média de " .. ajuda.dinheiro(x.custoMedio) or x.custo and x.custo > 0 and ", " .. ajuda.dinheiro(x.custo) .. " por tentativa" or "") end
 		end
+	end
+	if o then
+		t[#t + 1] = "E\tO jogo não publica o peso de cada modificador. Aqui todos pesam igual, então um modificador raro sai menos vezes do que a conta diz." .. (CRAFT.doPob and " Alloys, Liquid Emotions e as Essences of Enhancement e of the Infinite não entram na conta." or "")
+		local s, R, travas = porSituacao(it, o, p.nivel) local joia = it.type == "Jewel"
+		for _, c in ipairs(SITUACOES) do local x = s[c[1]] if x then
+			t[#t + 1] = "S\t" .. (joia and c[4] or c[2]) .. "\t" .. c[3]
+			local dois = x.barata and x.barata ~= x.chance
+			for i, r in ipairs({ x.chance, dois and x.barata or nil }) do
+				local certo, avisos = r.p >= .9995, { r.aviso }
+				local ref = {} for _, m in ipairs(CRAFT.metodos) do if m.precoRef and not ajuda.preco(m.nome) and r.receita:find(m.nome, 1, true) then ref[#ref + 1] = m.nome end end
+				if #ref > 0 then avisos[#avisos + 1] = "Preço de " .. table.concat(ref, ", ") .. " em " .. CRAFT.precoRefData .. "." end
+				t[#t + 1] = table.concat({ "V", dois and (i == 1 and "Maior chance" or "Menor custo médio") or x.barata and "Maior chance e menor custo" or "Maior chance", limpo(r.receita), certo and "garantido" or pcento(r.p), certo and "" or math.ceil(1 / r.p),
+					r.custo and ajuda.dinheiro(r.custo) or "sem preço", not certo and r.medio and ajuda.dinheiro(r.medio) or "", r.ilvl or "", CONF[r.confianca] or r.confianca, limpo(table.concat(avisos, " ")) }, "\t")
+			end
+			local tudo = melhores.formas(R, c[1])
+			if #tudo > (dois and 2 or 1) then for _, r in ipairs(tudo) do local certo = r.p >= .9995
+				t[#t + 1] = table.concat({ "W", limpo(r.receita), certo and "garantido" or pcento(r.p), certo and "" or math.ceil(1 / r.p), r.custo and ajuda.dinheiro(r.custo) or "sem preço", not certo and r.medio and ajuda.dinheiro(r.medio) or "", r.ilvl or "" }, "\t") end end
+			if c[1] == "aposta" then for _, x in ipairs(travas) do t[#t + 1] = table.concat({ "L", x.nome, limpo(x.texto), x.lado == "Prefix" and "prefixo" or "sufixo", x.custo and ajuda.dinheiro(x.custo) or "sem preço" }, "\t") end end
+		end end
+		t[#t + 1] = "S\tApostas sem chance publicada\tVaal Orb corrompe a peça e pode trocar modificadores: use só no que você aceita perder. Omen of Sanctification multiplica cada valor por 78% a 122% e trava a peça. Hinekora's Lock mostra antes o que a próxima currency fará."
+		if joia then t[#t + 1] = "S\tBloodstone of Sevira\tServe em jewel Rare, mas o jogo ainda não publicou que modificador ela dá. Por isso fica fora da conta." end
 	end
 	local tr = {}
 	for k, x in ipairs(CRAFT.truques) do local s, u = false, x.usa and x.usa[1] or "" -- vale o que o truque usa em primeiro lugar, em qualquer dos lados ou lordes

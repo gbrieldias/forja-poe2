@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.25.0 (29/12/2026)
+
+- **Craft do zero:** escolha uma base em Craft, sem precisar de peça nem de build, e o prefixo ou sufixo.
+- **Melhor caminho em cada situação:** peça nova, travar com Fracturing Orb, apostar com Chaos (com ou sem outro modificador travado), lado livre, último modificador e Reforge. Cada uma com a maior chance, a mais barata e a lista de todas as formas (`dados/craft/melhores.lua`, docs/CALCULATIONS.md).
+- **Essences** entram nos caminhos, tiradas da tabela do Path of Building.
+- Forgemarks e Bloodvials com preço de referência de 29/12 quando o poe.ninja não os lista.
+- `craft.lua`: Chaos puro quando só um modificador pode sair, Whittling repetido e limpeza mais barata do erro de Desecration.
+
 ## 0.24.1 (29/12/2026)
 
 - **Guia de farm, só dados:** zona corrompida da Weylin Acropolis em Expedition e Abyss, chefe do mapa primeiro no Rite of the Nameless, e o motivo do Vaal Temple com a medição do Fubgun.

@@ -2468,6 +2468,7 @@ function F.oficina(a)
   })
   local c = dofile("../../craft/linhas.lua")
   for _, l in ipairs(a.guia or {}) do guia[c.chave(l)] = true end
+  if a.listar then local l = {} for i, b in ipairs(Oficina.bases()) do l[i] = { tipo = b.tipo, sub = b.sub, nome = b.nome, unico = b.unico, n = b.n } end return { bases = l } end
   local it = Oficina.abrir(a)
   if not it then error("SEMPECA", 0) end
   if a.medir and gi and not a.raw then

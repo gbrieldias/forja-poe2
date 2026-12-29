@@ -476,14 +476,21 @@ export interface Vigia { id: string; nome: string; link: string; liga: string; l
 export interface EstadoVersao { tipo: 'portatil' | 'instalada' | 'dev'; atual: string; publicada: boolean; etapa: '' | 'procurando' | 'emdia' | 'tem' | 'baixando' | 'instalando' | 'erro'; nova: string; notas: string; link: string; progresso: number; texto: string; quando: number }
 
 // ---------- craft ----------
-export interface PedidoCraft { slot: string; raw?: string; alvo?: string; nivel?: number; passo?: number; sai: string[]; nova: boolean }
+/** `base`: do zero, numa base do jogo, sem peça nem build */
+export interface PedidoCraft { slot: string; raw?: string; base?: string; alvo?: string; nivel?: number; passo?: number; sai: string[]; nova: boolean }
 /** `estado`: 0 fica, 1 pode sair, 2 travado */
 export interface ModCraft { id: string; lado: string; texto: string; tier: string; marca: string; estado: 0 | 1 | 2 }
 export interface AlvoCraft { id: string; nome: string; ate: string; lado: string; so: string; rende: string; tem: boolean }
 export interface CaminhoCraft { nome: string; variante: string; nova: boolean; chance: string; garantido: boolean; fonte: string; custo: string; confianca: string; falta: string; passos: { texto: string; custo: string }[]; riscos: string[]; notas: string[]; outras: string[] }
+/** Uma forma de chegar ao atributo numa situação da peça. `vezes`: tentativas em média; `medio`: custo até acertar, com a limpeza dos erros. */
+export interface FormaCraft { qual: string; passos: string[]; chance: string; garantido: boolean; vezes: number; custo: string; medio: string; ilvl: string; confianca: string; aviso: string }
+/** `l`: a de maior chance e a mais barata; `todas`: a lista inteira, quando há mais; `travas`: o que dá para deixar Fractured antes de apostar com Chaos */
+export interface SituacaoCraft { nome: string; texto: string; l: FormaCraft[]; todas: { passos: string; chance: string; vezes: number; custo: string; medio: string; ilvl: string }[]; travas: { nome: string; texto: string; lado: string; custo: string }[] }
+/** `nome`: uma base que representa as `n` do mesmo tipo em que caem os mesmos modificadores */
+export interface BaseCraft { tipo: string; sub: string; nome: string; unico: boolean; n: number }
 export interface OficinaCraft {
   nome: string; rar: string; base: string; ilvl: string; nova: boolean; prefixos: string; sufixos: string; aviso: string; nivel: number | null; tipo: string; mods: ModCraft[];
-  grupos: { nome: string; l: AlvoCraft[] }[]; alvo: { id: string; nome: string; tier: number; texto: string; de: number; recado: string } | null; caminhos: CaminhoCraft[];
+  grupos: { nome: string; l: AlvoCraft[] }[]; alvo: { id: string; nome: string; tier: number; texto: string; de: number; recado: string } | null; caminhos: CaminhoCraft[]; pesos: string; situacoes: SituacaoCraft[];
   truques: { nome: string; texto: string; confianca: string; serve: boolean }[]; mortos: { nome: string; texto: string }[];
 }
 // ---------- mapas ----------
@@ -705,6 +712,7 @@ export interface Api {
   'janela.abre': { a: { rota: string }; r: null };
   /** `slot`: a peça em uso; `raw`: uma peça colada. O resto é o que a pessoa escolheu na tela */
   'craft.caminhos': { a: PedidoCraft; r: OficinaCraft };
+  'craft.bases': { a: void; r: BaseCraft[] };
   /** tempo por mapa, Atlas e Rota, pelo registro do jogo */
   'mapas.estado': { a: null; r: EstadoMapas };
   'mapas.arvore': { a: null; r: ArvoreAtlas };
