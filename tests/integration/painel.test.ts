@@ -58,3 +58,21 @@ test('nível e DPS digitados à mão valem para qualquer habilidade, e os suport
   await f.doPainel({ en: 'Snipe', dps: null }); perto(s('Snipe').jogo!, conta, 0.001); assert.deepEqual(f.perfil!.jogo!.skills.find((x) => x.en === 'Snipe')!.suportes, ['Rapid Attacks II']);
   await assert.rejects(f.doPainel({ en: 'Nada', dps: 1 }));
 });
+test('os cálculos extras partem do número do jogo e não mexem nele; a Mark não entra na habilidade', async () => {
+  await poe(); await f.doPainel({ en: 'Ice Shot', dps: 50969 });
+  const x = await f.extrasDano(), c = f.estado().resumo!.conta!, de = (id: string) => x.inimigos.find((i) => i.id === id)!.dps;
+  assert.deepEqual(x.inimigos.map((i) => i.id), ['mapa', 'raro', 'boss', 'pinaculo']);
+  assert.ok(de('mapa') > de('boss') && de('boss') >= de('pinaculo') && de('pinaculo') > 0, JSON.stringify(x.inimigos));
+  assert.ok(c.alcance!.projeteis! > 1); assert.equal(c.jogo!.faixa!.length, 5); assert.ok(c.jogo!.critico! > 0);
+  perto(dps(), 50969, 0.001); assert.equal(f.perfil!.cenario, 'build');
+  const antes = c.dps; await f.calcula(); perto(f.estado().resumo!.conta!.dps, antes, 1e-9); perto(dps(), 50969, 0.001);
+  // com ou sem Mark, e mesmo com a opção antiga guardada ligada, o dano da habilidade é o mesmo
+  for (const mark of [0, 1]) { await poe((j) => { j.skills = j.skills.filter((s) => mark || !/ Mark$/.test(s.en)); }); f.perfil!.combate = { mark }; await f.calcula(); perto(dps(), 50969.8, 0.01); }
+});
+test('a qualidade digitada muda a conta, e o DPS do jogo continua sendo o do jogo', async () => {
+  await poe((j) => { j.skills[0].qualidade = 0; });
+  const s = () => f.estado().resumo!.skills.find((x) => x.gema === 'Ice Shot')!, era = s().nivel;
+  await f.doPainel({ en: 'Ice Shot', qualidade: 20 });
+  assert.equal(s().qualidade, 20); assert.equal(s().nivel, era); assert.equal(f.perfil!.jogo!.skills[0].qualidade, 20);
+  await f.doPainel({ en: 'Ice Shot', dps: 50969 }); perto(dps(), 50969, 0.001); await f.doPainel({ en: 'Ice Shot', qualidade: 10 }); assert.equal(s().qualidade, 10); perto(dps(), 50969, 0.001);
+});

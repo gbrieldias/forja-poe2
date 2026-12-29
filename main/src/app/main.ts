@@ -406,6 +406,7 @@ function inicia(): void {
     'build.desfaz': () => forja.desfaz(),
     'build.ajusta': (a) => forja.ajusta(a),
     'build.tela': (a) => forja.doPainel(a),
+    'build.extras': () => forja.extrasDano(),
     'build.conjunto': ({ tipo, i }) => forja.conjunto(tipo, i),
     'build.veste': ({ slot, raw }) => forja.veste(slot, raw),
     'build.larga': ({ slot }) => forja.larga(slot),

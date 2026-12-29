@@ -10,7 +10,8 @@ const conta = (dps: number) => ({ dps: 900, jogo: { dps, medio: 500, velocidade:
 test('a conta parte do DPS que o jogo mostra, e a troca entra em cima dele', () => {
   const f = fatorTela(48820, 45217)!, antes = naTela(conta(45217), f), depois = naTela(conta(45217 * 1.1), f);
   assert.equal(Math.round(antes.jogo!.dps), 48820); assert.equal(Math.round(depois.jogo!.dps), 53702); assert.equal(Math.round(antes.jogo!.semRage!), 24410);
-  assert.equal(antes.dps, 900); assert.equal(antes.jogo!.medio, 500);
+  // o dano médio acompanha: DPS é o médio vezes os usos por segundo
+  assert.equal(antes.dps, 900); assert.equal(Math.round(antes.jogo!.medio), 540);
 });
 test('longe demais da conta, o número do jogo não é usado', () => {
   assert.equal(fatorTela(48820, 10000), null); assert.equal(fatorTela(100, 45217), null); assert.equal(fatorTela(48820, 0), null);

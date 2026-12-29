@@ -22,7 +22,7 @@ export const gemaDoId = (id: string): string => id.replace(/#\d+$/, '');
 export function naTela(c: Conta, f?: number): Conta {
   if (!f || !c.jogo) return c;
   const { semRage, comRage, luta } = c.jogo;
-  return { ...c, jogo: { ...c.jogo, dps: c.jogo.dps * f, ...(semRage != null ? { semRage: semRage * f } : {}), ...(comRage != null ? { comRage: comRage * f } : {}), ...(luta != null ? { luta: luta * f } : {}), fator: f } };
+  return { ...c, jogo: { ...c.jogo, dps: c.jogo.dps * f, medio: c.jogo.medio * f, ...(semRage != null ? { semRage: semRage * f } : {}), ...(comRage != null ? { comRage: comRage * f } : {}), ...(luta != null ? { luta: luta * f } : {}), fator: f } };
 }
 export function resumoNaTela<T extends Resumo>(r: T, tela: Record<string, DpsTela> = {}): T {
   if (!Object.keys(tela).length) return r;

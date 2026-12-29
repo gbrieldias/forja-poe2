@@ -46,9 +46,11 @@ export interface Conta {
   /** Conjunto de armas que a habilidade usa: 1, 2 ou 3 */
   conjunto?: number;
   /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
-  jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number; /** com o que veio ligado na build e o painel do jogo não conta */ luta?: number; deLuta?: string[]; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
+  jogo?: { dps: number; medio: number; velocidade: number; critico?: number; multi?: number; /** dano de cada tipo por golpe, sem crítico */ faixa?: { t: string; min: number; max: number }[]; /** cada uso bate com as duas armas, e o painel mostra a média dos dois golpes */ golpes?: number; semRage?: number; comRage?: number; /** com o que veio ligado na build e o painel do jogo não conta */ luta?: number; deLuta?: string[]; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
   /** nesta comparação, o dano julgado é o da tela do jogo, e não o contra o inimigo */
   peloJogo?: boolean;
+  /** O que a habilidade tem e o painel do jogo não multiplica */
+  alcance?: { projeteis?: number; atravessa?: number; divide?: number; separa?: number; corrente?: number; raio?: number; totens?: number; lacaios?: number };
   ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
   /** O que pede mais atributo do que o personagem tem, e por isso o jogo desliga */
   pede?: SemAtributo[];
@@ -88,6 +90,8 @@ export type Selo = 'Excelente' | 'Significativo' | 'Upgrade' | 'Marginal' | 'Equ
 export type Medida = 'dps' | 'medio' | 'rajada' | 'ambush' | 'continuo' | 'outras' | 'velocidade' | 'critico' | 'multcritico' | 'ehp' | 'golpe' | 'vida' | 'escudo' | 'armadura' | 'evasao' | 'bloqueio' | 'fogo' | 'frio' | 'raio' | 'caos'
   | 'mana' | 'sustento' | 'regenera' | 'espirito' | 'forca' | 'destreza' | 'inteligencia' | 'movimento' | 'raridade';
 export type Medidas = Partial<Record<Medida, number>>;
+/** O que fica fora do painel do jogo, calculado à parte. */
+export interface ExtrasDano { skill: string; inimigos: { id: Cenario; nome: string; dps: number }[] }
 /** O que a pessoa quer da build. `id` é um dos prontos de shared/objetivos.ts ou "proprio"; `minimos` são valores finais que a build não pode perder. */
 export interface Objetivo { id: string; pesos: Medidas; minimos: Medidas }
 /** `pontos`: a média das variações pelo objetivo escolhido; `medidas`: quanto cada número mudou, em % ou pontos de porcentagem */
@@ -191,7 +195,7 @@ export interface Perfil {
   id: string; nome: string; origem: { tipo: 'ninja' | 'arquivo' | 'codigo' | 'jogo' | 'guia'; ref: string };
   /** só no personagem montado pela própria Forja */
   jogo?: Personagem;
-  skill: string | null; cenario: Cenario; proprio: Record<string, number | boolean>; combate?: Combate; /** Marks da build: só entram no dano com `combate.mark` */ marks?: string[]; nivel: number | null; objetivo: Objetivo;
+  skill: string | null; cenario: Cenario; proprio: Record<string, number | boolean>; combate?: Combate; /** Marks da build: é outra habilidade, e nunca entra no dano das demais */ marks?: string[]; nivel: number | null; objetivo: Objetivo;
   /** o que ficou de fora quando a build veio de um guia */
   avisos?: string[];
   /** a última Rage identificada pela tela do jogo */
@@ -458,7 +462,9 @@ export interface Api {
   'build.desfaz': { a: null; r: { texto: string } };
   'build.ajusta': { a: { skill?: string | null; cenario?: Cenario; proprio?: Record<string, number | boolean>; combate?: Combate; nivel?: number | null; objetivo?: Objetivo }; r: null };
   /** o que o painel de habilidades do jogo mostra, digitado pela pessoa. `dps` vazio volta à conta da Forja */
-  'build.tela': { a: { en: string; nivel?: number; dps?: number | null }; r: { texto: string } };
+  'build.tela': { a: { en: string; nivel?: number; qualidade?: number; dps?: number | null }; r: { texto: string } };
+  /** o dano da habilidade contra cada inimigo, partindo do DPS do jogo */
+  'build.extras': { a: null; r: ExtrasDano };
   'build.conjunto': { a: { tipo: keyof Conjuntos; i: number }; r: null };
   'build.veste': { a: { slot: string; raw: string }; r: null };
   'build.larga': { a: { slot: string }; r: null };

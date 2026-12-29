@@ -305,6 +305,18 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
     r.aviso = m.infoMessage and tostring(m.infoMessage) or nil
     r.estimativa, r.soArma = m.estimativa, m.soArma
   end
+  -- o que o painel do jogo não multiplica: só o que esta habilidade tem de verdade
+  local f, al = ms and marcas(ms) or {}, {}
+  local function poe(k, v, min) v = n(v); if v > min then al[k] = v end end
+  -- corpo a corpo ou movimento que também solta projétil: o golpe não se repete por projétil. E o que o Path of Building já multiplicou não se multiplica de novo
+  local tp = ms and ms.skillTypes or {}
+  if f.projectile and not f.melee and not tp[SkillType.Travel] and not tp[SkillType.Movement] and n(ms.skillData and ms.skillData.dpsMultiplier or 1) <= 1 then poe("projeteis", d.ProjectileCount, 1) end
+  if f.projectile then poe("atravessa", d.PierceCount, 0); poe("divide", d.ForkCountMax, 0); poe("separa", d.SplitCount, 0) end
+  if f.chaining then poe("corrente", d.ChainMax, 0) end
+  if f.area then poe("raio", d.AreaOfEffectRadiusMetres, 0) end
+  if f.totem then poe("totens", o.ActiveTotemLimit, 1) end
+  if lac then poe("lacaios", o.ActiveMinionLimit, 1) end
+  if next(al) then r.alcance = al end
   r.rage = { max = n(o.MaximumRage), atual = n(o.Rage) }
   r.cargas = { power = { max = n(o.PowerChargesMax) }, frenzy = { max = n(o.FrenzyChargesMax) }, endurance = { max = n(o.EnduranceChargesMax) } }
   local falta = quemNaoAtende(env)
@@ -363,7 +375,14 @@ local function noJogo(gi, modo, slot, novo, vazio, luta)
     -- quando cada uso bate com as duas armas, o Path of Building conta os dois golpes; a tela do jogo mostra a média deles (conferido com Eviscerate)
     local lado = ms and ms.activeEffect and ms.activeEffect.statSetCalcs
     local duas = lado and (lado.skillFlags or {}).bothWeaponAttack and ms.skillData and ms.skillData.doubleHitsWhenDualWielding and 2 or 1
-    return { dps = r.modo == "dps" and n(d.TotalDPS) > 0 and n(d.TotalDPS) / duas or r.dps, medio = n(d.AverageDamage or mh.AverageDamage), velocidade = n(d.Speed or mh.Speed) }
+    local v = { dps = r.modo == "dps" and n(d.TotalDPS) > 0 and n(d.TotalDPS) / duas or r.dps, medio = n(d.AverageDamage or mh.AverageDamage), velocidade = n(d.Speed or mh.Speed), critico = n(d.CritChance or mh.CritChance), multi = n(d.CritMultiplier or mh.CritMultiplier) }
+    if duas == 2 then v.golpes = 2 end
+    -- com duas armas batendo, cada mão tem a sua faixa, e o painel do jogo não mostra uma só
+    if not d.OffHand or not next(d.OffHand) then
+      v.faixa = {}
+      for _, t in ipairs(TIPOS) do local a, b = n(d[t .. "Min"] or mh[t .. "Min"]), n(d[t .. "Max"] or mh[t .. "Max"]); if b > 0 then v.faixa[#v.faixa + 1] = { t = t, min = a, max = b } end end
+    end
+    return v
   end
   local function tudo()
     if not slot then return conta({}) end
