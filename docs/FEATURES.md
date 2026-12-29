@@ -46,6 +46,14 @@
 - Os pesos de cada objetivo são escolha da Forja. Valem só para ordenar os planos: a tela mostra os efeitos do jogo, não a nota.
 - A busca é em feixe (40 tabuleiros por carta). Em 24 mãos sorteadas, com 300, nenhuma teve plano melhor.
 
+## Escolher o farm: de onde vem
+
+- Tudo em `dados/mapas/farms.json`, escrito à mão e baixado sozinho quando a `revisao` sobe. O teste confere que cada passiva e opção existe na árvore, que cada versão diz o que foi medido e que nenhuma pede mais de quatro Tablets.
+- Só entra quem tem público grande ou medição aberta. As fontes de cada farm e a data estão no arquivo e na tela. Onde dois guias discordam, a tela mostra os dois lados.
+- Ganho por hora: o que a fonte mediu, com o número de mapas. Sem medição, a tela diz que não há. A Forja não calcula nem promete ganho.
+- Preço: os que têm data foram vistos na loja oficial naquele dia. O botão abre a busca com o preço de agora; a Forja não consulta a loja.
+- Limite de preço na busca: em Exalted Orb equivalente, pela cotação do poe.ninja. Com a moeda escolhida, a loja só mostra quem anunciou naquela moeda. Sem limite, ela corta a lista em 10 mil anúncios e o primeiro deixa de ser o mais barato: conferido em 29/12/2026, com Abyss Tablet a 20 Chaos Orbs sem limite e a 1 com limite.
+
 ## Atlas das ligas: de onde vem a ordem
 
 - Ordem, motivo, opção e requisito dos pontos de Abyss, Breach, Delirium, Expedition, Temple e Ritual: `dados/mapas/atlas-ligas.json`, escrito à mão. O teste confere que cada árvore está inteira, que a opção é igual à do jogo e que nenhum ponto passa por outro que ainda não veio.

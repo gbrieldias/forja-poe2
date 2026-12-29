@@ -253,6 +253,8 @@ export interface Ajustes {
   /** idioma de nomes e atributos de itens e habilidades; a interface é sempre em português */
   itensEm: 'en' | 'pt';
   aparencia: Aparencia; preso: boolean; lugar: { x: number; y: number; l: number; a: number }; modoPainel: 'completo' | 'compacto';
+  /** o farm escolhido; `id` vazio: nenhum */
+  farm: { id: string; nivel: NivelFarm };
   arvore: AjustesArvore; agora: AjustesAgora; regua: Regua; animar: boolean; zoom: number; menuCurto: boolean; atualiza: boolean;
   /** procurar versão nova da Forja ao abrir */
   versaoNova: boolean;
@@ -433,8 +435,23 @@ export interface LeituraTemplo { salas: number; cartas: number; duvidas: string[
 export interface MarcasTemplo { l: number; a: number; k: number; mexeu?: boolean; passos: { n: number; id: string; nome: string; casa: string; x: number; y: number; carta: number; porque: string }[]; sobram: { nome: string; carta: number }[]; duvidas: string[]; objetivo: string }
 /** O que a Forja sabe de cada mecânica: vem de dados/mapas/farm.json, ou de uma revisão mais nova baixada do repositório */
 export interface RegrasFarm { patch: string; data: string; raridade: number; rende: Record<string, string>; comeco: string; ligas: Record<string, { solto: 'faz' | 'caminho' | 'passa'; porque: string }>; outros: { nome: string; porque: string } }
+/** Um atributo de Tablet como a loja procura. `min` e `max` são os limites pedidos */
+export interface ModTablet { id: string; t: string; min?: number; max?: number }
+/** `nome`: só nos Unique; `ou`: pelo menos `min` destes; `teto`: o máximo que a fonte manda pagar */
+export interface TabletFarm { qt: number; base: string; porque: string; nome?: string; mods?: ModTablet[]; ou?: { min: number; mods: ModTablet[] }; teto?: { v: number; moeda: 'divine' | 'exalted' | 'chaos' } }
+export type NivelFarm = 'barato' | 'eficiente' | 'melhor';
+/** `rende`: o que foi medido, com quantos mapas, ou que não há medição */
+export interface VersaoFarm { id: NivelFarm; nome: string; custo: string; rende: string; tablets: TabletFarm[]; waystone: string; onde: string; porque: string; fontes: string[] }
+/** `quando`: a condição em que esta opção vale, se a mesma passiva aparece mais de uma vez */
+export interface EscolhaAtlas { nome: string; porque: string; opcao?: string; quando?: string }
+/** `liga`: a árvore do Atlas que ele usa; vazia nos que não têm */
+export interface GuiaFarm { id: string; nome: string; liga: string; alvo: string; resumo: string; precisa: string; mestre: { nome: string; passivas: string[]; porque: string }; atlas: EscolhaAtlas[]; ligaAtlas: EscolhaAtlas[]; niveis: VersaoFarm[]; semNivel?: string; /** a decisão que mais vale dentro do mapa, numa linha */ noMapa: string; passos: string[]; evite: string[]; discordam: string[]; grupo: string; fontes: string[] }
+/** Os farms que dá para escolher: dados/mapas/farms.json, ou uma revisão mais nova baixada do repositório */
+export interface GuiasFarm { patch: string; data: string; fontes: Record<string, { nome: string; sobre: string; url: string }>; farms: GuiaFarm[] }
 export interface EstadoMapas {
   farm: RegrasFarm;
+  /** o farm que a pessoa escolheu, com a versão; nulo: a Forja segue pelos pontos do Atlas */
+  escolha: { guia: GuiaFarm; versao: VersaoFarm } | null;
   ligado: boolean; texto: string; abriu: number; lista: MapaFeito[];
   atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; /** os que a pessoa marcou, por não estarem no registro */ meus: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
     principal: { tem: number; de: number }; liga: { nome: string; tem: number; de: number }; mestre: { nome: string; texto: string } | null; /** as passivas da árvore principal que a pessoa tem, pelo nome em inglês */ notaveis: string[]; /** o começo da ordem de cada liga: com ele o farm já rende */ nucleo: Record<string, { falta: number; nomes: string[] }> };
@@ -585,6 +602,9 @@ export interface Api {
   /** tempo por mapa, Atlas e Rota, pelo registro do jogo */
   'mapas.estado': { a: null; r: EstadoMapas };
   'mapas.arvore': { a: null; r: ArvoreAtlas };
+  'mapas.farms': { a: null; r: GuiasFarm };
+  /** abre na loja oficial a busca de um Tablet do guia de farm */
+  'mapas.tablet': { a: { farm: string; nivel: NivelFarm; i: number }; r: void };
   /** marca ou desmarca uma parada da Rota */
   'mapas.marca': { a: { id: string }; r: null };
   /** corrige pontos do Atlas que o registro não mostra */

@@ -43,6 +43,8 @@ export class LojaAgora {
     if (!f || !this.resist()) return null;
     return buildFarm(f);
   });
+  /** a da conta, inteira; nulo quando a build não é a da pessoa */
+  readonly raridade = computed(() => { const b = this.build(); return b ? Math.round(b.raridade) : null; });
   readonly decisoes = computed(() => { const e = this.m.e(); return e?.ligado && (e.lista.length || e.rota.paradas.some((p) => p.feita)) ? decisoes(e) : []; });
   readonly passos = computed(() => {
     const g = this.loja.dif()?.prioridades[0], resist = this.resist()?.flatMap((x) => (x.min != null && x.tem < x.min ? [{ nome: x.nome, tem: x.tem, min: x.min }] : [])) ?? null;

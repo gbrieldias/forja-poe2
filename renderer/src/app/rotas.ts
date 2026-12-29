@@ -30,6 +30,7 @@ export const ROTAS: Routes = [
       { path: 'atlas', loadComponent: () => import('./features/atlas').then((m) => m.Atlas) },
       { path: 'genesis', loadComponent: () => import('./features/genesis').then((m) => m.GenesisTela) },
       { path: 'templo', loadComponent: () => import('./features/templo').then((m) => m.TemploTela) },
+      { path: 'farm', loadComponent: () => import('./features/farm').then((m) => m.Farm) },
       { path: 'rota', loadComponent: () => import('./features/rota').then((m) => m.Rota) },
       { path: 'craft', loadComponent: () => import('./features/craft').then((m) => m.OficinaCraftTela) },
       { path: 'runas', loadComponent: () => import('./features/runas').then((m) => m.TelaRunas) },

@@ -21,6 +21,7 @@ export class LojaOrdem {
   private de: string | undefined = '';
   constructor() {
     effect((limpa) => {
+      if (!this.loja.pronto()) return;
       const e = this.loja.e(), c = this.loja.conta(), id = e.perfil?.id;
       // o que muda a ordem: a build, o objetivo, os mínimos e um mapa terminado
       void [e.perfil?.objetivo, e.perfil?.filtros, this.mapas.e()?.lista.filter((x) => !x.dentro).length, this.fixo()];

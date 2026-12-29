@@ -1,7 +1,7 @@
 // Vale parar? O que fazer e o que passar reto em cada mapa, pelo momento do Atlas, pelas passivas que a pessoa já tem e pelo ritmo dela.
 // O que se sabe de cada liga, os números e as fontes estão em dados/mapas/farm.json, que se atualiza sem versão nova. Aqui fica só a decisão.
 // O que é conta ou critério da Forja é dito como tal na tela.
-import type { EstadoMapas, MapaFeito } from './tipos';
+import type { EstadoMapas, MapaFeito, ModTablet, TabletFarm } from './tipos';
 
 export type Veredito = 'faz' | 'caminho' | 'passa';
 export interface Decisao { id: string; nome: string; v: Veredito; /** o motivo em poucas palavras, para o quadro do jogo */ curto?: string; porque: string; /** quando a resposta muda */ muda: string }
@@ -16,10 +16,17 @@ const LENTO = 360;
 
 const meio = (v: number[]): number => { const l = [...v].sort((a, b) => a - b); return l.length ? l[l.length >> 1] : 0; };
 export const relogioCurto = (s: number): string => { const t = Math.round(s), m = Math.floor(t / 60), r = t % 60; return m ? `${m} min${r ? ` ${r} s` : ''}` : `${r} s`; };
-/** A liga em que a pessoa mais investiu; sem nenhuma, a do caminho dela; sem isso, a de começo. */
+/** A liga do farm escolhido; sem escolha, a em que a pessoa mais investiu; sem nenhuma, a do caminho dela; sem isso, a de começo. */
 export function ligaFarm(m: EstadoMapas): EstadoMapas['rota']['ligas'][number] | undefined {
-  const l = m.rota.ligas;
-  return [...l].sort((a, b) => b.tem - a.tem).find((x) => x.tem) ?? l.find((x) => x.nome === m.atlas.liga.nome) ?? l.find((x) => x.nome === m.farm.comeco);
+  const l = m.rota.ligas, meu = l.find((x) => x.nome === m.escolha?.guia.liga);
+  return meu ?? [...l].sort((a, b) => b.tem - a.tem).find((x) => x.tem) ?? l.find((x) => x.nome === m.atlas.liga.nome) ?? l.find((x) => x.nome === m.farm.comeco);
+}
+/** Os atributos como estão no jogo, com o mínimo pedido. */
+export const dizMods = (l: ModTablet[]): string => l.map((m) => m.t + (m.min != null && m.min > 1 ? ` (${m.min}% ou mais)` : '')).join(', ');
+/** Um Tablet em uma linha: quantos, qual e o que procurar nele. */
+export function dizTablet(t: TabletFarm): string {
+  const n = t.nome ? `${t.nome} (${t.base})` : t.base, e = dizMods;
+  return [`${t.qt}x ${n}`, [t.mods?.length ? e(t.mods) : '', t.ou ? `${t.ou.min === 1 ? 'um' : `${t.ou.min}`} de: ${e(t.ou.mods)}` : ''].filter(Boolean).join('; ')].filter(Boolean).join(': ');
 }
 /** Defesa e raridade pela conta do Path of Building. */
 export function buildFarm(f: Record<string, number>): BuildFarm {

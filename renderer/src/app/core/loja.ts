@@ -15,8 +15,8 @@ export class Loja {
   private readonly tudo = signal<Estado | null>(null);
   readonly pronto = computed(() => this.tudo() !== null);
   readonly e = computed(() => this.tudo()!);
-  readonly resumo = computed(() => this.e().resumo);
-  readonly conta = computed(() => this.e().resumo?.conta ?? null);
+  readonly resumo = computed(() => this.tudo()?.resumo ?? null);
+  readonly conta = computed(() => this.tudo()?.resumo?.conta ?? null);
   /** O número que a tela do jogo mostra; sem ele, o da conta contra o inimigo escolhido. */
   readonly dps = computed(() => { const c = this.conta(); return c ? (c.jogo?.dps ?? c.dps) : 0; });
   /** A explosão do Herald of Chayula e a do Engulf in Darkness são dano de uma vez, e não podem passar por DPS. */

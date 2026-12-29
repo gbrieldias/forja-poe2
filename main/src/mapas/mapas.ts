@@ -1,7 +1,7 @@
 // Tempo por mapa, Atlas e Rota do Atlas, a partir do registro do jogo. A Rota e o caminho do Atlas vêm de dados/mapas, ou da pasta do usuário quando lá houver um mais novo.
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { ArvoreAtlas, EstadoMapas, RegrasFarm, MapaFeito, NoAtlas, RumoAtlas } from '../../../shared/tipos';
+import type { ArvoreAtlas, EscolhaAtlas, EstadoMapas, GuiaFarm, GuiasFarm, RegrasFarm, MapaFeito, NivelFarm, NoAtlas, RumoAtlas } from '../../../shared/tipos';
 import { Genesis } from './genesis';
 import { PASTA, vale } from './regras';
 import type { PontoAtlas, RegistroMapas, Visita } from './registro';
@@ -40,6 +40,12 @@ function caminho(tem: Set<No>, alvo: No, pode: (n: No) => boolean = () => true):
   return null;
 }
 
+/** O que o farm escolhido pede numa passiva. Com mais de uma opção, vão todas, cada uma com a condição dela. */
+function doFarm(l: EscolhaAtlas[], nome: string): { opcao?: string; porque?: string } {
+  const v = l.filter((x) => x.nome === nome && x.opcao);
+  return v.length ? { opcao: v.map((x) => (x.quando ? `${x.opcao} (${x.quando[0].toLowerCase()}${x.quando.slice(1)})` : x.opcao)).join(', ou '), porque: v.map((x) => x.porque).join('. ') } : {};
+}
+
 export class Mapas {
   private readonly nomes: Record<string, string>;
   private readonly emPt: Record<string, string>;
@@ -52,6 +58,7 @@ export class Mapas {
   /** a ordem de cada árvore de liga. Fica fora do atlas.json para valer também com um caminho próprio na pasta do usuário */
   private ligas: Record<string, NoRec[]> = {};
   private farm!: RegrasFarm;
+  private guias!: GuiasFarm;
   private lidos = '';
   readonly genesis: Genesis;
   private manual: Record<string, { feita: boolean; quando: number }> = {};
@@ -75,19 +82,24 @@ export class Mapas {
   /** Pode haver um arquivo mais novo na pasta do usuário: ele vale sem abrir a Forja de novo. */
   carrega(): boolean {
     const baixado = (n: string): string => path.join(this.usuario, 'mapas', PASTA, n), de = (n: string): string[] => [baixado(n), this.meu(n)];
-    const m = [...de('atlas.json'), ...de('rota.json'), baixado('atlas-ligas.json'), baixado('farm.json')].map((a) => { try { return statSync(a).mtimeMs; } catch { return 0; } }).join();
+    const m = [...de('atlas.json'), ...de('rota.json'), baixado('atlas-ligas.json'), baixado('farm.json'), baixado('farms.json')].map((a) => { try { return statSync(a).mtimeMs; } catch { return 0; } }).join();
     if (this.lidos === m) return false;
     this.lidos = m;
     this.rec = de('atlas.json').reduce((a, x) => novo(a, valeAtlas(json<Rec>(x))), json<Rec>(path.join(this.dados, 'mapas', 'atlas.json')));
     this.rota = de('rota.json').reduce((a, x) => novo(a, valeRota(json<Rota>(x))), json<Rota>(path.join(this.dados, 'mapas', 'rota.json'))) ?? this.rota;
     // estes dois não se trocam à mão: só pelo programa ou pela revisão baixada
-    const maisNovo = <T extends { revisao?: number }>(n: 'atlas-ligas.json' | 'farm.json'): T => { const b = json<T>(baixado(n)); return novo(json<T>(path.join(this.dados, 'mapas', n)), vale(n, b) ? b : null)!; };
+    const maisNovo = <T extends { revisao?: number }>(n: 'atlas-ligas.json' | 'farm.json' | 'farms.json'): T => { const b = json<T>(baixado(n)); return novo(json<T>(path.join(this.dados, 'mapas', n)), vale(n, b) ? b : null)!; };
     this.ligas = maisNovo<{ revisao?: number; ligas: Record<string, NoRec[]> }>('atlas-ligas.json').ligas;
     const f = maisNovo<RegrasFarm & { revisao?: number; pesquisado_em: string }>('farm.json');
     this.farm = { patch: f.patch, data: f.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), raridade: f.raridade, rende: f.rende, comeco: f.comeco, ligas: f.ligas, outros: f.outros };
+    const g = maisNovo<GuiasFarm & { revisao?: number; pesquisado_em: string }>('farms.json');
+    this.guias = { patch: g.patch, data: g.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), fontes: g.fontes, farms: g.farms };
     this.rota.paradas.sort((a, b) => a.ordem - b.ordem);
     return true;
   }
+  farms(): GuiasFarm { return this.guias; }
+  /** O farm escolhido em Ajustes. A versão que o guia deixou de ter vira a mais próxima, e o farm que saiu da lista vira nenhum. */
+  escolha(a: { id: string; nivel: NivelFarm }): EstadoMapas['escolha'] { const guia = this.guias.farms.find((f) => f.id === a.id); return guia ? { guia, versao: guia.niveis.find((v) => v.id === a.nivel) ?? guia.niveis[0] } : null; }
   arvore(): ArvoreAtlas { return { nos: this.nos.map(({ id: _, liga: __, ...n }) => n), fios: this.fios }; }
   marca(id: string): void {
     if (!this.rota.paradas.some((p) => p.id === id)) return;
@@ -112,10 +124,10 @@ export class Mapas {
   /** `Matriarch Halls` está nos nomes do jogo como `The Matriarch Halls`. */
   private emP(nome: string): string { return this.pt ? (this.emPt[nome] ?? this.emPt['The ' + nome] ?? this.emPt[nome + ' Chamber'] ?? '') : ''; }
   /** Acampamento de NPC (Hilda, Jado, mercadores) fica fora da lista: o código dele começa como o de um mapa, mas não há o que terminar lá. */
-  estado(r: RegistroMapas | null, texto: string, aberto = true): EstadoMapas {
+  estado(r: RegistroMapas | null, texto: string, aberto = true, farm: { id: string; nivel: NivelFarm } = { id: '', nivel: 'barato' }): EstadoMapas {
     this.pt = r?.pt ?? false;
-    const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), { pontos, meus } = this.comMeus(r?.atlas ?? new Map<string, PontoAtlas>()), prox = this.acha(v, r, pontos), a = this.atlas(pontos, meus);
-    return { farm: this.farm, ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
+    const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), { pontos, meus } = this.comMeus(r?.atlas ?? new Map<string, PontoAtlas>()), prox = this.acha(v, r, pontos), a = this.atlas(pontos, meus, this.escolha(farm)?.guia);
+    return { farm: this.farm, escolha: this.escolha(farm), ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
       genesis: this.genesis.estado(r, new Set(a.pegos.flatMap((i) => (this.nos[i].grupo === 'Breach' && !this.nos[i].inicio ? [this.nos[i].nome] : []))), INICIO) };
   }
   /** Se o jogo caiu ou o PC desligou, o registro termina dentro do mapa. Sem o jogo aberto, a pessoa não está mais nele. */
@@ -161,7 +173,7 @@ export class Mapas {
   }
 
   // ---------- atlas ----------
-  private atlas(pontos: Map<string, PontoAtlas>, meus: string[]): EstadoMapas['atlas'] {
+  private atlas(pontos: Map<string, PontoAtlas>, meus: string[], guia?: GuiaFarm): EstadoMapas['atlas'] {
     const tem = new Set<No>(this.nos.filter((n) => n.inicio)), vistos: No[] = [], soltos: number[] = [];
     for (const p of pontos.values()) { const n = p.pego && p.t >= INICIO ? this.porId.get(p.id) : undefined; if (n) vistos.push(n); }
     vistos.sort((a, b) => a.i - b.i).forEach((n) => tem.add(n));
@@ -190,7 +202,7 @@ export class Mapas {
     };
     // a árvore principal: sempre o primeiro da ordem que já dá para pegar; o que espera uma parada da Rota volta quando ela for feita
     const doMain = (nome: string): No | undefined => this.nos.find((n) => !n.inicio && n.grupo === 'Main' && n.nome === nome);
-    const lista = (rec?.fases ?? []).flatMap((f) => (f.nos ?? []).flatMap((x) => { const n = doMain(x.nome); return n ? [{ x, n, abre: x.abre ?? f.abre ?? [], requisito: (x.abre ?? f.abre ?? []).map((id) => this.rota.paradas.find((p) => p.id === id)?.nome ?? '').filter(Boolean).join(' ou ') }] : []; })).sort((a, b) => (a.x.ordem ?? 999) - (b.x.ordem ?? 999));
+    const lista = (rec?.fases ?? []).flatMap((f) => (f.nos ?? []).flatMap((x) => { const n = doMain(x.nome); return n ? [{ x: { ...x, ...doFarm(guia?.atlas ?? [], x.nome) }, n, abre: x.abre ?? f.abre ?? [], requisito: (x.abre ?? f.abre ?? []).map((id) => this.rota.paradas.find((p) => p.id === id)?.nome ?? '').filter(Boolean).join(' ou ') }] : []; })).sort((a, b) => (a.x.ordem ?? 999) - (b.x.ordem ?? 999));
     const preso = new Set(lista.filter((y) => y.abre.length && !y.abre.some((id) => this.feitas.has(id))).map((y) => y.n));
     for (const { x, n, requisito } of lista) dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque, preso.has(n) && !tem.has(n) && requisito && `Abre com: ${requisito}`].filter(Boolean).join('. ');
     for (const aberto of [true, false]) for (let foi = true; foi;) {
@@ -201,7 +213,7 @@ export class Mapas {
     // a ordem é a da Forja; a escolha e o motivo de um caminho próprio valem na liga dele
     for (const [nome, l] of Object.entries(this.ligas)) {
       const meus = new Map((nome === lg ? (rec?.liga_arvore?.primeiros ?? []) : []).map((x) => [x.nome, x]));
-      segue(l.map((x) => ({ ...x, ...meus.get(x.nome) })), nome === 'Temple' ? 'Incursion' : nome);
+      segue(l.map((x) => ({ ...x, ...meus.get(x.nome), ...(guia?.liga === nome ? doFarm(guia.ligaAtlas, x.nome) : {}) })), nome === 'Temple' ? 'Incursion' : nome);
     }
     const m = rec?.mestre, nucleo: Record<string, { falta: number; nomes: string[] }> = {};
     for (const [nome, l] of Object.entries(this.ligas)) {

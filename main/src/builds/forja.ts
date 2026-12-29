@@ -956,7 +956,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const a = await this.rara(p, p.objetivo);
     // o mesmo atributo numa base fraca dá uma arma fraca: quando o que rende é o dano da própria arma, ela precisa chegar perto do da peça calculada
     const nova = a?.c.item.arma?.dps ?? 0, velha = a?.c.op[0]?.atual?.arma?.dps ?? nova, local = a?.linhas.some((x) => /^\d+% increased Physical Damage$|^Adds .+ Damage$/i.test(x.t));
-    return { link: melhores(p, await this.rende(p.slot, p.nivel), a?.empate ?? null, local ? Math.floor(Math.min(nova, velha) * 0.9) : 0, a?.resist, (await this.mantidas(p.slot)).map((x) => x.ids)) };
+    return { link: melhores(p, await this.rende(p.slot, p.nivel), a?.empate ?? null, local ? Math.floor(Math.min(nova, velha) * 0.9) : 0, a?.resist, (await this.mantidas(p.slot)).map((x) => x.ids), this.cotacao()) };
   }
   private julgada(r: Cru, objetivo: Objetivo = this.perfil!.objetivo): Comparacao {
     const incerto = atributosIncertos(this.falta());
@@ -1103,6 +1103,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   }
   /** Se a cotação da liga escolhida ainda não chegou, vale a escolhida: a de antes levaria os preços para a liga errada. */
   ligaAtual(): string { const m = this.b.mercado, e = this.aj.liga; return (e && m && (m.pedida ?? m.liga) !== e ? e : m?.liga || e) || 'Standard'; }
+  /** Quanto vale cada moeda em um Divine Orb; vazio sem preço. */
+  cotacao(): Record<string, number> { return this.b.mercado?.porDivine ?? {}; }
   /** Preço e filtros de qualquer item. Não olha para a build: o valor de mercado é o mesmo para todo mundo. */
   async preco(texto: string): Promise<Preco> {
     const divine = (v: number, m: string) => { const t = this.b.mercado?.porDivine[m]; return m === 'divine' ? v : t ? v / t : null; };
