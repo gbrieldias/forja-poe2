@@ -10,6 +10,17 @@ const RELER = 'Nível das habilidades';
 /** Habilidade lida antes da 0.13.1, com peça que dá nível: o bônus pode ter sido somado duas vezes. */
 export const niveisVelhos = (l: Falta[] | null | undefined): boolean => !!l?.some((f) => f.nome === RELER);
 const DA_NIVEL = /to Level of (?:all|\w)/i;
+/** O nível de personagem que cada nível de gema pede, do 1 ao 20. É o mesmo para todas as habilidades nos dados do Path of Building. */
+const PEDE_NIVEL = [0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52, 58, 64, 66, 72, 78, 84, 90];
+const velha = (s: Personagem['skills'][number]): boolean => (s.de === 'foto' || s.de === 'copiado') && !s.exato && !s.dada && !s.corr;
+/**
+ * As habilidades guardadas com o bônus das peças dentro do nível, quando dá para ter certeza: uma delas tem um nível de gema que o personagem
+ * ainda não pode usar. Todas foram lidas do mesmo jeito, então o nível guardado de todas é o que o jogo mostrava, já somado.
+ */
+export function niveisSomados(j: Personagem): Personagem['skills'] {
+  const l = j.skills.filter(velha);
+  return Object.values(j.pecas).some((p) => DA_NIVEL.test(p.raw)) && l.some((s) => (PEDE_NIVEL[Math.min(20, s.nivel) - 1] ?? 0) > j.nivel) ? l : [];
+}
 /** O que a Forja sabe e o que ela não sabe do personagem, com o que isso muda na conta. Nunca uma porcentagem de precisão: isso ninguém mediu. */
 export function completude(j: Personagem, x: ExtrasJogo): Falta[] {
   const vazio = (s: string) => !!j.vazios?.includes(s), sem = ESSENCIAIS.filter((s) => !j.pecas[s] && !vazio(s)), tem = Object.keys(j.pecas).length, semSup = j.skills.filter((s) => !s.suportes.length && !s.dada).length;
@@ -25,7 +36,7 @@ export function completude(j: Personagem, x: ExtrasJogo): Falta[] {
       : x.faltam > 0 || x.soltos ? { id: 'passivas', nome: 'Passivas', estado: 'parcial', diz: x.faltam > 0 ? `${x.pontos} marcadas, e o nível já deu pelo menos ${x.pontos + x.faltam}` : `${x.pontos} marcadas, ${n(x.soltos, 'fora do caminho', 'fora do caminho')}`, efeito: 'Algumas passivas ainda não foram identificadas. A estimativa de DPS poderá apresentar diferenças.' }
         : { id: 'passivas', nome: 'Passivas', estado: 'completo', diz: `${x.pontos} na árvore, ${x.ascendencia} da ascendência`, efeito: '' },
   ];
-  if (j.skills.some((s) => (s.de === 'foto' || s.de === 'copiado') && !s.exato && !s.dada) && Object.values(j.pecas).some((p) => DA_NIVEL.test(p.raw))) r.push({ id: 'skills', nome: RELER, estado: 'conferir', diz: 'Leia de novo com o painel de habilidades aberto', efeito: 'Uma versão anterior podia somar duas vezes o nível que as peças dão. O dano e os requisitos aparecem maiores.' });
+  if (j.skills.some(velha) && Object.values(j.pecas).some((p) => DA_NIVEL.test(p.raw))) r.push({ id: 'skills', nome: RELER, estado: 'conferir', diz: 'Leia de novo com o painel de habilidades aberto', efeito: 'Uma versão anterior podia somar duas vezes o nível que as peças dão. O dano e os requisitos aparecem maiores.' });
   if (!j.bonusOk) r.push({ id: 'bonus', nome: 'Bônus de missão', estado: 'conferir', diz: 'O jogo não grava quais você já ganhou', efeito: 'Eles dão vida, resistência e Spirit. Confira a lista.' });
   if (x.atributos.total && !j.atributos) r.push({ id: 'atributos', nome: PONTOS, estado: 'conferir', diz: `${n(x.atributos.total, 'ponto repartido por igual', 'pontos repartidos por igual')} por enquanto`, efeito: 'O jogo não grava se cada um foi para Força, Destreza ou Inteligência.' });
   const semOp = x.escolhas.filter((e) => !j.escolhas.some((y) => y.no === e.no && y.op)).length;

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { Mapas } from '../../main/src/mapas/mapas';
 import { agora } from '../../shared/agora';
 import { OBJETIVO, pontos } from '../../shared/objetivos';
-import { dizTroca, lugarDe, momento, perdas, poeEmOrdem, runasEmOrdem, sinal } from '../../shared/ordem';
+import { compensa, dizTroca, lugarDe, momento, perdas, poeEmOrdem, runasEmOrdem, sinal } from '../../shared/ordem';
 import type { EstadoMapas, MapaFeito, OrdemTroca, PecaOrdem, RunaOrdem } from '../../shared/tipos';
 import { valida } from '../../shared/validadores';
 
@@ -56,4 +56,11 @@ test('vira um passo em O que fazer agora, e some quando nada compensa', () => {
   const m = mapas(8); for (const p of m.rota.paradas) p.feita = true; m.rota.proxima = '';
   const l = agora({ mapas: m, nivel: 88, resist: null, guia: '', troca: t }); assert.ok(l.some((p) => p.id === 'troca'));
   assert.equal(lugarDe('Weapon 2', 'armour.quiver'), 'Aljava');
+});
+
+test('trocar um lado pelo outro só vale quando paga, e perder movimento ou raridade sempre aparece', () => {
+  assert.equal(compensa(3.7, { dps: -17, ehp: 25 }, OBJETIVO), false);
+  assert.equal(compensa(9, { dps: -17, ehp: 35 }, OBJETIVO), true);
+  assert.equal(compensa(3.2, { ehp: 6 }, OBJETIVO), true); assert.equal(compensa(2, { ehp: 4 }, OBJETIVO), false);
+  assert.deepEqual(perdas({ movimento: -30, raridade: -40, evasao: -50 }, OBJETIVO).length, 2);
 });

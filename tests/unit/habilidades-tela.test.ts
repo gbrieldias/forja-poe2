@@ -17,9 +17,10 @@ function arte(semente: number): (u: number, v: number) => number[] {
   const r = () => (x = (x * 48271) % 2147483647) / 2147483647, m = Array.from({ length: 6 }, () => ({ u: r(), v: r(), c: [r() * 255, r() * 255, r() * 255] }));
   return (u, v) => { let p = 0.02; const c = [0.6, 0.6, 0.6]; for (const k of m) { const w = Math.exp(-((u - k.u) ** 2 + (v - k.v) ** 2) / 0.03); p += w; k.c.forEach((z, i) => { c[i] += z * w; }); } return c.map((z) => z / p); };
 }
-const amostra = (n: number): string => Buffer.from(Array.from({ length: 144 }, (_, i) => arte(n)(((i % 12) + 0.5) / 12, (Math.floor(i / 12) + 0.5) / 12)).flat().map(Math.round)).toString('base64');
+/** `borda`: quanto do desenho fica de fora de cada lado. A comparação de suportes usa um recorte um pouco menor que o encaixe. */
+const amostra = (n: number, l = 12, borda = 0): string => Buffer.from(Array.from({ length: l * l }, (_, i) => arte(n)(borda + (((i % l) + 0.5) / l) * (1 - 2 * borda), borda + ((Math.floor(i / l) + 0.5) / l) * (1 - 2 * borda))).flat().map(Math.round)).toString('base64');
 const pasta = mkdtempSync(path.join(tmpdir(), 'forja-i-'));
-writeFileSync(path.join(pasta, 'icones-gemas.json'), JSON.stringify({ habilidades: [['Um'], ['Dois'], ['Tres']].map((n, i) => [n, amostra(i + 1)]), suportes: [['Eco I', 'Eco II', 'Sussurro'], ['Raio'], ['Muro'], ['Vento']].map((n, i) => [n, amostra(i + 20)]) }));
+writeFileSync(path.join(pasta, 'icones-gemas.json'), JSON.stringify({ habilidades: [['Um'], ['Dois'], ['Tres']].map((n, i) => [n, amostra(i + 1)]), suportes: [['Eco I', 'Eco II', 'Sussurro'], ['Raio'], ['Muro'], ['Vento']].map((n, i) => [n, amostra(i + 20, 16, 1 / 24)]) }));
 const ic = abreIcones(pasta);
 rmSync(pasta, { recursive: true });
 function tela(altura: number, linhas: { y: number; arte: number; sup: number[] }[]): Foto {
@@ -41,12 +42,13 @@ test('linha cortada pela rolagem não diz que a habilidade está sem suporte', (
   assert.equal(r.get('Um')?.length, 1);
   assert.equal(r.has('Dois'), false);
 });
-test('o que não combina com a habilidade não aparece, e o grau segue o da build', () => {
+test('o desenho manda, a lista do que combina escolhe o grau, e o grau segue o da build', () => {
   const f = tela(1080, [{ y: 222, arte: 1, sup: [20, 21] }]), x = { linhas: [], habilidades: [], foto: f, icones: ic };
   const a = juntaSkills([lida('Um')], { ...x, serve: () => new Set(['Eco I', 'Eco II', 'Raio']), atuais: () => ['Eco I'] })[0];
   assert.deepEqual(a.suportes, ['Eco I', 'Raio']);
   assert.deepEqual(juntaSkills([lida('Um')], { ...x, serve: () => null, atuais: () => [] })[0].suportes, ['Eco II', 'Raio'], 'sem nada na build, o maior grau, e não o de nome próprio');
-  assert.ok(!juntaSkills([lida('Um')], { ...x, serve: () => new Set(['Muro', 'Vento']), atuais: () => [] })[0].encaixes!.some((e) => e.op.includes('Raio')));
+  // o Path of Building não conhece todas as combinações: o que o jogo mostra vale mais do que a lista dele
+  assert.deepEqual(juntaSkills([lida('Um')], { ...x, serve: () => new Set(['Muro', 'Vento']), atuais: () => [] })[0].suportes, ['Eco II', 'Raio']);
 });
 test('habilidade que o texto pulou entra só com o nível junto', () => {
   const l = [{ en: 'Ember Wall', pt: 'Muralha de Brasa' }, { en: 'Frost Step', pt: 'Passo Gélido' }];
@@ -73,6 +75,9 @@ test('digitar o nome do suporte acha em português e em inglês, sem acento', ()
   assert.deepEqual(acha('magni'), ['Magnified Area I', 'Magnified Area II']);
   assert.deepEqual(acha('area amplificada ii'), ['Magnified Area II']);
   assert.deepEqual(acha('ii magnified'), ['Magnified Area II']);
+  assert.deepEqual(acha('magnified area 2'), ['Magnified Area II'], '2 é o mesmo que II');
+  assert.deepEqual(acha('magnified 1'), ['Magnified Area I']);
+  assert.deepEqual(acha('magnified 3'), []);
   assert.deepEqual(acha('projet'), ['Heavy Projectiles II']);
   assert.deepEqual(acha('xyz'), []);
   assert.equal(acha(' ').length, 3);

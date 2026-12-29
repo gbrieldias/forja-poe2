@@ -8,7 +8,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - **Pelo seu momento.** O que pesa sai do registro do jogo e da conta: quem morre vê defesa, quem demora vê dano, quem faz as duas coisas vê raridade. Resistência abaixo do mínimo e caos fraco também contam. A tela diz os motivos, e dá para usar só o objetivo da build.
 - **Runas antes das peças.** Encaixe vazio e runa fraca aparecem primeiro, com a melhor runa para o lugar e o preço.
 - O que trocar primeiro entra em O que fazer agora e no quadro do jogo.
-- A rara sugerida repõe o Espírito e os atributos que só a peça em uso segura. Antes ela podia desligar uma gema.
+- A rara sugerida repõe o Espírito, os atributos e a velocidade de movimento que só a peça em uso segura. Antes ela podia desligar uma gema ou sugerir uma bota lenta.
+- Trocar dano por defesa, ou o contrário, só é sugerido quando o ganho é pelo menos metade do que se perde.
+- **Suportes na foto.** O desenho é comparado pelo contorno e pela cor, e os já conferidos no jogo são reconhecidos direto. Qualquer suporte lido pode ser trocado, a busca aceita "2" no lugar de "II", e nenhum fica fora da lista por não combinar no Path of Building.
+- Depois de ler as habilidades, a Forja diz se o DPS da conta bate com o do jogo.
+- Corrigido: habilidades lidas antes da 0.13.1 ficavam com o nível das peças somado duas vezes até a pessoa ler de novo. Agora a conta se acerta sozinha quando a gema não caberia no nível do personagem.
+- Corrigido: o painel podia sair da frente quando outro programa tomava o lugar do jogo no instante em que a pessoa terminava de escolher.
 
 ## 0.14.0 (28/12/2026)
 

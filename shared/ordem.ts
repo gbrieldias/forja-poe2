@@ -31,8 +31,13 @@ export function momento(d: DadosMomento): Momento {
   return { id, nome, objetivo: { id: PROPRIO, pesos, minimos: d.objetivo.minimos }, motivos };
 }
 
+/** Faz falta para qualquer um, mesmo quando não pesa na conta: quem perde precisa saber. */
+const SEMPRE = new Set<Medida>(['movimento', 'raridade']);
+const caiu = (v: Medidas, o: Objetivo): typeof MEDIDAS => MEDIDAS.filter((m) => ((o.pesos[m.id] ?? 0) > 0 || SEMPRE.has(m.id)) && (v[m.id] ?? 0) <= -PERDA);
+/** Trocar um lado pelo outro só compensa quando o ganho é pelo menos metade do que se perde: +4 no total não paga −17% de dano. */
+export const compensa = (ganho: number, v: Medidas, o: Objetivo): boolean => ganho >= Math.max(VALE_PECA, ...caiu(v, o).filter((m) => (o.pesos[m.id] ?? 0) > 0).map((m) => -v[m.id]! / 2));
 /** O que a troca tira daquilo que pesa agora. */
-export const perdas = (v: Medidas, o: Objetivo): string[] => MEDIDAS.filter((m) => (o.pesos[m.id] ?? 0) > 0 && (v[m.id] ?? 0) <= -PERDA).map((m) => `${m.nome} ${sinal(m.id, v[m.id]!)}`);
+export const perdas = (v: Medidas, o: Objetivo): string[] => caiu(v, o).map((m) => `${m.nome} ${sinal(m.id, v[m.id]!)}`);
 /** `+12%`, ou `+12 pontos` quando a medida já é uma porcentagem. */
 export function sinal(id: Medida, x: number): string { const n = `${x > 0 ? '+' : '−'}${Math.abs(x).toLocaleString('pt-BR', { maximumFractionDigits: Math.abs(x) < 10 ? 1 : 0 })}`; return medida(id).escala === 'pontos' ? `${n} ${Math.abs(x) === 1 ? 'ponto' : 'pontos'}` : `${n}%`; }
 

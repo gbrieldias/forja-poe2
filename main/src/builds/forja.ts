@@ -9,12 +9,12 @@ import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, PERDA, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
 import type { EstadoMapas, Medida, Medidas, Momento, OrdemTroca, PecaOrdem, RunaOrdem, AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, Suportes, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
-import { ESFORCO, lugarDe, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem, VALE_PECA } from '../../../shared/ordem';
+import { compensa, ESFORCO, lugarDe, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem } from '../../../shared/ordem';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
 import { PARADO, type Ajudante } from '../pob/ajudante';
 import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild } from '../pob/build-xml';
-import { atributosIncertos, completude } from '../../../shared/completude';
+import { atributosIncertos, completude, niveisSomados } from '../../../shared/completude';
 import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
 import { Motor, type ResumoBruto, type Sessao, type SkillSalva } from '../pob/motor';
@@ -226,12 +226,14 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (!p) { this.resumo = null; this.minha = null; this.calculando = ''; return this.diz('perfis', 'conta'); }
     Object.assign(this, { calculando: this.resumo ? 'Refazendo a conta' : 'Abrindo a build no Path of Building', erro: '' });
     this.diz('conta');
+    // leitura antiga, com o bônus das peças dentro do nível da gema: a mesma conta da leitura nova separa os dois, sem a pessoa ler de novo
+    if (p.jogo && !p.skills.length) p.skills = niveisSomados(p.jogo).map((s) => ({ en: s.en, nivel: s.nivel, base: null, qualidade: null, suportes: [] }));
     try {
       const r = await this.motor.conta<ResumoBruto>(this.sessao(p), 'abrir');
       this.versoes ??= await this.motor.solto<{ pob: string; arvore: string }>('versao', {});
       if (vez !== this.vez) return;
       this.resumo = r;
-      if (r.bases) for (const s of p.skills) s.base = r.bases[s.en] ?? s.base;
+      if (r.bases) for (const s of p.skills) { const x = r.bases[s.en]; /* peça nenhuma tira nível: a gema nunca passa do que o jogo mostra */ if (x != null) s.base = s.nivel != null ? Math.min(x, s.nivel) : x; }
       // habilidades lidas da tela: com o nível da gema descoberto, passam a ser do personagem
       if (p.jogo && p.skills.length) {
         for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? s.nivel ?? 1, de: 'foto', ...(s.base != null ? { exato: true } : {}), ...(!p.jogo.skills.some((x) => x.en === s.en && !x.dada) && this.minha?.grupos.some((g) => g.fonte && g.gemas[0]?.nome === s.en) ? { dada: true } : {}), ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
@@ -671,7 +673,15 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       p.skills = [...p.skills.filter((x) => !v.some((s) => s.en === x.en && (!x.id || s.suportes.length))), ...v.map((s) => ({ en: s.en, nivel: s.valores['nivel'] ?? null, base: null, qualidade: s.valores['qualidade'] ?? null, suportes: s.suportes }))];
     });
     const g = await this.identifica(l).catch((e: Error) => { console.error('rage', e.message); return null; });
-    return { texto: (v.length === 1 ? '1 habilidade aplicada na build.' : `${v.length} habilidades aplicadas na build.`) + (g?.rage != null ? ` Rage identificada: ${g.rage} de ${g.max}.` : '') };
+    return { texto: (v.length === 1 ? '1 habilidade aplicada na build.' : `${v.length} habilidades aplicadas na build.`) + (g?.rage != null ? ` Rage identificada: ${g.rage} de ${g.max}.` : '') + this.bateComJogo(v) };
+  }
+
+  /** O DPS que o painel do jogo mostra é a prova da conta. Longe dele, falta ou sobra algo na build, e a pessoa precisa saber. */
+  private bateComJogo(l: SkillLida[]): string {
+    const s = l.filter((x) => x.valores['dps'] > 0).sort((a, b) => b.valores['dps'] - a.valores['dps'])[0], minha = s && this.resumo?.skills.find((x) => x.gema === s.en && (x.jogo ?? 0) > 0);
+    if (!minha) return '';
+    const N = (x: number): string => Math.round(x).toLocaleString('pt-BR'), jogo = s.valores['dps'], conta = minha.jogo!, d = (conta / jogo - 1) * 100;
+    return Math.abs(d) < 10 ? ` O DPS de ${minha.pt} bate com o do jogo.` : ` Em ${minha.pt}, o jogo mostra ${N(jogo)} de DPS e a conta dá ${N(conta)}. ${d > 0 ? 'Efeitos que só valem em luta, como uma Mark, entram na conta e não no painel. Se você não usa nenhum, confira' : 'Confira'} os suportes, o grau deles e as peças.`;
   }
 
   // ---------- builds de referência ----------
@@ -936,6 +946,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const repoe = (re: RegExp, n: number, em: typeof espirito): void => { const x = n > 0 ? todos.find((y) => re.test(y.t)) : undefined; if (x && !vistos.has(x.familia)) { em.push({ x, g: pontos(x.v, o), min: x.t.replace(/\d+/, (v) => String(Math.min(Number(v), n))) }); vistos.add(x.familia); } };
     if ((antes['SpiritUnreserved'] ?? 0) >= 0) repoe(/^\+\d+ to Spirit$/, -(depois['SpiritUnreserved'] ?? 0), espirito);
     for (const [k, nome] of [['Str', 'Strength'], ['Dex', 'Dexterity'], ['Int', 'Intelligence']] as const) if ((antes[k] ?? 0) >= (antes[`Req${k}`] ?? 0)) repoe(new RegExp(`^\\+\\d+ to ${nome}$`), falta(k, `Req${k}`), segura);
+    // bota sem a velocidade de movimento da que está em uso ninguém calça, e nenhum objetivo de dano ou defesa sente falta dela
+    repoe(/^\d+% increased Movement Speed$/, Math.round(((antes['EffectiveMovementSpeedMod'] ?? 1) - (depois['EffectiveMovementSpeedMod'] ?? 1)) * 20) * 5, espirito);
     const l = todos.filter((x) => Object.keys(x.v).length).map((x) => ({ x, g: pontos(x.v, o), e: a.exige.includes(x.ids[0]) })).filter((y) => (y.e || y.g > 0.05) && !a.fora.includes(y.x.ids[0])).sort((p, q) => Number(q.e) - Number(p.e) || q.g - p.g).filter((y) => !vistos.has(y.x.familia) && vistos.add(y.x.familia));
     const linha = (y: { x: Rende; g: number }) => ({ ...y, min: y.x.min }), pre = [...espirito, ...l.filter((y) => y.x.tipo === 'Prefix').map(linha)], livres = l.filter((y) => y.x.tipo === 'Suffix'), pedidos = livres.filter((y) => y.e).map(linha);
     const suf = [...pedidos, ...segura, ...livres.filter((y) => !y.e).map(linha)], fixos = segura.length ? pedidos.length + segura.length : 0;
@@ -977,7 +989,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       const lugar = lugarDe(slot, peca.categoria ?? '');
       // sem nenhum atributo que ajude: também é uma resposta
       if (!a || !v) l.push({ slot, lugar, nome: peca.nomePt, ganho: 0, medidas: {}, linhas: [], perde: [], quebra: '', vale: false });
-      else l.push({ slot, lugar, nome: peca.nomePt, ganho: a.ganho, medidas: v.medidas, linhas: a.linhas.map((x) => x.pt || x.t), perde: perdas(v.medidas, m.objetivo), quebra: v.quebra[0] ?? '', vale: a.ganho >= VALE_PECA && !v.quebra.length });
+      else l.push({ slot, lugar, nome: peca.nomePt, ganho: a.ganho, medidas: v.medidas, linhas: a.linhas.map((x) => x.pt || x.t), perde: perdas(v.medidas, m.objetivo), quebra: v.quebra[0] ?? '', vale: compensa(a.ganho, v.medidas, m.objetivo) && !v.quebra.length });
       runas.push(...(await this.runasDaOrdem(slot, lugar, m.objetivo, precos).catch((e: Error) => { if (e.message === PARADO) throw e; return []; })));
     }
     return { momento: m, pecas: poeEmOrdem(l), runas: runasEmOrdem(runas) };

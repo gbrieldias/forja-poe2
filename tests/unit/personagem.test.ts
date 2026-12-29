@@ -8,7 +8,7 @@ import { doRegistro, ponto, segue } from '../../main/src/builds/personagem';
 import { Historia, linhaHistoria } from '../../main/src/client-log/historia';
 import { decodifica, leBuild } from '../../main/src/pob/build-xml';
 import { extrasDe, pontosDe, xmlDoJogo } from '../../main/src/pob/build-nova';
-import { completude } from '../../shared/completude';
+import { completude, niveisSomados } from '../../shared/completude';
 import { valida } from '../../shared/validadores';
 import type { DadosArvore } from '../../shared/tipos';
 import { entrada, logFalso, nivel, passiva, relogio } from '../log-falso';
@@ -92,4 +92,13 @@ test('o que falta é dito sem porcentagem, e espaço vazio de propósito não co
 test('pedidos do personagem: só o combinado passa', () => {
   for (const slot of ['Ring 1', 'Jewel 62152', 'Gloves Jewel Socket 1', 'Leg 2', "Prospero's Coin 1"]) assert.ok(valida('jogo.registra', { texto: 'x', slot }));
   for (const [n, a] of [['jogo.registra', { texto: 'x', slot: 'Bolso' }], ['jogo.registra', { texto: '' }], ['jogo.muda', { nivel: 101 }], ['jogo.ponto', { no: 5, conjunto: 4 }], ['jogo.skills', { skills: [{ en: 'x' }] }]] as const) assert.throws(() => valida(n as never, a), JSON.stringify(a));
+});
+
+test('nível lido com o bônus das peças dentro é percebido quando a gema não caberia no personagem', () => {
+  const arco = { 'Weapon 1': { raw: 'Rarity: RARE\nArco\nWarmonger Bow\n+2 to Level of all Attack Skills', de: 'copiado' as const, quando: 0 } }, s = (en: string, nivel: number, x = {}) => ({ en, nivel, qualidade: 0, suportes: [], conjunto: 0 as const, de: 'foto' as const, ...x });
+  const j = (nivel: number, skills: ReturnType<typeof s>[], pecas = arco) => ({ nivel, skills, pecas }) as unknown as Parameters<typeof niveisSomados>[0];
+  assert.deepEqual(niveisSomados(j(89, [s('Ice Shot', 20), s('Herald of Ice', 19)])).map((x) => x.en), ['Ice Shot', 'Herald of Ice'], 'a gema 20 pede nível 90: as duas foram lidas somadas');
+  assert.deepEqual(niveisSomados(j(90, [s('Ice Shot', 20)])), [], 'aqui a gema 20 cabe: sem certeza, a pessoa confere');
+  assert.deepEqual(niveisSomados(j(89, [s('Ice Shot', 20, { exato: true })])), []);
+  assert.deepEqual(niveisSomados(j(89, [s('Ice Shot', 20)], {} as typeof arco)), []);
 });

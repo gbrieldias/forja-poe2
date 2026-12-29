@@ -12,18 +12,37 @@ export type Vetor = Float32Array;
 /** Um desenho que a pessoa já disse qual é. */
 export interface Aprendido { en: string; v: Vetor }
 interface Desenho { nomes: string[]; v: Vetor }
-export interface Icones { suportes: Desenho[]; habilidades: Desenho[] }
+/** `vistos`: suportes cujo desenho no jogo já foi conferido numa foto. Em alguns a arte publicada é outra. */
+export interface Icones { suportes: Desenho[]; habilidades: Desenho[]; vistos: Desenho[] }
 
-const N = 12;
+const N = 12, LADO = N;
 /** Medidas do painel numa tela de 1080 de altura. Ele fica sempre à esquerda, e o jogo o aumenta junto com a altura. */
 const BASE = 1080, SKILL = { x: 122.5, meia: 20, de: 150, ate: 860 }, SUP = { x: [213.5, 293.5, 374.5, 454.5, 533.5], desce: 64.5, meia: 12 };
 /** Abaixo disto o encaixe está vazio: o fundo dele é quase liso. */
 const LISO = 9;
 /** Quanto o melhor precisa parecer, a folga dele para o segundo, e até onde vai a lista de quem pode ser. */
-const PARECE = 0.5, FOLGA = 0.08, PERTO = 0.12;
+const PARECE = 0.5, FOLGA = 0.08, PERTO = 0.12, COMBINA = 0.05;
 /** A primeira habilidade precisa ser clara. As outras já têm lugar certo, e o aro da habilidade ligada esconde parte do desenho. */
 const LINHA = 0.7, NA_LINHA = 0.45, PASSO = 148;
 const DENTRO = Array.from({ length: N * N }, (_, i) => Math.hypot((i % N) - (N - 1) / 2, Math.floor(i / N) - (N - 1) / 2) < N * 0.48);
+
+/** O suporte é comparado pelo contorno e pela cor, em 16 por 16: o jogo põe um brilho de vidro por cima do desenho, que muda o claro e o escuro, e quase não mexe nas bordas. */
+const NS = 16, MEIA_S = 11;
+const DENTRO_S = Array.from({ length: NS * NS }, (_, i) => Math.hypot((i % NS) - (NS - 1) / 2, Math.floor(i / NS) - (NS - 1) / 2) < NS * 0.48);
+export function vetorSuporte(rgb: ArrayLike<number>): Vetor {
+  const v = new Float32Array(NS * NS * 5), l = new Float32Array(NS * NS), em = (x: number, y: number): number => l[y * NS + x];
+  for (let i = 0; i < NS * NS; i++) l[i] = (rgb[i * 3] + rgb[i * 3 + 1] + rgb[i * 3 + 2]) / 3;
+  let cor = 0, borda = 0;
+  for (let i = 0; i < NS * NS; i++) {
+    if (!DENTRO_S[i]) continue;
+    const x = i % NS, y = Math.floor(i / NS), xa = Math.max(0, x - 1), xb = Math.min(NS - 1, x + 1), ya = Math.max(0, y - 1), yb = Math.min(NS - 1, y + 1);
+    for (let k = 0; k < 3; k++) { const c = (v[i * 5 + k] = rgb[i * 3 + k] - l[i]); cor += c * c; }
+    borda += (v[i * 5 + 3] = (em(xb, y) - em(xa, y)) / (xb - xa)) ** 2 + (v[i * 5 + 4] = (em(x, yb) - em(x, ya)) / (yb - ya)) ** 2;
+  }
+  const a = Math.sqrt(0.4) / (Math.sqrt(cor) || 1), b = Math.sqrt(0.6) / (Math.sqrt(borda) || 1);
+  for (let i = 0; i < v.length; i++) v[i] *= i % 5 < 3 ? a : b;
+  return v;
+}
 
 /** Metade da comparação é claro e escuro, metade é cor. Tirar a média e o tamanho faz o ícone apagado valer igual ao aceso. */
 export function vetor(rgb: ArrayLike<number>, redondo: boolean): Vetor {
@@ -55,15 +74,15 @@ const emTexto = (o: Float32Array): string => Buffer.from(Uint8Array.from(o, (x) 
 export function vetorDe(amostra: string): Vetor | null { const b = Buffer.from(amostra, 'base64'); return b.length === N * N * 3 ? vetor(b, true) : null; }
 
 export function abreIcones(dados: string): Icones {
-  const d = JSON.parse(readFileSync(path.join(dados, 'icones-gemas.json'), 'utf8')) as Record<'suportes' | 'habilidades', [string[], string][]>;
+  const d = JSON.parse(readFileSync(path.join(dados, 'icones-gemas.json'), 'utf8')) as Record<'suportes' | 'habilidades', [string[], string][]> & { vistos?: [string[], string][] };
   const f = (l: [string[], string][], redondo: boolean): Desenho[] => l.map(([nomes, b]) => ({ nomes, v: vetor(Buffer.from(b, 'base64'), redondo) }));
-  return { suportes: f(d.suportes, true), habilidades: f(d.habilidades, false) };
+  return { suportes: d.suportes.map(([nomes, b]) => ({ nomes, v: vetorSuporte(Buffer.from(b, 'base64')) })), habilidades: f(d.habilidades, false), vistos: f(d.vistos ?? [], true) };
 }
 
 /** Cada ponto é uma média em volta do lugar dele, com o mesmo desfoque da amostra guardada: é o que perdoa um ícone fora do lugar por um pixel. */
 const VOLTA = [-1.2, -0.6, 0, 0.6, 1.2].flatMap((x) => [-1.2, -0.6, 0, 0.6, 1.2].map((y) => ({ x, y, peso: Math.exp(-(x * x + y * y) / 0.72) }))), PESO = VOLTA.reduce((t, v) => t + v.peso, 0);
 /** Um quadrado da foto em N por N pontos. */
-export function amostra(f: Foto, cx: number, cy: number, meia: number): Float32Array {
+export function amostra(f: Foto, cx: number, cy: number, meia: number, N = LADO): Float32Array {
   const o = new Float32Array(N * N * 3), p = (2 * meia) / N;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) for (const w of VOLTA) {
     const x = cx - meia + (i + 0.5 + w.x) * p - 0.5, y = cy - meia + (j + 0.5 + w.y) * p - 0.5, m = w.peso / PESO;
@@ -109,9 +128,14 @@ export function leSuportes(f: Foto, ic: Icones, nomes: string[], serve: (en: str
       // o que a pessoa já respondeu vale mais do que a comparação com a arte
       const sei = aprendidos.map((z) => ({ en: z.en, n: Math.max(...v.map((w) => parecido(w, z.v))) })).sort((a, b) => b.n - a.n)[0];
       if (sei?.n >= MESMO) { l.push({ op: ic.suportes.find((z) => z.nomes.includes(sei.en))?.nomes ?? [sei.en], certo: true, sabe: sei.en, ...foto }); continue; }
-      const todos = ic.suportes.map((z) => ({ nomes: z.nomes, n: Math.max(...v.map((w) => parecido(w, z.v))) })).sort((a, b) => b.n - a.n);
-      // o que não combina com a habilidade só fica na frente quando não há nenhum que combine
-      const bons = cabe?.size ? todos.map((z) => ({ ...z, nomes: z.nomes.filter((k) => cabe.has(k)) })).filter((z) => z.nomes.length) : todos, l1 = bons.length ? bons : todos;
+      // o desenho conferido no jogo dispensa a comparação com a arte; o grau é o que combina com a habilidade
+      const graus = (nomes: string[]): string[] => { const k = cabe?.size ? nomes.filter((z) => cabe.has(z)) : []; return k.length ? k : nomes; };
+      const visto = ic.vistos.map((z) => ({ nomes: z.nomes, n: Math.max(...v.map((w) => parecido(w, z.v))) })).sort((a, b) => b.n - a.n)[0];
+      if (visto?.n >= MESMO) { l.push({ op: graus(ic.suportes.find((z) => z.nomes.includes(visto.nomes[0]))?.nomes ?? visto.nomes), certo: true, ...foto }); continue; }
+      const vs: Vetor[] = [];
+      for (const dx of [-1.5, -0.75, 0, 0.75, 1.5]) for (const dy of [-2, -1, 0, 1, 2]) vs.push(vetorSuporte(amostra(f, (x + dx) * q, y + (SUP.desce + dy) * q, MEIA_S * q, NS)));
+      // combinar com a habilidade só desempata: quem manda é o que o jogo mostra, e o Path of Building não conhece todas as combinações
+      const l1 = ic.suportes.map((z) => ({ nomes: graus(z.nomes), n: Math.max(...vs.map((w) => parecido(w, z.v))) + (cabe?.size && z.nomes.some((k) => cabe.has(k)) ? COMBINA : 0) })).sort((a, b) => b.n - a.n);
       const certo = l1[0].n >= PARECE && l1[0].n - (l1[1]?.n ?? 0) >= FOLGA;
       l.push({ op: certo ? l1[0].nomes : l1.filter((z) => z.n >= l1[0].n - PERTO).slice(0, 6).flatMap((z) => z.nomes), certo, ...foto });
     }
