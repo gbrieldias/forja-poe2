@@ -1,7 +1,8 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import type { Marco, ParteAnalise } from '../../../../shared/andamento';
 import { ESPACOS, reserva, rotulo } from '../../../../shared/constantes';
 import { caiNaTela, casas, medidasDe, sacrifica } from '../../../../shared/objetivos';
-import { FILTROS, categoriaDe, lugarDe, REGRAS } from '../../../../shared/otimiza';
+import { FILTROS, categoriaDe, lugarDe, REGRAS, temAtributo } from '../../../../shared/otimiza';
 import { CLASSES, classe, destaques, melhorOferta, type Classe, type Oferta } from '../../../../shared/recomenda';
 import { minimosResist } from '../../../../shared/veredito';
 import type { AnaliseSlot, Comparacao, Conta, EstadoBusca, FiltrosLugar, FiltrosMelhora, Media, Medida, MinimosResist, Objetivo, Regras } from '../../../../shared/tipos';
@@ -31,10 +32,23 @@ export class Melhoria {
   private readonly loja = inject(Loja);
   readonly busca = signal<EstadoBusca>(VAZIA);
   readonly unicos = signal<Record<string, { c: Comparacao; media: Media }[]>>({});
+  /** únicos que dariam ganho e sozinhos quebram algo: só o Conselheiro os usa, junto com outra troca */
+  private readonly soltos = signal<Record<string, { c: Comparacao; media: Media }[]>>({});
   readonly feitas = signal<Record<string, Feita>>({});
   readonly ordem = signal<OrdemCand>('build');
   /** a última pesquisa aberta no site, para voltar a ela */
-  readonly pesquisa = signal<{ slot: string; link: string } | null>(null);
+  readonly pesquisa = signal<{ slot: string; link: string; porPreco?: boolean } | null>(null);
+  /** os anúncios vêm sem a janela do site aparecer */
+  readonly direto = computed(() => this.loja.aj().mercadoEm === 'janela' && this.loja.aj().trazSo);
+  /** `site`: a busca tradicional, com a janela do mercado à vista. `mais`: os próximos da pesquisa que já está aberta. */
+  async abre(p: { slot: string; link: string; porPreco?: boolean }, como: 'busca' | 'mais' | 'site' = 'busca'): Promise<void> {
+    const so = this.direto() && como !== 'site';
+    this.pesquisa.set(p); this.parou.set(false); this.doSite.set(so);
+    if (so) { this.vezes.update((n) => n + 1); this.site.set({ texto: 'Abrindo a pesquisa no site oficial.', de: 0, ate: 0.45 }); }
+    const veio = await this.loja.tenta('mercado.abre', { url: p.link, para: 'melhorar', slot: p.slot, ...(p.porPreco ? { porPreco: true } : {}), ...(como === 'busca' ? {} : { mais: true }), ...(como === 'site' ? { vejo: true } : {}) }, so ? 'Buscando as peças no site oficial' : '');
+    if (veio === null) { this.parou.set(true); this.doSite.set(false); }
+    this.site.set(null);
+  }
   readonly filtros = computed((): FiltrosMelhora => this.loja.e().perfil?.filtros ?? FILTROS);
   readonly mexido = computed(() => !!this.loja.e().perfil?.filtros);
   /** o mínimo de cada resistência nesta build */
@@ -45,7 +59,16 @@ export class Melhoria {
   peca(slot: string) { return this.loja.resumo()?.pecas[slot] ?? null; }
   readonly tudoAberto = signal(false);
   /** em que ponto está a análise de agora */
-  readonly etapa = signal<{ slot: string; texto: string } | null>(null);
+  readonly etapa = signal<({ slot: string } & Marco) | null>(null);
+  /** a parte da análise que está sendo feita */
+  readonly trecho = signal<{ slot: string; texto: string; parte: ParteAnalise } | null>(null);
+  comeca(slot: string, texto: string, parte: ParteAnalise): void { this.etapa.set(null); this.trecho.set({ slot, texto, parte }); }
+  /** a busca no site oficial, enquanto a pessoa espera por ela */
+  readonly site = signal<Marco | null>(null);
+  readonly parou = signal(false);
+  readonly vezes = signal(0);
+  /** os anúncios em conta vieram de uma busca daqui: ela já encheu parte da barra */
+  readonly doSite = signal(false);
   private de = '';
 
   constructor() {
@@ -54,13 +77,16 @@ export class Melhoria {
       return { ...v, ...e, itens };
     }));
     window.forja.ouve('analise', (e) => this.etapa.set(e));
+    window.forja.ouve('busca', (e) => { if (!this.site()) return; if (!e) { this.parou.set(true); this.doSite.set(false); } this.site.set(e); });
     void this.loja.pede('melhora.estado', null).then((e) => this.busca.set(e)).catch(() => undefined);
     // outra build: nada do que foi calculado serve
-    effect(() => { if (!this.loja.pronto()) return; const id = this.loja.e().perfil?.id ?? ''; if (id === this.de) return; this.de = id; this.unicos.set({}); this.feitas.set({}); this.pesquisa.set(null); });
+    effect(() => { if (!this.loja.pronto()) return; const id = this.loja.e().perfil?.id ?? ''; if (id === this.de) return; this.de = id; this.unicos.set({}); this.soltos.set({}); this.feitas.set({}); this.pesquisa.set(null); });
   }
   lugar(slot: string): FiltrosLugar { return lugarDe(this.filtros(), slot); }
   muda(p: Partial<Omit<FiltrosMelhora, 'lugares'>>): void { void this.loja.tenta('melhora.filtros', { filtros: { ...this.filtros(), ...p } }); }
   mudaLugar(slot: string, p: Partial<FiltrosLugar>): void { const f = this.filtros(); void this.loja.tenta('melhora.filtros', { filtros: { ...f, lugares: { ...f.lugares, [categoriaDe(slot)]: { ...this.lugar(slot), ...p } } } }); }
+  /** Tira atributos dos obrigatórios, com o mínimo de cada um. */
+  exigeDeMenos(slot: string, ids: string[]): void { const l = this.lugar(slot); this.mudaLugar(slot, { exige: l.exige.filter((x) => !ids.includes(x)), exigeMin: Object.fromEntries(Object.entries(l.exigeMin ?? {}).filter(([k]) => !ids.includes(k))) }); }
   mantem(slot: string): string[] { return this.filtros().mantem?.[slot] ?? []; }
   mudaMantem(slot: string, l: string[]): void { this.muda({ mantem: { ...this.filtros().mantem, [slot]: [...new Set(l)].slice(0, 20) } }); }
   recomendados(): void { void this.loja.tenta('melhora.filtros', { filtros: null }); }
@@ -76,11 +102,23 @@ export class Melhoria {
     const o = c.op[0], a = dpsDe(c.antes), d = dpsDe(o.novo);
     return { id, slot, c, media, ganho: o.veredito.pontos, dano: a > 0 ? (d / a - 1) * 100 : 0, vida: o.veredito.vida_pct, divine: this.emDivine(c.preco), troca: this.troca(c), velho };
   }
-  readonly todos = computed((): Cand[] => [
+  /** O que a pessoa exige em cada espaço, com o texto do atributo para reconhecê-lo numa peça. */
+  private readonly pedidos = computed(() => Object.fromEntries(this.usados().map(({ slot }) => {
+    const l = this.lugar(slot), mods = l.exige.length ? this.feitas()[slot]?.a?.mods ?? [] : [];
+    return [slot, l.exige.flatMap((h) => { const m = mods.find((x) => x.ids.length === 1 && x.ids[0] === h); return m ? [{ t: m.t, min: l.exigeMin?.[h] }] : []; })];
+  })));
+  private cumpre(k: Cand): boolean { return (this.pedidos()[k.slot] ?? []).every((x) => temAtributo(k.c.item.linhas, x.t, x.min)); }
+  /** quantas peças calculadas ficaram de fora por não terem o que a pessoa exigiu */
+  semPedido(slot: string): number { return this.calculadas().filter((k) => k.slot === slot && !this.cumpre(k)).length; }
+  /** Só o que tem os atributos exigidos: nem a lista nem os planos oferecem o resto. */
+  readonly todos = computed((): Cand[] => this.calculadas().filter((k) => this.cumpre(k)));
+  private readonly calculadas = computed((): Cand[] => [
     // só os da build aberta: ao trocar de build a conta de cada lugar recomeça
     ...Object.entries(this.unicos()).filter(([slot]) => this.feitas()[slot]?.chave.includes(this.loja.e().perfil?.id ?? '?')).flatMap(([slot, l]) => l.map((x) => this.cand(`${slot} ${x.c.raw}`, slot, x.c, x.media))),
     ...this.busca().itens.map((x) => this.cand(x.id, x.slot, x.c, null, x.velho)),
   ]);
+  guardaUnicos(slot: string, itens: { c: Comparacao; media: Media }[], presas: { c: Comparacao; media: Media }[]): void { this.unicos.update((u) => ({ ...u, [slot]: itens })); this.soltos.update((u) => ({ ...u, [slot]: presas })); }
+  readonly presas = computed((): Cand[] => Object.entries(this.soltos()).flatMap(([slot, l]) => l.map((x) => this.cand(`${slot} ${x.c.raw}`, slot, x.c, x.media))).filter((k) => this.cumpre(k)));
   /** O que não funciona, ou fura um mínimo, fica embaixo em qualquer ordem; as trocas e o que fica no conjunto guardado vêm logo antes. */
   ordena(l: Cand[]): Cand[] {
     const nao = (k: Cand) => ({ Incompativel: 4, Minimo: 3 } as Record<string, number>)[k.c.op[0].veredito.selo] ?? (k.troca ? 2 : soReserva(k) ? 1 : 0), fim = (v: number | null) => v ?? Infinity;

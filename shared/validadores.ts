@@ -39,13 +39,17 @@ const medidas = (a: number, b: number): V<Record<string, number>> => (x) => { co
 export const objetivo = obj({ id: um([...OBJETIVOS.map((o) => o.id), PROPRIO]), pesos: medidas(0, 10), minimos: medidas(-1e9, 1e9) });
 const id = texto(80, 1);
 const res = ou(num(-60, 90));
-export const filtros = obj({ resist: obj({ fire: res, cold: res, lightning: res, chaos: res }), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), ganho: num(0, 1000), lugares: mapa(obj({ ilvl: num(0, 100), semCorrompido: sim, exige: lista((x) => stat(x), 12), fora: lista((x) => stat(x), 80) }), 20), mantem: mapa(lista((x) => idBusca(x), 20), 20), regras: obj({ atributos: sim, habilidades: sim, vida: sim, escudo: sim, defesa: ou(num(0, 100)), mesmaBase: sim, unicos: sim }) }, ['resist', 'mantem', 'regras']);
+/** Um valor mínimo por atributo do site. */
+const minimosDe: V<Record<string, number>> = (x) => { const m = mapa(num(-1e5, 1e5), 12)(x); Object.keys(m).forEach((k) => stat(k)); return m; };
+export const filtros = obj({ resist: obj({ fire: res, cold: res, lightning: res, chaos: res }), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), ganho: num(0, 1000), lugares: mapa(obj({ ilvl: num(0, 100), semCorrompido: sim, exige: lista((x) => stat(x), 12), exigeMin: minimosDe, fora: lista((x) => stat(x), 80) }, ['exigeMin']), 20), mantem: mapa(lista((x) => idBusca(x), 20), 20), regras: obj({ atributos: sim, habilidades: sim, vida: sim, escudo: sim, defesa: ou(num(0, 100)), mesmaBase: sim, unicos: sim }) }, ['resist', 'mantem', 'regras']);
 const ESP = ESPACOS;
 const slot = um(ESP);
 /** no personagem montado aqui entram também frascos, patuás e joias */
 const lugar: V<string> = (x) => (/^(Flask [12]|Charm [1-6]|Arm [12]|Leg [12]|Prospero's Coin [12]|Jewel \d{1,6}|(Helmet|Body Armour|Gloves|Boots|Belt|Amulet|Ring \d|Weapon \d( Swap)?) Jewel Socket \d)$/.test(String(x)) ? String(x) : slot(x));
 const no = inteiro(1, 1e6), escolhidas = lista(obj({ no, op: no }, ['op']), 80), conj = um([0, 1, 2, 3] as const);
 const item = texto(20_000, 1);
+/** um candidato é conhecido pelo lugar e pelo texto dele: há único com 8 mil letras */
+const candidato = texto(20_100, 1);
 /** uma página inteira de anúncios copiada */
 const pagina = texto(PAGINA_MAX, 1);
 /** só uma pesquisa do mercado oficial; vazio: os anúncios foram copiados sem pesquisar por aqui */
@@ -139,7 +143,10 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'melhora.passos': nada,
   'melhora.ordem': obj({ fixo: sim }),
   'melhora.compras': obj({ slot, teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100) }),
-  'melhora.analisa': obj({ slot, nivel: num(1, 100), completa: sim }),
+  'melhora.analisa': obj({ slot, nivel: num(1, 100), completa: sim, fundo: sim }, ['fundo']),
+  'conselho.monta': obj({ opcoes: lista(obj({ id: candidato, slot, peca: candidato, raw: item, divine: ou(num(0, 1e9)) }, ['peca']), 400), teto: num(0, 1e9), max: inteiro(1, 3), profundidade: um(['rapida', 'inteligente', 'profunda'] as const) }),
+  'conselho.compensa': obj({ peca: ou(obj({ slot, raw: item })), pede: mapa(num(1, 1000), 8), lugares: lista(slot, 6), nivel: num(1, 100) }),
+  'conselho.para': nada,
   'melhora.minhas': obj({ slot }),
   'melhora.filtros': obj({ filtros: ou(filtros) }),
   'melhora.avalia': obj({ texto: pagina, slot: um(['', ...ESP] as const) }),
@@ -174,7 +181,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'ajustes.pastaPob': nada,
   'motor.para': nada,
   abre: obj({ url: texto(12_000, 8) }),
-  'mercado.abre': obj({ url: texto(12_000, 8), para: um(['melhorar', 'preco'] as const), slot: um(['', ...ESP] as const), fora: sim, mais: sim }, ['para', 'slot', 'fora', 'mais']),
+  'mercado.abre': obj({ url: texto(12_000, 8), para: um(['melhorar', 'preco'] as const), slot: um(['', ...ESP] as const), fora: sim, mais: sim, vejo: sim, porPreco: sim }, ['para', 'slot', 'fora', 'mais', 'vejo', 'porPreco']),
   'mercado.entra': nada,
   'mercado.barra': nada,
   'mercado.traz': nada,

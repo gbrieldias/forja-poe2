@@ -1,4 +1,5 @@
 // Tudo que passa entre o processo principal, o preload e as telas.
+import type { Marco } from './andamento';
 import type { Contexto } from './contexto';
 import type { Novidades } from './novidades';
 import type { AvisoCraft } from './pronto';
@@ -143,7 +144,9 @@ export interface ModMedido { t: string; pt: string; tipo: 'Prefix' | 'Suffix'; i
 /** Dois atributos que rendem juntos (`junto`) mais do que a soma de cada um sozinho. */
 export interface Sinergia { a: string; b: string; ids: string[]; soA: number; soB: number; junto: number }
 /** Uma rara montada com atributos que o jogo permite e calculada inteira. Não é um anúncio: é o que dá para esperar. */
-export interface PecaMontada { linhas: { t: string; pt: string; tipo: 'Prefix' | 'Suffix'; ids: string[] }[]; base: string; basePt: string; ganho: number; v: Medidas; quebra: string[]; alertas: string[] }
+export interface PecaMontada { linhas: { t: string; pt: string; tipo: 'Prefix' | 'Suffix'; ids: string[] }[]; base: string; basePt: string; ganho: number; v: Medidas; quebra: string[]; alertas: string[]; /** o texto da peça, para calcular junto com outras */ raw?: string }
+/** O ganho de um atributo em vários valores. `cai`: cada ponto a mais rende menos. `para`: a partir de `em` não rende mais. `salta`: em `em` ele passa a render muito mais. */
+export interface Curva { t: string; pt: string; ids: string; pontos: { v: number; g: number }[]; tipo: 'reta' | 'cai' | 'para' | 'salta'; em?: number }
 export type Estrategia = 'forja' | 'ofensiva' | 'defensiva' | 'equilibrio' | 'custo' | 'base' | 'sinergia' | 'gargalo' | 'livre' | 'parecida';
 /** Uma pesquisa pronta. `ganho`: o que a melhor peça possível para ela daria, naquilo que ela procura; `geral`: a mesma peça no objetivo escolhido; `v`: em que medidas. `filtros`: o que ela pede ao site, em texto. */
 export interface PlanoBusca { id: Estrategia; nome: string; porque: string; link: string; ganho: number; geral: number; v: Medidas; pesos: { ids: string; pt: string; peso: number }[]; filtros: string[]; base?: string }
@@ -161,11 +164,24 @@ export interface AnaliseSlot {
   melhor: PecaMontada | null; viavel: PecaMontada | null; /** o ganho com o valor mais alto de cada um */ topo: number | null;
   /** o ganho da melhor peça sem nenhuma das restrições; nulo quando não foi medido */
   semRestricao: number | null;
+  /** só na análise completa */ curvas?: Curva[];
   bases: BaseMedida[]; planos: PlanoBusca[]; /** estratégias que não viraram pesquisa, e por quê */ deixadas: { nome: string; porque: string }[];
   /** quanto a soma de pontos acompanha a conta de verdade, em raras sorteadas: `r` é a correlação */
   prova: { n: number; r: number; min: number } | null;
   contas: number; ms: number;
 }
+/** Quanto a Forja procura antes de responder. Muda a quantidade de contas, nunca a de pedidos ao site. */
+export type Profundidade = 'rapida' | 'inteligente' | 'profunda';
+/** O papel de uma peça num plano. `sozinha`: o ganho dela sem as outras. `falta`: o que o plano perde se ela sair. */
+export interface Parcela { id: string; sozinha: number; quebraSozinha: string[]; falta: number; quebraSem: string[] }
+export type NomePlano = 'economico' | 'recomendado' | 'maximo' | 'dano' | 'defesa' | 'equilibrio' | 'uma' | 'duas' | 'tres';
+/** Peças para trocar juntas, calculadas juntas. `soma`: os ganhos de cada uma sozinha, somados, só para mostrar que não é a mesma coisa. `passos`: a ordem de vestir; `seguro`: em nenhum passo a build quebra. */
+export interface PlanoCompra { nome: NomePlano; ids: string[]; custo: number | null; ganho: number; antes: Conta; novo: Conta; medidas: Medidas; alertas: string[]; parcelas: Parcela[]; soma: number; passos: string[]; seguro: boolean }
+export interface Montado { planos: PlanoCompra[]; escolhas: PlanoCompra[]; porTamanho: PlanoCompra[]; degraus: { custo: number; ganho: number; n: number }[];
+  /** peças que sozinhas são reprovadas e dariam mais que o melhor plano, com o motivo */ presas: { id: string; ganho: number; quebra: string[] }[];
+  opcoes: number; possiveis: number; calculados: number; reprovados: number; naFronteira: number; parado: boolean; ms: number }
+/** Onde repor o que falta para uma peça poder entrar. `de` e `ate`: as duas juntas, com uma rara de tier médio e com a melhor possível. */
+export interface Compensa { falta: { nome: string; n: number; un: string }[]; lugares: { slot: string; de: number; ate: number; quebra: string[]; linhas: string[]; plano: PlanoBusca | null }[]; semSaida: string }
 /** O que ainda dá para fazer numa peça. Só fatos: chance e custo de crafting o Path of Building não calcula. */
 export interface Craft {
   rar: string; ilvl: number; corrompido: boolean; podeRaro: boolean; limite: { Prefix: number; Suffix: number }; usados: { Prefix: number; Suffix: number };
@@ -270,7 +286,8 @@ export interface FiltrosMelhora { resist?: MinimosResist; teto: number; moeda: '
   regras?: Regras }
 /** Uma linha da peça em uso. `id` vazio: o site não tem filtro para ela. */
 export interface LinhaMinha { id: string; pt: string }
-export interface FiltrosLugar { ilvl: number; semCorrompido: boolean; exige: string[]; fora: string[] }
+/** `exigeMin`: a partir de que valor cada atributo exigido serve; sem ele, qualquer valor. */
+export interface FiltrosLugar { ilvl: number; semCorrompido: boolean; exige: string[]; exigeMin?: Record<string, number>; fora: string[] }
 /** Conjuntos salvos dentro da build no Path of Building: gemas, peças e árvore trocam separados. */
 export interface Conjuntos { gemas: { nome: string; ativo: boolean }[]; pecas: { nome: string; ativo: boolean }[]; arvore: { nome: string; ativo: boolean }[] }
 export type Cenario = 'build' | 'mapa' | 'raro' | 'boss' | 'pinaculo' | 'proprio';
@@ -417,7 +434,7 @@ export interface VistaArvore { painel: boolean; altura: number; largura: number 
 
 /** Um único que melhora a build, já calculado, com o preço médio dele. */
 export interface Compra { c: Comparacao; media: Media }
-export interface Compras { itens: Compra[]; testados: number; quebram: number; resist: number; semPreco: number }
+export interface Compras { itens: Compra[]; /** dariam ganho, e sozinhos quebram algo que outra troca pode repor */ presas: Compra[]; testados: number; quebram: number; resist: number; semPreco: number }
 /** Uma rara montada e calculada inteira: com estes atributos ela já muda a build deste tanto. */
 export interface Alvo { c: Comparacao; linhas: { t: string; pt: string; tipo: 'Prefix' | 'Suffix' }[]; ganho: number;
   /** quanto de cada resistência a peça nova precisa ter para a build não cair abaixo do mínimo */
@@ -613,7 +630,11 @@ export interface Api {
   /** o que trocar primeiro, pelo momento da pessoa; nulo sem conta */
   'melhora.ordem': { a: { fixo: boolean }; r: OrdemTroca | null };
   /** `completa`: também as outras bases, as combinações e as outras estratégias */
-  'melhora.analisa': { a: { slot: string; nivel: number; completa: boolean }; r: AnaliseSlot };
+  'melhora.analisa': { a: { slot: string; nivel: number; completa: boolean; fundo?: boolean }; r: AnaliseSlot };
+  /** o melhor uso do dinheiro entre as peças que já estão na Forja; nada é consultado fora */
+  'conselho.monta': { a: { opcoes: { id: string; slot: string; peca?: string; raw: string; divine: number | null }[]; teto: number; max: number; profundidade: Profundidade }; r: Montado };
+  'conselho.compensa': { a: { peca: { slot: string; raw: string } | null; pede: Record<string, number>; lugares: string[]; nivel: number }; r: Compensa };
+  'conselho.para': { a: null; r: null };
   'melhora.minhas': { a: { slot: string }; r: LinhaMinha[] };
   'melhora.filtros': { a: { filtros: FiltrosMelhora | null }; r: null };
   'melhora.avalia': { a: { texto: string; slot: string }; r: { achados: number; novos: number; semOrdem: boolean } };
@@ -648,7 +669,7 @@ export interface Api {
   'motor.para': { a: null; r: null };
   abre: { a: { url: string }; r: null };
   /** `para`: o que fazer com os anúncios que a pessoa copiar na janela do mercado; `slot` é o lugar da peça procurada */
-  'mercado.abre': { a: { url: string; para?: 'melhorar' | 'preco'; slot?: string; /** no navegador de sempre, mesmo com a janela da Forja ligada */ fora?: boolean; /** a mesma pesquisa, sem abrir a página de novo */ mais?: boolean }; r: null };
+  'mercado.abre': { a: { url: string; para?: 'melhorar' | 'preco'; slot?: string; /** no navegador de sempre, mesmo com a janela da Forja ligada */ fora?: boolean; /** a mesma pesquisa, sem abrir a página de novo */ mais?: boolean; /** a busca tradicional: a janela do site aparece */ vejo?: boolean; /** deixa as mais baratas primeiro, como o site abre */ porPreco?: boolean }; r: null };
   'mercado.entra': { a: null; r: void };
   /** a barra da janela do mercado; `traz` seleciona e copia a página uma vez, a cada clique */
   'mercado.barra': { a: null; r: BarraMercado };
@@ -720,7 +741,11 @@ export interface Eventos {
   estado: Partial<Estado>;
   melhoria: Partial<EstadoBusca>;
   /** em que ponto está a análise de um espaço */
-  analise: { slot: string; texto: string };
+  analise: { slot: string } & Marco;
+  /** a busca de melhorias no site oficial; nulo quando ela parou antes de trazer a lista */
+  busca: Marco | null;
+  /** quantos conjuntos de peças já foram calculados */
+  conselho: { feitas: number; de: number; texto?: string };
   anuncios: PrecosCopiados;
   copiados: ItemCopiado[];
   mercado: BarraMercado;

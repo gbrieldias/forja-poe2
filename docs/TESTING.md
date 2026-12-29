@@ -19,6 +19,7 @@ node ferramentas/testa-hideout.mjs <pasta> <chat falso> [exe]        # a tecla d
 node ferramentas/fotos.mjs <pasta> <build.xml> 1100 640
 node ferramentas/testa-painel.mjs <pasta> <PathOfExileTeste.exe> <python com Pillow> [exe]     # usa a tela: PC parado
 node ferramentas/mede.mjs <pasta de usuário> <exe>
+node ferramentas/mede-melhorar.mjs motor|combina <build> <espaços>   # o otimizador contra a força bruta, até 1 minuto por cena
 node ferramentas/percorre.mjs <pasta> <build.xml> <item.txt>        # usa o programa como uma pessoa
 node ferramentas/tamanhos.mjs <pasta>                               # todas as telas em 23 tamanhos; em partes: 1/3, 2/3 e 3/3, cada uma com a sua pasta
 node ferramentas/fotos-vidro.mjs <pasta> <item.txt> [fundo.png] [níveis]  # o vidro de verdade sobre fundo claro, escuro e cheio; mostra as janelas por alguns segundos
@@ -42,6 +43,8 @@ Nenhum teste lê o registro real do jogo: `tests/log-falso.ts` inventa um, com n
 A matriz confere, em cada peça de cada build: a própria peça não muda nada, tem categoria e filtro para a busca, os espaços livres fecham com os atributos, os atributos rendem em algum objetivo e a busca sai com pesos válidos. No fim, medir não pode ter mudado a build. As builds são de dano direto, contínuo, veneno, sangramento, ignição, lacaios, totem, magia, arco, corpo a corpo e transformação. Três delas entram também sem nenhuma gema, para o caso de suporte e de personagem novo. Raridade de itens e movimento são conferidos em todas. **Não há na matriz:** build de armadilha.
 
 `imagens.test.ts` e `cobertura.test.ts` conferem a imagem de todas as bases, únicos e gemas do Path of Building e de tudo que 40 builds usam. Endereço existir não prova que a imagem é a certa: a comparação com as imagens do Guia está em IMAGENS.md. O roteiro `percorre` confere que elas chegam na tela e que desligar não deixa imagem quebrada.
+
+`conselheiro.test.ts` e `conselho*.test.ts` são do Conselheiro: regras dos planos, conjunto igual a vestir uma a uma, o melhor que existe contra a força bruta, e planos em builds de lacaios, dano contínuo, segundo conjunto de armas e escudo. O mapa dos cenários está em RECOMMENDATION_ENGINE.md.
 
 `upgrade*.test.ts` são do otimizador: dez situações em que copiar a peça em uso daria a resposta errada, builds de classes diferentes, e a busca antiga contra a nova num mercado simulado (`tests/apoio`).
 

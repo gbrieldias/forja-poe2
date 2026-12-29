@@ -13,6 +13,8 @@ export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSy
  * e nesses vale o número que o Path of Building usa na pesquisa dele. Um especial fora do dicionário fica vazio: nome errado derruba a pesquisa inteira.
  */
 export function idDeBusca(h: string, especial = false): string { const t = tab.tipos[h] ?? (especial ? '' : 'e'), k = [...'ed'].find((x) => t.includes(x)); return k ? `${TIPO[k]}.stat_${h}` : ''; }
+/** O mesmo atributo em todos os tipos em que uma peça à venda pode trazê-lo: comum, fraturado, dessecrado ou criado. O comum vem primeiro. */
+export function idsDeBusca(h: string): string[] { const t = tab.tipos[h] ?? 'e'; return [...'efdc'].filter((x) => t.includes(x)).map((x) => `${TIPO[x]}.stat_${h}`); }
 
 const NUM = /-?\d+(?:\.\d+)?/g;
 const molde = (t: string): string => t.replace(NUM, '#').replace(/\+(?=#)/g, '').toLowerCase();

@@ -1810,6 +1810,48 @@ function F.varias(a)
   local la = limpo(A); la.outras = outrasCom(a.outras, antes); la.ambush = ambushSe(a, gi)
   return { antes = la, l = out }
 end
+-- Várias peças trocadas ao mesmo tempo. Todas menos a última entram no espaço de verdade durante a conta, e a última segue o caminho de uma
+-- troca só. A mão principal vai por fim: é ela que decide se a outra mão continua podendo ficar ocupada.
+local function vezDaMao(s) return s:match("^Weapon 1") and 2 or s:match("^Weapon") and 1 or 0 end
+local function vestindo(l, gi, f, i)
+  i = i or 1
+  if i == #l then return f(l[i].slot, l[i].item) end
+  local tab, sl = build.itemsTab, build.itemsTab.slots[l[i].slot]
+  local id = sl.selItemId
+  tab.items[-20 - i], sl.selItemId = l[i].item, -20 - i
+  local ok, e = pcall(comConcedidas, l[i].slot, l[i].item, gi, function() return vestindo(l, gi, f, i + 1) end)
+  sl.selItemId, tab.items[-20 - i] = id, nil
+  if not ok then error(e, 0) end
+  return e
+end
+function F.conjuntos(a)
+  local gi = grupoDe(a.skill)
+  if not gi then error("SKILL", 0) end
+  local A, out, lidas = antes(gi), {}, {}
+  local function le(raw) if lidas[raw] == nil then local ok, it = pcall(item, raw); lidas[raw] = ok and it.base and it or false end return lidas[raw] end
+  for i, c in ipairs(a.l) do
+    local l, erro, req = {}, nil, 0
+    for k, x in ipairs(c) do
+      local it = le(x.raw)
+      if not it or not build.itemsTab.slots[x.slot] then erro = "peça que não deu para ler" break end
+      req = math.max(req, n(it.requirements and it.requirements.level)); l[k] = { slot = x.slot, item = it, k = k }
+    end
+    if not erro and #l == 0 then erro = "sem peça" end
+    if not erro then
+      table.sort(l, function(p, q) local x, y = vezDaMao(p.slot), vezDaMao(q.slot); if x ~= y then return x < y end return p.k < q.k end)
+      local ok, r = pcall(vestindo, l, gi, function(slot, novo)
+        local s = passa({ mainSocketGroup = gi, repSlotName = slot, repItem = novo }, false, A.modo)
+        if not s.desligada and A.dps > 0 and s.dps <= 0 then s.desligada = (A.skill or "A habilidade") .. " fica sem dano com estas peças" end
+        return { muda = comOutras(a, gi, slot, novo, mudou(A, s)), desligada = s.desligada, nivel = s.nivel, suportes = s.suportes, cai = s.cai, perde = perdas(A, s), nivelReq = req, jogo = a.jogo and noJogo(gi, A.modo, slot, novo, s.vazio) or nil }
+      end)
+      if ok then out[i] = r else erro = tostring(r) end
+    end
+    if erro then out[i] = { erro = erro } end
+  end
+  local la = limpo(A); la.outras = outrasCom(a.outras, antes); la.ambush = ambushSe(a, gi)
+  if a.jogo then la.jogo = noJogo(gi, A.modo) end
+  return { antes = la, l = out }
+end
 -- A build sem a peça: o espaço vazio de verdade, e o que cai junto.
 function F.sem(a)
   local gi = grupoDe(a.skill)

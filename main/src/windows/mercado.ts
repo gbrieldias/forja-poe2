@@ -1,8 +1,10 @@
 // O mercado oficial numa página da Forja. É um navegador comum e isolado, com a conta da própria pessoa.
-// A Forja só abre o endereço da busca. Não clica na página, não compra, não passa por verificação e não vê a senha.
-// No preço de um item, um clique em "Pesquisar" abre a página fora da vista, lê a lista uma vez e pronto; "Trazer mais" rola uma vez e lê de novo.
+// A Forja só abre o endereço da busca. Não compra, não fala com vendedor, não passa por verificação e não vê a senha.
+// O único clique dela na página é em "Sum", em Melhorar uma peça, para as peças de mais pontos virem primeiro (0.20.0, pedido do usuário).
+// Um clique em "Pesquisar" ou "Buscar melhorias" abre a página fora da vista, lê a lista uma vez e pronto; "Trazer mais" rola uma vez e lê de novo.
 // Quem faz os pedidos é a página do site, os mesmos de quem a abre no navegador. Nada se repete sozinho. A janela só aparece quando o site precisa da pessoa.
 import { BrowserWindow, dialog, Menu, screen, session, WebContentsView, type Session, type WebContents } from 'electron';
+import type { Marco } from '../../../shared/andamento';
 import type { BarraMercado } from '../../../shared/tipos';
 import { anota } from '../database/registro';
 import { somaPontos } from '../trade/busca';
@@ -32,6 +34,10 @@ let aoLer: ((t: string) => Promise<string>) | null = null;
 export const quandoLer = (f: (t: string) => Promise<string>): void => { aoLer = f; };
 /** Chamado depois que os anúncios vieram com a janela à vista. */
 let aoTrazer: () => void = () => undefined;
+/** Chamado a cada etapa de uma busca pedida pela pessoa; nulo quando ela para sem trazer a lista. */
+let aoAndar: (m: Marco | null) => void = () => undefined;
+export const quandoAndar = (f: (m: Marco | null) => void): void => { aoAndar = f; };
+const marca = (texto: string, de: number, ate: number): void => aoAndar({ texto, de, ate });
 export const quandoTrazer = (f: () => void): void => { aoTrazer = f; };
 const pagina = (): WebContents | null => (vista && !vista.webContents.isDestroyed() ? vista.webContents : null);
 export function barraMercado(): BarraMercado {
@@ -45,6 +51,11 @@ const CONTA = `(() => { const n = document.querySelectorAll('.resultset [data-id
 /** A linha do total e os anúncios, como aparecem na página. */
 const TEXTO = `(() => { const l = [...document.querySelectorAll('.resultset [data-id]')], h = document.querySelector('.row-total'); return h ? [h, ...l].map((x) => x.innerText).join('\\n\\n') : document.body?.innerText ?? ''; })()`;
 const DESCE = 'window.scrollTo(0, document.documentElement.scrollHeight); 0';
+/** Os anúncios à mostra, a soma de pontos de cada um e quantos a pesquisa achou. */
+const LISTA = `(() => { const l = [...document.querySelectorAll('.resultset [data-id]')], t = /\\(([\\d.,]+)\\+? matched/i.exec(document.querySelector('.row-total')?.innerText ?? ''); return { ids: l.map((x) => x.dataset.id), somas: l.map((x) => Number((/^[ \\t]*(?:Sum|Soma)[ \\t]*:?\\s*(-?[\\d.,]+)/im.exec(x.innerText)?.[1] ?? '').replace(/,/g, '') || NaN)), total: t ? Number(t[1].replace(/[.,]/g, '')) : 0 }; })()`;
+/** O "Sum" do primeiro anúncio: o menor pedaço da página com esse texto. */
+const SOMA = `(() => { const r = document.querySelector('.resultset [data-id]'), a = r?.querySelector('[data-field^="statgroup"]') ?? [...(r?.querySelectorAll('*') ?? [])].filter((x) => /^\\s*(?:Sum|Soma)\\b[\\s:\\d.,-]*$/i.test(x.textContent)).pop(); if (!a) return false; a.click(); return true; })()`;
+interface Lista { ids: string[]; somas: (number | null)[]; total: number }
 const TEXTO_MAX = 2_000_000;
 /** Pelo quadro da página: `webContents.executeJavaScript` só responde depois da última imagem, e o site demora nisso com a lista já aberta. */
 const naPagina = async (c: WebContents, code: string): Promise<unknown> => c.mainFrame.executeJavaScript(code);
@@ -62,12 +73,14 @@ let espreita = 0, chegou = false, sumida = false, resposta = 0, fecha: NodeJS.Ti
  * O clique em Pesquisar vale por uma leitura, a daquela pesquisa. Termina quando a lista vem, ou quando a janela aparece porque o site quer falar com a pessoa:
  * entrar na conta, uma verificação, um aviso. Daí em diante a espera segue com a janela à vista.
  */
-function trazQuandoAbrir(porCima: boolean): Promise<void> {
+function trazQuandoAbrir(porCima: boolean, porPontos: boolean): Promise<void> {
   const n = ++espreita;
   return new Promise((solta, falha) => {
     const anda = async (): Promise<void> => {
       let vista = aVista(), ate = Date.now() + (vista ? ESPERA_MS : SUMIDA_MS);
-      const inicio = Date.now(), aparece = (texto: string) => { vista = true; ate = Date.now() + ESPERA_MS; mostra(porCima); diz(texto); solta(); };
+      const inicio = Date.now(), aparece = (texto: string) => { vista = true; ate = Date.now() + ESPERA_MS; aoAndar(null); mostra(porCima); diz(texto); solta(); };
+      let listou = false;
+      marca('Abrindo a pesquisa no site oficial.', 0, 0.45);
       for (let era = 0; ; ) {
         await pausa(300);
         const c = pagina(), u = c?.getURL() ?? '';
@@ -77,12 +90,16 @@ function trazQuandoAbrir(porCima: boolean): Promise<void> {
         if (!vista && u && (entrando(u) || !DO_JOGO.test(host(u)))) { aparece('O site só mostra os preços para quem entrou na conta. Entre, e a busca segue sozinha.'); continue; }
         if (!vista && resposta >= 400 && Date.now() - inicio > RECUSA_MS) { aparece('O site pediu uma verificação. Passe por ela, e a busca segue sozinha.'); continue; }
         if (!chegou || !naLista(u)) { era = 0; continue; }
+        if (!listou) { listou = true; marca('Esperando a lista de anúncios.', 0.45, 0.6); }
         // o site troca o próprio endereço enquanto abre a pesquisa
         if (u !== pedido) virou = u;
         const q = await contados(c);
         if (n !== espreita) return;
         // a lista cresce enquanto abre: só vale quando para de crescer
-        if (q && q === era) return le();
+        if (q && q === era) {
+          if (q > 0 && porPontos) { marca('Pondo as melhores peças primeiro.', 0.6, 0.9); await desenhando(() => ordena(c, n)).catch((e: Error) => anota(`mercado: a ordem não mudou: ${e.message}`)); if (n !== espreita || c.isDestroyed()) return; virou = c.getURL(); }
+          return le();
+        }
         era = q;
       }
     };
@@ -96,8 +113,34 @@ async function desenhando(f: () => Promise<void>): Promise<void> {
   w.setOpacity(0); w.setIgnoreMouseEvents(true); w.setSkipTaskbar(true); w.showInactive();
   try { await f(); } finally { if (!w.isDestroyed()) { if (sumida) w.hide(); w.setIgnoreMouseEvents(false); w.setSkipTaskbar(false); w.setOpacity(1); } }
 }
+const desce = (l: Lista): boolean => l.somas.length > 1 && l.somas.every((x, i) => x != null && (!i || x <= l.somas[i - 1]! + 1e-6));
+/**
+ * Numa pesquisa por pontos o site abre pela mais barata. O mesmo clique que a pessoa daria em "Sum" pede as de mais pontos.
+ * Se a página não tiver o que clicar, ou não mudar, a lista é lida como está, e a tela avisa que ela veio fora de ordem.
+ */
+async function ordena(c: WebContents, n: number): Promise<void> {
+  const ve = (): Promise<Lista> => naPagina(c, LISTA) as Promise<Lista>;
+  let l = await ve();
+  // todos já estão à mostra: a ordem não esconde nenhum
+  if (l.total && l.total <= l.ids.length) return;
+  // o primeiro clique traz do maior para o menor; se vier ao contrário, mais um inverte
+  for (let vez = 0; vez < 2; vez++) {
+    if (!(await naPagina(c, SOMA))) return;
+    const era = l.ids.join();
+    let antes = '', veio = false;
+    for (let i = 0; i < 30 && !veio; i++) {
+      await pausa(300);
+      if (n !== espreita || c.isDestroyed()) return;
+      const q = await ve(), k = q.ids.join();
+      if (k && k !== era && k === antes) { l = q; veio = true; }
+      antes = k;
+    }
+    if (!veio || desce(l)) return;
+  }
+}
 /** Um clique em "Trazer mais": a página que já está aberta desce uma vez, e o próprio site busca os seguintes. */
 async function trazMais(c: WebContents): Promise<void> {
+  marca('Pedindo mais anúncios ao site.', 0, 0.9);
   const n = ++espreita, era = await contados(c);
   await desenhando(async () => {
     await naPagina(c, DESCE).catch(() => undefined);
@@ -121,12 +164,12 @@ async function le(): Promise<void> {
   const c = pagina();
   if (!c || !aoLer || trazendo) return;
   if (!naLista(c.getURL())) throw new Error('Abra a lista de anúncios primeiro.');
-  espreita++; trazendo = true; diz('Lendo os anúncios.');
+  espreita++; trazendo = true; diz('Lendo os anúncios.'); marca('Lendo os anúncios.', 0.9, 1);
   try {
     diz(await aoLer(String(await naPagina(c, TEXTO) ?? '').slice(0, TEXTO_MAX)), 'ganho');
     void entrou();
-    if (aVista()) setTimeout(aoTrazer, 350); else deixa();
-  } finally { trazendo = false; conta(); }
+    if (aVista()) setTimeout(aoTrazer, 350);
+  } finally { trazendo = false; if (sumida) deixa(); conta(); }
 }
 /** O botão "Trazer para a Forja", na barra da janela. */
 export const traz = (): Promise<void> => le().catch((e: Error) => diz(e.message, 'perda'));
@@ -205,8 +248,8 @@ function menu(w: WebContents): void {
 function mostra(porCima: boolean): void { const w = janela; if (!w || w.isDestroyed()) return; clearTimeout(fecha); sumida = false; w.setAlwaysOnTop(porCima, 'screen-saver'); if (w.isMinimized()) w.restore(); w.show(); w.focus(); }
 /** A lista fica pronta para "Trazer mais" por alguns minutos. Depois a página fecha: ninguém está vendo. */
 function deixa(): void { clearTimeout(fecha); fecha = setTimeout(() => { if (janela && !janela.isDestroyed() && !janela.isVisible() && !trazendo) janela.destroy(); }, 5 * 60_000); }
-/** `porCima`: a busca veio do painel, com o jogo aberto atrás. `fora`: abre no navegador comum. `so`: a pessoa clicou em Pesquisar no preço de um item, e a lista vem sem a janela aparecer. */
-export async function abreMercado(url: string, porCima: boolean, fora: (u: string) => void, mais = false, so = false): Promise<void> {
+/** `porCima`: a busca veio do painel, com o jogo aberto atrás. `fora`: abre no navegador comum. `so`: a lista vem sem a janela aparecer. */
+export async function abreMercado(url: string, porCima: boolean, fora: (u: string) => void, mais = false, so = false, porPreco = false): Promise<void> {
   if (!siteLiberado(url) || !paginaDoMercado(url)) throw new Error('Esse endereço não é do mercado oficial.');
   let w = janela;
   sumida = so; clearTimeout(fecha);
@@ -252,7 +295,7 @@ export async function abreMercado(url: string, porCima: boolean, fora: (u: strin
   pedido = url; virou = ''; chegou = false; resposta = 0;
   if (!so && !w.isVisible() && w.webContents.getURL()) w.show();
   const abriu = pagina()!.loadURL(url).catch(() => undefined);
-  await (so ? trazQuandoAbrir(porCima) : abriu);
+  await (so ? trazQuandoAbrir(porCima, pontos && !porPreco) : abriu);
 }
 /** Sai da frente sem fechar: a lista continua aberta para trazer mais. */
 export const escondeMercado = (): void => { if (janela && !janela.isDestroyed()) { janela.setAlwaysOnTop(false); janela.hide(); deixa(); } };

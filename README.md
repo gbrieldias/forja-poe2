@@ -8,7 +8,7 @@ A sua build de Path of Exile 2 por cima do jogo, com as contas do Path of Buildi
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Estado:** em desenvolvimento, versão 0.19.1. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
+> **Estado:** em desenvolvimento, versão 0.20.2. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
 
 ![Resumo da build](docs/imagens/resumo.png)
 
@@ -16,6 +16,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 - **Dois jeitos de começar:** com os seus itens, um a um (classe, ascendência, nível e passivas vêm do registro que o jogo grava no seu PC; peças e habilidades entram com Ctrl+C no jogo e Ctrl+V na Forja), ou importando uma build pronta de uma vez: poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in, pastebin e poe2db. Se a build muda no Path of Building, a Forja avisa.
 - **Guia que você segue:** Mobalytics, Maxroll e as fontes acima, com as fases do autor, ao lado da sua build. Mostra o que falta e em que ordem.
+- **Conselheiro da Forja:** até três peças para trocar juntas, dentro do seu orçamento, com o papel de cada uma.
 - **Melhorar uma peça:** diz qual peça trocar primeiro e o que procurar, mesmo que a melhor não tenha nada da sua. Calcula inteiros os únicos à venda e os anúncios que você trouxer do site.
 - **Comparar:** a peça nova ao lado da que está em uso, com cada mudança de dano e defesa.
 - **Preço de um item:** com um clique, os anúncios do site oficial viram uma lista na Forja, com valor estimado e a comparação com o que você usa.
@@ -62,8 +63,8 @@ Para montar o programa a partir do código, veja [docs/BUILD.md](docs/BUILD.md).
 1. **Usar os meus itens, um a um:** escolha o personagem que a Forja achou no registro do jogo. Depois copie as peças e as habilidades no jogo (Ctrl+C) e cole na Forja (Ctrl+V), e escolha os suportes na lista. Tudo é salvo na hora. Detalhes em [docs/PERSONAGEM.md](docs/PERSONAGEM.md).
    Ou **Importar uma build pronta:** cole o link ou o código e escolha a fase, se for um guia. De um guia vêm as peças do autor, não as suas.
 2. **Referência** (opcional): cole o link do guia que você segue. A sua build não muda.
-3. **Melhorar uma peça:** escolha o objetivo. Os únicos são calculados sozinhos.
-4. Para raras, **Buscar melhorias** abre o site oficial numa janela, com a pesquisa pronta. Entre na sua conta se o site pedir. Quando a lista abrir, clique em **Sum**, embaixo de um anúncio, para ver primeiro as peças de mais pontos: o site abre pelo menor preço. Depois clique em **Trazer para a Forja**: ela calcula todos os anúncios de uma vez, tira os repetidos e mostra o ganho de cada um. Para não perder algo da peça que você usa, marque a linha em **Manter na peça nova** antes de buscar.
+3. **Melhorar equipamento:** escolha o objetivo e quanto quer gastar. O Conselheiro diz que peças trocar juntas e por quê. Os únicos são calculados sozinhos.
+4. Para raras, clique em **Buscar**. Os anúncios vêm do site oficial para a Forja, já com os de mais pontos primeiro, e cada um é calculado na sua build. Entre na sua conta se o site pedir. Para ver a lista você mesmo, use **Ver no mercado**. Para não perder algo da peça que você usa, marque a linha em **Manter na peça nova** antes de buscar.
 5. No jogo, ponha o mouse num item e aperte **Ctrl+Shift+C** para comparar ou **Ctrl+D** para o preço.
 
 ### Atalhos

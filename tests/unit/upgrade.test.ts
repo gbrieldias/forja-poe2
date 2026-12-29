@@ -81,3 +81,9 @@ test('ordem das peças: o que já dá o ganho pedido vem antes do que só uma pe
   const l = primeiro([{ a: analise('Gloves', -1, 3, 5), ofertas: [] }, { a: analise('Weapon 1', -5, 10, 16), ofertas: [] }, { a: analise('Belt', 4, 5, 6), ofertas: [] }, { a: analise('Boots', -9, -3, -1), ofertas: [] }, { a: analise('Ring 1', 1, 2, 2), ofertas: [of('r', 8, 1)] }], 3, regua);
   assert.deepEqual(l.map((x) => x.slot), ['Ring 1', 'Belt', 'Weapon 1', 'Gloves', 'Boots']); assert.deepEqual(l.map((x) => x.vale), [true, true, true, true, false]); assert.equal(l[0].confirmado?.id, 'r');
 });
+test('atributo exigido: soma as linhas da peça, respeita o mínimo e não conta a runa', async () => {
+  const { temAtributo } = await import('../../shared/otimiza');
+  const l = [{ k: 'implicito', t: '+30 to Spirit' }, { k: 'explicito', t: '+25 to Spirit' }, { k: 'runa', t: '+20 to maximum Life' }] as const;
+  assert.ok(temAtributo([...l], '+61 to Spirit')); assert.ok(temAtributo([...l], '+61 to Spirit', 55)); assert.ok(!temAtributo([...l], '+61 to Spirit', 56));
+  assert.ok(!temAtributo([...l], '+100 to maximum Life')); assert.ok(!temAtributo([...l], '10% increased Spirit'));
+});

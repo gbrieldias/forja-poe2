@@ -51,7 +51,7 @@ import { Troca } from '../shared/troca';
               <button class="bt prim largo" [attr.aria-expanded]="detalhe()" (click)="abreDetalhe(ficha)">{{ detalhe() ? 'Esconder detalhes' : 'Ver detalhes' }}</button>
               <div class="acoes">
                 @if (k.media) { <button class="bt" [disabled]="!!loja.ocupado()" (click)="noSite(k)"><f-icone n="lupa" [t]="14" />Ver à venda</button> }
-                @else if (m.pesquisa(); as p) { <button class="bt" title="Abre de novo a pesquisa em que este anúncio apareceu" (click)="loja.tenta('mercado.abre', { url: p.link, para: 'melhorar', slot: p.slot })"><f-icone n="lupa" [t]="14" />Voltar aos anúncios</button> }
+                @else if (m.pesquisa(); as p) { <button class="bt" title="Abre de novo a pesquisa em que este anúncio apareceu" (click)="m.abre(p, 'site')"><f-icone n="lupa" [t]="14" />Voltar aos anúncios</button> }
                 <button class="bt" (click)="usa(k)">Usar na build</button></div>
               <div class="fila pe"><button class="leve" (click)="loja.tenta('historico.guarda', { raw: k.c.raw, slot: k.slot, preco: k.c.preco }, '', guardou)">Guardar</button><button class="leve" (click)="copia(k)">Copiar item</button>@if (!k.media) { <button class="leve" (click)="loja.tenta('melhora.tira', { id: k.id })">Tirar da lista</button> }</div>
             </f-troca></section>
@@ -81,14 +81,19 @@ export class Resultados {
   protected readonly ordens: [OrdemCand, string][] = ORDENS;
   protected readonly so = signal(false); protected readonly minimo = signal<number | null>(null); protected readonly fonte = signal<'' | 'unicos' | 'anuncios'>('');
   protected readonly varios = computed(() => this.lugares().length > 1);
-  protected readonly todas = computed(() => { const l = this.lugares(); return this.m.todos().filter((k) => l.includes(k.slot)); });
+  protected readonly todas = computed(() => { const l = this.lugares(); const n = this.mais(); return [...this.m.todos(), ...this.m.presas().filter((k) => n.includes(k.id))].filter((k) => l.includes(k.slot)); });
+  /** peças que só entram na lista por fazerem parte de um plano */
+  readonly mais = input<string[]>([]);
   protected readonly vis = computed(() => {
     const melhores = this.front() ? fronteira(this.todas().map((k) => this.m.oferta(k))) : null, q = this.minimo(), f = this.fonte(), teto = this.m.filtros().teto, max = teto > 0 ? this.m.emDivine([teto, this.m.filtros().moeda, '']) : null;
     return this.m.ordena(this.todas().filter((k) => (!melhores || melhores.has(k.id)) && (!this.so() || (k.ganho > 0.05 && !k.c.op[0].veredito.quebra.length)) && (q == null || k.ganho >= q) && (!f || (f === 'unicos') === !!k.media) && (max == null || k.divine == null || k.divine <= max * 1.0001)));
   });
-  protected readonly selos = computed(() => this.m.destaques(this.vis()));
+  /** as peças do plano recomendado: o destaque da lista acompanha o plano, para a tela dizer uma coisa só */
+  readonly doPlano = input<string[]>([]);
+  protected readonly selos = computed(() => { const d = this.m.destaques(this.vis()), l = this.doPlano(); return !l.length ? d : { ...Object.fromEntries(Object.entries(d).filter(([, v]) => v !== 'Recomendada')), ...Object.fromEntries(l.map((x) => [x, 'Recomendada'])) } as Record<string, string>; });
   protected readonly quantos = linkedSignal({ source: this.lugares, computation: () => 60 });
-  protected readonly visto = signal('');
+  readonly abre = input<{ id: string } | null>(null);
+  protected readonly visto = linkedSignal(() => this.abre()?.id ?? '');
   protected readonly atual = computed((): Cand | null => this.vis().find((k) => k.id === this.visto()) ?? this.vis()[0] ?? null);
   /** a coluna do meio segue o objetivo escolhido; o DPS do jogo é o mais comum */
   protected readonly principal = computed(() => principalDe(this.loja.objetivo(), this.todas()[0].c.antes));
@@ -121,6 +126,6 @@ export class Resultados {
   protected copia(k: Cand): void { void this.loja.copia(k.c.raw, 'Copiada. Dá para colar no Path of Building.'); }
   protected async noSite(k: Cand): Promise<void> {
     const r = await this.loja.tenta('preco.link', { filtro: { props: [], linhas: [], categoria: null, base: k.c.item.base, raridade: 'unique', nome: k.c.item.nome, numeros: [], identificado: '', corrupted: 'nao', mirrored: '', sanctified: '', venda: 'securable', moeda: '', desde: '' } });
-    if (r) { this.m.pesquisa.set({ slot: k.slot, link: r.link }); await this.loja.tenta('mercado.abre', { url: r.link, para: 'melhorar', slot: k.slot }); }
+    if (r) await this.m.abre({ slot: k.slot, link: r.link }, 'site');
   }
 }

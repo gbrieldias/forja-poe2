@@ -12,7 +12,7 @@
 
 **De onde sai o valor estimado?** Dos anúncios que você trouxe: um preço por vendedor, sem os baixos demais, que costumam ser isca. É o que pedem, e não o que foi pago. A conta está em [CALCULATIONS.md](CALCULATIONS.md).
 
-**Por que vêm primeiro as peças mais baratas, e não as melhores?** É a ordem em que o site abre, e o endereço da busca não deixa pedir outra. Clique em "Sum", embaixo de um anúncio, e o site mostra primeiro as de mais pontos. Só então clique em "Trazer para a Forja".
+**Por que vêm primeiro as peças mais baratas, e não as melhores?** É a ordem em que o site abre, e o endereço da busca não deixa pedir outra. Em "Buscar melhorias" a Forja já põe as de mais pontos primeiro. Em "Ver no mercado", clique em "Sum", embaixo de um anúncio, e só então em "Trazer para a Forja".
 
 **Como não perder resistência numa troca?** Em Melhorar uma peça, na linha "Não diminuir as resistências abaixo de". Fogo, frio e raio já vêm marcados em 75%. O caos começa desmarcado: ao marcar, o mínimo é o que você já tem, e dá para mudar.
 

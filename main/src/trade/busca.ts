@@ -27,6 +27,8 @@ export function leSomas(texto: string): { texto: string; emOrdem: boolean | null
   const v: number[] = [], limpo = texto.replace(SOMA, (_, n: string) => { v.push(numero(n)); return ''; });
   return { texto: limpo, emOrdem: v.length < 3 ? null : v.every((x, i) => !i || x <= v[i - 1] + 1e-6) };
 }
+/** O site respondeu que não achou nada: "Showing 0 results (0 matched)". */
+export const semNenhum = (t: string): boolean => /^\s*Showing 0 results\b/im.test(t.slice(0, 4000));
 type Faixa = { min?: number; max?: number };
 const faixa = (x: { min: number | null; max: number | null }): Faixa => ({ ...(x.min != null ? { min: x.min } : {}), ...(x.max != null ? { max: x.max } : {}) });
 const cheia = (x: Faixa): boolean => x.min != null || x.max != null;

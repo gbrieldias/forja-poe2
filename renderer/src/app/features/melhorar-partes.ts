@@ -33,14 +33,16 @@ export class QuadroConselho { readonly conselho = input.required<Conselho>(); re
       @for (p of l(); track p.slot) { <tr [class.fraco]="!p.vale"><td><span class="quem"><f-arte class="caixinha" [peca]="m.peca(p.slot)" [t]="38" /><span><b>{{ rotulo(p.slot) }}</b><small class="aux">{{ p.porque }}</small></span></span></td>
         <td class="n">@if (p.confirmado; as c) { <b class="ganho">{{ c.ganho | pct }}</b><small class="aux bl">{{ c.nome }}</small> } @else { <span class="aux">nenhuma</span> }</td><td>{{ gasto(p) }}</td>
         <td class="n">@if (p.ate > 0) { <b [class]="tom(p.ate)">{{ p.de > 0 ? faixa(p) : 'até ' + (p.ate | pct) }}</b> } @else { <span class="aux">não supera a sua</span> }</td>
-        <td class="fino"><button class="bt" [class.prim]="$first && p.vale" (click)="abre.emit(p.slot)">Ver</button></td></tr> } @empty { <tr><td colspan="5" class="fraco">{{ faltam() || 'Nenhuma peça para comparar.' }}</td></tr> }</tbody></table>
+        <td class="fino"><span class="fila"><button class="bt" (click)="abre.emit(p.slot)">Ver</button>@if (p.vale && m.analise(p.slot)?.planos?.[0]; as q) { <button class="bt" [class.prim]="$first" [disabled]="!!loja.ocupado()" [title]="q.porque" (click)="busca.emit({ slot: p.slot, plano: q })">{{ m.direto() ? 'Buscar' : 'Abrir busca' }}</button> }</span>@if (trazidos()[p.slot]; as n) { <small class="aux bl">{{ n === 1 ? '1 anúncio' : n + ' anúncios' }}</small> }</td></tr> } @empty { <tr><td colspan="5" class="fraco">{{ faltam() || 'Nenhuma peça para comparar.' }}</td></tr> }</tbody></table>
     <p class="aux">"Já à venda" é um único pelo preço médio do poe.ninja ou um anúncio que você trouxe, calculado inteiro na build. "Rara possível" é uma peça montada pela Forja, do tier médio ao valor mais alto: mostra onde há espaço para ganhar, e não garante que exista uma à venda.</p>`,
   host: { class: 'quadro' },
-  styles: `.quem { display: flex; align-items: center; gap: 11px; > span { display: grid; min-width: 0; } b { color: var(--titulo); font-weight: 600; } small { line-height: 1.3; } } .bl { display: block; max-width: 190px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } p { max-width: 96ch; margin-top: 8px; }`,
+  styles: `.quem { display: flex; align-items: center; gap: 11px; > span { display: grid; min-width: 0; } b { color: var(--titulo); font-weight: 600; } small { line-height: 1.3; } } .fino .fila { flex-wrap: nowrap; gap: 6px; } .bl { display: block; max-width: 190px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } p { max-width: 96ch; margin-top: 8px; }`,
 })
 export class Primeiro {
   protected readonly m = inject(Melhoria); protected readonly rotulo = rotulo; protected readonly tom = tom;
-  readonly l = input.required<Prioridade[]>(); readonly faltam = input(''); readonly abre = output<string>();
+  readonly l = input.required<Prioridade[]>(); readonly faltam = input(''); readonly abre = output<string>(); readonly busca = output<{ slot: string; plano: PlanoBusca }>();
+  protected readonly loja = inject(Loja);
+  protected readonly trazidos = computed(() => { const r: Record<string, number> = {}; for (const x of this.m.busca().itens) r[x.slot] = (r[x.slot] ?? 0) + 1; return r; });
   protected faixa(p: Prioridade): string { return `${pct(p.de)} a ${pct(p.ate)}`; }
   protected gasto(p: Prioridade): string { const c = p.confirmado; return c ? (c.divine == null ? 'sem preço' : c.divine >= 1 ? `${num(c.divine, 1)} divine` : 'menos de 1 divine') : p.vale ? 'só com os anúncios' : ''; }
 }
@@ -89,7 +91,7 @@ export class Precisa {
   template: `<header><h2>Pesquisas para esta peça</h2>@if (!a().completa) { <span class="aux" role="status">Montando as outras.</span> }</header>
     @for (p of a().planos; track p.id) { <article><div class="cresce"><b>{{ p.nome }}</b><span class="aux num ate" title="Ganho da melhor rara que a Forja montou para esta pesquisa, com o valor do meio de cada tier">até {{ p.ganho | pct }}{{ outro(p) }}</span><p class="aux">{{ p.porque }}</p>
       @if (filtros()) { <details><summary>O que ela pede ao site</summary><ul>@for (f of p.filtros; track $index) { <li>{{ f }}</li> }</ul>@if (p.pesos.length) { <p class="aux">Peso de cada ponto: {{ pesos(p) }}.</p> }</details> }</div>
-      <button class="bt" [class.prim]="$first" [disabled]="!!loja.ocupado()" (click)="procura.emit(p)"><f-icone n="lupa" [t]="14" />Abrir</button></article> }
+      <button class="bt" [class.prim]="$first" [disabled]="!!loja.ocupado()" (click)="procura.emit(p)"><f-icone n="lupa" [t]="14" />{{ m.direto() ? 'Buscar' : 'Abrir' }}</button>@if (m.direto()) { <button class="bt" [disabled]="!!loja.ocupado()" title="A busca tradicional: a lista de anúncios numa janela, para você olhar e escolher" (click)="site.emit(p)">Ver no mercado</button> }</article> }
     @empty { <p class="fraco">Nenhuma pesquisa de rara vale a pena aqui agora.</p> }
     @if (a().deixadas.length) { <details><summary>{{ a().deixadas.length === 1 ? '1 estratégia ficou' : a().deixadas.length + ' estratégias ficaram' }} de fora</summary><ul>@for (d of a().deixadas; track $index) { <li><b>{{ d.nome }}.</b> {{ d.porque }}</li> }</ul></details> }`,
   host: { class: 'quadro' },
@@ -97,7 +99,8 @@ export class Precisa {
 })
 export class Planos {
   protected readonly loja = inject(Loja);
-  readonly a = input.required<AnaliseSlot>(); readonly filtros = input(false); readonly procura = output<PlanoBusca>();
+  readonly a = input.required<AnaliseSlot>(); readonly filtros = input(false); readonly procura = output<PlanoBusca>(); readonly site = output<PlanoBusca>();
+  protected readonly m = inject(Melhoria);
   protected outro(p: PlanoBusca): string { return Math.abs(p.geral - p.ganho) < 0.5 ? '' : ` nisso e ${pct(p.geral)} no objetivo todo`; }
   protected pesos(p: PlanoBusca): string { return p.pesos.slice(0, 8).map((x) => `${x.pt} vale ${num(x.peso, 2)}`).join('; ') + (p.pesos.length > 8 ? `; e mais ${p.pesos.length - 8}` : ''); }
 }
@@ -138,7 +141,8 @@ export class DetalhesAnalise {
   protected uso(r: ModMedido): 'conta' | 'exige' | 'fora' { const l = this.m.lugar(this.a().slot); return l.exige.includes(r.ids[0]) ? 'exige' : l.fora.includes(r.ids[0]) ? 'fora' : 'conta'; }
   protected marca(r: ModMedido, como: 'conta' | 'exige' | 'fora'): void {
     const id = r.ids[0], s = this.a().slot, l = this.m.lugar(s), sem = (y: string[]) => y.filter((z) => z !== id);
-    this.m.mudaLugar(s, { exige: como === 'exige' ? [...sem(l.exige), id].slice(-12) : sem(l.exige), fora: como === 'fora' ? [...sem(l.fora), id].slice(-80) : sem(l.fora) });
+    if (como !== 'exige' && l.exige.includes(id)) this.m.exigeDeMenos(s, [id]);
+    if (como !== 'conta' || l.fora.includes(id)) this.m.mudaLugar(s, { exige: como === 'exige' ? [...sem(l.exige), id].slice(-12) : sem(l.exige), fora: como === 'fora' ? [...sem(l.fora), id].slice(-80) : sem(l.fora) });
   }
 }
 

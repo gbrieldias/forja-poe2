@@ -154,7 +154,7 @@ export class PainelJogo {
   protected readonly refeita = signal<AnaliseSlot | null>(null);
   protected async refaz(slot: string, nivel: number): Promise<void> { const a = await this.loja.tenta('melhora.analisa', { slot, nivel, completa: false }, 'Calculando de novo'); if (a) this.refeita.set(a); }
   /** A pesquisa que a análise recomenda; para escolher outra, a tela da Forja. */
-  protected async procura(slot: string, url: string): Promise<void> { await this.loja.tenta('mercado.abre', { url, para: 'melhorar', slot }); }
+  protected async procura(slot: string, url: string): Promise<void> { await this.loja.tenta('mercado.abre', { url, para: 'melhorar', slot, vejo: true }); }
   protected readonly vestida = signal('');
   protected atual(c: Extract<Cena, { tipo: 'vestir' }>, s: string): string { return c.lugares.find((l) => l.slot === s)?.atual ?? ''; }
   protected readonly onde = signal('');
