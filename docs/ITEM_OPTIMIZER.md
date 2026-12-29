@@ -14,26 +14,84 @@ Waystone, tablet, relíquia, gema e moeda não entram em build: têm só valor d
 
 ## Objetivo
 
-Cada build guarda o seu: 20 prontos (equilíbrio, dano por segundo, por uso, na rajada, contínuo, sobrevivência, vida, escudo, resistências, movimento, raridade e outros) ou próprio, com peso para cada uma das 29 medidas. O ganho é a média das variações com esses pesos. Medida que já é porcentagem conta em pontos.
+Cada build guarda o seu: 21 prontos (o de fábrica é "Recomendado pela Forja": metade dano, um quarto vida efetiva, um quarto maior golpe; e equilíbrio, dano por segundo, por uso, na rajada, contínuo, sobrevivência, vida, escudo, resistências, movimento, raridade e outros) ou próprio, com peso para cada uma das 29 medidas. O ganho é a média das variações com esses pesos. Medida que já é porcentagem conta em pontos.
 
 **Mínimos:** "resistência a fogo não pode ficar abaixo de 75". Troca que quebra um mínimo ganha o selo próprio e vai para o fim da lista. Se a build já estava abaixo, só avisa.
 
 ## Melhorar uma peça
 
-Lista à esquerda, ficha da peça no centro e o que muda na build à direita. "Todas as peças" olha a build inteira, menos as armas do conjunto que a habilidade não usa: essas são calculadas quando você as escolhe na lista.
+O equipamento em uso é a referência da comparação, e só. Os atributos dele não viram filtro: um atributo entra na pesquisa quando rende nesta build ou quando a pessoa pede para manter.
+
+### O caminho da conta
+
+Tudo em `main/src/builds/analise.ts`, com contas do Path of Building:
+
+1. **Tirar a peça.** A build é calculada com o espaço vazio e com cada base lisa que cabe nele. A diferença diz o que a peça de hoje segura.
+2. **O que é obrigatório** (`shared/otimiza.ts`, `exigencias`). Resistência marcada, atributo que faria algo desligar, Espírito e os mínimos do objetivo. O alvo nunca passa do que a build já tem. Quem já está com atributo faltando só precisa repor o que desligaria algo a mais.
+3. **Sondar.** Cada atributo que o jogo permite na base é medido um a um, na peça lisa com o obrigatório coberto e, na análise completa, também na peça já montada.
+4. **Papel de cada atributo**, sem tabela fixa: obrigatório, prioritário (rende metade do melhor ou mais), desejável (rende sozinho e junto), situacional, pouco relevante, incompatível.
+5. **Montar** a melhor rara que o jogo permite, a de tiers médios e a de valores máximos. Cada uma é calculada inteira.
+6. **Acertar os pesos** (`builds/pontos.ts`). O site soma peso vezes valor, uma reta, e a build não é uma reta. A Forja sorteia 3.000 raras em texto, calcula as que ficariam no topo, ajusta os pesos ao resultado e repete. Ficam os pesos cujas 20 primeiras deram o maior ganho calculado, e os medidos um a um também concorrem.
+7. **O mínimo de pontos** sai de 36 raras sorteadas e calculadas: em que soma o ganho costuma passar do pedido. A tela mostra o quanto os pontos acompanham a conta.
+
+### As pesquisas
+
+| Pesquisa | O que procura |
+|---|---|
+| Recomendada pela Forja | o objetivo escolhido; é a do botão principal |
+| Mais barata que já resolve | os poucos atributos que, com valor médio, já dão o ganho pedido |
+| Mais dano, Mais defesa | um lado só |
+| Dano e defesa juntos | pelo menos um atributo bom de cada lado |
+| Outra base | a base que rende mais que a sua na melhor peça possível |
+| Combinação que se multiplica | dois atributos que juntos rendem mais que a soma |
+| Corrigir o ponto fraco | o que o diagnóstico achou |
+| Parecida com a sua | complemento, para comparar; nunca é a principal |
+
+Estratégia que não viraria pesquisa útil não aparece: a tela diz qual ficou de fora e por quê. Duas que pediriam o mesmo viram uma.
+
+### Os três modos
+
+- **Recomendação da Forja:** o conselho, a ordem em que vale gastar e o diagnóstico. "Já à venda" é um item com preço, calculado; "Rara possível" é estimativa. As duas colunas nunca se misturam.
+- **Melhorar equipamento:** o que a peça segura, o que a nova precisa trazer, o que rende, o que dá para perder, e as pesquisas.
+- **Pesquisa avançada:** restrições, pesos, o que cada pesquisa pede e "Detalhes da análise".
+
+O texto do conselho sai de regras fixas em `shared/recomenda.ts`. Sem IA: os mesmos números dão sempre a mesma frase.
+
+- **Recomendada:** o maior ganho, a não ser que outra dê 85% dele ou mais por metade do preço ou menos.
+- **Condicionada:** melhora, mas desliga algo ou quebra uma restrição. Diz o que resolver antes.
+- **Situacional:** arma do conjunto que a habilidade não usa.
+- **Só as que ninguém supera:** esconde a peça que perde de outra em dano, defesa e preço ao mesmo tempo.
+- **Diagnóstico** (`shared/diagnostico.ts`): cada achado traz os números de onde saiu. Build sem problema recebe uma lista vazia.
+
+### Os anúncios
 
 1. **Únicos:** os que o poe.ninja lista na liga e cabem no espaço são simulados um a um, sem ninguém pedir. O preço é o médio.
-2. **O que a rara precisa ter:** o Path of Building testa cada atributo possível no espaço e monta uma rara com os que mais rendem no objetivo. Se nem ela melhora, a tela diz que não vale procurar.
-3. **Buscar melhorias:** abre a busca oficial com pontos pelo que cada atributo rende. O mínimo parte da peça em uso (CALCULATIONS.md). As linhas marcadas em "Manter na peça nova" viram exigência, com qualquer valor: quem garante o ganho são os pontos. Elas ocupam os lugares delas na rara sugerida. Runas ficam de fora, e linha sem filtro no site aparece apagada. Se a consulta passar do tamanho que o site aceita, saem os atributos que menos rendem.
-4. **As melhores primeiro:** o endereço da busca não aceita ordem, e o site abre pelo menor preço. Um clique em "Sum", embaixo de um anúncio, ordena pelos pontos. A Forja confere pela soma de cada anúncio e avisa se a página veio em outra ordem.
-5. **Trazer os anúncios:** na janela do mercado, o botão "Trazer para a Forja" (no navegador de sempre, Ctrl+A e Ctrl+C). A Forja separa os anúncios, tira os repetidos e calcula cada um, com progresso e botão de parar. Os prontos já aparecem. Copiar mais abaixo na página soma à lista. Também dá para colar à mão uma página, um anúncio ou peças copiadas no jogo.
-6. **Ordenar e filtrar** não consulta nada de novo: melhor para a build, vale o preço, DPS, sobrevivência, dano e defesa, menor preço; só as que melhoram; ganho mínimo; origem.
-7. **Ações:** comparar por inteiro, usar na build, guardar no histórico, copiar o item, voltar aos anúncios, tirar da lista.
+2. **Buscar melhorias:** abre a pesquisa oficial com os pesos no endereço. Se ela passar do tamanho que o site aceita, saem os atributos que menos rendem.
+3. **As melhores primeiro:** o endereço não aceita ordem, e o site abre pelo menor preço. Um clique em "Sum", embaixo de um anúncio, ordena pelos pontos. A Forja avisa se a página veio em outra ordem.
+4. **Trazer para a Forja:** botão na janela do mercado, ou Ctrl+A e Ctrl+C no navegador. Cada anúncio é calculado inteiro, sem repetir.
+5. **Por que a Forja recomenda este item:** o que sobe, o que cai, o que ele cobre e o que da sua deixa de existir.
 
-- **Preferências** de preço, ganho, nível do item, corrompidos e atributos exigidos ficam gravadas em cada build, e as do lugar valem para a categoria. "Filtros recomendados" volta ao que a Forja sugere.
-- **A build mudou:** os anúncios são recalculados sozinhos.
-- **Nunca viram recomendação:** peça que quebra um mínimo, que sacrifica algo que você pediu, que derruba 5% ou mais do DPS da tela do jogo quando o objetivo é dano, ou que fica no conjunto de armas que a habilidade não usa.
-- **Não lido não some:** linha ou peça que não deu para entender aparece em "fora da conta", com o motivo.
+- **Preferências** ficam gravadas em cada build, e as do lugar valem para a categoria.
+- **A build mudou:** análise e anúncios são refeitos.
+- **Nunca viram recomendação:** peça que quebra uma restrição, que sacrifica algo pedido ou que fica no conjunto de armas que a habilidade não usa.
+- **Não lido não some:** aparece em "fora da conta", com o motivo.
+
+### Tempo
+
+A análise rápida de um espaço leva de 3 a 6 segundos, e a completa, de 12 a 20. Em "todas as peças" roda só a rápida, uma por vez, e a lista vai se enchendo. O que já foi medido não é medido de novo enquanto a build não mudar. Trocar de peça cancela a conta em curso.
+
+### Antes e agora
+
+A busca antiga fica em `tests/apoio/antigo.ts` só para comparar (`tests/integration/upgrade-antes.test.ts`). As duas recebem a mesma build e o mesmo mercado simulado de 20.000 raras, e as 20 primeiras de cada são calculadas inteiras:
+
+| Build e peça | Ganho médio antes | Agora | Máximo antes | Agora |
+|---|---|---|---|---|
+| b20, peitoral | 16,7% | 23,6% | 29,0% | 29,3% |
+| b13, luvas | 13,9% | 14,0% | 18,7% | 18,7% |
+| b00, amuleto | 21,2% | 21,5% | 27,8% | 27,8% |
+| b22, arma | 50,1% | 50,5% | 62,5% | 62,5% |
+
+Com uma rara comum em uso, as duas empatam. A diferença aparece quando atributos se multiplicam. No peitoral, 12 peças acima da média antiga entraram na primeira página; a busca antiga deixava todas passarem no filtro, mas longe do topo. O mercado simulado não tem preço e não diz o que está à venda hoje.
 
 ## O que trocar primeiro
 

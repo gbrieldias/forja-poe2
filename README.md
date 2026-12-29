@@ -16,8 +16,9 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 - **Dois jeitos de começar:** com os seus itens, um a um (classe, ascendência, nível e passivas vêm do registro que o jogo grava no seu PC; peças e habilidades entram com Ctrl+C no jogo e Ctrl+V na Forja), ou importando uma build pronta de uma vez: poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in, pastebin e poe2db. Se a build muda no Path of Building, a Forja avisa.
 - **Guia que você segue:** Mobalytics, Maxroll e as fontes acima, com as fases do autor, ao lado da sua build. Mostra o que falta e em que ordem.
-- **Melhorar uma peça:** calcula na sua build os únicos à venda e os anúncios que você trouxer do site, e ordena pelo que mais ajuda no seu objetivo.
+- **Melhorar uma peça:** diz qual peça trocar primeiro e o que procurar, mesmo que a melhor não tenha nada da sua. Calcula inteiros os únicos à venda e os anúncios que você trouxer do site.
 - **Comparar:** a peça nova ao lado da que está em uso, com cada mudança de dano e defesa.
+- **Preço de um item:** com um clique, os anúncios do site oficial viram uma lista na Forja, com valor estimado e a comparação com o que você usa.
 - **Currency:** o preço de tudo o que se troca em pilha, direto das trocas publicadas pela GGG.
 - **Preços:** moedas, únicos, runas, essências e gemas pelo poe.ninja, e a busca do site oficial já preenchida para qualquer item.
 - **No jogo:** painéis e a árvore passiva por cima da tela, com atalhos.
@@ -73,6 +74,7 @@ Para montar o programa a partir do código, veja [docs/BUILD.md](docs/BUILD.md).
 | Ctrl+Shift+E | pôr na build a peça embaixo do mouse |
 | Ctrl+D | preço do item |
 | Alt+U | o que melhorar |
+| Alt+C | o craft já saiu? |
 | Alt+B | sua build |
 | Alt+G, Alt+E, Alt+S | habilidades, peças, números |
 | Alt+T | árvore por cima da do jogo |

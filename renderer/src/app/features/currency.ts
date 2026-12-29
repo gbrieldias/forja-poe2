@@ -5,7 +5,7 @@ import { Loja } from '../core/loja';
 import { Arte, Moeda } from '../shared/arte';
 import { Icone } from '../shared/icone';
 import { ColOrdem, Ordem } from '../shared/tabela';
-import { fino } from './precos-item';
+import { fino } from './preco-partes';
 
 const GRUPOS: [string, string][] = [['Currency', 'Orbs e moedas'], ['Runes', 'Runas'], ['Essences', 'Essências'], ['Ritual', 'Omens e Ritual'], ['Breach', 'Breach e catalysts'], ['Abyss', 'Abyss'], ['Delirium', 'Delirium'], ['Verisium', 'Verisium e alloys'], ['Expedition', 'Expedition'], ['SoulCores', 'Soul cores'], ['Idols', 'Idols'], ['Fragments', 'Fragmentos e chaves'], ['UncutGems', 'Gemas não lapidadas'], ['LineageSupportGems', 'Suportes de linhagem']];
 const NOME_GRUPO = new Map(GRUPOS);

@@ -4,7 +4,13 @@
 
 **É permitido usar?** A Grinding Gear Games não aprova programas de terceiros, e a Forja não tem aprovação dela. O que ela faz: lê a tela quando você aperta uma tecla, lê o item que você copia com Ctrl+C dentro do jogo e abre o site oficial para você usar. O que ela não faz: ler a memória do jogo, injetar código, jogar ou comprar. A única coisa que escreve no jogo é `/hideout`, quando você aperta F5.
 
-**Por que preciso clicar em "Trazer para a Forja"?** Porque a GGG não abriu a lista de anúncios para outros programas, e ler o site sem ninguém mandar seria uma consulta automática. Um clique traz todos os que estão na página. [API_GGG.md](API_GGG.md) explica.
+**Posso ser banido por usar?** Não há como garantir que não: quem decide é a GGG. O que a Forja faz é evitar o que as regras proíbem: não lê a memória, não altera o jogo, não joga por você e não faz consulta escondida ao site com a sua conta.
+
+**Por que os preços não aparecem antes de eu clicar em Pesquisar?** Porque a GGG não abriu a lista de anúncios para outros programas, e ler o site sem ninguém mandar seria uma consulta automática. Um clique traz todos os que estão na página. [API_GGG.md](API_GGG.md) explica.
+
+**A Forja avisa quando aparecer um item barato?** Não sozinha: isso pediria consultar o site sem ninguém mandar. "Acompanhar" guarda a pesquisa, e quando você pesquisa de novo os anúncios novos vêm marcados.
+
+**De onde sai o valor estimado?** Dos anúncios que você trouxe: um preço por vendedor, sem os baixos demais, que costumam ser isca. É o que pedem, e não o que foi pago. A conta está em [CALCULATIONS.md](CALCULATIONS.md).
 
 **Por que vêm primeiro as peças mais baratas, e não as melhores?** É a ordem em que o site abre, e o endereço da busca não deixa pedir outra. Clique em "Sum", embaixo de um anúncio, e o site mostra primeiro as de mais pontos. Só então clique em "Trazer para a Forja".
 

@@ -74,7 +74,12 @@ export function ponto(j: Personagem, no: number, conjunto: Conjunto, d: DadosArv
   const fora = j.nos.filter((x) => !tem.has(x) && x !== no);
   if (tem.has(no)) {
     const era = SETS.findIndex((s) => j[s]?.includes(no)) + 1;
-    if (conjunto && era !== conjunto) { soNo(j, [no], conjunto); return `${nome}: só no conjunto de armas ${conjunto}`; }
+    if (conjunto && era !== conjunto) {
+      // o que só se alcança por este ponto também só pode valer com o mesmo conjunto
+      const fica = new Set(ligados(d, [...tem].filter((x) => x !== no), j.classe, j.asc, regrasDe(d, j)).nos), vai = n.a ? [no] : [...tem].filter((x) => x === no || (!fica.has(x) && !d.nos.find((y) => y.i === x)?.a));
+      soNo(j, vai, conjunto);
+      return vai.length > 1 ? `${nome} e ${vai.length - 1} que dependem dele: só no conjunto de armas ${conjunto}` : `${nome}: só no conjunto de armas ${conjunto}`;
+    }
     const antes = tem.size;
     j.nos = [...ligados(d, [...tem].filter((x) => x !== no), j.classe, j.asc, regrasDe(d, j)).nos, ...fora];
     soTem(j);

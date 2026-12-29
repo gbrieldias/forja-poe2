@@ -1,10 +1,11 @@
 // O mercado oficial numa janela da Forja. É um navegador comum e isolado: quem usa é a pessoa.
 // A Forja só abre o endereço da busca. Não clica na página, não compra, não passa por verificação e não vê a senha.
-// Os anúncios só vêm quando a pessoa manda: o botão "Trazer para a Forja" faz, uma vez por clique, o mesmo que Ctrl+A e Ctrl+C, os comandos comuns do navegador.
-// Nada roda sozinho, nem ao abrir, nem de tempos em tempos.
+// Os anúncios só vêm quando a pessoa manda, uma vez por clique: em "Pesquisar", no preço de um item, ou em "Trazer para a Forja". A leitura é o mesmo que Ctrl+A e
+// Ctrl+C, os comandos comuns do navegador, na página que já está aberta à vista: nenhuma consulta a mais vai para o site. Nada se repete sozinho.
 import { BrowserWindow, dialog, Menu, screen, session, WebContentsView, type Session, type WebContents } from 'electron';
 import type { BarraMercado } from '../../../shared/tipos';
 import { anota } from '../database/registro';
+import { guarda } from '../clipboard/memoria';
 import { somaPontos } from '../trade/busca';
 import { siteLiberado } from '../../../shared/constantes';
 import { BASE, manda, pref, tranca } from './comum';
@@ -24,6 +25,12 @@ let aoCopiar: (() => Promise<string>) | null = null;
 export const quandoCopiar = (f: () => Promise<string>): void => { aoCopiar = f; };
 /** Só a lista de anúncios. Na página de entrada nada é avisado. */
 export const naLista = (u: string): boolean => { try { return paginaDoMercado(u) && /^\/trade\b/.test(new URL(u).pathname); } catch { return false; } };
+/** O endereço pedido, e aquele em que o site o transformou: enquanto a página está num dos dois, os anúncios são daquela pesquisa. */
+let pedido = '', virou = '';
+export function pesquisaAberta(): string { const u = pagina()?.getURL() ?? ''; return !u || u === pedido || u === virou ? pedido : u; }
+/** Chamado depois que o botão trouxe os anúncios. */
+let aoTrazer: () => void = () => undefined;
+export const quandoTrazer = (f: () => void): void => { aoTrazer = f; };
 const pagina = (): WebContents | null => (vista && !vista.webContents.isDestroyed() ? vista.webContents : null);
 export function barraMercado(): BarraMercado {
   const c = pagina(), u = c?.getURL() ?? '';
@@ -31,6 +38,27 @@ export function barraMercado(): BarraMercado {
 }
 const conta = (): void => manda(janela, 'mercado', barraMercado());
 const diz = (texto: string, tom: '' | 'ganho' | 'perda' = ''): void => { recado = { texto, tom }; conta(); };
+/** Quantos anúncios já estão desenhados na página. O número não sai daqui: só diz a hora de copiar. */
+const CONTA = `(() => { const n = document.querySelectorAll('.resultset [data-id]').length; return n || (document.body?.innerText.match(/^(?:Asking Price|Exact Price|Fixed Price|Fee)\\b/gm) ?? []).length; })()`;
+/** O tempo que a pessoa tem para entrar na conta ou passar pela verificação do site antes de a espera acabar. */
+const ESPERA_MS = 120_000;
+let espreita = 0;
+/** O clique em Pesquisar vale por uma leitura, a daquela pesquisa. Sai de cena se a pessoa for para outra lista, fechar a janela ou trazer ela mesma. */
+async function trazQuandoAbrir(): Promise<void> {
+  const n = ++espreita, ate = Date.now() + ESPERA_MS;
+  for (let era = 0; Date.now() < ate; ) {
+    await new Promise((r) => setTimeout(r, 400));
+    const c = pagina(), u = c?.getURL() ?? '';
+    if (n !== espreita || !c || !janela?.isVisible()) return;
+    if (!naLista(u) || c.isLoadingMainFrame()) { era = 0; continue; }
+    if (virou && u !== pedido && u !== virou) return;
+    const q = Number(await c.executeJavaScriptInIsolatedWorld(990, [{ code: CONTA }]).catch(() => 0)) || 0;
+    if (n !== espreita) return;
+    // a lista cresce enquanto abre: só vale quando para de crescer
+    if (q && q === era) return traz();
+    era = q;
+  }
+}
 async function copiou(): Promise<void> {
   const c = pagina();
   if (!aoCopiar || !c || !naLista(c.getURL())) return;
@@ -41,7 +69,9 @@ export async function traz(): Promise<void> {
   const c = pagina();
   if (!c || trazendo) return;
   if (!naLista(c.getURL())) return diz('Abra a lista de anúncios primeiro.', 'perda');
-  trazendo = true; diz('Lendo os anúncios.');
+  espreita++; trazendo = true; diz('Lendo os anúncios.');
+  // o que a pessoa tinha copiado volta no fim: ela mandou trazer os anúncios, e não perder o texto dela
+  const devolve = await guarda().catch(() => null);
   try {
     c.focus();
     // com o cursor num campo de texto o navegador selecionaria só o campo: ele sai de lá, sem mudar nada
@@ -53,6 +83,8 @@ export async function traz(): Promise<void> {
     c.copy();
     await fim;
     if (!c.isDestroyed()) c.unselect();
+    await devolve?.().catch((e: Error) => anota(`mercado: não devolvi o que estava copiado: ${e.message}`));
+    if (recado.tom === 'ganho') setTimeout(aoTrazer, 350);
     if (recado.texto === 'Lendo os anúncios.') diz('A página não deixou copiar nada. Espere a lista abrir e tente de novo.', 'perda');
   } finally { trazendo = false; conta(); }
 }
@@ -89,6 +121,7 @@ async function entrou(): Promise<void> {
 }
 /** `codigo`: resposta do site; 0 numa troca de página feita por ela mesma. A verificação da Cloudflare responde 403 no mesmo endereço e não conta. */
 function passou(c: WebContents, u: string, codigo: number): void {
+  if (naLista(u) && u !== pedido && !virou) virou = u;
   if (entrando(u) && DO_JOGO.test(host(u))) { clearTimeout(ficou); aoSaber?.(false); return; }
   if (!naLista(u) || (codigo && codigo !== 200)) return clearTimeout(ficou);
   if (codigo) espera(c);
@@ -127,8 +160,8 @@ function menu(w: WebContents): void {
     Menu.buildFromTemplate(l).popup();
   });
 }
-/** `porCima`: a busca veio do painel, com o jogo aberto atrás. `fora`: abre no navegador comum. */
-export async function abreMercado(url: string, porCima: boolean, fora: (u: string) => void): Promise<void> {
+/** `porCima`: a busca veio do painel, com o jogo aberto atrás. `fora`: abre no navegador comum. `so`: a pessoa clicou em Pesquisar, e a primeira parte da lista já vem. */
+export async function abreMercado(url: string, porCima: boolean, fora: (u: string) => void, mais = false, so = false): Promise<void> {
   if (!siteLiberado(url) || !paginaDoMercado(url)) throw new Error('Esse endereço não é do mercado oficial.');
   let w = janela;
   if (!w || w.isDestroyed() || !pagina()) {
@@ -164,12 +197,19 @@ export async function abreMercado(url: string, porCima: boolean, fora: (u: strin
     j.once('ready-to-show', () => { if (!j.isDestroyed()) j.show(); });
     void j.loadURL(BASE + 'index.html#/mercado');
   }
-  recado = { texto: '', tom: '' }; pontos = somaPontos(url);
+  const mesma = mais && pedido === url && pesquisaAberta() === url && naLista(pagina()?.getURL() ?? '');
+  espreita++; recado = { texto: '', tom: '' }; pontos = somaPontos(url);
   w.setAlwaysOnTop(porCima, 'screen-saver');
   if (w.isMinimized()) w.restore();
   if (w.isVisible()) w.focus();
+  if (mesma) { if (!w.isVisible()) w.show(); return conta(); }
+  pedido = url; virou = '';
+  if (!w.isVisible() && w.webContents.getURL()) w.show();
   await pagina()!.loadURL(url).catch(() => undefined);
+  if (so && pedido === url) { diz('Quando a lista abrir, os preços vão sozinhos para a Forja.'); void trazQuandoAbrir(); }
 }
+/** Sai da frente sem fechar: a lista continua aberta para trazer mais. */
+export const escondeMercado = (): void => { if (janela && !janela.isDestroyed()) { janela.setAlwaysOnTop(false); janela.hide(); } };
 export const fechaMercado = (): void => { if (janela && !janela.isDestroyed()) janela.destroy(); };
 /** Apaga a entrada no site e tudo que ele guardou neste PC. */
 export async function esqueceMercado(): Promise<void> { fechaMercado(); await sessao().clearStorageData(); await sessao().clearCache(); aoSaber?.(false); }

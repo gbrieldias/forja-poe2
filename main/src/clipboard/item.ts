@@ -3,6 +3,7 @@ import { clipboard, nativeImage } from 'electron';
 import { PAGINA_MAX } from '../../../shared/constantes';
 import { colaNoChat, copiaNoJogo, vezDaCopia } from '../game/janela-jogo';
 import { Vigia } from './vigia';
+import { guarda } from './memoria';
 
 const LIMITE = 20_000;
 /** Todo item copiado do jogo tem as divisórias "--------"; no resto o texto muda com o idioma. */
@@ -52,12 +53,12 @@ export async function comando(texto: string): Promise<boolean> {
   if (mandando) return false;
   mandando = true;
   try {
-    const antes = await clipboard.read().catch(() => []);
+    const devolve = await guarda();
     await clipboard.writeText(texto);
     const foi = await colaNoChat(), minha = vezDaCopia();
     // o jogo cola depois da tecla: devolver já trocaria o texto no meio
     await new Promise((r) => setTimeout(r, 600));
-    if (vezDaCopia() === minha) { if (antes.length) await clipboard.write(antes).catch(() => clipboard.clear()); else clipboard.clear(); usada = vezDaCopia(); }
+    if (vezDaCopia() === minha) { await devolve().catch((e: Error) => console.error('devolver o copiado', e.message)); usada = vezDaCopia(); }
     return foi;
   } finally { mandando = false; }
 }

@@ -47,7 +47,7 @@ npm run dist
 
 1. Click **Usar os meus itens, um a um** and pick your character from the game log. Copy items and skills in game, paste them in Forja, and choose the supports. Or click **Importar uma build pronta** and paste a link or code. A guide brings its author's items, not yours.
 2. In **Melhorar uma peça**, pick a goal. Uniques are calculated on their own.
-3. For rares, **Buscar melhorias** opens the official trade site in a window with the search ready. When the list loads, click **Trazer para a Forja** (bring to Forja). Every listing is simulated on your build.
+3. For rares, **Buscar melhorias** opens the official trade site in a window with the search ready. When the list loads, click **Trazer para a Forja** (bring to Forja). Every listing is simulated on your build. The price check (**Ctrl+D**) works the same way: one click brings the listings into Forja, with an estimated value.
 4. In game, hover an item and press **Ctrl+Shift+C** to compare or **Ctrl+D** for its price. **Alt+B** opens your build, **Alt+T** the passive tree.
 
 ## Known limitations

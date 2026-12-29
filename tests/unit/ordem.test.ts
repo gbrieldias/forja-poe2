@@ -8,7 +8,7 @@ import { agora } from '../../shared/agora';
 import { OBJETIVO, pontos } from '../../shared/objetivos';
 import { compensa, dizTroca, lugarDe, momento, perdas, poeEmOrdem, runasEmOrdem, sinal } from '../../shared/ordem';
 import type { EstadoMapas, MapaFeito, OrdemTroca, PecaOrdem, RunaOrdem } from '../../shared/tipos';
-import { valida } from '../../shared/validadores';
+import { objetivo as porta } from '../../shared/validadores';
 
 const mapas = (n: number, x: Partial<MapaFeito> = {}, mortes = 0): EstadoMapas => ({ ...new Mapas(path.resolve('dados'), path.join(tmpdir(), 'forja-ordem-nada')).estado(null, ''), ligado: true,
   lista: Array.from({ length: n }, (_, i): MapaFeito => ({ id: 'MapA', nome: 'A', pt: '', nivel: 80, t: 1 + i * 200, tempo: 120, vezes: 1, mortes: +(i < mortes), parada: '', dentro: false, desde: null, morreu: false, vale: true, ...x })) });
@@ -36,8 +36,8 @@ test('o objetivo da build só manda quando a pessoa pede, e os mínimos dela val
   const objetivo = { id: 'dano', pesos: { dps: 1 }, minimos: { vida: 1500 } };
   assert.deepEqual(de(mapas(8), {}, { objetivo, fixo: true }).objetivo, objetivo);
   const m = de(mapas(8), {}, { objetivo }); assert.equal(m.id, 'raridade'); assert.equal(m.objetivo.pesos.ehp, 1); assert.deepEqual(m.objetivo.minimos, { vida: 1500 });
-  // a pesquisa no site recebe estes pesos: precisam passar pela porta
-  assert.doesNotThrow(() => valida('melhora.busca', { slot: 'Ring 1', categoria: 'accessory.ring', teto: 0, moeda: 'divine', nivel: 88, objetivo: m.objetivo, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 }));
+  // a build pode receber estes pesos: precisam passar pela porta
+  assert.doesNotThrow(() => porta(m.objetivo));
 });
 test('a ordem: a que só soma, a que troca um lado pelo outro, a que não compensa, a que quebra', () => {
   const l = poeEmOrdem([peca('Belt', 40, { quebra: 'Falta Força' }), peca('Helmet', 1), peca('Gloves', 9, { perde: ['Dano −8%'] }), peca('Ring 1', 4), peca('Boots', 6)]);

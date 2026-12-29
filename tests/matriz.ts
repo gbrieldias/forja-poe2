@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Compras } from '../shared/tipos';
 import { mercado } from '../main/src/prices/mercado';
-import { melhores } from '../main/src/trade/busca';
 import { gunzipSync } from 'node:zlib';
 import { Forja } from '../main/src/builds/forja';
 import { decodifica } from '../main/src/pob/build-xml';
@@ -62,25 +61,23 @@ async function uma(id: string): Promise<void> {
       for (const y of l) for (const [m, v] of Object.entries(y.v)) quer(Number.isFinite(v), `${slot}: ${y.t} ${m} ${v}`);
       for (const ob of OBJETIVOS) if (l.some((y) => pontos(y.v, { ...ob, minimos: {} }) > 0.1)) {
         uteis.add(ob.id);
-        const pd = { slot, categoria: pr.item!.categoria!, teto: 0, moeda: 'divine', nivel: Math.min(100, nivel), objetivo: { id: ob.id, pesos: ob.pesos, minimos: {} }, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 };
-        // a busca completa monta e calcula uma peça; nos outros objetivos basta conferir os pesos
-        const k = await (async () => (ob.id === 'equilibrio' ? f.busca(pd) : { link: melhores(pd, l) }))().catch((x: Error) => { if (!/objetivo/.test(x.message)) erros.push(`${slot} ${ob.id}: ${x.message}`); return null; });
-        if (k) { const q = JSON.parse(gunzipSync(Buffer.from(k.link.split('/').pop()!, 'base64url')).toString()) as { stats: { filters: { value: { weight: number } }[] }[] }; quer(q.stats[0].filters.length && q.stats[0].filters.every((z) => z.value.weight > 0), `${slot} ${ob.id}: peso inválido`); }
       }
     }
     for (const slot of Object.keys(r.pecas).filter((k) => /^(Weapon 1|Helmet|Ring 1|Belt)$/.test(k))) {
-      const k = await f.rara({ slot, nivel, ganho: 3, exige: [], fora: [] });
-      if (!k) continue;
+      const a = await f.analisa({ slot, nivel, completa: false }).catch((x: Error) => { if (!/base/i.test(x.message)) erros.push(`${slot}: ${x.message}`); return null; }), k = a?.melhor;
+      if (!a || !k) continue;
       const n = (t: string) => k.linhas.filter((y) => y.tipo === t).length;
-      quer(Number.isFinite(k.ganho) && Number.isFinite(k.empate) && n('Prefix') <= 3 && n('Suffix') <= 3, `${slot}: rara sugerida inválida, ${k.ganho} ${k.empate}`);
-      const nao = k.c.item.naoLidas.filter((y) => k.linhas.some((z) => z.t.includes(y)));
-      quer(nao.length === 0 && k.c.item.linhas.length >= k.linhas.length, `${slot}: o Path of Building não leu a rara sugerida (${nao.join('; ')})`);
+      quer(Number.isFinite(k.ganho) && n('Prefix') <= 3 && n('Suffix') <= 3, `${slot}: rara sugerida inválida, ${k.ganho}`);
+      quer(a.mods.length > 3 && a.mods.every((y) => Number.isFinite(y.liso) && Number.isFinite(y.cheio)), `${slot}: ${a.mods.length} atributos medidos`);
+      for (const y of a.planos) { const g = (JSON.parse(gunzipSync(Buffer.from(y.link.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: { value: { weight: number } }[] }[] }).stats.find((z) => z.type === 'weight'); quer(!g || (g.filters.length && g.filters.every((z) => z.value.weight > 0)), `${slot} ${y.id}: peso inválido`); }
+      quer(a.planos.length > 0 || a.deixadas.length > 0, `${slot}: nenhuma pesquisa e nenhuma explicação`);
       o.raras++;
-      // o que a Forja sugere não pode derrubar resistência, a não ser que nem o melhor tier dê conta, e aí ela mesma reprova
-      const [x, y] = [k.c.antes.ficha, k.c.op[0].novo.ficha], cai = ['FireResist', 'ColdResist', 'LightningResist'].filter((z) => (y[z] ?? 0) < Math.min(75, x[z] ?? 0));
-      quer(cai.length === 0 || k.c.op[0].veredito.selo === 'Minimo' || k.c.op[0].veredito.selo === 'Incompativel', `${slot}: rara sugerida derruba ${cai.join(', ')}`);
-      if (k.resist.length) o.resist += k.resist.length;
-      if (cai.length) o.semResist++;
+      // o que a Forja sugere não pode derrubar resistência, a não ser que nem o melhor tier dê conta, e aí ela mesma diz
+      const FICHA = { fire: ['fogo', 'FireResist'], cold: ['frio', 'ColdResist'], lightning: ['raio', 'LightningResist'], chaos: ['caos', 'ChaosResist'] } as const;
+      const cai = a.exige.filter((y) => { if (!y.id.startsWith('resist:') || !(y.falta > 0) || k.quebra.length) return false; const [m, c] = FICHA[y.id.slice(7) as 'fire'], hoje = r.conta!.ficha[c] ?? 0, muda = k.v[m] ?? 0; return muda < -0.5 && hoje + muda < Math.min(y.alvo, hoje) - 0.5; });
+      quer(cai.length === 0, `${slot}: rara sugerida deixa ${cai.map((y) => y.nome).join(', ')} abaixo do mínimo sem avisar`);
+      o.resist += a.exige.filter((y) => y.id.startsWith('resist:') && y.falta > 0).length;
+      if (k.quebra.length) o.semResist++;
     }
     f.mudaAjustes({ liga: await liga });
     const slotU = r.pecas.Helmet ? 'Helmet' : Object.keys(r.pecas)[0];

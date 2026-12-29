@@ -2,7 +2,7 @@
 import type { CaminhoCraft, OficinaCraft } from '../../../shared/tipos';
 
 export function leOficina(t: string, nivel: number | null): OficinaCraft {
-  const r: OficinaCraft = { nome: '', rar: '', base: '', ilvl: '', nova: false, prefixos: '', sufixos: '', aviso: '', nivel, mods: [], grupos: [], alvo: null, caminhos: [], truques: [], mortos: [] };
+  const r: OficinaCraft = { nome: '', rar: '', base: '', ilvl: '', nova: false, prefixos: '', sufixos: '', aviso: '', nivel, tipo: '', mods: [], grupos: [], alvo: null, caminhos: [], truques: [], mortos: [] };
   let c: CaminhoCraft | undefined, alvo = '';
   for (const l of t.split('\n')) {
     const [k, ...v] = l.split('\t');

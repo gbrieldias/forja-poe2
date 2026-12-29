@@ -4,11 +4,11 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { doRegistro, ponto, segue } from '../../main/src/builds/personagem';
+import { doRegistro, novo, ponto, segue } from '../../main/src/builds/personagem';
 import { Historia, linhaHistoria } from '../../main/src/client-log/historia';
 import { codifica, decodifica, leBuild, marksDe, semMark } from '../../main/src/pob/build-xml';
-import { extrasDe, pontosDe, xmlDoJogo } from '../../main/src/pob/build-nova';
-import { completude, niveisSomados } from '../../shared/completude';
+import { extrasDe, mexeNosPontos, pontosDe, saldoDe, xmlDoJogo } from '../../main/src/pob/build-nova';
+import { acertaNiveis, completude } from '../../shared/completude';
 import { valida } from '../../shared/validadores';
 import type { DadosArvore } from '../../shared/tipos';
 import { entrada, logFalso, nivel, passiva, relogio } from '../log-falso';
@@ -94,13 +94,29 @@ test('pedidos do personagem: só o combinado passa', () => {
   for (const [n, a] of [['jogo.registra', { texto: 'x', slot: 'Bolso' }], ['jogo.registra', { texto: '' }], ['jogo.muda', { nivel: 101 }], ['jogo.ponto', { no: 5, conjunto: 4 }], ['jogo.skills', { skills: [{ en: 'x' }] }]] as const) assert.throws(() => valida(n as never, a), JSON.stringify(a));
 });
 
-test('nível lido com o bônus das peças dentro é percebido quando a gema não caberia no personagem', () => {
-  const arco = { 'Weapon 1': { raw: 'Rarity: RARE\nArco\nWarmonger Bow\n+2 to Level of all Attack Skills', de: 'copiado' as const, quando: 0 } }, s = (en: string, nivel: number, x = {}) => ({ en, nivel, qualidade: 0, suportes: [], conjunto: 0 as const, de: 'foto' as const, ...x });
-  const j = (nivel: number, skills: ReturnType<typeof s>[], pecas = arco) => ({ nivel, skills, pecas }) as unknown as Parameters<typeof niveisSomados>[0];
-  assert.deepEqual(niveisSomados(j(89, [s('Ice Shot', 20), s('Herald of Ice', 19)])).map((x) => x.en), ['Ice Shot', 'Herald of Ice'], 'a gema 20 pede nível 90: as duas foram lidas somadas');
-  assert.deepEqual(niveisSomados(j(90, [s('Ice Shot', 20)])), [], 'aqui a gema 20 cabe: sem certeza, a pessoa confere');
-  assert.deepEqual(niveisSomados(j(89, [s('Ice Shot', 20, { exato: true })])), []);
-  assert.deepEqual(niveisSomados(j(89, [s('Ice Shot', 20)], {} as typeof arco)), []);
+test('nível de gema: só muda o que não cabe no personagem, e o rebaixado pela 0.16.0 volta', () => {
+  const luva = { Gloves: { raw: 'Rarity: RARE\nLuva\nCultist Gauntlets\n+13 to Level of all Melee Skills', de: 'copiado' as const, quando: 0 } }, s = (en: string, nivel: number, x = {}) => ({ en, nivel, qualidade: 0, suportes: [], conjunto: 0 as const, de: 'foto' as const, ...x });
+  const jog = (nivel: number, skills: ReturnType<typeof s>[], pecas: object = luva) => ({ nivel, skills, pecas }) as unknown as Parameters<typeof acertaNiveis>[0], diz = (l: ReturnType<typeof acertaNiveis>) => l.map((x) => [x.en, x.nivel, !!x.exato]);
+  // o caso de verdade: a Parry lida errada fazia a 0.16.0 tirar 13 níveis do Eviscerate, que estava certo
+  const antes = jog(89, [s('Eviscerate', 19), s('Engage', 19), s('Parry', 21)]), estragada = jog(89, [s('Eviscerate', 6, { exato: true }), s('Engage', 6, { exato: true }), s('Parry', 21, { exato: true })]);
+  assert.deepEqual(diz(acertaNiveis(antes)), [['Parry', 19, false]]);
+  assert.deepEqual(diz(acertaNiveis(estragada, antes)), [['Eviscerate', 19, false], ['Engage', 19, false], ['Parry', 19, false]]);
+  assert.deepEqual(diz(acertaNiveis(estragada)), [['Parry', 19, false]], 'sem a foto de antes não há o que devolver');
+  assert.deepEqual(acertaNiveis(jog(90, [s('Eviscerate', 20)])), []); assert.deepEqual(acertaNiveis(jog(89, [s('Eviscerate', 21, { corr: true }), s('Dada', 30, { dada: true })])), []);
+  assert.deepEqual(acertaNiveis(jog(89, [s('Eviscerate', 6, { exato: true })]), jog(89, [s('Eviscerate', 19, { exato: true })])), [], 'nível que já era certo e mudou foi a pessoa');
+});
+test('habilidade secundária sem suporte não deixa o personagem incompleto', () => {
+  const s = (en: string, suportes: string[]) => ({ en, nivel: 1, qualidade: 0, suportes, conjunto: 0 as const, de: 'mao' as const }), j = { ...structuredClone(um), skills: [s('Eviscerate', ['Heft']), s('Parry', [])] }, x = extrasDe(j, d, t, true), de = (p?: string) => completude(j, x, p).find((f) => f.id === 'skills')!.estado;
+  assert.equal(de('Eviscerate'), 'completo'); assert.equal(de('Parry'), 'parcial'); assert.equal(de(), 'parcial');
+});
+test('pontos de conjunto: a Manifold Master soma 6 aos 24 e abre o terceiro conjunto', () => {
+  const de = (n: string) => d.nos.find((x) => x.a === 'Master at Arms' && x.n === n)!.i, asc = ['Manifold Master', 'Passive Points'].map(de), livres = d.nos.filter((n) => !n.a && n.t === 'comum').slice(0, 118).map((n) => n.i), j = { ...novo('X', 'Duelist', 'Master at Arms', 89) }, nos = [...asc, ...livres];
+  const a = saldoDe(j, nos, d); assert.deepEqual([a.cabem, a.doConjunto, a.virou, a.conjuntos, a.passam], [113, 30, 6, 3, 5]);
+  j.set3 = livres.slice(0, 5); assert.equal(saldoDe(j, nos, d).passam, 5, 'com o conjunto 3 na mão ainda valem todas');
+  j.set1 = livres.slice(0, 5); j.set3 = livres.slice(5, 10); assert.equal(saldoDe(j, nos, d).passam, 0);
+  // do jeito que o programa usa: sem o texto em inglês, só com a conta pronta
+  const curta = { ...d, nos: d.nos.map(({ f, ...n }) => { const pts = n.a && f ? mexeNosPontos(f) : undefined; return pts ? { ...n, pts } : n; }) }; assert.deepEqual(saldoDe(j, nos, curta), saldoDe(j, nos, d)); assert.equal(saldoDe(j, nos, curta).conjuntos, 3);
+  const b = saldoDe(novo('Y', 'Ranger', '', 89), livres, d); assert.deepEqual([b.cabem, b.doConjunto, b.conjuntos], [112, 24, 2]);
 });
 test('a Mark fica na build sem o efeito: a gema continua, e o Eternal Mark e as outras gemas não mudam', () => {
   const g = (n: string, x = '') => `<Gem nameSpec="${n}" level="1" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"${x}/>`, xml = `<PathOfBuilding2><Skills>${g('Ice Shot')}${g('Freezing Mark')}${g('Eternal Mark')}<Gem enabled="false" nameSpec="Voltaic Mark"/><Gem level="3" nameSpec="Sniper&apos;s Mark" enabled="true"><StatSetIndex index="1"/></Gem></Skills></PathOfBuilding2>`;

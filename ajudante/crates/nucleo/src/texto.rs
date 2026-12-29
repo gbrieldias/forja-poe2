@@ -516,7 +516,8 @@ impl Dicionario {
             .into_iter()
             .find(|(k, _)| id.frase(k).to_lowercase() == rar)
             .map_or("RARE", |x| x.1);
-        let base = self.base(i, &nomes);
+        // o nome traduzido da Waystone não está no dicionário, mas a linha do tier dela está
+        let base = self.base(i, &nomes).or_else(|| Some(numero("WAYSTONE_TIER")).filter(|t| (1..=16).contains(t)).map(|t: u32| format!("Waystone (Tier {t})")));
         let tipo = base.as_ref().and_then(|b| self.tipo_da_base(b)).map(String::from);
         let tipos = tipos_de(classe, tipo.as_deref());
         let e_gema = raridade == "GEM";
@@ -733,6 +734,22 @@ mod t {
         }
         assert!(crate::tela::anuncios("Doom Fist\nsem item nenhum aqui\n5x Divine Orb", &D).is_empty());
         assert!(crate::tela::anuncios("", &D).is_empty());
+    }
+    /// O que a página escreve em volta da peça: quando, como se compra, e se dois anúncios são da mesma pessoa.
+    #[test]
+    fn anuncio_diz_a_idade_a_compra_e_quem_sem_o_nome() {
+        let um = |fim: &str| format!("Corpse Hand\nStocky Mitts\nArmour: 60\nItem Level: 81\n+40 to maximum Life\nAsking Price\n5 × Divine Orb\n{fim}\n");
+        let pagina = format!("Showing 100 results (3,213 matched)\n{}{}{}{}", um("Travel to Hideout\nListed 3 hours ago\nPessoa#1234"), um("Direct Whisper\nListed a day ago\nOutra#99"), um("Listed 5 minutes ago\nTerceira#5678"), um("Listed 9 minutes ago\nPessoa#1234"));
+        let v = crate::tela::vendas(&pagina, &D);
+        // "Outra#99" não é uma conta: o anúncio dela fica sem dono, e por isso conta como repetido
+        assert_eq!(v.iter().map(|x| (x.idade, x.imediata)).collect::<Vec<_>>(), [(Some(180), Some(true)), (Some(5), None)], "{v:#?}");
+        assert!(v[0].quem != v[1].quem && v.iter().all(|x| x.quem.len() == 16 && !x.texto.contains('#')));
+        assert_eq!(crate::tela::total(&pagina), Some(3213));
+        assert_eq!(crate::tela::total("nada aqui"), None);
+        for (l, m) in [("há 21 min", Some(21)), ("Listed 45 seconds ago", Some(0)), ("há 2 semanas", Some(20_160)), ("yesterday", Some(1440)), ("há uma hora", Some(60)), ("2 months ago", Some(86_400)), ("sem data", None)] {
+            let x = crate::tela::vendas(&um(&format!("{l}\nPessoa#1234")), &D);
+            assert_eq!(x[0].idade, m, "{l}");
+        }
     }
     #[test]
     fn varias_copias_do_jogo_de_uma_vez() {

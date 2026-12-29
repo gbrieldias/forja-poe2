@@ -2,7 +2,7 @@
 // Nenhuma conta aqui: só classe, nível e pontos. Peças e habilidades entram depois, por cima.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { DadosArvore, ExtrasJogo, ParteSkill, Personagem, PontoExtra } from '../../../shared/tipos';
+import type { DadosArvore, ExtrasJogo, ParteSkill, Personagem, PontoExtra, SaldoPontos } from '../../../shared/tipos';
 import type { SkillSalva } from './motor';
 
 const JOIA = /^Jewel (\d+)$/;
@@ -80,9 +80,26 @@ export function pertoDe(d: DadosArvore, no: number, ingles: boolean): string {
   const m = l.length ? l.reduce((a, b) => (b.d < a.d ? b : a)).n : null;
   return m ? (ingles ? m.n : m.p || m.n) : '';
 }
+/** Pontos de missão por nível de personagem, iguais aos do Path of Building (Build.lua, `acts`). Os de conjunto de armas são outros tantos. */
+const MISSAO = [[65, 24], [61, 20], [54, 16], [46, 12], [33, 8], [16, 4]] as const;
+/** A ascendência pode dar pontos, trocar pontos comuns por pontos de conjunto e abrir mais um conjunto de armas. Lido do texto em inglês da passiva. */
+export function mexeNosPontos(linhas: string[]): [number, number, boolean] | undefined {
+  const x = linhas.join('\n'), soma = (re: RegExp) => [...x.matchAll(re)].reduce((s, m) => s + Number(m[1]), 0);
+  const da = soma(/Grants (\d+) Passive Skill Points?/gi), vira = soma(/(\d+) Passive Skill Points? becomes? Weapon Set Skill Points?/gi), abre = /additional Weapon Set/i.test(x);
+  return da || vira || abre ? [da, vira, abre] : undefined;
+}
+export function saldoDe(j: Personagem, nos: number[], d: DadosArvore): SaldoPontos {
+  // a árvore em uso já vem sem o texto em inglês, com a conta feita em `pts`
+  const tem = new Set(nos), asc = d.nos.flatMap((n) => { const p = n.a && tem.has(n.i) ? (n.pts ?? (n.f ? mexeNosPontos(n.f) : undefined)) : undefined; return p ? [p] : []; });
+  const missao = MISSAO.find(([n]) => j.nivel >= n)?.[1] ?? 0, ascendencia = asc.reduce((s, p) => s + p[0], 0), nivel = Math.max(0, j.nivel - 1), cabem = nivel + missao + ascendencia;
+  const virou = asc.reduce((s, p) => s + p[1], 0), conjuntos = asc.some((p) => p[2]) || j.set3?.length ? 3 : 2, comum = new Set(d.nos.filter((n) => !n.a && n.t !== 'inicio').map((n) => n.i));
+  // com cada arma na mão valem os pontos comuns e os dela: o conjunto que mais usa é quem diz se cabe
+  const sets = [j.set1, j.set2, j.set3 ?? []].map((s) => s.filter((n) => tem.has(n) && comum.has(n))), so = new Set(sets.flat()), geral = nos.filter((n) => comum.has(n) && !so.has(n)).length;
+  return { nivel, missao, ascendencia, cabem, doConjunto: Math.min(cabem, missao + virou), virou, conjuntos, passam: Math.max(0, geral + Math.max(...sets.map((s) => s.length)) - cabem) };
+}
 export function extrasDe(j: Personagem, d: DadosArvore, p: Pontos, ingles: boolean): ExtrasJogo {
   const { nos, soltos } = ligados(d, j.nos, j.classe, j.asc, regrasDe(d, j)), at = atributosDe(j, nos, p), porNo = new Map(d.nos.map((n) => [n.i, n]));
   const diz = (x: PontoExtra): PontoExtra => ({ no: x.no, nome: x.nome, e: ingles ? x.e : (x.p ?? x.e), ...(x.op ? { op: x.op.map((o) => ({ id: o.id, nome: o.nome, e: ingles ? o.e : (o.p ?? o.e) })) } : {}) });
   const comuns = nos.filter((n) => porNo.get(n)?.t !== 'inicio' && !porNo.get(n)?.a).length;
-  return { bonus: p.bonus.map(diz), escolhas: p.escolhas.filter((x) => nos.includes(x.no)).map(diz), atributos: { total: at.str.length + at.dex.length + at.int.length, str: at.str.length, dex: at.dex.length, int: at.int.length }, pontos: comuns, ascendencia: nos.filter((n) => porNo.get(n)?.a && porNo.get(n)?.t !== 'asc').length, soltos, faltam: Math.max(0, j.nivel - 1 - comuns), encaixes: nos.filter((n) => porNo.get(n)?.t === 'joia').map((no) => ({ no, perto: pertoDe(d, no, ingles) })), fora: soltos ? j.nos.filter((n) => !nos.includes(n)) : [] };
+  return { saldo: saldoDe(j, nos, d), bonus: p.bonus.map(diz), escolhas: p.escolhas.filter((x) => nos.includes(x.no)).map(diz), atributos: { total: at.str.length + at.dex.length + at.int.length, str: at.str.length, dex: at.dex.length, int: at.int.length }, pontos: comuns, ascendencia: nos.filter((n) => porNo.get(n)?.a && porNo.get(n)?.t !== 'asc').length, soltos, faltam: Math.max(0, j.nivel - 1 - comuns), encaixes: nos.filter((n) => porNo.get(n)?.t === 'joia').map((no) => ({ no, perto: pertoDe(d, no, ingles) })), fora: soltos ? j.nos.filter((n) => !nos.includes(n)) : [] };
 }

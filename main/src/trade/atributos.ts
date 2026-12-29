@@ -8,6 +8,12 @@ const DA: Record<Exclude<Origem, ''>, string> = { rune: 'r', implicit: 'i', ench
 let tab: { tipos: Record<string, string>; textos: Record<string, string[]> } = { tipos: {}, textos: {} };
 export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSync(path.join(dados, 'comercio.json'), 'utf8')) as typeof tab; }
 
+/**
+ * O nome do atributo no site, para uma peça que ainda não existe. O dicionário não traz todos os comuns (faltam "Movement Speed" e "maximum Energy Shield"),
+ * e nesses vale o número que o Path of Building usa na pesquisa dele. Um especial fora do dicionário fica vazio: nome errado derruba a pesquisa inteira.
+ */
+export function idDeBusca(h: string, especial = false): string { const t = tab.tipos[h] ?? (especial ? '' : 'e'), k = [...'ed'].find((x) => t.includes(x)); return k ? `${TIPO[k]}.stat_${h}` : ''; }
+
 const NUM = /-?\d+(?:\.\d+)?/g;
 const molde = (t: string): string => t.replace(NUM, '#').replace(/\+(?=#)/g, '').toLowerCase();
 /** O site só conhece "increased" e "more": o contrário é o mesmo atributo com valor negativo. */

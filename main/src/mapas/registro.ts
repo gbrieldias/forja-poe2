@@ -34,6 +34,12 @@ export class RegistroMapas {
   desde: number | null = null;
   /** o jogo está em português? Vale a última linha que muda com o idioma */
   pt = false;
+  /** alguma linha já disse em que idioma o jogo está */
+  sabeIdioma = false;
+  /** onde a pessoa está, seja mapa, campanha, cidade ou hideout; nulo na escolha de personagem */
+  area: { id: string; nivel: number; t: number } | null = null;
+  /** o último nível de cada nome visto; só o do dono sai daqui, em `eu` */
+  private niveis = new Map<string, { classe: string; nivel: number; t: number }>();
   /** quando o jogo abriu pela última vez */
   abriu = 0;
   private arquivo = '';
@@ -45,6 +51,8 @@ export class RegistroMapas {
 
   /** Um nome é da pessoa quando é o que mais sobe de nível ou morre entre duas entradas no servidor. */
   private dono(): string { let d = this.anterior, n = this.sessao.get(d) ?? 0; for (const [k, v] of this.sessao) if (v > n) { d = k; n = v; } return d; }
+  /** O personagem em uso, pelo que o registro mostra. O jogo não escreve com quem a pessoa entrou. */
+  get eu(): { nome: string; classe: string; nivel: number; t: number } | null { const n = this.dono(), x = this.niveis.get(n); return x ? { nome: n, ...x } : null; }
   meu(nome: string): boolean { return this.donos.has(nome) || this.dono() === nome; }
   private viu(nome: string): void { this.sessao.set(nome, (this.sessao.get(nome) ?? 0) + 1); }
   private para(t: number): void { if (this.aqui && this.desde != null) this.aqui.tempo += Math.max(0, t - this.desde); this.desde = null; }
@@ -52,17 +60,18 @@ export class RegistroMapas {
     const antes = this.ultima;
     this.ultima = l;
     if (!INTERESSA.some((x) => l.includes(x))) return false;
-    if (ABRIU.test(l)) { this.para(seg(antes) || (this.desde ?? 0)); this.aqui = null; this.abriu = seg(l); return true; } // se o jogo caiu, vale a última linha escrita
+    if (ABRIU.test(l)) { this.para(seg(antes) || (this.desde ?? 0)); this.aqui = null; this.area = null; this.abriu = seg(l); return true; } // se o jogo caiu, vale a última linha escrita
     const k = l.indexOf('] '), c = k < 0 ? '' : l.slice(k + 2);
     if (!c) return false;
     const t = seg(l);
     let m: RegExpExecArray | null;
     if ((m = PASSIVA.exec(c))) { this.atlas.set(m[2], { id: m[2], t, pego: !m[1] }); return /^(Atlas|Brequel)/.test(m[2]); }
     const s = c.startsWith(': ') ? linhaNivel(l) : null;
-    if (s) { this.viu(s.personagem); this.pt = / chegou ao nível \d+/.test(c); return false; }
-    if ((m = MORTE.exec(c))) { this.viu(m[1]); this.pt = c.endsWith(' morreu.'); const b = this.breach.at(-1); if (b && !b.saiu) { b.mortes.push(m[1]); return true; } const a = this.aqui; if (!a) return false; a.agora.set(m[1], (a.agora.get(m[1]) ?? 0) + 1); a.total.set(m[1], (a.total.get(m[1]) ?? 0) + 1); return true; }
+    if (s) { this.viu(s.personagem); this.niveis.set(s.personagem, { classe: s.classe, nivel: s.nivel, t }); this.sabeIdioma = true; this.pt = / chegou ao nível \d+/.test(c); return false; }
+    if ((m = MORTE.exec(c))) { this.viu(m[1]); this.sabeIdioma = true; this.pt = c.endsWith(' morreu.'); const b = this.breach.at(-1); if (b && !b.saiu) { b.mortes.push(m[1]); return true; } const a = this.aqui; if (!a) return false; a.agora.set(m[1], (a.agora.get(m[1]) ?? 0) + 1); a.total.set(m[1], (a.total.get(m[1]) ?? 0) + 1); return true; }
     if (FALA.test(c)) { if (this.aqui) this.aqui.falou = true; return !!this.aqui; }
     if ((m = AREA.exec(c))) {
+      this.area = { id: m[2], nivel: +m[1], t };
       const b = this.breach.at(-1), saiu = !!this.aqui || (!!b && !b.saiu);
       if (b) b.saiu = true;
       if (/^(ChayulaLeague_Tower|BreachDomain_)/.test(m[2])) { this.breach.push({ id: m[2], t, saiu: false, mortes: [] }); this.para(t); this.aqui = null; return true; }
@@ -76,8 +85,8 @@ export class RegistroMapas {
       return true;
     }
     if ((m = AFK.exec(c))) { this.pt = c.startsWith(': Modo LDT'); if (!this.aqui) return false; if (m[1] || m[2]) this.para(t); else this.desde ??= t; return true; }
-    if (c === 'Closing game gracefully') { this.para(t); this.aqui = null; return true; }
-    if (LOGIN.test(c)) { this.para(t); this.aqui = null; const d = this.dono(); if (d) { this.donos.add(d); this.anterior = d; } this.sessao.clear(); return true; }
+    if (c === 'Closing game gracefully') { this.para(t); this.aqui = null; this.area = null; return true; }
+    if (LOGIN.test(c)) { this.para(t); this.aqui = null; this.area = null; const d = this.dono(); if (d) { this.donos.add(d); this.anterior = d; } this.sessao.clear(); return true; }
     return false;
   }
   /** A hora da última linha escrita: com o jogo fechado sem avisar, o mapa parou aí. */

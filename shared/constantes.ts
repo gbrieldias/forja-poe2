@@ -25,13 +25,14 @@ export const ACOES: { id: Acao; nome: string }[] = [
   { id: 'comparar', nome: 'Comparar com a peça que uso' }, { id: 'vestir', nome: 'Colocar na build a peça que estou usando' }, { id: 'melhorar', nome: 'O que melhorar nesse espaço' }, { id: 'gemas', nome: 'Gemas da build' },
   { id: 'equipamento', nome: 'Equipamento da build' }, { id: 'estatisticas', nome: 'Números da build' }, { id: 'ler', nome: 'Ler o que está na tela (foto)' },
   { id: 'painel', nome: 'Abrir ou fechar o painel' }, { id: 'hideout', nome: 'Ir para o hideout' }, { id: 'mapa', nome: 'Tempo do mapa e Rota do Atlas' },
-  { id: 'templo', nome: 'Onde pôr as salas do Vaal Temple' },
+  { id: 'templo', nome: 'Onde pôr as salas do Vaal Temple' }, { id: 'craft', nome: 'O craft já saiu?' },
   { id: 'agora', nome: 'Mostrar ou tirar o que fazer agora' },
 ];
 
 export const AJUSTES: Ajustes = {
   painel: true,
-  teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M', templo: 'Alt+V', agora: 'Alt+N' },
+  teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M', templo: 'Alt+V', agora: 'Alt+N', craft: 'Alt+C' },
+  nunca: [], meta: null,
   copia: false, aoCopiar: true, registro: false, registroArquivo: '', pastaPob: '', idioma: '', itensEm: 'en', liga: '', ociosoMin: 10,
   aparencia: { janela: 0, painel: 32, vidro: true, efeitos: 60, sombras: true }, preso: false, lugar: { x: 0.62, y: 0.08, l: 760, a: 860 }, modoPainel: 'completo',
   segura: true,
@@ -39,7 +40,7 @@ export const AJUSTES: Ajustes = {
   farm: { id: '', nivel: 'barato' },
   agora: { abre: true, mini: false, x: 0.012, y: 0.2 },
   regua: { excelente: 25, significativo: 10, upgrade: 3, marginal: 0.5, res_min: 75 },
-  animar: true, zoom: 0, menuCurto: false, atualiza: true, versaoNova: true, modo: 'simples', imagens: true, mercadoEm: 'janela', aoFechar: 'bandeja',
+  animar: true, zoom: 0, menuCurto: false, atualiza: true, versaoNova: true, modo: 'simples', imagens: true, mercadoEm: 'janela', trazSo: true, folga: 0, moedaRef: 'auto', aoFechar: 'bandeja',
 };
 
 export type Nivel = 'economico' | 'equilibrado' | 'premium';

@@ -10,8 +10,10 @@
 - **Árvore passiva:** na janela e por cima do jogo, onde se encaixa sozinha.
 - **Pôr na build** a peça que está embaixo do mouse, com uma tecla.
 - **Avaliar um item em três partes:** valor de mercado, compatibilidade com a build e potencial de crafting (ITEM_OPTIMIZER.md).
-- **Objetivos por build:** 19 prontos ou próprios, com pesos e mínimos. Valem para comparar, melhorar e buscar.
-- **Melhorar uma peça:** únicos à venda e anúncios trazidos do site, calculados na build, numa lista com ordem, filtros, ficha e impacto. As preferências ficam gravadas em cada build.
+- **Objetivos por build:** 21 prontos ou próprios, com pesos e mínimos. Valem para comparar, melhorar e buscar.
+- **Melhorar uma peça:** diz o que trocar primeiro e por quê, o que a build pede em cada espaço, e monta pesquisas que não dependem do que a peça em uso tem. Únicos à venda e anúncios trazidos do site são calculados inteiros (ITEM_OPTIMIZER.md).
+- **Perigo da Waystone:** quantos golpes a build aguenta a menos com os modificadores dela, e os que você marcou como "nunca faço".
+- **O craft já saiu?** Escolha o que quer na peça em Craft; Alt+C no jogo diz se ela já tem.
 - **Resistências protegidas:** mínimo próprio para fogo, frio, raio e caos em cada build, nas recomendações e na busca do site.
 - **O que cada atributo rende**, em qualquer espaço, e a rara que valeria procurar.
 - **Runas:** troca as runas de uma peça em uso só para ver a conta, com o ganho de cada uma por encaixe, e o que se ganha, se perde e fica igual em dano, defesas e resistências. As runas que já estão na peça copiada são reconhecidas pelas linhas dela, só quando os números fecham. As linhas Bonded só aparecem quando valem na build. O que cabe, o efeito e os limites vêm do Path of Building; a build só muda quando a pessoa manda.
@@ -22,6 +24,9 @@
 - **O que fazer agora no jogo:** um quadro pequeno no canto, que abre sozinho, com o passo do momento e, na outra aba, os avisos importantes: resistência, o que está desligado, mortes e experiência. Alt+N mostra ou tira ([OVERLAY.md](OVERLAY.md)).
 - **Vaal Temple:** com o console aberto, Alt+V tira uma foto da janela do jogo, reconhece as cartas e as salas pelo ícone e põe, por cima dele, o número de cada carta na casa em que ela vai. A mesma leitura aceita um print colado na tela, em Mapas. Explica o que sobe e guarda o templo entre as visitas. Os números deixam o clique passar, e a Forja nunca clica no jogo.
 - **Preços:** moedas, únicos, runas, essências e gemas brutas pelo poe.ninja; raros pela média dos preços da tela do mercado do jogo ou pelos anúncios copiados do site, com o mais barato e o valor do meio; busca no site oficial para qualquer categoria: armas, armaduras, joias, frascos, amuletos, gemas, waystones, tablets, relíquias, fragmentos, bases para craft.
+- **Preço de um item até o fim, dentro da Forja:** filtros marcados sozinhos, com as somas de vida e resistência no lugar das linhas; tolerância; pesquisa no site oficial; um clique traz a página, e a Forja mostra a lista convertida, o valor estimado com a confiança, filtros locais, a peça inteira e a comparação com a build. Repetir a pesquisa mostra o que já veio.
+- **Pesquisas acompanhadas:** guardadas até 40, com preço máximo. A cada vez que a pessoa traz os anúncios, os que ela ainda não tinha visto vêm marcados.
+- **O que a Forja sabe do jogo agora:** jogo, personagem, nível, área, ato, liga e build, cada um com a origem: janela, registro, build, escolha da pessoa ou dedução.
 - **Mercado oficial numa janela da Forja**, usada pela pessoa, com um botão que traz os anúncios da página; ou no navegador, em Ajustes.
 - **Versão e atualização** no pé do menu e em Ajustes. Procura no GitHub do projeto (BUILD.md).
 - **O que há de novo?** Abre uma vez depois de cada atualização, com as versões que a pessoa pulou, e fica em Ajustes. As notas vêm no pacote, de `docs/lancamentos`. Quem acabou de instalar não vê.

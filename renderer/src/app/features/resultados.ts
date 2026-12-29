@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { fronteira, porques, CLASSES } from '../../../../shared/recomenda';
 import { rotulo } from '../../../../shared/constantes';
 import type { Comparacao } from '../../../../shared/tipos';
 import { entre, num, NumPipe, pct, PctPipe, tom } from '../core/formato';
@@ -17,7 +18,8 @@ import { Troca } from '../shared/troca';
       <div class="barra2"><h2>Resultados <span class="aux num">{{ vis().length === todas().length ? '' : (vis().length | num) + ' de ' }}{{ todas().length | num }}</span></h2>
         <label class="lin aux"><input type="checkbox" [checked]="so()" (change)="so.set(!so())">Só as que melhoram</label>
         @if (!loja.simples()) { <label class="lin aux">Ganho mínimo<input type="number" class="min" step="0.5" [value]="minimo() ?? ''" (input)="minimo.set($any($event.target).value.trim() === '' ? null : entre($any($event.target).value, -1000, 100000, 0))">%</label>
-          <select aria-label="De onde" (change)="fonte.set($any($event.target).value)"><option value="">Únicos e anúncios</option><option value="unicos">Só únicos</option><option value="anuncios">Só anúncios</option></select> }
+          <select aria-label="De onde" (change)="fonte.set($any($event.target).value)"><option value="">Únicos e anúncios</option><option value="unicos">Só únicos</option><option value="anuncios">Só anúncios</option></select>
+          <label class="lin aux" title="Esconde a peça que outra supera ao mesmo tempo em dano, defesa e preço"><input type="checkbox" [checked]="front()" (change)="front.set(!front())">Só as que ninguém supera</label> }
         <select class="ord" aria-label="Ordenar por" (change)="m.ordem.set($any($event.target).value)">@for (o of ordens; track o[0]) { <option [value]="o[0]" [selected]="o[0] === m.ordem()">{{ o[1] }}</option> }</select>
         @if (m.busca().itens.length) { <button class="leve" (click)="limpa()">Limpar anúncios</button> }</div>
       <div class="dupla">
@@ -26,7 +28,7 @@ import { Troca } from '../shared/troca';
           @for (k of vis().slice(0, quantos()); track k.id) {
             @let v = k.c.op[0].veredito;
             <div role="option" class="linha" [attr.aria-selected]="k.id === atual()?.id" [class.velho]="k.velho" (click)="visto.set(k.id)"><span class="item"><f-arte class="caixinha" [peca]="k.c.item" [t]="46" />
-              <span class="nome"><b class="corta" [class]="k.c.item.rar">{{ k.c.item.nomePt }}</b><small class="corta">@if (selos()[k.id]; as s) { <span class="marca ouro">{{ s }}</span> } @else if (v.quebra.length) { <f-selo [selo]="v.selo" [nome]="v.nome" /> } @else if (k.troca) { <span class="marca alerta" [title]="'Piora ' + k.troca">Troca</span> }@if (varios()) { {{ rotulo(k.slot) }}, }{{ k.c.item.basePt }}</small></span></span>
+              <span class="nome"><b class="corta" [class]="k.c.item.rar">{{ k.c.item.nomePt }}</b><small class="corta">@if (selos()[k.id]; as s) { <span class="marca ouro">{{ s }}</span> } @else if (v.quebra.length) { <f-selo [selo]="v.selo" [nome]="v.nome" /> } @else if (rotuloDe(k); as c) { <span class="marca" [class.alerta]="c.alerta" [class.ganho]="c.ganho" [title]="c.diz">{{ c.nome }}</span> }@if (varios()) { {{ rotulo(k.slot) }}, }{{ k.c.item.basePt }}</small></span></span>
               <span class="preco num">@if (preco(k.c); as x) { <f-moeda [n]="x.n" [v]="x.v | num: x.v < 10 ? 1 : 0" [so]="true" [t]="24" /><span class="qual">{{ x.n }}</span> } @else { <small>sem preço</small> }</span>
               <span class="dps num">{{ principal().valor(k.c.op[0].novo) }}</span><span class="vida num" [class]="tom(principal().id === 'ehp' ? k.dano : k.vida)">{{ (principal().id === 'ehp' ? k.dano : k.vida) | pct }}</span>
               <span class="custo num">{{ porDivine(k) }}</span><b class="ganhou num" [class]="tom(k.ganho)">{{ k.ganho | pct }}</b></div>
@@ -44,6 +46,8 @@ import { Troca } from '../shared/troca';
                 @if (soReserva(k) && k.ganho > 0) { <p class="aviso alerta">{{ loja.skill() ? 'Esta habilidade' : 'O seu ataque' }} usa outro conjunto de armas. A conta supõe sempre ligado o que esta peça concede; no jogo, isso depende de você trocar de conjunto.</p> }
                 @if (fora(k.c).length) { <p class="aviso alerta">Fora da conta: {{ fora(k.c).join('; ') }}</p> }
               </ng-container>
+              @if (razoes(); as r) { <details class="razao" open><summary>{{ selos()[k.id] === 'Recomendada' ? 'Por que a Forja recomenda este item' : 'O que esta peça muda' }}</summary>
+                <ul>@for (x of r.bom; track $index) { <li class="sim">{{ x }}</li> }@for (x of r.ruim; track $index) { <li class="nao">{{ x }}</li> } @empty { @if (!r.bom.length) { <li>Nenhum número do seu objetivo muda.</li> } }</ul></details> }
               <button class="bt prim largo" [attr.aria-expanded]="detalhe()" (click)="abreDetalhe(ficha)">{{ detalhe() ? 'Esconder detalhes' : 'Ver detalhes' }}</button>
               <div class="acoes">
                 @if (k.media) { <button class="bt" [disabled]="!!loja.ocupado()" (click)="noSite(k)"><f-icone n="lupa" [t]="14" />Ver à venda</button> }
@@ -62,7 +66,8 @@ import { Troca } from '../shared/troca';
     .lista:focus-visible { outline-offset: -2px; } .cab { position: sticky; top: 0; z-index: 1; min-height: 38px; margin: 0 -5px; padding-inline: 19px; border-radius: 9px 9px 0 0; background: var(--cab) !important; border-bottom: 1px solid var(--linha-2); color: var(--texto-2); font-size: 11.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; cursor: default; box-shadow: var(--reflexo); &::before { display: none; } .ganhou { font-size: inherit; } }
     .item { display: flex; align-items: center; gap: 13px; min-width: 0; } .nome { display: grid; flex: 1; min-width: 0; line-height: 1.35; b { font-size: 15px; } small { color: var(--fraco); font-size: 12px; .marca, f-selo { font-size: 11px; line-height: 16px; padding: 0 6px; margin-right: 6px; } } }
     .preco { display: flex; align-items: center; gap: 7px; color: var(--texto); small { color: var(--apagado); font-size: 12px; } } .qual, .vida, .custo { display: none; } .dps { text-align: right; font-weight: 600; } .vida, .custo { text-align: right; } .custo { color: var(--texto-2); } .ganhou { text-align: right; font-size: 15px; } .nada { padding: 14px 9px; } .mais { width: 100%; justify-content: center; padding: 8px; }
-    .leva { justify-self: end; } .impacto { display: grid; gap: 10px; padding: 14px 16px; > h2 { font-size: 18px; } } .largo { width: 100%; min-height: 38px; font-size: 15px; } .acoes { display: flex; gap: 8px; > * { flex: 1; } } .pe { justify-content: center; gap: 2px; } .aviso { font-size: 13px; padding-left: 10px; border-left: 2px solid currentColor; }
+    .leva { justify-self: end; } .impacto { display: grid; gap: 10px; padding: 14px 16px; > h2 { font-size: 18px; } } .largo { width: 100%; min-height: 38px; font-size: 15px; } .acoes { display: flex; gap: 8px; > * { flex: 1; } } .pe { justify-content: center; gap: 2px; } .razao { summary { font-weight: 600; color: var(--destaque); cursor: pointer; padding: 2px 0; } ul { display: grid; gap: 5px; margin: 6px 0 2px; } li { position: relative; padding-left: 16px; font-size: 13px; line-height: 1.4; &::before { content: '+'; position: absolute; left: 0; font-weight: 700; } &.sim::before { color: var(--ganho); } &.nao::before { content: '–'; color: var(--alerta); } } }
+    .aviso { font-size: 13px; padding-left: 10px; border-left: 2px solid currentColor; }
     @container (min-width: 640px) { .linha { grid-template-columns: minmax(0, 1fr) 168px 92px 74px 84px; } .qual, .vida { display: inline; } }
     @container (min-width: 980px) { .dupla { grid-template-columns: minmax(0, 1fr) 330px; } .leva { display: none; } .lista { max-height: 640px; } }
     @container (min-width: 1180px) { .dupla { grid-template-columns: minmax(0, 1fr) 360px; } .linha { grid-template-columns: minmax(0, 1fr) 168px 92px 74px 88px 84px; } .custo { display: inline; } }`,
@@ -78,8 +83,8 @@ export class Resultados {
   protected readonly varios = computed(() => this.lugares().length > 1);
   protected readonly todas = computed(() => { const l = this.lugares(); return this.m.todos().filter((k) => l.includes(k.slot)); });
   protected readonly vis = computed(() => {
-    const q = this.minimo(), f = this.fonte(), teto = this.m.filtros().teto, max = teto > 0 ? this.m.emDivine([teto, this.m.filtros().moeda, '']) : null;
-    return this.m.ordena(this.todas().filter((k) => (!this.so() || (k.ganho > 0.05 && !k.c.op[0].veredito.quebra.length)) && (q == null || k.ganho >= q) && (!f || (f === 'unicos') === !!k.media) && (max == null || k.divine == null || k.divine <= max * 1.0001)));
+    const melhores = this.front() ? fronteira(this.todas().map((k) => this.m.oferta(k))) : null, q = this.minimo(), f = this.fonte(), teto = this.m.filtros().teto, max = teto > 0 ? this.m.emDivine([teto, this.m.filtros().moeda, '']) : null;
+    return this.m.ordena(this.todas().filter((k) => (!melhores || melhores.has(k.id)) && (!this.so() || (k.ganho > 0.05 && !k.c.op[0].veredito.quebra.length)) && (q == null || k.ganho >= q) && (!f || (f === 'unicos') === !!k.media) && (max == null || k.divine == null || k.divine <= max * 1.0001)));
   });
   protected readonly selos = computed(() => this.m.destaques(this.vis()));
   protected readonly quantos = linkedSignal({ source: this.lugares, computation: () => 60 });
@@ -87,6 +92,12 @@ export class Resultados {
   protected readonly atual = computed((): Cand | null => this.vis().find((k) => k.id === this.visto()) ?? this.vis()[0] ?? null);
   /** a coluna do meio segue o objetivo escolhido; o DPS do jogo é o mais comum */
   protected readonly principal = computed(() => principalDe(this.loja.objetivo(), this.todas()[0].c.antes));
+  protected readonly razoes = computed(() => { const k = this.atual(); return k ? porques(k.c, this.loja.objetivo(), this.m.analise(k.slot)) : null; });
+  protected readonly front = signal(false);
+  protected rotuloDe(k: Cand): { nome: string; diz: string; alerta: boolean; ganho: boolean } | null {
+    const c = this.m.classe(k); if (c === 'equivalente' || c === 'downgrade') return null;
+    return { nome: CLASSES[c].nome, diz: c === 'condicionado' ? (k.troca ? `Piora ${k.troca}` : `Desliga ${k.c.op[0].perde.join(', ')}`) : CLASSES[c].diz, alerta: c === 'condicionado' || c === 'situacional', ganho: c === 'significativo' };
+  }
   protected readonly detalhe = signal(false);
   protected abreDetalhe(onde: HTMLElement): void { this.detalhe.update((x) => !x); if (this.detalhe()) setTimeout(() => onde.scrollIntoView({ block: 'nearest', behavior: this.loja.aj().animar ? 'smooth' : 'auto' })); }
   protected porDivine(k: Cand): string { return k.divine && k.divine >= 1 && k.ganho > 0.05 && !k.troca ? pct(k.ganho / k.divine, 2) : ''; }

@@ -1,7 +1,6 @@
 // Monta o endereço da pesquisa no site oficial. O programa nunca consulta o mercado: só abre a página no navegador.
 import { constants, gunzipSync, gzipSync } from 'node:zlib';
-import { pontos } from '../../../shared/objetivos';
-import type { FaltaResist, FiltroBusca, IdNumero, ModTablet, Peca, PedidoBusca, PropBusca, Rende, TabletFarm } from '../../../shared/tipos';
+import type { FiltroBusca, IdNumero, ModTablet, Peca, PropBusca, TabletFarm } from '../../../shared/tipos';
 
 /**
  * Desde 18/12/2026 o mercado mora em pathofexile2.com e lê do caminho só a consulta, em gzip e base64 sem os "=" do fim.
@@ -13,6 +12,7 @@ export function link(liga: string, consulta: unknown): string {
   g[8] = 0; g[9] = 0xff;
   return `https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(liga)}/${g.toString('base64url')}`;
 }
+export const ligaDoLink = (url: string): string => { try { return decodeURIComponent(new URL(url).pathname.split('/')[4] ?? ''); } catch { return ''; } };
 /** A pesquisa deste endereço soma pontos? Só nela o site mostra "Sum" em cada anúncio, e clicar nele põe os maiores no topo. */
 export function somaPontos(url: string): boolean {
   try { return (JSON.parse(gunzipSync(Buffer.from(new URL(url).pathname.split('/').pop() ?? '', 'base64url'), { maxOutputLength: 1e6 }).toString()) as { stats?: { type?: string }[] }).stats?.some((g) => g.type === 'weight') ?? false; } catch { return false; }
@@ -71,47 +71,52 @@ export function tabletNaLoja(liga: string, x: TabletFarm, cot: Record<string, nu
   return link(liga, { status: { option: 'securable' }, ...(x.nome ? { name: x.nome } : {}), type: x.base, stats: [{ type: 'and', filters: (x.mods ?? []).map(f) }, ...(x.ou ? [{ type: 'count', value: { min: x.ou.min }, filters: x.ou.mods.map(f) }] : [])],
     filters: { ...(x.nome ? {} : { type_filters: { filters: { rarity: { option: 'nonunique' } } } }), ...(preco ? { trade_filters: { filters: { price: preco } } } : {}) } });
 }
-const media = (t: string): number => { const v = (t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 1; };
-/**
- * Pontos que empatam com a peça em uso. A soma dos atributos dela não serve: a base, as runas e os atributos que se multiplicam ficam de fora.
- * Então uma peça é montada e calculada inteira; os pontos dela menos o ganho de verdade dão o empate.
- */
-export const empate = (l: { t: string; min: string; g: number }[], ganhoReal: number): number => l.reduce((s, x) => s + (x.g * media(x.min)) / media(x.t), 0) - ganhoReal;
+/** Uma pesquisa por pontos já decidida. Aqui ela só vira o endereço: o que pedir e quanto pesa quem diz é a análise da build (builds/analise.ts). */
+export interface Pedida {
+  liga: string; categoria: string; base?: string; nivel: number; ilvl: number; semCorrompido: boolean; teto: number; moeda: string;
+  /** cotação da liga, para o teto valer em qualquer moeda */
+  cot?: Record<string, number>;
+  /** peso por unidade do atributo, do que mais rende para o que menos rende */
+  pesos: { id: string; peso: number }[];
+  min: number; /** DPS mínimo da arma */ arma: number;
+  totais: { id: string; min: number }[];
+  /** cada um precisa estar na peça; com mais de um nome, qualquer um deles serve */
+  exige: { ids: string[]; min?: number }[];
+  grupos: { min: number; l: { id: string; min?: number }[] }[];
+}
+const valor = (min?: number) => (min == null ? {} : { min });
 /** Três algarismos, e não casas fixas: o peso de cada ponto de armadura ou precisão é pequeno e viraria zero. */
-const peso = (g: number, t: string): number => Number((g / media(t)).toPrecision(3));
-/**
- * Busca que soma pontos: cada atributo pesa o que rende, por unidade, no objetivo escolhido e nesta build. Só exige o que foi marcado como obrigatório, e o que a pessoa quis manter da peça em uso (`mantem`, com os tipos em que cada linha existe no site).
- * `emUso`: quantos pontos uma peça nova precisa só para empatar com a que está em uso (ver `empate`); `arma`: DPS mínimo da arma. Sem isso o site mostraria peças que pioram a build.
- * `resist`: o que a peça tem que trazer para nenhuma resistência cair abaixo do mínimo.
- */
-export function melhores(p: PedidoBusca, l: Rende[], emUso: number | null = null, arma = 0, resist: FaltaResist[] = [], mantem: string[][] = [], cot: Record<string, number> = {}): string {
-  // modificador híbrido tem vários ids e não dá para repartir o ganho entre eles
-  const vistos = new Set<string>(), v = l.filter((x) => x.ids.length === 1 && !p.fora.includes(x.ids[0])).map((x) => ({ x, g: pontos(x.v, p.objetivo) })).filter((y) => y.g > 0.1).sort((a, b) => b.g - a.g)
-    .filter((y) => !vistos.has(y.x.ids[0]) && vistos.add(y.x.ids[0])).slice(0, 20);
-  if (!v.length && !p.exige.length && !mantem.length) throw new Error('Nenhum atributo desta peça melhora o objetivo escolhido. Troque o objetivo ou marque um atributo como obrigatório.');
+export function procura(p: Pedida): { link: string; usados: number } {
   const filters: Record<string, { filters: Record<string, unknown> }> = {
-    type_filters: { filters: { category: { option: p.categoria }, rarity: { option: 'nonunique' }, ...(p.ilvl_min > 0 ? { ilvl: { min: p.ilvl_min } } : {}) } },
-    req_filters: { filters: { lvl: { max: p.nivel } } }, trade_filters: { filters: p.teto > 0 ? { price: ate(p.teto, p.moeda, cot) } : {} },
-    ...(arma > 0 ? { equipment_filters: { filters: { dps: { min: arma } } } } : {}),
-    ...(p.sem_corrompido ? { misc_filters: { filters: { corrupted: { option: 'false' } } } } : {}),
+    type_filters: { filters: { category: { option: p.categoria }, rarity: { option: 'nonunique' }, ...(p.ilvl > 0 ? { ilvl: { min: p.ilvl } } : {}) } },
+    req_filters: { filters: { lvl: { max: p.nivel } } }, trade_filters: { filters: p.teto > 0 ? { price: ate(p.teto, p.moeda, p.cot) } : {} },
+    ...(p.arma > 0 ? { equipment_filters: { filters: { dps: { min: p.arma } } } } : {}),
+    ...(p.semCorrompido ? { misc_filters: { filters: { corrupted: { option: 'false' } } } } : {}),
   };
-  // o site recusa consulta grande demais: quem cede primeiro são os outros tipos das linhas mantidas, e depois os atributos que menos rendem
-  const livre = LIMITE - 62 - 3 * Object.values(filters).reduce((n, g) => n + Object.keys(g.filters).length, 0) - 4 * (resist.length + p.exige.length + 2), ids = mantem.map((x) => [...x]);
-  const custo = () => ids.reduce((n, x) => n + 4 * x.length + (x.length > 1 ? 4 : 0), 0);
-  for (let i = ids.length - 1; i >= 0 && custo() > livre - 4 * Math.min(v.length, 8); i--) ids[i] = ids[i].slice(0, 1);
-  if (mantem.length) v.splice(Math.max(1, Math.floor((livre - custo()) / 4)));
-  const stats: unknown[] = v.length ? [{ type: 'weight', value: { min: Math.round((emUso == null ? Math.max(p.ganho, v[0].g) : Math.max(0.1, emUso + p.ganho)) * 10) / 10 }, filters: v.map(({ x, g }) => ({ id: `explicit.stat_${x.ids[0]}`, disabled: false, value: { weight: peso(g, x.t) } })) }] : [];
-  if (resist.length) stats.push({ type: 'and', filters: resist.map((r) => ({ id: `pseudo.pseudo_total_${r.id}_resistance`, value: { min: r.min }, disabled: false })) });
-  if (p.exige.length) stats.push({ type: 'and', filters: p.exige.map((i) => ({ id: `explicit.stat_${i}`, value: {}, disabled: false })) });
-  const so = ids.filter((x) => x.length === 1);
-  if (so.length) stats.push({ type: 'and', filters: so.map(([id]) => ({ id, value: {}, disabled: false })) });
-  for (const x of ids) if (x.length > 1) stats.push({ type: 'count', value: { min: 1 }, filters: x.map((id) => ({ id, value: {}, disabled: false })) });
-  return link(p.liga, { status: { option: 'securable' }, stats, filters });
+  // o site recusa consulta grande demais: quem cede primeiro são os outros tipos do que é exigido, e depois os atributos que menos rendem
+  const exige = p.exige.map((x) => ({ ...x, ids: [...x.ids] })), livre = LIMITE - 62 - 3 * Object.values(filters).reduce((n, g) => n + Object.keys(g.filters).length, 0) - 4 * (p.totais.length + 1) - p.grupos.reduce((n, g) => n + 4 * (g.l.length + 1), 0);
+  const custo = () => exige.reduce((n, x) => n + 4 * x.ids.length + (x.ids.length > 1 ? 4 : 0), 0);
+  for (let i = exige.length - 1; i >= 0 && custo() > livre - 4 * Math.min(p.pesos.length, 8); i--) exige[i].ids = exige[i].ids.slice(0, 1);
+  const pesos = p.pesos.slice(0, Math.min(MAX_FILTROS - 2, Math.max(1, Math.floor((livre - custo()) / 4)))), stats: unknown[] = [];
+  if (pesos.length) stats.push({ type: 'weight', value: { min: Math.round(p.min * 10) / 10 }, filters: pesos.map((x) => ({ id: x.id, disabled: false, value: { weight: Number(x.peso.toPrecision(3)) } })) });
+  const e = [...p.totais.map((x) => ({ id: `pseudo.${x.id}`, value: { min: x.min }, disabled: false })), ...exige.filter((x) => x.ids.length === 1).map((x) => ({ id: x.ids[0], value: valor(x.min), disabled: false }))];
+  if (e.length) stats.push({ type: 'and', filters: e });
+  for (const x of exige) if (x.ids.length > 1) stats.push({ type: 'count', value: { min: 1 }, filters: x.ids.map((id) => ({ id, value: valor(x.min), disabled: false })) });
+  for (const g of p.grupos) stats.push({ type: 'count', value: { min: g.min }, filters: g.l.map((x) => ({ id: x.id, value: valor(x.min), disabled: false })) });
+  return { link: link(p.liga, { status: { option: 'securable' }, ...(p.base ? { type: p.base } : {}), stats, filters }), usados: pesos.length };
 }
 
 const NOMES: [string, string, string][] = [['ar', 'Armadura', 'Armour'], ['ev', 'Evasão', 'Evasion Rating'], ['es', 'Escudo de energia', 'Energy Shield'], ['ward', 'Proteção rúnica', 'Runic Ward'], ['block', 'Chance de bloqueio (%)', 'Block Chance (%)'], ['spirit', 'Espírito', 'Spirit']];
 /** Para baixo: arredondar para cima deixaria o próprio item fora da busca. */
 const piso = (v: number, casas: number): number => Math.floor(v * casas + 1e-6) / casas;
+/** O total que já conta esta linha, ou vazio. A mesma linha pedida duas vezes estreitaria a busca à toa. */
+export function somadaEm(t: string, props: PropBusca[]): string {
+  const tem = (id: string) => props.find((x) => x.id === id)?.pt ?? '', v = /^\+\d+(?:\.\d+)?%? to (.+)$/.exec(t)?.[1] ?? '';
+  if (v === 'maximum Life') return tem('pseudo_total_life');
+  if (v === 'all Elemental Resistances' || /^(?:Fire|Cold|Lightning)(?: and (?:Fire|Cold|Lightning))? Resistances?$/.test(v)) return tem('pseudo_total_elemental_resistance');
+  if (v === 'Chaos Resistance') return tem('pseudo_total_chaos_resistance');
+  return '';
+}
 /** Números da peça inteira. O que já vem marcado é decidido em categorias.ts. */
 export function propsDaPeca(p: Pick<Peca, 'arma' | 'defesa' | 'linhas'>): PropBusca[] {
   const r: PropBusca[] = [], poe = (id: string, pt: string, en: string, valor: number) => { if (valor > 0) r.push({ id, pt, en, valor: piso(valor, id === 'aps' || id === 'crit' ? 100 : 10), marca: false }); };
