@@ -100,12 +100,22 @@ local function poeChayula(env, s)
     end
   end
 end
+-- "Increases and Reductions to Projectile Speed also apply to Damage with Bows": o Path of Building procura a velocidade sem dizer que é flecha,
+-- e "increased Arrow Speed" fica de fora do dano. Conferido no jogo em 29/12/2026 com duas aljavas.
+local function poeFlecha(s)
+  local l = s.skillModList
+  if not l:Flag(nil, "ProjectileSpeedAppliesToBowDamage") then return end
+  for _, v in ipairs(l:Tabulate("INC", { flags = ModFlag.Bow, keywordFlags = KeywordFlag.Arrow }, "ProjectileSpeed")) do
+    local m = v.mod
+    if bit.band(m.keywordFlags or 0, KeywordFlag.Arrow) ~= 0 then l:NewMod("Damage", "INC", m.value, m.source, bit.bor(ModFlag.Bow, ModFlag.Hit), m.keywordFlags, unpack(m)) end
+  end
+end
 function comChayula(c)
   if c.daForja then return c end
   c.daForja = true
   local dele = c.offence
   function c.offence(env, ator, s)
-    if not nosso.cru and ator == env.player and s and not s.daForja then s.daForja = true; poeChayula(env, s) end
+    if not nosso.cru and ator == env.player and s and not s.daForja then s.daForja = true; poeChayula(env, s); poeFlecha(s) end
     return dele(env, ator, s)
   end
   return c
@@ -788,12 +798,21 @@ local function aplicaSkills(l)
     ::proxima::
   end
   atualiza()
+  -- numa gema que ativa outra, a escolhida para o dano é a de dentro, mas o nível que o jogo mostra na linha é o da gema de fora
   local function efetivo(g)
-    for i, x in ipairs(st.socketGroupList) do if x == g then return n(passa({ mainSocketGroup = i }, true).nivel) end end
+    local era = g.mainActiveSkill
+    local function propria(i) local s = (g.displaySkillList or {})[i]; return s and s.activeEffect and s.activeEffect.srcInstance == g.gemList[1] end
+    if era and not propria(era) then for i = 1, #(g.displaySkillList or {}) do if propria(i) then g.mainActiveSkill = i; break end end end
+    local r
+    for i, x in ipairs(st.socketGroupList) do if x == g then local ok, v = pcall(passa, { mainSocketGroup = i }, true); r = ok and n(v.nivel) or nil end end
+    if g.mainActiveSkill ~= era then g.mainActiveSkill = era; limpa() end
+    return r
   end
   for _, a in ipairs(alvo) do
     local m = a.g.gemList[1]
-    -- o Path of Building para no nível 40: com bônus alto a primeira conta erra, então repete até o total ser o do jogo
+    -- o Path of Building para no nível 40: com bônus alto a primeira conta erra, então repete até o total ser o do jogo.
+    -- Começa numa gema que existe: no teto, qualquer nível daria o mesmo total
+    if m.level > 21 then m.level = 21; st:ProcessSocketGroup(a.g); limpa() end
     local ef = efetivo(a.g)
     for _ = 1, 4 do
       if not ef or ef <= 0 or ef == a.n then break end
@@ -1657,6 +1676,9 @@ function F.encaixa(a)
   end
   if a.todos then
     for _, s in ipairs(MAIS) do local x = build.itemsTab.slots[s]; if x and x:IsShown() and build.itemsTab:IsItemValidForSlot(it, s) then l[#l + 1] = s end end
+  end
+  -- joia vale também na comparação: sem os encaixes, o Ctrl+C nela abria só o preço e não havia como dizer que ela está em uso
+  do
     if it.type == "Jewel" then
       local j, env = {}, build.calcsTab.mainEnv
       -- os que a árvore marca e os que o óleo do amuleto dá; depois, os que ficam dentro de peças

@@ -23,7 +23,7 @@ import { Copiados } from '../shared/copiados';
 import { DicaTela } from '../shared/dica';
 import { Icone } from '../shared/icone';
 import { EscolheObjetivo } from '../shared/objetivo';
-import { Item, Lado, SeletorFase } from '../shared/pecas';
+import { NaoBate, Item, Lado, SeletorFase } from '../shared/pecas';
 import { campos } from './campo';
 
 const ABAS: [AbaPainel, string][] = [['geral', 'Visão geral'], ['gemas', 'Habilidades'], ['pecas', 'Peças'], ['passivas', 'Passivas'], ['numeros', 'Números'], ['fases', 'Fases'], ['notas', 'Notas'], ['diferencas', 'Diferenças'], ['mapa', 'Mapa'], ['templo', 'Templo']];
@@ -31,7 +31,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
 /** O painel que aparece por cima do jogo. */
 @Component({
   selector: 'f-painel', changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, Copiados, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
+  imports: [NaoBate, NgTemplateOutlet, Copiados, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
   host: { '[class.compacto]': '!cheio()' },
   template: `
     @if (loja.pronto()) {
@@ -46,7 +46,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
         <button title="Ajustes" aria-label="Ajustes" (click)="loja.tenta('janela.abre', { rota: 'overlay' })"><f-icone n="ajustes" [t]="16" /></button>
         <button title="Fechar" aria-label="Fechar" (click)="loja.tenta('painel.fecha', null)"><f-icone n="fecha" [t]="16" /></button>
       </header>
-      <main #corpo [class.surge]="!!cena()">
+      <main #corpo [class.surge]="!!cena()"><f-nao-bate />
         <div class="titulo"><h1 class="corta">{{ titulo() }}</h1>@if (cena()?.tipo === 'build' && e.resumo; as r) { <span class="aux corta">{{ $any(r).asc || $any(r).classe }}, nível {{ loja.nivel() }}</span> }</div>
         @if (cena(); as c) {
           @switch (c.tipo) {
@@ -92,7 +92,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
               @else if (c.lugares.length) { <p>{{ c.texto }}</p>@for (l of c.lugares; track l.slot) { <button class="bt" (click)="registra(c.raw, l.slot)">{{ rotulo(l.slot) }}{{ l.atual ? ', no lugar de ' + l.atual : ', que está vazio' }}</button> } }
               @else { <p class="ganho">{{ c.texto }}</p><p class="fraco">O próximo item é só repetir: mouse em cima e a mesma tecla.</p><button class="bt" (click)="desfaz()">Desfazer</button> }</div> }
             @case ('melhorar') { <div class="p"><h2>{{ rotulo(c.slot) }}</h2>@if (c.atual) { <f-item [peca]="c.atual" /> }<f-objetivo /><h3>O que mais rende aqui</h3><ul class="linhas">@for (r of rende(c.rende); track $index) { <li><span class="cresce">{{ r.pt || r.t }}</span><span class="num" [class]="tom(ganho(r))">{{ ganho(r) | pct }}</span></li> } @empty { <li class="fraco">Nenhum atributo deste espaço melhora o objetivo escolhido.</li> }</ul><div class="fila">@if (c.atual?.categoria && c.rende.length) { <button class="bt prim" [disabled]="!!loja.ocupado()" (click)="procura(c.slot, c.atual!.categoria!)"><f-icone n="lupa" [t]="14" />Pesquisar no site</button> }<button class="bt" (click)="loja.tenta('janela.abre', { rota: 'melhorar' })">Abrir na Forja</button></div></div> }
-            @case ('skills') { <div class="p">@if (c.rage; as g) { @if (g.rage != null) { <p><b class="ouro num">Rage {{ g.rage }} de {{ g.max }}</b>, já valendo na conta. O jogo mostra {{ g.lido | num }} de DPS, e a conta com ela dá {{ g.conta ?? 0 | num }}.</p>@if (g.rage < g.max) { <p class="alerta">Você está sem a Rage cheia agora. Lutando com ela no máximo, seriam {{ g.cheia | num }}.</p><button class="bt" (click)="rageCheia()">Contar com a Rage cheia</button> } } @else { <p class="alerta">O jogo mostra {{ g.lido | num }} de DPS. A conta vai de {{ g.sem | num }} sem Rage a {{ g.cheia | num }} com ela cheia, então a diferença é outra: uma peça, um suporte, cargas ou um efeito ativo.</p> } }<f-skills-lidas [skills]="c.skills" /></div> }
+            @case ('skills') { <div class="p">@if (c.rage; as g) { @if (g.rage != null) { <p><b class="ouro num">Rage {{ g.rage }} de {{ g.max }}</b>, já valendo na conta. O jogo mostra {{ g.lido | num }} de DPS, e a conta com ela dá {{ g.conta ?? 0 | num }}.</p>@if (g.rage < g.max) { <p class="alerta">Você está sem a Rage cheia agora. Lutando com ela no máximo, seriam {{ g.cheia | num }}.</p><button class="bt" (click)="rageCheia()">Contar com a Rage cheia</button> } } @else { <p class="alerta">O jogo mostra {{ g.lido | num }} de DPS. A conta vai de {{ g.sem | num }} sem Rage a {{ g.cheia | num }} com ela cheia, então {{ g.talvez ? 'pode ser Rage ' + g.talvez + ', ou então falta uma peça, um suporte ou um efeito ativo. Leia parado, com a Rage zerada ou cheia, para ter certeza.' : 'a diferença é outra: uma peça, um suporte, cargas ou um efeito ativo.' }}</p> } }<f-skills-lidas [skills]="c.skills" /></div> }
             @case ('ficha') { <div class="p"><table class="num"><thead><tr><th></th><th class="n">No jogo</th><th class="n">Na build</th></tr></thead><tbody>@for (l of ficha(c.ficha); track l[0]) { <tr><td class="fraco">{{ l[0] }}</td><td class="n">{{ l[1] | num }}</td><td class="n">{{ l[2] | num }}</td></tr> }</tbody></table>@if (c.ficha['Nivel']; as n) { <button class="bt" (click)="nivel(n)">Usar o nível {{ n }}</button> }@if (tres(c.ficha); as a) { <button class="bt" [disabled]="!!loja.ocupado()" (click)="loja.tenta('leitura.atributos', a, 'Conferindo os atributos', diz)">Descobrir meus pontos de atributo</button> }</div> }
           }
         }

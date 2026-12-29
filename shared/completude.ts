@@ -23,11 +23,12 @@ export function niveisSomados(j: Personagem): Personagem['skills'] {
 }
 /** O que a Forja sabe e o que ela não sabe do personagem, com o que isso muda na conta. Nunca uma porcentagem de precisão: isso ninguém mediu. */
 export function completude(j: Personagem, x: ExtrasJogo): Falta[] {
-  const vazio = (s: string) => !!j.vazios?.includes(s), sem = ESSENCIAIS.filter((s) => !j.pecas[s] && !vazio(s)), tem = Object.keys(j.pecas).length, semSup = j.skills.filter((s) => !s.suportes.length && !s.dada).length;
+  const vazio = (s: string) => !!j.vazios?.includes(s), sem = ESSENCIAIS.filter((s) => !j.pecas[s] && !vazio(s)), joias = x.encaixes.filter((e) => !j.pecas[`Jewel ${e.no}`] && !vazio(`Jewel ${e.no}`)), tem = Object.keys(j.pecas).length, semSup = j.skills.filter((s) => !s.suportes.length && !s.dada).length;
   const r: Falta[] = [
     j.asc || j.nivel < 25 ? { id: 'quem', nome: 'Personagem', estado: 'completo', diz: `${j.asc || j.classe}, nível ${j.nivel}`, efeito: '' } : { id: 'quem', nome: 'Personagem', estado: 'conferir', diz: `${j.classe}, nível ${j.nivel}, sem ascendência`, efeito: 'A ascendência muda bastante o dano e a defesa.' },
     !tem ? { id: 'pecas', nome: 'Equipamento', estado: 'pendente', diz: 'Nenhuma peça registrada', efeito: 'Sem as peças, o dano e a defesa não são os do seu personagem.' }
       : sem.length ? { id: 'pecas', nome: 'Equipamento', estado: 'parcial', diz: `${n(tem, 'peça registrada', 'peças registradas')}, ${n(sem.length, 'espaço principal sem resposta', 'espaços principais sem resposta')}`, efeito: 'O que falta fica fora da conta: dano, vida e resistências aparecem menores.' }
+        : joias.length ? { id: 'pecas', nome: 'Equipamento', estado: 'parcial', diz: `${n(joias.length, 'encaixe de joia sem resposta', 'encaixes de joia sem resposta')}, perto de ${joias.map((e) => e.perto).join(', ')}`, efeito: 'A árvore tem o encaixe, mas a Forja não conhece a joia. Copie cada joia com Ctrl+C, ou diga que o encaixe está vazio.' }
         : { id: 'pecas', nome: 'Equipamento', estado: 'completo', diz: n(tem, 'peça registrada', 'peças registradas'), efeito: '' },
     !j.skills.length ? { id: 'skills', nome: 'Habilidades', estado: 'pendente', diz: 'Nenhuma habilidade registrada', efeito: 'Sem habilidade não há dano para calcular.' }
       : semSup ? { id: 'skills', nome: 'Habilidades', estado: 'parcial', diz: `${n(j.skills.length, 'habilidade', 'habilidades')}, ${semSup} sem suporte`, efeito: 'Os suportes mudam muito o dano. Sem eles, o número fica baixo.' }

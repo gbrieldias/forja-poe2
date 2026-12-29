@@ -11,6 +11,7 @@ export const ROTULO: Record<string, string> = {
   'Flask 1': 'Frasco 1', 'Flask 2': 'Frasco 2', 'Charm 1': 'Charm 1', 'Charm 2': 'Charm 2', 'Charm 3': 'Charm 3', 'Charm 4': 'Charm 4', 'Charm 5': 'Charm 5', 'Charm 6': 'Charm 6', 'Arm 1': 'Enxerto de braço 1', 'Arm 2': 'Enxerto de braço 2', 'Leg 1': 'Enxerto de perna 1', 'Leg 2': 'Enxerto de perna 2',
 };
 export const rotulo = (s: string): string => ROTULO[s] ?? (/^Jewel \d+$/.test(s) ? 'Jewel' : s.replace(/^(.+) Jewel Socket (\d)$/, (_, p: string, n: string) => `Jewel ${n} em ${(ROTULO[p] ?? p).toLowerCase()}`));
+export const nomeLugar = (o: { slot: string; perto?: string }): string => rotulo(o.slot) + (o.perto ? ` perto de ${o.perto}` : '');
 /** Arma de um conjunto que a habilidade não usa: `conjunto` é o que ela usa, em `Conta.conjunto`. */
 export const reserva = (s: string, conjunto = 1): boolean => /^Weapon/.test(s) && (/Swap/.test(s) ? 2 : /Set 3/.test(s) ? 3 : 1) !== conjunto;
 

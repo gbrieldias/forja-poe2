@@ -148,13 +148,13 @@ test('a linha Bonded só aparece e só conta para quem a libera', async () => {
 test('minha build parte do DPS que o jogo mostra: antes e depois de uma peça saem do mesmo número', async () => {
   const eu = () => f.estado().resumo!.conta!, cru = eu().jogo!.dps, peca = ['Rarity: RARE', 'Anel', 'Topaz Ring', 'Item Level: 80', 'Implicits: 1', '+29% to Lightning Resistance', 'Adds 25 to 38 Cold damage to Attacks'].join('\n');
   const antes = await f.compara({ raw: peca }), alvo = Math.round(cru * 1.08);
-  assert.match((await f.telaDaPrincipal(alvo)).texto, /parte dos/);
+  assert.match((await f.doPainel({ en: f.estado().resumo!.skills.find((x) => x.id === f.estado().resumo!.usar)!.gema, dps: alvo })).texto, /parte dos/);
   assert.equal(Math.round(eu().jogo!.dps), alvo);
   const depois = await f.compara({ raw: peca });
   assert.equal(Math.round(depois.antes.jogo!.dps), alvo);
   assert.ok(Math.abs(depois.op[0].novo.jogo!.dps / depois.antes.jogo!.dps - antes.op[0].novo.jogo!.dps / antes.antes.jogo!.dps) < 1e-9);
-  assert.match((await f.telaDaPrincipal(cru * 9)).texto, /longe demais/); assert.equal(Math.round(eu().jogo!.dps), Math.round(cru));
-  await f.telaDaPrincipal(alvo); await f.telaDaPrincipal(null); assert.equal(Math.round(eu().jogo!.dps), Math.round(cru));
+  assert.match((await f.doPainel({ en: f.estado().resumo!.skills.find((x) => x.id === f.estado().resumo!.usar)!.gema, dps: cru * 9 })).texto, /longe demais/); assert.equal(Math.round(eu().jogo!.dps), Math.round(cru));
+  await f.doPainel({ en: f.estado().resumo!.skills.find((x) => x.id === f.estado().resumo!.usar)!.gema, dps: alvo }); await f.doPainel({ en: f.estado().resumo!.skills.find((x) => x.id === f.estado().resumo!.usar)!.gema, dps: null }); assert.equal(Math.round(eu().jogo!.dps), Math.round(cru));
 });
 test('o DPS no jogo só conta efeito de luta que a pessoa escolheu', { skip: !!process.env['FORJA_BUILD'] }, async () => {
   // a build pública vem com Rage 30, Frenzy Charges e condições de luta ligadas

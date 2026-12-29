@@ -90,6 +90,6 @@ export function ponto(j: Personagem, no: number, conjunto: Conjunto, d: DadosArv
 /** Uma habilidade por nome: a nova entra no lugar da antiga, e o que ela não trouxe continua como estava. */
 export function poeSkill(j: Personagem, s: Pick<HabilidadeJogo, 'en' | 'nivel' | 'de'> & Partial<HabilidadeJogo>): void {
   const i = j.skills.findIndex((x) => x.en === s.en), era = j.skills[i];
-  const n: HabilidadeJogo = { qualidade: era?.qualidade ?? 0, suportes: era?.suportes ?? [], conjunto: era?.conjunto ?? 0, ...s };
+  const n: HabilidadeJogo = { qualidade: era?.qualidade ?? 0, suportes: era?.suportes ?? [], conjunto: era?.conjunto ?? 0, ...(era?.dentro ? { dentro: era.dentro } : {}), ...(era?.parte ? { parte: era.parte } : {}), ...(era?.corr && s.de === 'foto' ? { corr: true } : {}), ...s };
   if (i < 0) j.skills.push(n); else j.skills[i] = n;
 }

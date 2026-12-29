@@ -78,7 +78,7 @@ export interface SkillCalc {
 export interface EstadoCombate { id: `s_${string}` | 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness' | 'acertos' | 'archon' | 'mark'; nome: string; max: number; atual: number }
 export type Combate = Partial<Record<EstadoCombate['id'], number>>;
 /** O DPS lido na tela do jogo e a Rage que o explica. Sem `rage`, nenhuma quantidade dá esse número. */
-export interface LeituraRage { en: string; lido: number; sem: number; cheia: number; max: number; rage?: number; conta?: number }
+export interface LeituraRage { en: string; lido: number; sem: number; cheia: number; max: number; rage?: number; conta?: number; /** no meio da faixa quase todo número fecha com alguma Rage: é uma pergunta, não uma leitura */ talvez?: number }
 export interface Resumo {
   classe: string; asc: string; nivel: number; nos: number; usar: string | null; avisoSkill: string | null; conta: Conta | null;
   estados?: EstadoCombate[]; fora?: ForaDaConta[]; skills: SkillCalc[]; pecas: Record<string, Peca>; notas: string[]; ruins: string[]; notaveis: { nome: string; tipo: string; asc?: string }[];
@@ -94,7 +94,7 @@ export interface Objetivo { id: string; pesos: Medidas; minimos: Medidas }
 export interface Veredito { selo: Selo; nome: string; pontos: number; medidas: Medidas; dif: number; pct: number; vida_pct: number; quebra: string[]; alertas: string[]; motivos: string[];
   /** a peça derruba alguma resistência abaixo do mínimo pedido */
   resist?: boolean }
-export interface OpcaoTroca { slot: string; atual: Peca | null; novo: Conta; perde: string[]; veredito: Veredito }
+export interface OpcaoTroca { slot: string; /** só no encaixe de joia: a passiva notável mais próxima, que é o que distingue um do outro */ perto?: string; atual: Peca | null; novo: Conta; perde: string[]; veredito: Veredito }
 /** Um suporte que combina com a habilidade. `familias`: dois da mesma não valem juntos. `linhagem`: só um de cada por personagem. */
 export interface SuporteCabe { nome: string; pt: string; cor: Atributo; linhagem?: boolean; familias: string[] }
 /**
@@ -186,7 +186,7 @@ export interface MudouPob { caminho: string; nome: string; quando: number; certa
 
 // ---------- perfis e ajustes ----------
 export interface Mudanca { quando: number; texto: string }
-export interface DpsTela { dps: number; fator: number; quando: number }
+export interface DpsTela { dps: number; fator: number; quando: number; /** o DPS da conta, quando ela ficou longe demais do jogo: falta ou sobra algo na build, e o fator fica em 1 */ longe?: number; /** entrou uma peça que a pessoa já vestia quando leu: o ajuste é medido de novo */ remede?: boolean }
 export interface Perfil {
   id: string; nome: string; origem: { tipo: 'ninja' | 'arquivo' | 'codigo' | 'jogo' | 'guia'; ref: string };
   /** só no personagem montado pela própria Forja */
@@ -457,7 +457,8 @@ export interface Api {
   'build.atualiza': { a: null; r: { texto: string } };
   'build.desfaz': { a: null; r: { texto: string } };
   'build.ajusta': { a: { skill?: string | null; cenario?: Cenario; proprio?: Record<string, number | boolean>; combate?: Combate; nivel?: number | null; objetivo?: Objetivo }; r: null };
-  'build.tela': { a: { dps: number | null }; r: { texto: string } };
+  /** o que o painel de habilidades do jogo mostra, digitado pela pessoa. `dps` vazio volta à conta da Forja */
+  'build.tela': { a: { en: string; nivel?: number; dps?: number | null }; r: { texto: string } };
   'build.conjunto': { a: { tipo: keyof Conjuntos; i: number }; r: null };
   'build.veste': { a: { slot: string; raw: string }; r: null };
   'build.larga': { a: { slot: string }; r: null };

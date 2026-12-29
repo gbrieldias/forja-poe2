@@ -37,9 +37,21 @@ Outra build conferida em 29/12/2026 (Ice Shot nível 20): 48.820 no jogo e 45.21
 
 O painel do jogo só conta o que está ativo na hora. Rage, cargas, banner e condições de luta que vieram ligados numa build importada ficam fora do DPS no jogo até a pessoa escolher, e seguem na conta contra o inimigo. Em 40 builds públicas, 31 mostravam um número diferente por isso, até 20 vezes maior.
 
+### Velocidade de flecha e dano com arco
+
+Feathered Fletching diz "Increases and Reductions to Projectile Speed also apply to Damage with Bows". O Path of Building 0.28.1 procura essa velocidade sem dizer que é flecha, e "increased Arrow Speed" fica de fora. A Forja soma essa linha. Conferido em 29/12/2026 com uma Deadeye de Ice Shot nível 20, trocando só a aljava: o painel do jogo mostra 50.969 e a conta dá 50.647; com a outra, 48.820. Fogo, frio, raio e caos por acerto saem iguais aos do jogo. A diferença de 0,6% está toda no dano físico, equivale a 1% do dano como físico extra, e a origem dela não foi achada: nada foi somado por conta disso.
+
+A mesma build nas versões anteriores, todas com o painel do jogo em 50.969 e a troca de aljava valendo +4,4%:
+
+| Versão | DPS no jogo | Troca da aljava |
+|---|---|---|
+| 0.6.0 e 0.14.0 | 60.925 (somava a Freezing Mark) | −1,1% |
+| 0.15.0 e 0.16.0 | 47.905 | −1,1% |
+| 0.16.1 | 50.647 | +4,6% |
+
 ### De onde sai a Rage
 
-A tela do jogo mostra o DPS da habilidade, não a Rage. Com o DPS e o nível lidos no F8, a conta é refeita de 0 até o máximo da build, e fica a quantidade que chega no número: até 1% de diferença em zero e no máximo, até 1,5% no meio. Conferido com a leitura real de 24/12/2026: 192.488 no jogo dá Rage 44 de 44 (193.104 na conta).
+A tela do jogo mostra o DPS da habilidade, não a Rage. Com o DPS e o nível lidos no F8, a conta é refeita de 0 até o máximo da build, e fica a quantidade que chega no número: até 1% de diferença em zero e no máximo. No meio a Forja só pergunta: quase todo número entre os dois extremos fecha com alguma Rage, e um suporte faltando passava por Rage. Conferido com a leitura real de 24/12/2026: 192.488 no jogo dá Rage 44 de 44 (193.104 na conta).
 
 - Só vale para habilidade com o mesmo nível na tela e na build, e em que a Rage muda o dano em mais de 2%.
 - Uma carga ou um efeito ativo também muda o DPS. Se nenhuma Rage explica o número, nada muda. Se por acaso alguma explicar, a Forja não tem como saber: por isso ela diz o que achou e o número continua editável.
