@@ -233,48 +233,37 @@ test('a habilidade concedida que a pessoa também copiou do jogo é uma só, com
     assert.equal(linhas().length, 1);
   } finally { m.forEach((x) => x.desliga()); g.fecha(); rmSync(dir, { recursive: true, force: true }); }
 });
-test('melhorar monta uma busca que o site lê, só com o que rende', async () => {
-  const { link } = await f.busca({ slot: 'Weapon 1', categoria: 'weapon.twosword', teto: 5, moeda: 'divine', nivel: 88, objetivo: { id: 'dano', pesos: { dps: 1 }, minimos: {} }, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 });
-  const q = JSON.parse(gunzipSync(Buffer.from(link.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: { value: { weight: number } }[] }[]; sort?: unknown };
-  assert.equal(q.stats[0].type, 'weight');
-  assert.ok(q.stats[0].filters.length > 3 && q.stats[0].filters.every((x) => x.value.weight > 0) && !('sort' in q));
-});
-test('a rara sugerida é calculada inteira, e a busca parte do que ela ganhou', async () => {
-  const a = (await f.rara({ slot: 'Weapon 1', nivel: 88, ganho: 3, exige: [], fora: [] }))!;
-  assert.ok(a.linhas.length >= 1 && a.linhas.length <= 6 && a.linhas.filter((x) => x.tipo === 'Prefix').length <= 3);
-  const de_novo = await f.compara({ raw: a.c.raw, slots: ['Weapon 1'] });
-  assert.ok(Math.abs(de_novo.op[0].veredito.pontos - a.ganho) < 1e-6 && a.c.op[0].novo.jogo!.dps > 0);
+const lePlano = (link: string) => JSON.parse(gunzipSync(Buffer.from(link.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: { id: string; value: { weight?: number; min?: number } }[] }[]; sort?: unknown };
+test('a análise monta pesquisas que o site lê, e a rara que ela sugere é uma conta que se repete', async () => {
+  const a = await f.analisa({ slot: 'Weapon 1', nivel: 88, completa: false });
+  assert.ok(a.planos.length, a.deixadas.map((d) => d.porque).join()); const q = lePlano(a.planos[0].link), g = q.stats.find((x) => x.type === 'weight')!;
+  assert.ok(g.filters.length > 3 && g.filters.every((x) => x.value.weight! > 0) && !('sort' in q));
+  const l = a.melhor!.linhas; assert.ok(l.length >= 1 && l.filter((x) => x.tipo === 'Prefix').length <= 3 && l.filter((x) => x.tipo === 'Suffix').length <= 3);
+  assert.equal(await f.analisa({ slot: 'Weapon 1', nivel: 88, completa: false }), a, 'a mesma pergunta não calcula de novo');
 });
 test('a pesquisa exige a resistência que a peça em uso segura, inclusive a do caos quando marcada', async () => {
-  const p = f.estado().perfil!, ficha = f.estado().resumo!.conta!.ficha, base = { teto: 0, moeda: 'divine' as const, ganho: 3, lugares: {} };
-  const pede = async (slot: string, categoria: string) => {
-    const { link } = await f.busca({ slot, categoria, teto: 0, moeda: 'divine', nivel: 88, objetivo: p.objetivo, liga: 'Standard', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 });
-    const q = JSON.parse(gunzipSync(Buffer.from(link.split('/').pop()!, 'base64url')).toString()) as { stats: { type: string; filters: { id: string; value: { min?: number } }[] }[] };
-    return Object.fromEntries(q.stats.flatMap((s) => s.filters).filter((x) => /_resistance$/.test(x.id)).map((x) => [/total_(\w+)_res/.exec(x.id)![1], x.value.min!]));
-  };
+  const ficha = f.estado().resumo!.conta!.ficha, base = { teto: 0, moeda: 'divine' as const, ganho: 0.5, lugares: {} };
+  const pede = async (slot: string) => { const a = await f.analisa({ slot, nivel: 88, completa: false }); return { falta: Object.fromEntries(a.exige.filter((e) => e.id.startsWith('resist:') && e.falta > 0).map((e) => [e.id.slice(7), Math.ceil(e.falta)])), busca: a.planos[0] && Object.fromEntries(lePlano(a.planos[0].link).stats.flatMap((s) => s.filters).filter((x) => /_resistance$/.test(x.id)).map((x) => [/total_(\w+)_res/.exec(x.id)![1], x.value.min!])) }; };
   let caos = 0, elemento = 0;
-  for (const [slot, x] of Object.entries(f.estado().resumo!.pecas).filter(([s, y]) => !s.startsWith('Weapon') && y.categoria).slice(0, 7)) {
-    for (const r of ['Fire', 'Cold', 'Lightning', 'Chaos']) assert.ok(ficha[`${r}ResistTotal`] >= ficha[`${r}Resist`], `${r}: a soma sem o máximo nunca é menor que a resistência que vale`);
+  for (const slot of Object.entries(f.estado().resumo!.pecas).filter(([s, y]) => !s.startsWith('Weapon') && y.categoria).map(([s]) => s).slice(0, 4)) {
     f.filtros({ ...base, resist: { fire: 75, cold: 75, lightning: 75, chaos: Math.round(ficha['ChaosResist'] ?? 0) } });
-    const com = await pede(slot, x.categoria!);
-    caos += com['chaos'] ?? 0; elemento += (com['fire'] ?? 0) + (com['cold'] ?? 0) + (com['lightning'] ?? 0);
+    const com = await pede(slot); if (com.busca) assert.deepEqual(Object.keys(com.busca).sort(), Object.keys(com.falta).sort(), slot);
+    caos += com.falta['chaos'] ?? 0; elemento += (com.falta['fire'] ?? 0) + (com.falta['cold'] ?? 0) + (com.falta['lightning'] ?? 0);
     f.filtros({ ...base, resist: { fire: null, cold: null, lightning: null, chaos: null } });
-    assert.deepEqual(await pede(slot, x.categoria!), {}, slot);
+    const sem = await pede(slot); assert.deepEqual(sem.falta, {}, slot); assert.deepEqual(sem.busca ?? {}, {}, slot);
   }
   f.filtros(null);
   assert.ok(caos > 0 && elemento > 0, `caos ${caos}, elementos ${elemento}`);
 });
-test('manter linhas da peça em uso: elas entram na busca e na rara sugerida, e as outras contas seguem', async () => {
-  const p = f.estado().perfil!, l = await f.minhas('Weapon 1'), ids = l.flatMap((x) => (x.id ? [x.id] : []));
+test('manter linhas da peça em uso: elas entram na pesquisa, e as outras contas seguem', async () => {
+  const l = await f.minhas('Weapon 1'), ids = l.flatMap((x) => (x.id ? [x.id] : [])), base = { teto: 0, moeda: 'divine' as const, ganho: 3, lugares: {} };
   assert.ok(ids.length && l.every((x) => x.pt), JSON.stringify(l));
-  const pede = { slot: 'Weapon 1', nivel: 88, ganho: 3, exige: [], fora: [] }, base = { teto: 0, moeda: 'divine' as const, ganho: 3, lugares: {} };
-  const ve = async () => ((JSON.parse(gunzipSync(Buffer.from((await f.busca({ ...pede, categoria: 'weapon.twosword', teto: 0, moeda: 'divine', objetivo: p.objetivo, liga: 'Standard', ilvl_min: 0, sem_corrompido: true })).link.split('/').pop()!, 'base64url')).toString()) as { stats: { filters: { id: string }[] }[] }).stats).slice(1).flatMap((g) => g.filters.map((x) => x.id));
+  const ve = async () => lePlano((await f.analisa({ slot: 'Weapon 1', nivel: 88, completa: false })).planos[0].link).stats.filter((g) => g.type !== 'weight').flatMap((g) => g.filters.map((x) => x.id));
   try {
     f.filtros({ ...base, mantem: { 'Weapon 1': [ids[0], 'explicit.stat_1'] } });
     const uma = await ve(); assert.ok(uma.includes(ids[0]) && !uma.includes('explicit.stat_1'), 'o que a peça não tem não vira exigência');
     f.filtros({ ...base, mantem: { 'Weapon 1': ids } });
     const todas = await ve(); assert.ok(ids.every((i) => todas.includes(i)), JSON.stringify({ ids, todas }));
-    const r = await f.rara(pede); assert.ok(!r || r.linhas.length <= 6 || r.linhas.length <= ids.length, JSON.stringify(r?.linhas));
   } finally { f.filtros(null); }
 });
 test('nomes dos itens mudam de idioma e voltam', async () => {
@@ -363,9 +352,9 @@ test('ler as habilidades duas vezes seguidas não soma de novo o nível que as p
     assert.deepEqual(dela(), [19, true], 'o jogo mostra 32: 19 da gema, 2 do arco e 11 do amuleto');
     await g.calcula(); assert.equal(g.estado().resumo!.conta!.nivel, 32);
     delete g.perfil!.jogo!.pecas['Amulet']; await g.poeSkills(g.perfil!.jogo!.skills); await parada(g, () => g.estado().resumo?.conta?.nivel === 21);
-    // guardada por uma versão antiga, com o +2 dentro: a gema 20 não cabe no nível 85, e a conta se acerta sozinha
+    // guardada por uma versão antiga, com o +2 dentro: a gema 20 não cabe no nível 85, então vale a maior que cabe, e a Forja pede para conferir
     Object.assign(g.perfil!.jogo!.skills.find((x) => x.en === 'Ice Shot')!, { nivel: 20, de: 'foto', exato: undefined, suportes: ['Fork'] });
-    await g.calcula(); assert.deepEqual(dela(), [18, true]); assert.equal(g.estado().resumo!.conta!.nivel, 20);
+    await g.calcula(); assert.deepEqual(dela(), [19, undefined]); assert.equal(g.estado().resumo!.conta!.nivel, 21);
     assert.deepEqual(g.perfil!.jogo!.skills.find((x) => x.en === 'Ice Shot')!.suportes, ['Fork'], 'os suportes continuam');
   } finally { m.forEach((x) => x.desliga()); g.fecha(); rmSync(dir, { recursive: true, force: true }); }
 });

@@ -16,14 +16,13 @@ import { leSomas, parecidos, propsDaPeca, somaPontos } from '../../main/src/trad
 import type { FiltroBusca } from '../../shared/tipos';
 import { siteLiberado } from '../../shared/constantes';
 import { diferencas } from '../../shared/diferencas';
-import { medida, MEDIDAS, OBJETIVO, OBJETIVOS, pontos, variacoes, sacrifica } from '../../shared/objetivos';
+import { medida, MEDIDAS, OBJETIVOS, pontos, variacoes, sacrifica } from '../../shared/objetivos';
 import { julga } from '../../shared/veredito';
 import { quebrado, semAtributo } from '../../shared/desliga';
 import { impacto, jaDitoNoImpacto } from '../../shared/impacto';
 import { abreCategorias, categoria, marca } from '../../main/src/trade/categorias';
-import { empate, melhores } from '../../main/src/trade/busca';
 import { PASSOS } from '../../main/src/builds/passos';
-import type { Conta, LinhaBusca, MinimosResist, Objetivo, Peca, Rende } from '../../shared/tipos';
+import type { Conta, LinhaBusca, MinimosResist, Objetivo, Peca } from '../../shared/tipos';
 import { faseDoNivel, pistas } from '../../shared/fases';
 import { arrumaTecla, repetidas } from '../../shared/teclas';
 import { ehPedido, limpaAjustes, valida } from '../../shared/validadores';
@@ -94,7 +93,7 @@ test('pedidos das telas são conferidos', () => {
   assert.ok(ehPedido('estado') && !ehPedido('constructor') && !ehPedido('__proto__'));
   assert.throws(() => valida('build.veste', { slot: 'Bolso', raw: 'x' }));
   assert.throws(() => valida('ajustes.muda', { teclas: { build: 'Ctrl+C' } }));
-  assert.throws(() => valida('melhora.busca', { slot: 'Helmet', exige: ['1); rm'] }));
+  assert.throws(() => valida('melhora.analisa', { slot: 'Bolso', nivel: 90, completa: false }));
   assert.deepEqual(valida('ajustes.muda', { painel: true, intruso: 1 }), { painel: true });
   assert.deepEqual(limpaAjustes({ painel: 'sim', copia: true, liga: 5 }), { copia: true });
 });
@@ -195,7 +194,7 @@ test('perder dano não é piora quando o objetivo é outro', () => {
   const a = conta(1000), n = conta(900, { TotalEHP: 6000 });
   assert.equal(ju(a, n, quer({ dps: 1 })).selo, 'DowngradeSignificativo');
   assert.equal(ju(a, n, quer({ ehp: 1 })).selo, 'Excelente');
-  assert.equal(ju(a, n, OBJETIVO).selo, 'Upgrade');
+  assert.equal(ju(a, n, quer({ dps: 1, ehp: 1 })).selo, 'Upgrade');
   assert.equal(ju(a, conta(1000, { EffectiveLootRarityMod: 1.2 }), quer({ raridade: 1 })).pontos.toFixed(1), '20.0');
 });
 test('mínimo exigido reprova mesmo com ganho, e só avisa quando já faltava', () => {
@@ -268,39 +267,6 @@ test('atributo "reduced" entra na busca como valor negativo', () => {
 test('números, waystone e nome vão para o grupo certo do site', () => {
   const q = leLink(parecidos('S', { ...FILTRO, categoria: 'map.waystone', raridade: 'any', corrupted: '', numeros: [{ id: 'map_tier', min: 15, max: 15 }, { id: 'ilvl', min: 80, max: null }, { id: 'gem_level', min: 20, max: null }], props: [{ id: 'map_packsize', min: 10, max: null }], identificado: 'nao' }));
   assert.deepEqual(q.filters, { map_filters: { filters: { map_packsize: { min: 10 }, map_tier: { min: 15, max: 15 } } }, type_filters: { filters: { category: { option: 'map.waystone' }, ilvl: { min: 80 } } }, misc_filters: { filters: { gem_level: { min: 20 }, identified: { option: 'false' } } } });
-});
-test('a busca de melhoria segue o objetivo: outro objetivo, outros atributos', () => {
-  const r = (id: string, t: string, v: Rende['v']): Rende => ({ t, pt: t, min: t, tipo: 'Prefix', ids: [id], nivel: 1, familia: id, v });
-  const l = [r('1', '100 to maximum Life', { ehp: 10, vida: 10 }), r('2', '20% increased Spell Damage', { dps: 8 }), r('3', '10% increased Rarity of Items found', { raridade: 10 })];
-  const ids = (objetivo: Objetivo) => (leLink(melhores({ slot: 'Ring 1', categoria: 'accessory.ring', teto: 0, moeda: 'divine', nivel: 90, objetivo, liga: 'S', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 }, l)).stats[0].filters as { id: string }[]).map((x) => x.id);
-  assert.deepEqual([ids(quer({ dps: 1 })), ids(quer({ ehp: 1 })), ids(quer({ raridade: 1 }))], [['explicit.stat_2'], ['explicit.stat_1'], ['explicit.stat_3']]);
-  assert.throws(() => ids(quer({ movimento: 1 })), /objetivo/);
-});
-test('a busca parte da peça em uso: o mínimo é o empate mais o ganho pedido', () => {
-  const x: Rende = { t: '100 to maximum Life', pt: '', min: '80 to maximum Life', tipo: 'Prefix', ids: ['1'], nivel: 1, familia: '1', v: { ehp: 10 } };
-  const p = { slot: 'Ring 1', categoria: 'accessory.ring', teto: 0, moeda: 'divine', nivel: 90, objetivo: quer({ ehp: 1 }), liga: 'S', ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 };
-  // a peça montada soma 8 pontos e na conta inteira só ganhou 2: quem está em uso vale 6
-  const e = empate([{ t: x.t, min: x.min, g: 10 }], 2);
-  assert.equal(e, 6);
-  const q = leLink(melhores(p, [x], e, 700));
-  const comRes = leLink(melhores(p, [x], e, 0, [{ id: 'cold', nome: 'frio', min: 23 }]));
-  assert.deepEqual(comRes.stats[1], { type: 'and', filters: [{ id: 'pseudo.pseudo_total_cold_resistance', value: { min: 23 }, disabled: false }] });
-  assert.deepEqual([q.stats[0].value, q.filters.equipment_filters], [{ min: 9 }, { filters: { dps: { min: 700 } } }]);
-});
-test('manter linhas da peça em uso: a busca exige cada uma, sem passar do tamanho que o site aceita', () => {
-  const l = Array.from({ length: 20 }, (_, i): Rende => ({ t: `${i + 10} to maximum Life`, pt: '', min: '1 to maximum Life', tipo: 'Prefix', ids: [String(i + 1)], nivel: 1, familia: String(i), v: { ehp: 30 - i } }));
-  const p = { slot: 'Weapon 1', categoria: 'weapon.dagger', teto: 5, moeda: 'divine', nivel: 90, objetivo: quer({ ehp: 1 }), liga: 'S', ilvl_min: 0, sem_corrompido: true, exige: ['7'], fora: [], ganho: 3 };
-  const tipos = (i: number, n: number) => ['explicit', 'fractured', 'desecrated', 'crafted'].slice(0, n).map((t) => `${t}.stat_${i}`);
-  type Q = { stats: { type: string; value?: { min: number }; filters: { id: string; value: object }[] }[]; filters: Record<string, { filters: object }> };
-  const gasto = (q: Q) => 54 + q.stats.reduce((n, g) => n + 4 * g.filters.length + (g.type === 'weight' ? 0 : 4), 0) + 4 + 3 * Object.values(q.filters).reduce((n, g) => n + Object.keys(g.filters).length, 0);
-  const uma = leLink(melhores(p, l, 6, 0, [], [tipos(900, 2)])) as unknown as Q;
-  assert.equal(uma.stats[0].type, 'weight');
-  assert.deepEqual(uma.stats.at(-1), { type: 'count', value: { min: 1 }, filters: tipos(900, 2).map((id) => ({ id, value: {}, disabled: false })) });
-  const seis = leLink(melhores(p, l, 6, 0, [], [900, 901, 902, 903, 904, 905].map((i) => tipos(i, 4)))) as unknown as Q, todas = seis.stats.flatMap((g) => g.filters.map((f) => f.id));
-  assert.ok([900, 901, 902, 903, 904, 905].every((i) => todas.includes(`explicit.stat_${i}`)), 'nenhuma linha some');
-  assert.ok(seis.stats[0].filters.length >= 8, 'os atributos que mais rendem continuam na soma');
-  assert.ok(gasto(uma) <= 200 && gasto(seis) <= 200, `${gasto(uma)} ${gasto(seis)}`);
-  assert.equal((leLink(melhores(p, l, 6)) as unknown as Q).stats[0].filters.length, 20, 'sem manter nada, a busca é a de sempre');
 });
 test('as linhas que a pessoa quer manter são conferidas ao chegar da tela', () => {
   const f = (id: string) => ({ filtros: { teto: 0, moeda: 'divine', ganho: 3, lugares: {}, mantem: { 'Weapon 1': [id] } } });

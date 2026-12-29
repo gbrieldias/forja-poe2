@@ -1,6 +1,6 @@
 # O que a Grinding Gear Games permite, e o que isso muda na Forja
 
-Conferido em 25/12/2026 na documentação oficial, https://www.pathofexile.com/developer/docs.
+Conferido em 28/12/2026 na documentação oficial, https://www.pathofexile.com/developer/docs.
 
 ## A limitação
 
@@ -17,14 +17,24 @@ Não existe endereço oficial que devolva anúncios de itens do Path of Exile 2 
 
 Outros programas consultam o endereço interno com a sessão da pessoa. Isso não prova autorização, e a Forja não faz.
 
+### O que falta, com precisão
+
+| O que não dá para fazer | Do que depende |
+|---|---|
+| Mostrar os anúncios sem abrir a página do site | de um recurso documentado que devolva anúncios do Path of Exile 2. Hoje não há endereço nem permissão (*scope*) para isso: as de Path of Exile 2 são ligas, classificação, personagens e filtro de itens |
+| Avisar na hora em que um item é anunciado | do mesmo recurso. O aviso ao vivo do site é um canal interno dele, também fora da documentação |
+| Pedir qualquer um dos dois com a conta da pessoa | do registro de programas, que está suspenso, e de a GGG criar a permissão |
+
+O Guia do Exilado mostra a lista sozinho porque chama `/api/trade/search` e `/api/trade/fetch` com o cookie de sessão da pessoa, e `/api/trade/live` para o aviso. É a única parte dele que a Forja não reproduz. O resto (filtros, leitura, conversão, estimativa, lista, comparação) não depende disso e está pronto.
+
 ## O que a Forja faz no lugar
 
 1. Calcula o que a peça precisa ter e monta a pesquisa.
 2. Abre o site oficial numa janela isolada. A pessoa entra na conta e vê a lista.
-3. A pessoa clica em "Trazer para a Forja", na barra da janela. O clique usa o Selecionar tudo e o Copiar do navegador, uma vez, e o programa lê a área de transferência. Ctrl+A e Ctrl+C na página fazem o mesmo. A ordem da lista também é escolhida pela pessoa: a Forja só diz onde clicar. Nada é copiado ao abrir a página, ao rolar nem por tempo: sem clique seria consulta automática do site.
-4. Cada anúncio é separado, os repetidos saem, e todos são simulados na build.
+3. A pessoa clica em "Trazer para a Forja", na barra da janela. O clique usa o Selecionar tudo e o Copiar do navegador, uma vez, e o programa lê a área de transferência. Ctrl+A e Ctrl+C na página fazem o mesmo. A ordem da lista também é escolhida pela pessoa: a Forja só diz onde clicar. No preço de um item, o clique em "Pesquisar" já vale por esse: a Forja espera a lista daquela pesquisa abrir, na janela à vista, e a copia uma vez. O site recebe o mesmo que receberia de alguém olhando a página. Dá para desligar em Ajustes, Mercado oficial. Nada é copiado com a janela escondida, ao rolar nem de tempos em tempos. Isto também não tem aprovação da GGG.
+4. Cada anúncio é separado e os repetidos saem. No preço de um item, a janela sai da frente e a lista aparece na Forja, com o valor estimado. Em Melhorar uma peça, todos são simulados na build.
 
-O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido, e não há link para um anúncio específico. "Voltar aos anúncios" reabre a pesquisa.
+O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido nem que um novo apareceu, e não há link para um anúncio específico. "Voltar aos anúncios" reabre a pesquisa.
 
 Os únicos não dependem disso: o preço médio vem do poe.ninja e a conta é automática.
 
@@ -51,4 +61,4 @@ O modelo do personagem já está pronto para isso: a resposta de `/character/poe
 6. Obedecer aos cabeçalhos `X-Rate-Limit-*` e `Retry-After`.
 7. O identificador do programa é público e pode ficar no código. Nenhum segredo entra no repositório nem no pacote. Não usar o identificador de outro projeto.
 
-Se um dia houver endereço oficial de anúncios, ele entra em `main/src/builds/melhorias.ts`: a fila, os repetidos, o cálculo e a tela já não dependem de onde o texto veio.
+Se um dia houver endereço oficial de anúncios, ele entra em `main/src/builds/melhorias.ts` e em `precosCopiados`, de `main/src/builds/forja.ts`: a fila, os repetidos, o cálculo e a tela já não dependem de onde o texto veio.

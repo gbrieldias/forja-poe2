@@ -78,6 +78,8 @@ export class Mapas {
     this.pontos = json(this.meu('atlas-marcado.json')) ?? {};
     this.carrega();
   }
+  /** Nome em inglês de uma área de mapa, pelo código. */
+  nomesDasAreas(): Record<string, string> { return this.nomes; }
   private meu(n: string): string { return path.join(this.usuario, 'mapas', n); }
   /** Pode haver um arquivo mais novo na pasta do usuário: ele vale sem abrir a Forja de novo. */
   carrega(): boolean {

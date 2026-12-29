@@ -1,17 +1,18 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { ESPACOS, reserva, rotulo } from '../../../../shared/constantes';
 import { caiNaTela, casas, medidasDe, sacrifica } from '../../../../shared/objetivos';
+import { FILTROS, categoriaDe, lugarDe, REGRAS } from '../../../../shared/otimiza';
+import { CLASSES, classe, destaques, melhorOferta, type Classe, type Oferta } from '../../../../shared/recomenda';
 import { minimosResist } from '../../../../shared/veredito';
-import type { Alvo, Comparacao, Conta, EstadoBusca, FiltrosLugar, FiltrosMelhora, Media, Medida, MinimosResist, Objetivo } from '../../../../shared/tipos';
+import type { AnaliseSlot, Comparacao, Conta, EstadoBusca, FiltrosLugar, FiltrosMelhora, Media, Medida, MinimosResist, Objetivo, Regras } from '../../../../shared/tipos';
 import { num, pct, sinal } from './formato';
 import { Loja } from './loja';
 
 /** Uma peça que dá para comprar: um único com preço médio, ou um anúncio que a pessoa trouxe do site. */
 export interface Cand { id: string; slot: string; media: Media | null; c: Comparacao; ganho: number; dano: number; vida: number; divine: number | null; troca: string; velho: boolean }
-export interface Feita { chave: string; testados: number; quebram: number; resist: number; semPreco: number; erro: string; alvo: Alvo | null }
+export interface Feita { chave: string; testados: number; quebram: number; resist: number; semPreco: number; erro: string; a: AnaliseSlot | null }
 export type OrdemCand = 'build' | 'preco' | 'dps' | 'pct' | 'vida' | 'equilibrio' | 'barato';
 export const ORDENS: [OrdemCand, string][] = [['build', 'Melhor para a build'], ['preco', 'Vale o preço'], ['dps', 'Maior DPS no jogo'], ['pct', 'Maior ganho de dano (%)'], ['vida', 'Mais sobrevivência'], ['equilibrio', 'Dano e defesa juntos'], ['barato', 'Menor preço']];
-const LUGAR: FiltrosLugar = { ilvl: 0, semCorrompido: true, exige: [], fora: [] }, FILTROS: FiltrosMelhora = { teto: 0, moeda: 'divine', ganho: 3, lugares: {} };
 const VAZIA: EstadoBusca = { etapa: '', achados: 0, feitos: 0, repetidos: 0, velhos: 0, fora: [], itens: [], semOrdem: false };
 export const dpsDe = (c: Conta): number => c.jogo?.dps ?? c.dps;
 /** Nomes curtos, para o alto das colunas. */
@@ -22,9 +23,6 @@ export function principalDe(o: Objetivo, c: Conta): { id: Medida; nome: string; 
   const nome = CURTO[m.id] ?? m.nome, le = m.id === 'dps' ? dpsDe : m.le, valor = (x: Conta) => (m.id === 'dps' ? num(le(x)) : casas(m, le(x)));
   return { id: m.id, nome, valor, texto: (x) => `${valor(x)} ${nome}`, dif: (a, d) => { const v = le(d) - le(a), z = (m.casas ?? 0) as 0 | 1 | 2; return Math.abs(v) < 0.5 / 10 ** z ? `${nome} igual` : `${sinal(v, z)}${m.unidade ?? ''} ${nome}`; } };
 }
-/** Os dois anéis, ou as duas mãos, usam os mesmos filtros. */
-export const categoriaDe = (slot: string): string => slot.replace(/ \d.*$/, '');
-
 /** Peça do conjunto de armas que a habilidade não usa: o Path of Building conta sempre ligado o que ela concede, e no jogo isso depende de trocar de conjunto. */
 export const soReserva = (k: Cand): boolean => reserva(k.slot, k.c.antes.conjunto);
 /** O que Melhorar uma peça já sabe. Mora fora da tela: sair dela e voltar não perde nada nem calcula de novo. */
@@ -42,6 +40,12 @@ export class Melhoria {
   /** o mínimo de cada resistência nesta build */
   readonly resist = computed(() => minimosResist(this.loja.aj().regua, this.filtros().resist));
   mudaResist(id: keyof MinimosResist, v: number | null): void { this.muda({ resist: { ...this.resist(), [id]: v } }); }
+  readonly regras = computed((): Regras => this.filtros().regras ?? REGRAS);
+  mudaRegra(p: Partial<Regras>): void { this.muda({ regras: { ...this.regras(), ...p } }); }
+  peca(slot: string) { return this.loja.resumo()?.pecas[slot] ?? null; }
+  readonly tudoAberto = signal(false);
+  /** em que ponto está a análise de agora */
+  readonly etapa = signal<{ slot: string; texto: string } | null>(null);
   private de = '';
 
   constructor() {
@@ -49,11 +53,12 @@ export class Melhoria {
       const itens = e.itens ?? (novo ? [...v.itens.filter((x) => x.id !== novo.id), novo] : v.itens);
       return { ...v, ...e, itens };
     }));
+    window.forja.ouve('analise', (e) => this.etapa.set(e));
     void this.loja.pede('melhora.estado', null).then((e) => this.busca.set(e)).catch(() => undefined);
     // outra build: nada do que foi calculado serve
     effect(() => { if (!this.loja.pronto()) return; const id = this.loja.e().perfil?.id ?? ''; if (id === this.de) return; this.de = id; this.unicos.set({}); this.feitas.set({}); this.pesquisa.set(null); });
   }
-  lugar(slot: string): FiltrosLugar { return this.filtros().lugares[categoriaDe(slot)] ?? LUGAR; }
+  lugar(slot: string): FiltrosLugar { return lugarDe(this.filtros(), slot); }
   muda(p: Partial<Omit<FiltrosMelhora, 'lugares'>>): void { void this.loja.tenta('melhora.filtros', { filtros: { ...this.filtros(), ...p } }); }
   mudaLugar(slot: string, p: Partial<FiltrosLugar>): void { const f = this.filtros(); void this.loja.tenta('melhora.filtros', { filtros: { ...f, lugares: { ...f.lugares, [categoriaDe(slot)]: { ...this.lugar(slot), ...p } } } }); }
   mantem(slot: string): string[] { return this.filtros().mantem?.[slot] ?? []; }
@@ -86,14 +91,13 @@ export class Melhoria {
     };
     return [...l].sort((a, b) => nao(a) - nao(b) || por[this.ordem()](a, b) || b.ganho - a.ganho);
   }
-  /** A que mais melhora e a que mais rende pelo preço, entre as que dá para usar. "Melhora pouco" não basta para mandar alguém gastar. */
-  destaques(l: Cand[]): Record<string, string> {
-    const b = l.filter((k) => ['Upgrade', 'Significativo', 'Excelente'].includes(k.c.op[0].veredito.selo) && !k.troca && !k.velho && !soReserva(k)), r: Record<string, string> = {}, topo = (f: (k: Cand) => number) => b.reduce<Cand | null>((a, k) => (!a || f(k) > f(a) ? k : a), null);
-    const g = topo((k) => k.ganho), d = topo((k) => (k.divine ? k.ganho / k.divine : -1));
-    if (d?.divine) r[d.id] = 'Melhor custo';
-    if (g) r[g.id] = g === d ? 'Comprar esta' : 'Maior ganho';
-    return r;
-  }
+  oferta(k: Cand): Oferta { const v = k.c.op[0].veredito; return { id: k.id, slot: k.slot, nome: k.c.item.nomePt || k.c.item.basePt, ganho: k.ganho, dano: v.medidas.dps ?? 0, vida: v.vida_pct, divine: k.divine, troca: k.troca, selo: v.selo, quebra: v.quebra, perde: k.c.op[0].perde, reserva: soReserva(k), velho: k.velho, unico: !!k.media }; }
+  classe(k: Cand): Classe { return classe(this.oferta(k), this.loja.aj().regua); }
+  melhor(l: Cand[]): Cand | null { const b = melhorOferta(l.map((k) => this.oferta(k)), this.loja.aj().regua); return b ? l.find((k) => k.id === b.id)! : null; }
+  /** O destaque de cada peça na lista, já em texto. */
+  destaques(l: Cand[]): Record<string, string> { return Object.fromEntries(Object.entries(destaques(l.map((k) => this.oferta(k)), this.loja.aj().regua, this.filtros().ganho)).map(([k, c]) => [k, CLASSES[c].nome])); }
+  /** A análise deste espaço, quando é da build de agora. */
+  analise(slot: string): AnaliseSlot | null { return this.feitas()[slot]?.a ?? null; }
   /** Leva para a conta um texto copiado: a página de anúncios inteira, um anúncio, ou uma ou mais peças copiadas no jogo. */
   async traz(texto: string, slot: string): Promise<void> {
     const r = await this.loja.tenta('melhora.avalia', { texto, slot });

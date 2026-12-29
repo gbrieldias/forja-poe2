@@ -7,16 +7,19 @@ import path from 'node:path';
 import { AJUSTES, CENARIOS, reserva } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, PERDA, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type { Combate, EstadoMapas, Medida, Medidas, Momento, OrdemTroca, PecaOrdem, RunaOrdem, AchadoLog, Alvo, Compras, ExtrasDano, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, Suportes, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
+import type { AchadoLog, Ajustes, Alvo, AnaliseSlot, Anuncio, Api, Combate, Comparacao, Compras, Conjunto, Conjuntos, Conta, Craft, DadosArvore, Estado, EstadoBusca, EstadoMapas, ExtrasDano, ExtrasJogo, Falta, FaltaResist, Fase, FiltrosMelhora, GemaLista, HabilidadeJogo, ItemLido, LeituraRage, LinhaBusca, LinhaMinha, Medida, Medidas, Mercado, Momento, MudouPob, Objetivo, OficinaCraft, OrdemTroca, Peca, PecaOrdem, PecaRef, Perfil, Personagem, Preco, PrecosCopiados, PrecosTela, Referencia, Registrado, Registro, Rende, Resumo, RunaOrdem, Runas, SkillLida, Sondado, Suportes, Vigia } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
-import { compensa, ESFORCO, lugarDe, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem } from '../../../shared/ordem';
+import { compensa, ESFORCO, lugarDe as lugarNaTela, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem } from '../../../shared/ordem';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
+import { pronto, type AvisoCraft } from '../../../shared/pronto';
+import { FILTROS, lugarDe } from '../../../shared/otimiza';
+import { julga as julgaMapa, leMods, type AvisoMapa, type ContaMapa } from '../../../shared/waystone';
 import { grava, gravador, le } from '../database/arquivo';
 import { PARADO, type Ajudante } from '../pob/ajudante';
 import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild, marksDe, semMark } from '../pob/build-xml';
 import { fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../../shared/tela';
-import { atributosIncertos, completude, niveisSomados } from '../../../shared/completude';
-import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
+import { acertaNiveis, atributosIncertos, completude, maiorGema } from '../../../shared/completude';
+import { extrasDe, mexeNosPontos, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
 import { Motor, type ResumoBruto, type Sessao, type SkillSalva } from '../pob/motor';
 import { mercado, precosDaTela, precoTroca, precoUnico, todasAsTrocas, unicosDaLiga } from '../prices/mercado';
@@ -26,12 +29,15 @@ import { daBuild, type Subiu } from '../client-log/registro-jogo';
 import { baixa } from '../services/rede';
 import { confere, divideAtributos, perto, valor, type Tres } from '../../../shared/atributos-ficha';
 import { linhasDeBusca } from '../trade/atributos';
-import { empate, melhores, parecidos, propsDaPeca } from '../trade/busca';
+import { emDivine, estima, marcaDe, novosDaVigia, soma } from '../../../shared/anuncios';
+import { ligaDoLink, parecidos, propsDaPeca } from '../trade/busca';
 import { categoria, marca, propsDeMapa } from '../trade/categorias';
 import { codigoNinja, reconhece, type Fonte } from './fontes';
 import { maxroll, type Montagem } from './maxroll';
 import { PASSOS } from './passos';
+import { analisa } from './analise';
 import { Melhorias } from './melhorias';
+import { Otimizador, type Sonda } from './otimizador';
 import * as pob from './pasta-pob';
 import * as eu from './personagem';
 
@@ -47,13 +53,13 @@ interface PerfilSalvo extends Omit<Perfil, 'mudancas'> { codigo: string; recebid
 /** `nomes`: idioma em que os nomes foram gravados; sem ele, português */
 /** `montagens`: o Maxroll traz os dados de cada fase, e o código do Path of Building é feito só quando alguém pede */
 interface RefSalva extends Referencia { codigos: string[]; nomes?: 'en' | 'pt'; montagens?: Montagem[] }
-interface Banco { formato: 1; perfis: PerfilSalvo[]; ativo: string | null; refs: { id: string; fase: number }[]; refAtiva: string | null; ajustes: Ajustes; historico: Registro[]; mercado: Mercado | null; ultimoIdioma: string; revisao?: number; avisouBandeja?: boolean; antigosTrazidos?: boolean;
+interface Banco { formato: 1; perfis: PerfilSalvo[]; ativo: string | null; refs: { id: string; fase: number }[]; refAtiva: string | null; ajustes: Ajustes; historico: Registro[]; vigias: Vigia[]; mercado: Mercado | null; ultimoIdioma: string; revisao?: number; avisouBandeja?: boolean; antigosTrazidos?: boolean;
   /** a última notícia da janela do mercado: a conta estava conectada */
   contaMercado?: boolean;
   /** a última versão cujas novidades a pessoa viu */
   novidades?: string }
 
-const NOVO = (): Banco => ({ formato: 1, perfis: [], ativo: null, refs: [], refAtiva: null, ajustes: structuredClone(AJUSTES), historico: [], mercado: null, ultimoIdioma: '', revisao: 4 });
+const NOVO = (): Banco => ({ formato: 1, perfis: [], ativo: null, refs: [], refAtiva: null, ajustes: structuredClone(AJUSTES), historico: [], vigias: [], mercado: null, ultimoIdioma: '', revisao: 5 });
 const DEZ_MIN = 600_000;
 /** O jogo abre até cinco encaixes de suporte numa habilidade. */
 const MAX_SUPORTES = 5;
@@ -65,7 +71,7 @@ type Cru = Omit<Comparacao, 'op'> & { op: (Omit<Comparacao['op'][number], 'vered
 /** Rage no máximo: segue o máximo da build mesmo que ele mude com uma peça. */
 const CHEIA = 999;
 export interface Pastas { dados: string; usuario: string; documentos: string; versao: string }
-export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Ajustes]; recado: [string, string]; melhoria: [Partial<EstadoBusca>] }> {
+export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Ajustes]; recado: [string, string]; melhoria: [Partial<EstadoBusca>]; analise: [{ slot: string; texto: string }] }> {
   readonly b: Banco;
   private disco;
   private motor: Motor;
@@ -114,7 +120,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (primeira) this.b.novidades = p.versao;
     // arquivo estragado: a Forja começa vazia, mas o que havia nele fica guardado ao lado
     if (!lido && existsSync(arq)) { try { copyFileSync(arq, `${arq}.estragado`); } catch { /* sem espaço ou sem permissão */ } }
-    for (const k of ['perfis', 'refs', 'historico'] as const) if (!Array.isArray(this.b[k])) this.b[k] = [];
+    for (const k of ['perfis', 'refs', 'historico', 'vigias'] as const) if (!Array.isArray(this.b[k])) this.b[k] = [];
     this.b.perfis = this.b.perfis.filter((x) => typeof x?.id === 'string' && typeof x.codigo === 'string');
     const limpo = limpaAjustes(this.b.ajustes) as Partial<Ajustes>;
     this.b.ajustes = { ...structuredClone(AJUSTES), ...limpo, teclas: { ...AJUSTES.teclas, ...limpo.teclas } };
@@ -125,6 +131,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     // até a 0.4 a opacidade valia para o painel inteiro, com o texto junto; agora ela é só do fundo
     if (this.b.revisao === 3) { const o = (lido?.ajustes as { opacidade?: unknown } | undefined)?.opacidade; if (typeof o === 'number' && o >= 60 && o < 100) this.b.ajustes.aparencia = { ...this.b.ajustes.aparencia, painel: Math.round(100 - o) }; this.b.revisao = 4; }
     for (const x of this.b.perfis) x.objetivo ??= structuredClone(OBJETIVO);
+    // até a 0.11 o de fábrica era o equilíbrio, sem ninguém ter escolhido; quem pôs mínimos ou outro objetivo fica com o que tem
+    if (this.b.revisao === 4) { for (const x of this.b.perfis) if (x.objetivo.id === 'equilibrio' && !Object.keys(x.objetivo.minimos).length) x.objetivo = structuredClone(OBJETIVO); this.b.revisao = 5; }
     this.disco = gravador(arq, () => this.b);
     if (primeira) this.disco.marca();
     gemasEmIngles(this.aj.itensEm === 'en');
@@ -147,7 +155,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (!this.arv) {
       this.arv = JSON.parse(readFileSync(path.join(this.p.dados, 'arvore.json'), 'utf8')) as DadosArvore;
       const en = this.aj.itensEm === 'en';
-      for (const n of this.arv.nos) { if (en) { n.p = n.n; n.e = n.f ?? n.e; } delete n.f; }
+      for (const n of this.arv.nos) { const pts = n.a && n.f ? mexeNosPontos(n.f) : undefined; if (pts) n.pts = pts; if (en) { n.p = n.n; n.e = n.f ?? n.e; } delete n.f; }
     }
     return this.arv;
   }
@@ -158,10 +166,10 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   estado(): Estado {
     return {
       versao: this.p.versao, motorVersao: this.versoes, ...this.parte('perfis', 'conta', 'refs', 'ref'),
-      ajustes: this.aj, teclasRuins: this.teclasRuins, mercado: this.b.mercado, mercadoErro: this.mercadoErro, jogo: this.jogoEstado, registro: this.registro, arvoreVersao: '1_0', vidro: this.vidro, falta: this.falta(), contaMercado: !!this.b.contaMercado, mudouPob: this.mudouPob,
+      ajustes: this.aj, vigias: this.vigias(), teclasRuins: this.teclasRuins, mercado: this.b.mercado, mercadoErro: this.mercadoErro, jogo: this.jogoEstado, registro: this.registro, arvoreVersao: '1_0', vidro: this.vidro, falta: this.falta(), contaMercado: !!this.b.contaMercado, mudouPob: this.mudouPob,
     } as Estado;
   }
-  private falta(): Falta[] | null { const j = this.perfil?.jogo; return j ? completude(j, extrasDe(j, this.arvore(), pontosDe(this.p.dados), true)) : null; }
+  private falta(): Falta[] | null { const j = this.perfil?.jogo; return j ? completude(j, extrasDe(j, this.arvore(), pontosDe(this.p.dados), true), gemaDoId(this.resumo?.usar ?? '')) : null; }
   private parte(...q: ('perfis' | 'conta' | 'refs' | 'ref')[]): Partial<Estado> {
     const r: Partial<Estado> = {}, p = this.perfil;
     if (q.includes('perfis')) {
@@ -233,11 +241,13 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (!p) { this.resumo = null; this.minha = null; this.calculando = ''; return this.diz('perfis', 'conta'); }
     Object.assign(this, { calculando: this.resumo ? 'Refazendo a conta' : 'Abrindo a build no Path of Building', erro: '' });
     this.diz('conta');
-    // leitura antiga, com o bônus das peças dentro do nível da gema: a mesma conta da leitura nova separa os dois, sem a pessoa ler de novo
+    if (p.jogo && !p.skills.length) {
+      const m = p.mudancas.at(-1), l = acertaNiveis(p.jogo, m && !/habilidade/i.test(m.texto) ? m.jogo : undefined);
+      if (l.length) { for (const s of l) { p.jogo.skills[p.jogo.skills.findIndex((x) => x.en === s.en)] = s; if (p.tela?.[s.en]) p.tela[s.en].remede = true; } this.refaz(p); }
+    }
     // nível lido do jogo que esperava uma peça: com as de agora pode fechar
     const esperava = !p.skills.length && !!p.jogo?.skills.some((s) => s.total);
     if (esperava) p.skills = p.jogo!.skills.filter((s) => s.total).map((s) => ({ en: s.en, nivel: s.total!, base: null, qualidade: null, suportes: [] }));
-    if (p.jogo && !p.skills.length) p.skills = niveisSomados(p.jogo).map((s) => ({ en: s.en, nivel: s.nivel, base: null, qualidade: null, suportes: [] }));
     try {
       const r = await this.motor.conta<ResumoBruto>(this.sessao(p), 'abrir');
       this.versoes ??= await this.motor.solto<{ pob: string; arvore: string }>('versao', {});
@@ -248,7 +258,9 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       // habilidades lidas da tela: com o nível da gema descoberto, passam a ser do personagem
       if (p.jogo && p.skills.length) {
         if (r.notas?.length && !esperava) this.emit('recado', 'alerta', r.notas.join(' '));
-        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? Math.abs(r.bases?.[s.en] ?? s.nivel ?? 1), de: 'foto', ...(s.base != null ? { exato: true } : s.nivel != null && (r.bases?.[s.en] ?? 0) < 0 ? { total: s.nivel } : {}), ...(!p.jogo.skills.some((x) => x.en === s.en && !x.dada) && this.minha?.grupos.some((g) => g.fonte && g.gemas[0]?.nome === s.en) ? { dada: true } : {}), ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
+        // gema acima do que o personagem usa também quer dizer que falta uma peça: a conta fica com o nível do jogo, e o bônus se separa quando ela entrar
+        const teto = maiorGema(p.jogo.nivel), corr = new Set(p.jogo.skills.filter((s) => s.corr).map((s) => s.en)), espera = (s: SkillSalva) => s.nivel != null && ((r.bases?.[s.en] ?? 0) < 0 || (s.base != null && s.base > teto && !corr.has(s.en)));
+        for (const s of p.skills) eu.poeSkill(p.jogo, { en: s.en, nivel: s.base ?? Math.abs(r.bases?.[s.en] ?? s.nivel ?? 1), de: 'foto', ...(espera(s) ? { total: s.nivel! } : s.base != null ? { exato: true } : {}), ...(!p.jogo.skills.some((x) => x.en === s.en && !x.dada) && this.minha?.grupos.some((g) => g.fonte && g.gemas[0]?.nome === s.en) ? { dada: true } : {}), ...(s.qualidade != null ? { qualidade: s.qualidade } : {}), ...(s.suportes.length ? { suportes: s.suportes } : {}) });
         p.skills = [];
         this.refaz(p);
       }
@@ -616,7 +628,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     return this.calcula();
   }
   /** O que a pessoa escolheu em Melhorar uma peça. Não mexe em conta nenhuma. */
-  filtros(f: FiltrosMelhora | null): void { const p = this.perfil; if (!p) return; const era = p.filtros?.resist; if (f) p.filtros = f; else delete p.filtros; this.salva(); this.diz('perfis'); if (JSON.stringify(era) !== JSON.stringify(p.filtros?.resist)) this.melhorias.reve(); }
+  filtros(f: FiltrosMelhora | null): void { const p = this.perfil; if (!p) return; const vale = () => JSON.stringify([p.filtros?.resist, p.filtros?.regras]), era = vale(); if (f) p.filtros = f; else delete p.filtros; this.salva(); this.diz('perfis'); if (era !== vale()) this.melhorias.reve(); }
   desfaz(): { texto: string } {
     const m = this.perfil?.mudancas.at(-1);
     if (!m) throw new Error('Não há nada para desfazer.');
@@ -952,15 +964,44 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const m = this.perfil?.filtros?.mantem?.[slot];
     return m?.length ? (await this.daPeca(slot)).filter((x) => x.ids.length && m.includes(x.ids[0])) : [];
   }
-  async busca(p: Api['melhora.busca']['a']): Promise<{ link: string }> {
-    const a = await this.rara(p, p.objetivo);
-    // o mesmo atributo numa base fraca dá uma arma fraca: quando o que rende é o dano da própria arma, ela precisa chegar perto do da peça calculada
-    const nova = a?.c.item.arma?.dps ?? 0, velha = a?.c.op[0]?.atual?.arma?.dps ?? nova, local = a?.linhas.some((x) => /^\d+% increased Physical Damage$|^Adds .+ Damage$/i.test(x.t));
-    return { link: melhores(p, await this.rende(p.slot, p.nivel), a?.empate ?? null, local ? Math.floor(Math.min(nova, velha) * 0.9) : 0, a?.resist, (await this.mantidas(p.slot)).map((x) => x.ids), this.cotacao()) };
+  // ---------- melhorar uma peça ----------
+  /** o que já foi medido na build de agora; muda a build, a habilidade ou o nível, começa de novo */
+  private medido: { chave: string; ot: Otimizador; antes: Conta; prontas: Map<string, AnaliseSlot> } | null = null;
+  private vezAnalise = 0;
+  /** Tudo que dá para saber de um espaço sem consultar o mercado. A completa aproveita o que a rápida já mediu. */
+  async analisa(a: Api['melhora.analisa']['a']): Promise<AnaliseSlot> {
+    const vz = this.agora(), x = await this.alvo(undefined, vz), peca = this.resumo?.pecas[a.slot], vez = this.vezAnalise;
+    if (!peca) throw new Error('Não há peça neste espaço para comparar.');
+    const chave = JSON.stringify([vz.p.id, vz.s, x, a.nivel]), motor = <T>(op: string, q: Record<string, unknown>) => this.pergunta<T>(op, { ...x, ...q }, vz);
+    const segue = () => { if (vez !== this.vezAnalise) throw new Error(PARADO); };
+    if (this.medido?.chave !== chave) {
+      const antes = (await motor<{ antes: Conta }>('varias', { slot: a.slot, l: [] })).antes;
+      const mede = async (slot: string, raw: string): Promise<Sonda> => {
+        const r = await motor<Medidos<Sondado>>('sonda', { slot, nivel: a.nivel, raw }), va = variacoes(antes, r.antes);
+        return { antes: r.antes, l: lista<Medido<Sondado>>(r.l).map(({ muda, ...m }) => {
+          const c = com(r.antes, muda), w = variacoes(antes, c), v: Medidas = {};
+          for (const k of new Set([...Object.keys(va), ...Object.keys(w)]) as Set<Medida>) { const d = (w[k] ?? 0) - (va[k] ?? 0); if (Math.abs(d) > 1e-6) v[k] = d; }
+          return { ...m, tiers: lista<Sondado['tiers'][number]>(m.tiers), v, c };
+        }) };
+      };
+      this.medido = { chave, antes, ot: new Otimizador(mede), prontas: new Map() };
+    }
+    const m = this.medido, filtros = vz.p.filtros ?? FILTROS, liga = this.ligaAtual(), conjunto = this.resumo?.conta?.conjunto;
+    const qual = (completa: boolean) => JSON.stringify([a.slot, completa, vz.p.objetivo, { ...filtros, lugares: lugarDe(filtros, a.slot), mantem: filtros.mantem?.[a.slot] }, this.aj.regua.res_min, liga, this.aj.itensEm]), feita = m.prontas.get(qual(true)) ?? m.prontas.get(qual(a.completa));
+    if (feita) return feita;
+    const raw = (await this.atual(a.slot)).raw ?? '', minhas = raw ? (await this.linhas(a.slot, raw)).map((l) => ({ t: l.t, pt: l.pt, v: l.v })) : [];
+    const r = await analisa({ slot: a.slot, nivel: a.nivel, completa: a.completa, base: peca.base, categoria: peca.categoria ?? null, usada: !reserva(a.slot, conjunto), objetivo: vz.p.objetivo, filtros, resist: minimosResist(this.aj.regua, filtros.resist), liga, cot: this.cotacao(), linhas: await this.daPeca(a.slot), mantem: await this.mantidas(a.slot), minhas }, {
+      motor, segue, diz: (texto) => { segue(); this.emit('analise', { slot: a.slot, texto }); },
+      compara: async (q) => this.julgada(await this.pergunta<Cru>('comparar', { ...(await this.alvo(1, vz)), raw: q, slots: [a.slot] }, vz)),
+      traduz: async (l) => (this.aj.itensEm === 'en' || !l.length ? l : (await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: l })).linhas),
+    }, m.ot, m.antes);
+    m.prontas.set(qual(a.completa), r);
+    return r;
   }
+  paraAnalise(): void { this.vezAnalise++; }
   private julgada(r: Cru, objetivo: Objetivo = this.perfil!.objetivo): Comparacao {
     const incerto = atributosIncertos(this.falta());
-    return { ...r, op: lista<Cru['op'][number]>(r.op).map((o) => ({ ...o, perde: lista<string>(o.perde), veredito: julga(r.antes, o.novo, { nivelItem: r.item.nivelReq, nivelPersonagem: r.nivelPersonagem, perde: lista(o.perde), regua: this.aj.regua, objetivo, incerto, resist: this.perfil?.filtros?.resist }) })) };
+    return { ...r, op: lista<Cru['op'][number]>(r.op).map((o) => ({ ...o, perde: lista<string>(o.perde), veredito: julga(r.antes, o.novo, { nivelItem: r.item.nivelReq, nivelPersonagem: r.nivelPersonagem, perde: lista(o.perde), regua: this.aj.regua, objetivo, incerto, resist: this.perfil?.filtros?.resist, regras: this.perfil?.filtros?.regras, unico: r.item.rar === 'UNIQUE', ...(o.atual && o.atual.base !== r.item.base ? { outraBase: r.item.basePt } : {}) }) })) };
   }
   /** Os únicos à venda que melhoram a build neste espaço: cada um é calculado inteiro antes de aparecer, e o que não melhora fica de fora. */
   async compras(a: Api['melhora.compras']['a']): Promise<Compras> {
@@ -987,7 +1028,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
    * Os valores são os menores do melhor tier que o nível permite. Se nem com seis melhora, devolve essa mesma, com o ganho negativo à vista.
    * A resistência que a peça em uso segura vem antes de tudo: é o que falta quando o lugar fica com uma peça lisa.
    */
-  async rara(a: Api['melhora.alvo']['a'], o: Objetivo = this.perfil!.objetivo, so?: [number, number]): Promise<Alvo | null> {
+  async rara(a: { slot: string; nivel: number; ganho: number; exige: string[]; fora: string[] }, o: Objetivo = this.perfil!.objetivo, so?: [number, number]): Promise<Alvo | null> {
     const vz = this.agora(), lisa = (await this.pergunta<{ raw: string }>('lisa', { slot: a.slot }, vz)).raw, vistos = new Set<string>(), mantem = await this.mantidas(a.slot);
     // o implícito já vem com a base
     const ficam = mantem.filter((x) => !/^(implicit|enchant)/.test(x.ids[0]));
@@ -1023,7 +1064,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       if (!usa.length && !presas.length) return null;
       const c = await testa(usa.flatMap((y) => y.min.split(' / '))), v = c.op[0]?.veredito;
       if (!v) return null;
-      melhor = { c, ganho: v.pontos, empate: empate([...presas.flatMap((y) => (y.y && y.g > 0.1 ? [{ t: y.y.t, min: y.x.t, g: y.g }] : [])), ...usa.map((y) => ({ t: y.x.t, min: y.min, g: y.g }))], v.pontos), linhas: [...presas.map((y) => ({ t: y.x.t, pt: '', tipo: y.tipo })), ...usa.map((y) => ({ t: y.min, pt: '', tipo: y.x.tipo }))], resist };
+      melhor = { c, ganho: v.pontos, linhas: [...presas.map((y) => ({ t: y.x.t, pt: '', tipo: y.tipo })), ...usa.map((y) => ({ t: y.min, pt: '', tipo: y.x.tipo }))], resist };
       if (v.pontos >= a.ganho && !v.quebra.length && !sacrifica(v.medidas, o).length) break;
     }
     if (melhor) { const pt = this.aj.itensEm === 'en' ? melhor.linhas.map((x) => x.t) : (await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: melhor.linhas.map((x) => x.t) })).linhas; melhor.linhas.forEach((x, i) => { x.pt = pt[i]; }); }
@@ -1052,7 +1093,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       // uma peça que o motor não consegue medir não derruba a ordem das outras; parar, sim
       const a = await this.rara({ slot, nivel, ganho: 0, exige: [], fora: [] }, m.objetivo, ESFORCO).catch((e: Error) => { if (e.message === PARADO) throw e; return null; });
       const v = a?.c.op[0]?.veredito;
-      const lugar = lugarDe(slot, peca.categoria ?? '');
+      const lugar = lugarNaTela(slot, peca.categoria ?? '');
       // sem nenhum atributo que ajude: também é uma resposta
       if (!a || !v) l.push({ slot, lugar, nome: peca.nomePt, ganho: 0, medidas: {}, linhas: [], perde: [], quebra: '', vale: false });
       else l.push({ slot, lugar, nome: peca.nomePt, ganho: a.ganho, medidas: v.medidas, linhas: a.linhas.map((x) => x.pt || x.t), perde: perdas(v.medidas, m.objetivo), quebra: v.quebra[0] ?? '', vale: compensa(a.ganho, v.medidas, m.objetivo) && !v.quebra.length });
@@ -1086,15 +1127,40 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     return RESISTENCIAS.some(([k, nome, id]) => m[id] != null && (v[nome as Medida] ?? 0) < 0 && (f[k] ?? 0) + (v[nome as Medida] ?? 0) < m[id]!) || (v.espirito ?? 0) < 0 || (v.forca ?? 0) < 0 || (v.destreza ?? 0) < 0 || (v.inteligencia ?? 0) < 0;
   }
   /** Só fatos da peça: não depende da build aberta. */
-  async craft(raw: string): Promise<Craft> { const r = await this.motor.solto<Craft>('craft', { raw }); return { ...r, mods: lista(r.mods) }; }
+  async craft(raw: string): Promise<Craft> { const r = await this.motor.solto<Craft>('craft', { raw }); return { ...r, mods: lista(r.mods), duvida: lista<{ t: string; pt?: string }>(r.duvida as unknown).map((x) => x.pt || x.t) }; }
+  /** O que os modificadores de uma Waystone fazem com a build aberta. null: o item não é uma Waystone. */
+  async waystone(texto: string): Promise<AvisoMapa | null> {
+    type Lido = { info: Peca; lido?: { extras: Partial<Record<string, number>>; identificado: boolean; falta?: unknown } };
+    const r = await this.motor.solto<Lido>('procuraveis', { texto }).catch(() => null), base = r?.info.base ?? '';
+    if (!r || !/^Waystone\b/.test(base)) return null;
+    if (r.lido?.identificado === false) throw new Error('Esta Waystone não está identificada: os modificadores ainda não aparecem.');
+    // o que o dicionário não conhece também tem de aparecer: sumir com ele faria o mapa parecer mais seguro.
+    // Frase longa com ponto final é a explicação de como usar a Waystone
+    const linhas = [...lista<{ t: string; pt?: string }>(r.info.linhas), ...lista<string>(r.lido?.falta).filter((t) => !/^.{60,}[.。]$/.test(t)).map((t) => ({ t }))], tier = r.lido?.extras['map_tier'] ?? Number(/\d+/.exec(base)?.[0] ?? 0);
+    const o = { nome: r.info.nomePt || r.info.nome || base, tier: tier || null, corrompida: r.info.corrompido, linhas, nunca: this.aj.nunca }, { mods } = leMods(linhas);
+    if (!this.perfil) return julgaMapa(o, null);
+    const v = this.agora(), { skill } = await this.alvo(0, v);
+    return julgaMapa(o, await this.pergunta<ContaMapa>('mapa', { skill, l: mods.map((m) => ({ id: m.id, k: m.k })) }, v).then((c) => ({ ...c, cada: lista(c.cada) })));
+  }
+  /** A peça que está sendo feita já tem o que a pessoa escolheu na tela de Craft? */
+  async pronto(texto: string): Promise<AvisoCraft> {
+    const m = this.aj.meta;
+    if (!m?.alvos.length) throw new Error('Escolha primeiro o que você quer na peça: em Craft, abra a peça, clique no atributo e em "Avisar quando sair".');
+    const { raw, info, lido } = await this.motor.solto<{ raw: string | null; info: Peca; lido?: { falta?: unknown } }>('procuraveis', /^-{8}/m.test(texto) ? { texto } : { raw: texto });
+    if (!raw) throw new Error('Esta peça não aceita craft.');
+    if (info.tipo !== m.tipo) throw new Error('A peça embaixo do mouse é de outro tipo. Os atributos escolhidos são de outra peça: troque-os na tela de Craft.');
+    // a linha que o dicionário não conhece some da peça montada: sem contá-la aqui, pareceria haver espaço livre
+    const c = await this.craft(raw), falta = lista<string>(lido?.falta).filter((x) => !/^.{60,}\.$/.test(x));
+    return pronto(info.nomePt || info.nome, info.basePt || info.base, { ...c, duvida: [...(c.duvida ?? []), ...falta] }, m.alvos, m.precisa);
+  }
   /** Do atributo desejado aos caminhos até ele, com o preço de agora. Sem internet os caminhos aparecem do mesmo jeito, sem custo. */
   async caminhos(a: Api['craft.caminhos']['a']): Promise<OficinaCraft> {
     const v = this.agora(), m = this.b.mercado, x = a.raw ? null : await this.alvo(undefined, v), cot = Object.entries(m?.porDivine ?? {}).flatMap(([id, q]) => (m!.nomes[id] && q > 0 ? [[m!.nomes[id], 1 / q] as const] : []));
     const precos = { ...(await todasAsTrocas(this.ligaAtual())), ...Object.fromEntries(cot) }, f = this.estado().referencia?.fases[this.estado().fase], guia = f?.pecas.find((p) => p.slot === a.slot)?.linhas ?? [];
     let raw = a.raw;
     if (raw && !/^Rarity: .+\n.*\n?.*\n(Implicits|Item Level|Unique ID)/m.test(raw)) raw = (await this.motor.solto<{ raw: string }>('procuraveis', { texto: raw })).raw ?? raw;
-    const r = await this.pergunta<{ l: string; nivel?: number }>('oficina', { ...a, raw, skill: x?.skill, precos, exalted: m?.porDivine['exalted'] ?? 0, guia, medir: !raw }, v);
-    return leOficina(r.l, r.nivel ?? null);
+    const r = await this.pergunta<{ l: string; nivel?: number; tipo: string }>('oficina', { ...a, raw, skill: x?.skill, precos, exalted: m?.porDivine['exalted'] ?? 0, guia, medir: !raw }, v);
+    return { ...leOficina(r.l, r.nivel ?? null), tipo: r.tipo };
   }
   /** O que melhoraria mais a build num espaço livre da peça. Um atributo do mesmo grupo não entra duas vezes. */
   async cabe(a: Api['item.cabe']['a']): Promise<Rende[]> {
@@ -1140,14 +1206,48 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (!f.linhas.length && !f.props.length && !f.categoria && !f.base && !f.nome) throw new Error('Escolha pelo menos um filtro.');
     return { link: parecidos(this.ligaAtual(), f) };
   }
-  /** Os preços dos anúncios que a pessoa copiou no site, só com a cotação do dia. */
-  async precosCopiados(texto: string): Promise<PrecosCopiados> {
-    const l = lista<ItemLido>((await this.motor.solto<{ l: unknown }>('anuncios', { texto })).l);
+  /** Os anúncios das últimas pesquisas, só na memória: repetir uma delas mostra na hora o que já veio. */
+  private readonly pesquisas = new Map<string, PrecosCopiados>();
+  guardados(link: string): PrecosCopiados | null { const p = this.pesquisas.get(link); return p ? this.recota(p) : null; }
+  esquecePreco(link: string): void { this.pesquisas.delete(link); }
+  /** A cotação pode ter mudado desde que os anúncios vieram. Só vale a da mesma liga. */
+  private recota(p: PrecosCopiados): PrecosCopiados { const t = this.b.mercado?.liga === p.liga ? this.b.mercado.porDivine : {}; return { ...p, itens: p.itens.map((x) => ({ ...x, divine: emDivine(x.preco[0], x.preco[1], t) })) }; }
+  /** Os preços dos anúncios que a pessoa trouxe do site, só com a cotação do dia. A mesma pesquisa soma; outra começa do zero. */
+  async precosCopiados(texto: string, link = ''): Promise<PrecosCopiados & { novosVigia: number }> {
+    const r = await this.motor.solto<{ l: unknown; total?: number | null }>('anuncios', { texto }), l = lista<ItemLido>(r.l), quando = Date.now();
     if (!l.length) throw new Error('Não achei nenhuma peça. Espere a lista de anúncios abrir, clique numa parte vazia da página e tente de novo.');
-    const t = this.b.mercado?.porDivine ?? {}, itens = l.flatMap((x) => (x.preco ? [{ nome: x.nome, base: x.base ?? '', rar: x.rar, preco: x.preco, divine: x.preco[1] === 'divine' ? x.preco[0] : t[x.preco[1]] ? x.preco[0] / t[x.preco[1]] : null }] : [])).sort((a, b) => (a.divine ?? Infinity) - (b.divine ?? Infinity));
-    const v = itens.flatMap((x) => (x.divine == null ? [] : [x.divine])), m = v.length >> 1;
-    return { itens, semPreco: l.length - itens.length, menor: v[0] ?? null, mediana: !v.length ? null : v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2 };
+    const liga = ligaDoLink(link) || this.ligaAtual(), antes = link ? this.pesquisas.get(link) : undefined;
+    const novos = l.flatMap((x): Anuncio[] => (x.preco ? [{ id: randomUUID(), nome: x.nome, base: x.base ?? '', rar: x.rar, ilvl: x.ilvl, corrompido: !!x.corrompido, preco: x.preco, divine: null, desde: x.idade == null ? null : quando - x.idade * 60_000, imediata: x.imediata ?? null, quem: x.quem ?? '', raw: x.texto, pt: linhasDoTexto(x.texto) }] : []));
+    if (this.aj.itensEm !== 'en') { const todas = [...new Set(novos.flatMap((x) => x.pt))], t = todas.length ? await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: todas }) : { linhas: [] }, m = new Map(todas.map((x, i) => [x, t.linhas[i] ?? x])); for (const x of novos) x.pt = x.pt.map((y) => m.get(y) ?? y); }
+    const { itens, entraram } = soma(antes?.itens ?? [], novos);
+    const p = this.recota({ link, liga, quando, total: r.total ?? antes?.total ?? null, itens: itens.slice(-600), semPreco: l.length - novos.length, entraram });
+    this.pesquisas.delete(link); this.pesquisas.set(link, p);
+    if (this.pesquisas.size > 20) this.pesquisas.delete(this.pesquisas.keys().next().value!);
+    return { ...p, novosVigia: this.anotaVigia(p) };
   }
+  /** Se a pesquisa é acompanhada, guarda o resultado e conta o que apareceu de novo dentro do limite. */
+  private anotaVigia(p: PrecosCopiados): number {
+    const v = p.link ? this.b.vigias.find((x) => x.link === p.link) : undefined;
+    if (!v) return 0;
+    const t = this.b.mercado?.liga === p.liga ? this.b.mercado.porDivine : {}, novos = novosDaVigia(v, p.itens, t).length, d = p.itens.flatMap((x) => (x.divine == null ? [] : [x.divine]));
+    v.vistos = [...new Set([...v.vistos, ...p.itens.map(marcaDe)])].slice(-1000);
+    v.ultima = { quando: p.quando, menor: d.length ? Math.min(...d) : null, valor: estima(p.itens, p.total)?.valor ?? null, quantos: p.itens.length, novos };
+    this.salva(); this.emit('muda', { vigias: this.vigias() });
+    return novos;
+  }
+  /** Para as telas, sem as marcas do que já foi visto: elas só servem aqui. */
+  vigias(): Vigia[] { return this.b.vigias.map((v) => ({ ...v, vistos: [] })); }
+  vigia(a: Api['preco.vigia']['a']): void {
+    if (!a.link) throw new Error('Pesquise primeiro. É a pesquisa que fica guardada.');
+    const ja = this.b.vigias.find((x) => x.link === a.link), p = this.pesquisas.get(a.link);
+    if (ja) { ja.limite = a.limite; ja.nome = a.nome; } else {
+      if (this.b.vigias.length >= 40) throw new Error('São no máximo 40 pesquisas acompanhadas. Tire uma antes.');
+      this.b.vigias.unshift({ id: randomUUID(), nome: a.nome, link: a.link, liga: ligaDoLink(a.link), limite: a.limite, criada: Date.now(), vistos: (p?.itens ?? []).map(marcaDe), ultima: null });
+    }
+    if (p) this.anotaVigia(this.recota(p));
+    this.salva(); this.emit('muda', { vigias: this.vigias() });
+  }
+  largaVigia(id: string): void { this.b.vigias = this.b.vigias.filter((x) => x.id !== id); this.salva(); this.emit('muda', { vigias: this.vigias() }); }
   /** Os preços da tela do mercado do jogo, sem consultar nada. */
   precosDaTela(linhas: string[]): PrecosTela | null { return precosDaTela(linhas, this.b.mercado); }
   async mercado(): Promise<void> {
@@ -1218,14 +1318,14 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     this.registro = { ...this.registro, nivel: s.nivel, personagem: s.personagem };
     this.emit('muda', { registro: this.registro, faseSugerida: this.sugerida() });
   }
-  para(): void { this.melhorias.para(); this.motor.para(); this.motorRef.para(); }
+  para(): void { this.paraAnalise(); this.melhorias.para(); this.motor.para(); this.motorRef.para(); }
 }
 
 /** O motor devolve a conta inteira uma vez e, para cada troca, só os números que mudaram. */
 type Muda = { dps?: number; ficha: Record<string, number>; of: Record<string, number>; outras?: Record<string, number>; ambush?: Conta['ambush'] };
 type Medido<T> = T & { muda: Muda };
 interface Medidos<T> { antes: Conta; l: Medido<T>[] | object }
-const com = (a: Conta, m: Muda): Conta => ({ ...a, dps: m.dps ?? a.dps, ficha: { ...a.ficha, ...m.ficha }, of: { ...a.of, ...m.of }, outras: m.outras ?? a.outras, ambush: m.ambush ?? a.ambush });
+export const com = (a: Conta, m: Muda): Conta => ({ ...a, dps: m.dps ?? a.dps, ficha: { ...a.ficha, ...m.ficha }, of: { ...a.of, ...m.of }, outras: m.outras ?? a.outras, ambush: m.ambush ?? a.ambush });
 /** Sem as linhas Bonded que não valem na build: elas não entram na conta, e na troca de runas pareciam parte do ganho. */
 function semParadas(c: Comparacao): Comparacao {
   const fora = new Set(lista<Peca['linhas'][number]>(c.item.linhas).flatMap((l) => (l.parada ? [l.t, l.pt] : []))), fica = (l: string[]) => lista<string>(l).filter((x) => !fora.has(x));
@@ -1234,4 +1334,9 @@ function semParadas(c: Comparacao): Comparacao {
 }
 const lista = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const leve = (r: Referencia): Estado['referencias'][number] => ({ id: r.id, nome: r.nome, classe: r.classe, ascendencia: r.ascendencia, tipo: r.origem.tipo, fases: r.fases.length });
+/** As linhas de atributo da peça, no formato do Path of Building ou no do jogo, sem o cabeçalho. */
+export function linhasDoTexto(raw: string): string[] {
+  const l = raw.split('\n'), pob = l.findIndex((x) => /^Implicits: \d+/.test(x)), risco = l.findIndex((x) => /^-{8}/.test(x)), nivel = l.findIndex((x) => /^Item Level: /.test(x));
+  return l.slice(pob >= 0 ? pob + 1 : nivel > risco && risco >= 0 ? nivel + 1 : risco >= 0 ? risco + 1 : 3).map((x) => x.replace(/^(?:\{[^}]*\})+/, '').trim()).filter((x) => x && !/^-{8}|^(?:Quality|Sockets|LevelReq|Item Level|Rune|Armour|Evasion Rating|Energy Shield|Requires|Requirements|Level|Str|Dex|Int): |^\{/.test(x)).slice(0, 30);
+}
 const paraRef = (slot: string, p: Peca): PecaRef => ({ slot, nome: p.nome, base: p.base, basePt: p.basePt, rar: p.rar, linhas: p.linhas.map((l) => l.t), pt: p.linhas.map((l) => l.pt), runas: p.linhas.filter((l) => l.k === 'runa').length });

@@ -3,7 +3,7 @@
 ```
 npm run tipos
 npm test                                    # regras, rede, preços, gravação; sem internet e sem abrir nada
-npm test -- motor                           # com o Path of Building, 40 s; usa um personagem público, ou FORJA_BUILD=<build.xml>
+npm test -- motor                           # com o Path of Building, 2 minutos; usa um personagem público, ou FORJA_BUILD=<build.xml>
 cd ajudante && cargo test --release
 ./ajudante/target/release/examples/regressao.exe dados/builds.json ajudante/testes/ref0.json   # e 1, 2, 3; antes: npm run build:ajudante -- --examples
 # --examples compila só os exemplos: npm test, matriz e personagem usam o forja-ajudante.exe, que pede npm run build:ajudante, sem nada rodando com ele
@@ -35,13 +35,17 @@ Nenhum teste lê o registro real do jogo: `tests/log-falso.ts` inventa um, com n
 
 `servicos.test.ts` responde no lugar dos sites: 403, 404, 429, 500, tempo esgotado, sem internet, resposta cortada e desvio para outro endereço. Também confere anúncios repetidos, sem preço e velhos, parar no meio, motor que cai, ajustes corrompidos e gravação que falha.
 
+`anuncios.test.ts`, com o motor, leva uma página inventada até a lista: soma da segunda página, anúncio que baixou de preço, pesquisa acompanhada e nome de vendedor que não pode sobrar em lugar nenhum. Uma página de verdade do site ainda não foi testada. `contexto.test.ts` confere o que a Forja sabe do jogo com um registro inventado, com gente do grupo e conversa no meio.
+
 `cargo test -p motor` compara 23 trocas de peça com a mesma peça vestida de verdade, em builds diferentes, inclusive peças que concedem habilidade.
 
 A matriz confere, em cada peça de cada build: a própria peça não muda nada, tem categoria e filtro para a busca, os espaços livres fecham com os atributos, os atributos rendem em algum objetivo e a busca sai com pesos válidos. No fim, medir não pode ter mudado a build. As builds são de dano direto, contínuo, veneno, sangramento, ignição, lacaios, totem, magia, arco, corpo a corpo e transformação. Três delas entram também sem nenhuma gema, para o caso de suporte e de personagem novo. Raridade de itens e movimento são conferidos em todas. **Não há na matriz:** build de armadilha.
 
 `imagens.test.ts` e `cobertura.test.ts` conferem a imagem de todas as bases, únicos e gemas do Path of Building e de tudo que 40 builds usam. Endereço existir não prova que a imagem é a certa: a comparação com as imagens do Guia está em IMAGENS.md. O roteiro `percorre` confere que elas chegam na tela e que desligar não deixa imagem quebrada.
 
-A matriz também monta a rara sugerida em até quatro espaços e calcula os únicos de um espaço de cada build.
+`upgrade*.test.ts` são do otimizador: dez situações em que copiar a peça em uso daria a resposta errada, builds de classes diferentes, e a busca antiga contra a nova num mercado simulado (`tests/apoio`).
+
+A matriz também analisa até quatro espaços e calcula os únicos de um espaço de cada build.
 
 A janela do mercado foi aberta no site oficial até a tela de entrada, e fechá-la não encerra o programa. O ícone perto do relógio é testado com `FORJA_BANDEJA=1`: com `--oculta`, sem isso, fechar encerra. Entrar na conta e pesquisar dentro dela não foi testado: isso é com a pessoa.
 

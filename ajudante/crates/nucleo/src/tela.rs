@@ -644,6 +644,44 @@ fn lingua(ls: &[String]) -> usize {
 /// Aqui a página inteira copiada (Ctrl+A, Ctrl+C) vira um texto por anúncio. Cada um começa no nome, acima de uma base reconhecida
 /// ao pé da letra, e vai até o preço. O que está em volta (filtros, vendedor, botões) fica de fora.
 pub fn anuncios(t: &str, dic: &Dicionario) -> Vec<String> {
+    vendas(t, dic).into_iter().map(|v| v.texto).collect()
+}
+/// Um anúncio da página, com o que ela escreve em volta da peça. O que a página não diz fica sem resposta, nunca adivinhado.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Venda {
+    pub texto: String,
+    /// há quantos minutos foi anunciado
+    pub idade: Option<u32>,
+    /// compra imediata, ou só falando com quem vende
+    pub imediata: Option<bool>,
+    /// quem vende, embaralhado: só serve para saber se dois anúncios são da mesma pessoa. O nome não sai daqui.
+    pub quem: String,
+}
+/// "Listed 3 hours ago", "a day ago", "há 2 min", "yesterday".
+fn idade(l: &str) -> Option<u32> {
+    if ONTEM.is_match(l) {
+        return Some(1440);
+    }
+    let c = IDADE.captures(l).or_else(|| IDADE_PT.captures(l))?;
+    let n: f64 = if c[1].chars().all(|x| x.is_ascii_digit()) { c[1].parse().ok()? } else { 1.0 };
+    let u = c[2].to_lowercase();
+    let m = match u.as_str() {
+        x if x.starts_with("mo") || x.starts_with("mê") || x.starts_with("me") => 43_200.0,
+        x if x.starts_with('s') && !x.starts_with("sem") => 1.0 / 60.0,
+        x if x.starts_with('w') || x.starts_with("sem") => 10_080.0,
+        x if x.starts_with('d') => 1440.0,
+        x if x.starts_with('h') => 60.0,
+        x if x.starts_with('y') || x.starts_with('a') => 525_600.0,
+        _ => 1.0,
+    };
+    Some((n * m).min(5_256_000.0) as u32)
+}
+/// Quantos anúncios o site diz que achou ao todo.
+pub fn total(t: &str) -> Option<u32> {
+    let c = TOTAL.captures(t)?;
+    c.get(1).or_else(|| c.get(2))?.as_str().replace([',', '.', ' ', '\u{a0}'], "").parse().ok()
+}
+pub fn vendas(t: &str, dic: &Dicionario) -> Vec<Venda> {
     let ls: Vec<String> = t.lines().map(limpa).filter(|l| !l.is_empty()).collect();
     let ix = dic.indices(lingua(&ls));
     let liso = |l: &str| !l.contains([':', '：']) && !l.chars().any(|c| c.is_ascii_digit()) && l.chars().count() < 60;
@@ -664,13 +702,22 @@ pub fn anuncios(t: &str, dic: &Dicionario) -> Vec<String> {
             cortes.push(de);
         }
     }
-    let mut o: Vec<String> = vec![];
+    let mut o: Vec<Venda> = vec![];
     for (n, de) in cortes.iter().enumerate() {
         let ate = cortes.get(n + 1).copied().unwrap_or(ls.len());
         let fim = (de + 2..ate).find(|k| pedido(&ls, *k, dic).is_some()).map_or(ate, |k| k + 1);
-        let t = ls[*de..fim.min(de + 80)].join("\n");
-        if !o.contains(&t) {
-            o.push(t);
+        let texto = ls[*de..fim.min(de + 80)].join("\n");
+        let em_volta = || ls[*de + 1..ate].iter();
+        let quem = em_volta().find_map(|l| CONTA.captures(l)).map_or(String::new(), |c| {
+            use std::hash::{DefaultHasher, Hash, Hasher};
+            let mut h = DefaultHasher::new();
+            c[1].hash(&mut h);
+            format!("{:016x}", h.finish())
+        });
+        let v = Venda { texto, idade: em_volta().find_map(|l| idade(l)), imediata: em_volta().find_map(|l| if JA.is_match(l) { Some(true) } else if CONVERSA.is_match(l) { Some(false) } else { None }), quem };
+        // a mesma peça de duas pessoas são dois anúncios; sem saber de quem é, vale como repetida
+        if !o.iter().any(|x| x.texto == v.texto && (x.quem == v.quem || x.quem.is_empty() || v.quem.is_empty())) {
+            o.push(v);
         }
     }
     o
@@ -846,6 +893,13 @@ re!(QUANTIA, r"^(\d[\d.,]*)\s*[x×]?$");
 re!(COM_ROTULO, r"(?i)^(?:(?:asking|exact|fixed|listing|buyout)\s+)?(?:price|preço)[^:\d]{0,20}:?\s*(\d[\d.,]*)\s*[x×]?\s*(\p{L}[\p{L}' -]{1,40})$");
 re!(COM_MOEDA, r"(?i)^(\d[\d.,]*)\s*[x×]?\s*(\p{L}[\p{L}' -]{1,40})$");
 re!(CODIGO, r"^[A-Za-z][A-Za-z-]{1,20}$");
+re!(IDADE, r"(?i)\b(\d+|an?|one)\s*(seconds?|secs?|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|months?|mo|years?|y)\.?\s+ago\b");
+re!(IDADE_PT, r"(?i)\bhá\s+(?:cerca de\s+)?(\d+|uma?)\s*(segundos?|seg|s|minutos?|min|m|horas?|h|dias?|d|semanas?|sem|mês|meses|anos?|a)\b");
+re!(ONTEM, r"(?i)^(?:listed\s+)?(?:yesterday|ontem)$");
+re!(TOTAL, r"(?i)(\d[\d., \x{a0}]*?)\s+(?:matched|matches|correspondentes|encontrados)\b|\((\d[\d.,]*)\s+(?:results|resultados)\)");
+re!(CONTA, r"(?:^|\s)([^\s#@]{2,40}#\d{4})\b");
+re!(JA, r"(?i)^(?:travel to hideout|instant buyout|fee\b|teleport|viajar (?:para|ao)|ir (?:para o|ao) (?:refúgio|esconderijo|hideout))");
+re!(CONVERSA, r"(?i)^(?:direct whisper|copy whisper|whisper|enviar mensagem|sussurr)");
 re!(VENDA, r"(?i)^(?:asking price|exact price|fixed price|listing price|buyout|fee|listed|preço|travel to hideout|direct whisper|whisper|verified|copy|filter by)");
 re!(SO_NUMERO, r"^[+-]?\d[\d.,]*\s*%?(?:\s*\([+-]?\d+\s*%?\)?|\s*/\s*(\d[\d.,]*))?$");
 /// Rótulos do painel do personagem com o número da mesma linha ou logo embaixo. O que não apareceu fica de fora.

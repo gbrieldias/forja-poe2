@@ -59,9 +59,15 @@ A tela do jogo mostra o DPS da habilidade, não a Rage. Com o DPS e o nível lid
 ## O que comprar
 
 - **Únicos:** os que o poe.ninja lista na liga, cada um simulado inteiro no espaço, com o valor do meio de cada atributo que varia e sem runas. Preço médio da mesma base, sem corrupção.
-- **Rara sugerida:** a base da peça em uso (ou uma do mesmo tipo que aceite atributos) com os que mais rendem no objetivo, de dois até seis, no máximo três prefixos e três sufixos, no menor valor do melhor tier. Para no primeiro conjunto que alcança o ganho pedido sem sacrificar nada.
-- **Mínimo da busca no site:** pontos da peça montada, menos o ganho real dela, mais o ganho pedido. Medido em nove espaços de uma build: nas peças em que todo atributo tem filtro no site, o previsto ficou a até 1,5 ponto do real. Com um atributo sem filtro, ele prevê de 4 a 12 pontos a menos do que a peça dá. É uma estimativa: o valor exato sai ao colar o anúncio.
+- **Rara possível:** uma peça montada com atributos que o jogo permite na base, até três prefixos e três sufixos. São três contas inteiras: no menor valor do melhor tier, nos tiers do meio e nos valores máximos.
+- **Peso de cada atributo:** o ganho medido dividido pelo valor em que ele foi medido, corrigido pelas raras que ficariam no topo da pesquisa (ITEM_OPTIMIZER.md). O peso só acha candidatos; quem julga é a conta da peça inteira.
+- **Mínimo de pontos:** reta entre pontos e ganho em 36 raras sorteadas e calculadas, no ganho pedido, com folga do tamanho do erro dela.
+- **Regras da Forja, não do Path of Building:** os pesos do objetivo "Recomendado pela Forja" (dano 1, vida efetiva 0,5, maior golpe 0,5) e a troca do maior ganho por um que dê 85% dele por metade do preço.
 - **Troca:** alguma medida com peso no objetivo cai 5% ou mais.
+
+## Perigo da Waystone
+
+Cada modificador que o Path of Building sabe calcular entra na conta dele: dano extra por elemento, dano, crítico, penetração, máximo de resistência, recuperação. O resultado é quantos golpes a build aguenta a menos. A partir de 15% a menos é cuidado e, de 35%, perigo: esses cortes são da Forja. O que não vira número (velocidade, veneno, chão com efeito) aparece como aviso em texto. Modificador desconhecido impede o "pode fazer".
 
 ## Dados lidos da tela
 
@@ -80,6 +86,17 @@ O nível mostrado no jogo já tem os bônus das peças. O programa testa os nív
 ## Medidas e ganho
 
 As 29 medidas de `shared/objetivos.ts` são números do Path of Building, sem conta nova, fora o Ambush completo e as estimativas de Herald e Archon of Chayula, descritos abaixo. Com ele no objetivo, cada atributo é medido pelo mesmo cálculo da peça inteira. O ganho no objetivo é só a média das variações com os pesos da pessoa. "Dano das outras habilidades" soma o dano de cada habilidade da build e só é calculado quando o objetivo pede.
+
+## Valor estimado de um item
+
+Não é conta do Path of Building nem olha para a build. Sai dos anúncios que a pessoa trouxe (`estima`, em `shared/anuncios.ts`), pela regra do Guia do Exilado 0.12 (MIT):
+
+- **Um preço por vendedor**, o mais baixo dele, em Divine Orb pela cotação do poe.ninja. Moeda sem cotação não entra; se for a maioria, não há estimativa.
+- **Isca:** com mais de 3 vendedores, o preço abaixo da metade do seguinte sai. No máximo dois.
+- **Valor:** o do meio entre os dez mais baratos que sobram. **Faixa:** do mais barato até três quartos deles.
+- **Confiança:** alta com 8 vendedores ou mais, 20 anúncios no site e a faixa até o dobro; média até quatro vezes; baixa acima disso; com menos de 4 vendedores, dados insuficientes.
+
+São os preços pedidos, não os pagos. Os limites (metade, 8, 20, dobro) são regras práticas, não medidas em vendas de verdade.
 
 ## O que a Forja acrescenta
 

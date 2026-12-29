@@ -7,6 +7,7 @@ import { Forja } from '../builds/forja';
 import { pagina } from '../builds/mobalytics';
 import * as pob from '../builds/pasta-pob';
 import { reserva, rotulo } from '../../../shared/constantes';
+import { contexto, type Areas, type Contexto } from '../../../shared/contexto';
 import { acha, nomeValido, RegistroJogo } from '../client-log/registro-jogo';
 import * as copia from '../clipboard/item';
 import { recorte } from '../game/foto-janela';
@@ -38,7 +39,7 @@ import { projeto, Versao } from '../services/versao';
 import { Teclas } from '../shortcuts/teclas';
 import { abreSite, manda, registraEsquema, serveTelas } from '../windows/comum';
 import { avisaBandeja, bandeja } from '../windows/bandeja';
-import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoSouber, traz } from '../windows/mercado';
+import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoSouber, traz, escondeMercado, pesquisaAberta, quandoTrazer } from '../windows/mercado';
 import { criaPrincipal } from '../windows/principal';
 import { poeVidro, temVidro } from '../windows/vidro';
 
@@ -109,6 +110,7 @@ function inicia(): void {
   nativeTheme.on('updated', () => { const v = temVidro(); if (v !== forja.vidro) { forja.vidro = v; espalha('estado', { vidro: v }); forja.emit('ajustes', forja.aj); } });
   forja.on('muda', (e) => espalha('estado', e));
   forja.on('melhoria', (e) => espalha('melhoria', e));
+  forja.on('analise', (e) => espalha('analise', e));
   const novas = () => novidades(leGuardadas(path.join(__dirname, 'novidades.json')), app.getVersion(), forja.novidadesVistas);
   const versao = new Versao({
     atual: app.getVersion(), repo: projeto((JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as { repository?: { url?: string } }).repository?.url),
@@ -174,6 +176,9 @@ function inicia(): void {
   const copiou = async (texto: string): Promise<void> => {
     const t0 = Date.now(), n = ++vez, origem: OrigemItem = { de: 'copiado', duvidas: [] };
     const guarda = (r: { comp: Comparacao } | { preco: Preco }): void => { copiados = poeCopia(copiados, { id: ++idCopia, ...resumeCopia(texto, Date.now(), r) }); espalha('copiados', copiados); };
+    // Waystone não se veste: o que importa é o perigo dela para esta build
+    const mapa = await forja.waystone(texto).catch((e: Error) => { anota(`Waystone copiada sem leitura: ${e.message}`); return null; });
+    if (mapa) { if (n === vez && jogo.naFrente) { await painel.mostra({ tipo: 'waystone', aviso: mapa, origem }); sobreo = Date.now(); } return; }
     const comp = forja.perfil ? await forja.compara({ texto }).catch(() => null) : null;
     let c: Cena;
     if (comp?.op.length) { guarda({ comp }); c = { tipo: 'comparar', comp, origem, ms: Date.now() - t0 }; }
@@ -191,7 +196,7 @@ function inicia(): void {
     if (!jogo.naFrente || !forja.aj.painel || !forja.aj.aoCopiar) return copia.vigia.naoOlhes();
     // quem abriu sozinho sai sozinho, a menos que o mouse esteja nele
     if (sobreo && painel.aberto && painel.comMouse()) sobreo = Date.now();
-    if (sobreo && Date.now() - sobreo > SAI_MS) { sobreo = 0; if (painel.cena?.tipo === 'comparar' || painel.cena?.tipo === 'preco') painel.esconde(); }
+    if (sobreo && Date.now() - sobreo > SAI_MS) { sobreo = 0; if (['comparar', 'preco', 'waystone'].includes(painel.cena?.tipo ?? '')) painel.esconde(); }
     if (olhando) return;
     olhando = true;
     void copia.vigia.olha().then((t) => { olhando = false; if (t) void copiou(t); }, () => { olhando = false; });
@@ -242,7 +247,7 @@ function inicia(): void {
       case 'arvore':
         if (!forja.estado().referencia && !forja.estado().minha) return void painel.mostra(aviso('Árvore', 'Carregue a sua build ou uma referência no programa. A árvore mostra os pontos dela por cima da do jogo.', 'alerta'));
         return void arvore.alterna().then(encaixa);
-      case 'comparar': return void cena('Comparando a peça', async () => { const i = await item(); return { tipo: 'comparar', comp: await forja.compara({ texto: i.texto }), origem: i.origem, ms: i.ms }; });
+      case 'comparar': return void cena('Comparando a peça', async () => { const i = await item(), w = await forja.waystone(i.texto); if (w) return { tipo: 'waystone', aviso: w, origem: i.origem }; return { tipo: 'comparar', comp: await forja.compara({ texto: i.texto }), origem: i.origem, ms: i.ms }; });
       case 'preco': return void cena('Preço do item', async () => {
         // primeiro o item, enquanto o mouse está nele; a internet só depois
         const i = await item(true);
@@ -271,10 +276,17 @@ function inicia(): void {
         if (direto) forja.veste(direto.slot, c.raw);
         return { tipo: 'vestir', raw: c.raw, item: c.item, slot: direto?.slot ?? '', antes: direto?.atual ?? '', lugares, origem: i.origem };
       });
+      case 'craft': return void cena('O craft já saiu?', async () => {
+        if (!forja.aj.meta?.alvos.length) await forja.pronto('');
+        const i = await item();
+        // numa foto com dúvida, um número errado faria parar ou gastar à toa
+        if (i.origem.duvidas.length) throw new Error('A foto deixou dúvida em algum valor. Aperte Ctrl+C em cima da peça e depois a tecla de novo.');
+        return { tipo: 'craft', aviso: await forja.pronto(i.texto), origem: i.origem };
+      });
       case 'melhorar': return void cena('O que melhorar', async () => {
         const i = await item(), c = await forja.compara({ texto: i.texto }), slot = (c.op.find((o) => !reserva(o.slot, c.antes.conjunto)) ?? c.op[0])?.slot;
         if (!slot) throw new Error('Essa peça não entra em nenhum espaço da sua build.');
-        return { tipo: 'melhorar', slot, atual: (await forja.atual(slot)).info, rende: await forja.rende(slot, c.nivelPersonagem) };
+        return { tipo: 'melhorar', slot, atual: (await forja.atual(slot)).info, analise: await forja.analisa({ slot, nivel: c.nivelPersonagem, completa: false }) };
       });
       case 'ler': return void cena('Lendo a tela', async () => {
         const t = await foto('');
@@ -324,7 +336,7 @@ function inicia(): void {
   const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas, jogoAberto(), forja.aj.farm);
   /** Só com a leitura do registro ligada em Ajustes. */
   const olhaMapas = (): Promise<void> => (lendoMapas ??= (async () => {
-    const antes = textoMapas;
+    const antes = textoMapas, onde = regMapas.area?.t, quem = regMapas.eu?.t;
     let mudou = mapas.carrega();
     if (!forja.aj.registro) textoMapas = 'desligado';
     else try {
@@ -332,7 +344,22 @@ function inicia(): void {
       if (a) { mudou = (await regMapas.segue(a)) || mudou; textoMapas = ''; } else textoMapas = 'Não achei o registro do jogo. Escolha o Client.txt em Ajustes.';
     } catch (e) { textoMapas = `Não consegui ler o registro do jogo: ${(e as Error).message}`; }
     if (mudou || antes !== textoMapas) espalha('mapas', estadoMapas());
+    if (mudou || antes !== textoMapas || onde !== regMapas.area?.t || quem !== regMapas.eu?.t) avisaContexto();
   })().finally(() => { lendoMapas = null; }));
+  // ---------- o que se sabe do jogo ----------
+  const areas = JSON.parse(readFileSync(path.join(dados, 'mapas', 'campanha.json'), 'utf8')) as Areas;
+  const veContexto = (): Contexto => {
+    const p = forja.perfil, m = forja.b.mercado, q = jogo.janela ? jogo.area() : null, f = forja.estado();
+    return contexto({
+      aberto: jogoAberto(), vista: jogo.janela !== 0, naFrente: jogo.naFrente, janela: q ? { l: q.l, a: q.a } : null, logTexto: !forja.aj.registro ? 'Desligado em Ajustes.' : textoMapas || 'Ainda não lido.',
+      log: !forja.aj.registro || textoMapas || !regMapas.visto ? null : { erro: '', pt: regMapas.pt, sabeIdioma: regMapas.sabeIdioma, area: regMapas.area && { ...regMapas.area, t: regMapas.area.t * 1000 }, eu: regMapas.eu && { ...regMapas.eu, t: regMapas.eu.t * 1000 }, mapa: !!regMapas.aqui },
+      build: p && { nome: p.nome, personagem: p.origem.tipo === 'jogo' ? p.origem.ref : '', classe: f.resumo?.classe ?? '', asc: f.resumo?.asc ?? '', nivel: p.nivel ?? f.resumo?.nivel ?? 0 },
+      guia: f.referencia?.nome ?? '', liga: m || forja.aj.liga ? { nome: forja.ligaAtual(), escolhida: !!forja.aj.liga } : null, painel: forja.aj.painel, teclasRuins: forja.teclasRuins.length,
+    }, areas, mapas.nomesDasAreas());
+  };
+  let ctxAntes = '', ctxT: NodeJS.Timeout | null = null;
+  /** Chamado quando algum sinal muda, nunca de tempos em tempos. Vários juntos viram um aviso só, e nada é mandado se nada mudou. */
+  const avisaContexto = (): void => { ctxT ??= setTimeout(() => { ctxT = null; const c = veContexto(), k = JSON.stringify([c.campos, c.partes]); if (k !== ctxAntes) { ctxAntes = k; espalha('contexto', c); } }, 150); };
   // sozinho, só com o jogo na frente; fora disso, quando a pessoa abre uma das telas ou muda o ajuste
   const relogioMapas = setInterval(() => { if (jogo.naFrente || forja.aj.registro === (textoMapas === 'desligado')) void olhaMapas(); }, 2000);
   // um patch não espera versão nova: as regras de farm e a ordem do Atlas são conferidas ao abrir e a cada seis horas
@@ -365,11 +392,14 @@ function inicia(): void {
     if (!sim) temploJogo.fecha();
     if (!sim && !painel.aberto) jogo.segue(false);
     espalha('estado', { jogo: forja.jogoEstado, teclasRuins: forja.teclasRuins });
+    avisaContexto();
   };
+  forja.on('muda', avisaContexto);
   jogo.on('frente', frente);
   jogo.on('andou', () => { painel.acompanha(); arvore.acompanha(); temploJogo.acompanha(); quadro.acompanha(); });
   const escuta = () => { if (forja.aj.painel) jogo.liga(); else { jogo.desliga(); painel.destroi(); arvore.fecha(); temploJogo.fecha(); quadro.fechouJogo(); } };
   forja.on('ajustes', () => {
+    avisaContexto();
     ociosa();
     escuta();
     if (jogo.naFrente) { forja.teclasRuins = teclas.prende(forja.aj.teclas, forja.aj.segura ? jogo.janela : 0); espalha('estado', { teclasRuins: forja.teclasRuins }); void registroLiga(); }
@@ -379,9 +409,12 @@ function inicia(): void {
   });
 
   // ---------- pedidos das telas ----------
-  const mercado = (url: string): Promise<void> => (forja.aj.mercadoEm === 'navegador' ? abreSite(url) : abreMercado(url, jogo.naFrente || (painel.aberto && !painel.teste), (u) => void abreSite(u).catch(() => undefined)));
+  const mercado = (url: string, mais = false, so = false): Promise<void> => (forja.aj.mercadoEm === 'navegador' ? abreSite(url) : abreMercado(url, jogo.naFrente || (painel.aberto && !painel.teste), (u) => void abreSite(u).catch(() => undefined), mais, so));
   /** O que fazer com os anúncios copiados na janela do mercado: depende de onde a pesquisa saiu. */
-  let destino: { para: 'melhorar' | 'preco'; slot: string } = { para: 'melhorar', slot: '' };
+  let destino: { para: 'melhorar' | 'preco'; slot: string; url: string; painel: boolean } = { para: 'melhorar', slot: '', url: '', painel: false };
+  /** Do site de volta para onde a pesquisa começou: o painel no jogo ou a janela da Forja. */
+  const mostraResultado = (): void => { if (destino.painel) { escondeMercado(); jogo.volta(); return; } if (destino.para === 'preco') escondeMercado(); volta(); if (destino.para !== 'preco') manda(janela, 'rota', 'melhorar'); };
+  quandoTrazer(() => { if (destino.para === 'preco') mostraResultado(); });
   quandoCopiar(async () => {
     // o navegador põe o texto na área de transferência depois da tecla, e uma página grande demora
     const era = copia.vezAgora();
@@ -389,8 +422,9 @@ function inicia(): void {
     if (copia.vezAgora() === era) return '';
     await new Promise((r) => setTimeout(r, 40));
     const t = await copia.pagina();
+    copia.jaVisto();
     if (!t) return '';
-    if (destino.para === 'preco') { const r = await forja.precosCopiados(t); espalha('anuncios', r); return `${r.itens.length === 1 ? '1 preço levado' : `${r.itens.length} preços levados`} para a Forja`; }
+    if (destino.para === 'preco') { const r = await forja.precosCopiados(t, pesquisaAberta() || destino.url); espalha('anuncios', r); return r.itens.length ? `${r.entraram === 1 ? '1 anúncio novo levado' : `${r.entraram} anúncios novos levados`} para a Forja` : 'Nenhum destes anúncios tem preço'; }
     const r = await forja.melhorias.avalia(t, destino.slot);
     return `${r.novos === 1 ? '1 peça nova' : `${r.novos} peças novas`} na Forja${r.achados > r.novos ? `, ${r.achados - r.novos} já estavam lá` : ''}${r.semOrdem ? '. Para as melhores, clique em "Sum" num anúncio e traga de novo' : ''}`;
   });
@@ -445,21 +479,28 @@ function inicia(): void {
     'suportes.mede': ({ alvo, suportes, i, de }) => forja.rendeSuportes(alvo, suportes, i, de),
     'suportes.usa': ({ alvo, suportes }) => forja.usaSuportes(alvo, suportes),
     'item.craft': ({ raw }) => forja.craft(raw),
+    'item.waystone': ({ texto }) => forja.waystone(texto),
+    'craft.pronto': ({ texto }) => forja.pronto(texto),
     'item.cabe': (a) => forja.cabe(a),
     'melhora.rende': ({ slot, nivel }) => forja.rende(slot, nivel),
     'melhora.passos': () => forja.passos(),
     'melhora.compras': async (a) => { await forja.mercadoVelho(); return forja.compras(a); },
-    'melhora.alvo': (a) => forja.rara(a),
     'melhora.ordem': async ({ fixo }) => { await forja.mercadoVelho().catch(() => undefined); await olhaMapas(); return forja.ordemTroca(estadoMapas(), fixo); },
+    'melhora.analisa': (a) => forja.analisa(a),
     'melhora.minhas': ({ slot }) => forja.minhas(slot),
-    'melhora.busca': (a) => forja.busca(a),
     'melhora.filtros': ({ filtros }) => forja.filtros(filtros),
     'melhora.avalia': ({ texto, slot }) => forja.melhorias.avalia(texto, slot),
     'melhora.estado': () => forja.melhorias.estado(),
     'melhora.refaz': () => forja.melhorias.refaz(),
-    'melhora.para': () => forja.melhorias.para(),
+    'melhora.cancela': () => forja.paraAnalise(),
+    'melhora.para': () => { forja.paraAnalise(); forja.melhorias.para(); },
     'melhora.tira': ({ id }) => forja.melhorias.tira(id),
-    'preco.anuncios': ({ texto }) => forja.precosCopiados(texto),
+    'preco.anuncios': ({ texto, link }) => forja.precosCopiados(texto, link),
+    'jogo.contexto': async () => { if (forja.aj.registro) await olhaMapas(); return veContexto(); },
+    'preco.guardados': ({ link }) => forja.guardados(link),
+    'preco.esquece': ({ link }) => { forja.esquecePreco(link); return null; },
+    'preco.vigia': (a) => { forja.vigia(a); return null; },
+    'preco.larga': ({ id }) => { forja.largaVigia(id); return null; },
     'preco.consulta': async ({ texto }) => { await forja.mercadoVelho(); return forja.preco(texto); },
     'preco.link': (a) => forja.precoLink(a),
     'mercado.atualiza': () => forja.mercado(),
@@ -486,11 +527,11 @@ function inicia(): void {
     },
     'motor.para': () => forja.para(),
     abre: ({ url }) => abreSite(url),
-    'mercado.abre': ({ url, para, slot }) => { destino = { para: para ?? 'preco', slot: slot ?? '' }; return mercado(url); },
+    'mercado.abre': ({ url, para, slot, fora, mais }) => { if (fora) return abreSite(url); destino = { para: para ?? 'preco', slot: slot ?? '', url, painel: painel.aberto && !painel.teste }; return mercado(url, mais, forja.aj.trazSo && destino.para === 'preco' && !mais); },
     'mercado.entra': () => { destino = { ...destino, slot: '' }; return mercado(`https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(forja.ligaAtual())}`); },
     'mercado.barra': () => barraMercado(),
     'mercado.traz': () => traz(),
-    'mercado.ver': () => { volta(); manda(janela, 'rota', destino.para === 'preco' ? 'precos' : 'melhorar'); },
+    'mercado.ver': () => mostraResultado(),
     'mercado.anda': ({ o }) => andaMercado(o),
     'mercado.esquece': () => esqueceMercado(),
     'gema.texto': ({ nome }) => textoDaGema(dados, nome),
@@ -522,8 +563,9 @@ function inicia(): void {
     'mapas.tablet': ({ farm, nivel, i }) => {
       const t = mapas.escolha({ id: farm, nivel })?.versao.tablets[i];
       if (!t) throw new Error('Este Tablet saiu do guia. Abra a tela Farm de novo.');
-      destino = { para: 'preco', slot: '' };
-      return mercado(tabletNaLoja(forja.ligaAtual(), t, forja.cotacao()));
+      const url = tabletNaLoja(forja.ligaAtual(), t, forja.cotacao());
+      destino = { para: 'preco', slot: '', url, painel: false };
+      return mercado(url);
     },
     'mapas.ponto': ({ nos, tem }) => { mapas.ponto(nos, tem); espalha('mapas', estadoMapas()); },
     'mapas.marca': ({ id }) => { mapas.marca(id); espalha('mapas', estadoMapas()); },

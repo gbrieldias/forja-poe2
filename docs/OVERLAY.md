@@ -4,10 +4,11 @@
 |---|---|
 | Alt+B | sua build: visão geral, gemas, peças, passivas, números, fases, notas, diferenças |
 | Alt+T | árvore da referência por cima da do jogo |
-| Ctrl+Shift+C | avaliar a peça embaixo do mouse, a começar pela build; valor e crafting nas outras abas |
+| Ctrl+Shift+C | avaliar a peça embaixo do mouse, a começar pela build; valor e crafting nas outras abas. Em Waystone, o perigo dela para a build |
 | Ctrl+Shift+E | pôr na build a peça embaixo do mouse; pergunta o lugar quando há mais de um |
-| Ctrl+D | avaliar o item, a começar pelo valor; com o mercado do jogo aberto, a média dos preços da tela |
-| Alt+U | o que melhorar no espaço |
+| Ctrl+D | avaliar o item, a começar pelo valor, com a lista de anúncios e o valor estimado depois de trazidos; com o mercado do jogo aberto, a média dos preços da tela |
+| Alt+U | o que melhorar no espaço: o conselho, o que mais rende e a pesquisa recomendada |
+| Alt+C | a peça que está em craft já tem o que você escolheu? |
 | Alt+G, Alt+E, Alt+S | abre a build em gemas, peças ou números |
 | Alt+V | o tabuleiro do Vaal Temple: marca as cartas e mostra em que casa pôr cada uma; abre sempre no tamanho do painel completo |
 | Alt+N | mostrar ou tirar o quadro do que fazer agora |

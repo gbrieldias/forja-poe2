@@ -39,7 +39,7 @@ const medidas = (a: number, b: number): V<Record<string, number>> => (x) => { co
 export const objetivo = obj({ id: um([...OBJETIVOS.map((o) => o.id), PROPRIO]), pesos: medidas(0, 10), minimos: medidas(-1e9, 1e9) });
 const id = texto(80, 1);
 const res = ou(num(-60, 90));
-export const filtros = obj({ resist: obj({ fire: res, cold: res, lightning: res, chaos: res }), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), ganho: num(0, 1000), lugares: mapa(obj({ ilvl: num(0, 100), semCorrompido: sim, exige: lista((x) => stat(x), 12), fora: lista((x) => stat(x), 80) }), 20), mantem: mapa(lista((x) => idBusca(x), 20), 20) }, ['resist', 'mantem']);
+export const filtros = obj({ resist: obj({ fire: res, cold: res, lightning: res, chaos: res }), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), ganho: num(0, 1000), lugares: mapa(obj({ ilvl: num(0, 100), semCorrompido: sim, exige: lista((x) => stat(x), 12), fora: lista((x) => stat(x), 80) }), 20), mantem: mapa(lista((x) => idBusca(x), 20), 20), regras: obj({ atributos: sim, habilidades: sim, vida: sim, escudo: sim, defesa: ou(num(0, 100)), mesmaBase: sim, unicos: sim }) }, ['resist', 'mantem', 'regras']);
 const ESP = ESPACOS;
 const slot = um(ESP);
 /** no personagem montado aqui entram também frascos, patuás e joias */
@@ -48,6 +48,8 @@ const no = inteiro(1, 1e6), escolhidas = lista(obj({ no, op: no }, ['op']), 80),
 const item = texto(20_000, 1);
 /** uma página inteira de anúncios copiada */
 const pagina = texto(PAGINA_MAX, 1);
+/** só uma pesquisa do mercado oficial; vazio: os anúncios foram copiados sem pesquisar por aqui */
+const link: V<string> = (x) => { const u = texto(12_000)(x); return !u || /^https:\/\/pathofexile2\.com\/trade\/search\/poe2\/[^/\s]{1,120}\/[\w-]{1,11000}$/.test(u) ? u : erro('pesquisa'); };
 const runas = lista(texto(100, 1), 8);
 const suportes = lista(texto(100, 1), 8);
 const PROPS = ['dps', 'pdps', 'edps', 'aps', 'crit', 'ar', 'ev', 'es', 'ward', 'block', 'spirit', 'pseudo_total_life', 'pseudo_total_elemental_resistance', 'pseudo_total_chaos_resistance', 'map_iir', 'map_packsize', 'map_rare_monsters', 'map_magic_monsters', 'map_bonus', 'map_revives'] as const;
@@ -70,10 +72,12 @@ const nivelFarm = um(['barato', 'eficiente', 'melhor'] as const);
 const AJ: Record<string, V<unknown>> = {
   painel: sim, copia: sim, aoCopiar: sim, registro: sim, idioma: um(IDIOMAS.map((i) => i.id)), itensEm: um(['en', 'pt'] as const), liga: texto(60), ociosoMin: num(1, 120), aparencia: obj({ janela: num(0, 30), painel: num(0, 70), vidro: sim, efeitos: num(0, 100), sombras: sim }), preso: sim,
   teclas: (x) => { const t = mapa(tecla, 20)(x); return Object.fromEntries(ACOES.filter((a) => a.id in t).map((a) => [a.id, t[a.id]])); },
-  modoPainel: um(['completo', 'compacto'] as const), animar: sim, menuCurto: sim, atualiza: sim, versaoNova: sim, modo: um(['simples', 'avancado'] as const), imagens: sim, mercadoEm: um(['janela', 'navegador'] as const), aoFechar: um(['bandeja', 'sair'] as const), zoom: um([0, 0.9, 1, 1.1, 1.25, 1.5] as const),
+  modoPainel: um(['completo', 'compacto'] as const), animar: sim, menuCurto: sim, atualiza: sim, versaoNova: sim, modo: um(['simples', 'avancado'] as const), imagens: sim, mercadoEm: um(['janela', 'navegador'] as const), trazSo: sim, folga: num(0, 90), moedaRef: um(['auto', 'divine', 'exalted', 'chaos'] as const), aoFechar: um(['bandeja', 'sair'] as const), zoom: um([0, 0.9, 1, 1.1, 1.25, 1.5] as const),
   arvore: obj({ x: num(-30000, 30000), y: num(-30000, 30000), escala: num(0.3, 6), opacidade: num(0.2, 1), acompanha: sim, oculta: lista(um(['falta', 'igual', 'sobra', 'futura', 'outra', 'especial'] as const), 6) }, ['oculta']),
   agora: obj({ abre: sim, mini: sim, x: num(0, 1), y: num(0, 1) }),
   farm: obj({ id: texto(40), nivel: nivelFarm }),
+  nunca: lista((x) => (/^[a-z-]{2,30}$/.test(texto(30, 1)(x)) ? (x as string) : erro('modificador')), 60),
+  meta: ou(obj({ alvos: lista(obj({ id: texto(120, 1), nome: texto(200, 1), ate: texto(400, 1), nivel: inteiro(0, 100), tier: inteiro(1, 100) }), 6), precisa: inteiro(1, 6), tipo: texto(40, 1) })),
   segura: sim, lugar: obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(320, 1600), a: num(200, 2000) }),
   regua: obj({ excelente: num(0, 1000), significativo: num(0, 1000), upgrade: num(0, 1000), marginal: num(0, 1000), res_min: num(-60, 90) }),
 };
@@ -128,21 +132,28 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'suportes.usa': obj({ alvo: texto(120, 1), suportes }),
   'runas.mede': obj({ slot, runas, i: inteiro(0, 7) }),
   'item.craft': obj({ raw: item }),
+  'item.waystone': obj({ texto: item }),
+  'craft.pronto': obj({ texto: item }),
   'item.cabe': obj({ slot, raw: item, tipo: um(['Prefix', 'Suffix'] as const), nivel: num(1, 100) }),
   'melhora.rende': obj({ slot, nivel: num(1, 100) }),
   'melhora.passos': nada,
   'melhora.ordem': obj({ fixo: sim }),
   'melhora.compras': obj({ slot, teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100) }),
-  'melhora.alvo': obj({ slot, nivel: num(1, 100), ganho: num(0, 1000), exige: lista(stat, 12), fora: lista(stat, 80) }),
+  'melhora.analisa': obj({ slot, nivel: num(1, 100), completa: sim }),
   'melhora.minhas': obj({ slot }),
-  'melhora.busca': obj({ slot, categoria: texto(40, 1), teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100), objetivo, liga: texto(60, 1), ilvl_min: num(0, 100), sem_corrompido: sim, exige: lista(stat, 12), fora: lista(stat, 80), ganho: num(0, 1000) }),
   'melhora.filtros': obj({ filtros: ou(filtros) }),
   'melhora.avalia': obj({ texto: pagina, slot: um(['', ...ESP] as const) }),
   'melhora.estado': nada,
   'melhora.refaz': nada,
   'melhora.para': nada,
+  'melhora.cancela': nada,
   'melhora.tira': obj({ id: ou(id) }),
-  'preco.anuncios': obj({ texto: pagina }),
+  'preco.anuncios': obj({ texto: pagina, link }),
+  'jogo.contexto': nada,
+  'preco.guardados': obj({ link }),
+  'preco.esquece': obj({ link }),
+  'preco.vigia': obj({ nome: texto(120, 1), link, limite: (x) => { if (x === null) return null; const l = Array.isArray(x) && x.length === 2 ? x : erro('limite'); return [num(0.0001, 1e6)(l[0]), um(['divine', 'exalted', 'chaos'] as const)(l[1])]; } }),
+  'preco.larga': obj({ id }),
   'preco.consulta': obj({ texto: item }),
   'preco.link': obj({ filtro: obj({
     props: lista(obj({ id: um(PROPS), min: valor, max: valor }), 20), linhas: lista(obj({ ids: lista(statTipo, 8), min: valor, max: valor }), 20), categoria: ou(texto(40)), base: texto(80),
@@ -163,7 +174,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'ajustes.pastaPob': nada,
   'motor.para': nada,
   abre: obj({ url: texto(12_000, 8) }),
-  'mercado.abre': obj({ url: texto(12_000, 8), para: um(['melhorar', 'preco'] as const), slot: um(['', ...ESP] as const) }, ['para', 'slot']),
+  'mercado.abre': obj({ url: texto(12_000, 8), para: um(['melhorar', 'preco'] as const), slot: um(['', ...ESP] as const), fora: sim, mais: sim }, ['para', 'slot', 'fora', 'mais']),
   'mercado.entra': nada,
   'mercado.barra': nada,
   'mercado.traz': nada,

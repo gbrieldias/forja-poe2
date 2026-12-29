@@ -20,9 +20,9 @@ const dobra = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
       <button class="bt" [attr.aria-pressed]="asc()" (click)="troca()">Ascendência</button><button class="bt" (click)="asc.set(false); centra()">Enquadrar</button>
       @if (arte() && temRef() && temMinha() && !mini()) { <button class="bt" [attr.aria-pressed]="compara()" (click)="mudaCompara()">Comparar com o guia</button> }
       @if (podeEditar()) { <button class="bt" [class.prim]="editando()" [attr.aria-pressed]="editando()" (click)="editando.set(!editando())"><f-icone n="lapis" [t]="14" />{{ editando() ? 'Editando' : 'Editar' }}</button>
-        @if (editando()) { <select aria-label="Marcar para qual conjunto de armas" (change)="conjunto.set($any(+$any($event.target).value))"><option value="0">Para qualquer arma</option><option value="1">Só no conjunto 1</option><option value="2">Só no conjunto 2</option>@if (loja.e().perfil?.jogo?.set3) { <option value="3">Só no conjunto 3</option> }</select><button class="bt" [disabled]="!loja.e().perfil!.mudancas.length" (click)="desfaz()"><f-icone n="desfaz" [t]="14" />Desfazer</button> } }
+        @if (editando()) { <select aria-label="Marcar para qual conjunto de armas" (change)="conjunto.set($any(+$any($event.target).value))"><option value="0">Para qualquer arma</option><option value="1">Só no conjunto 1</option><option value="2">Só no conjunto 2</option>@if (extras()?.saldo?.conjuntos === 3) { <option value="3">Só no conjunto 3</option> }</select><button class="bt" [disabled]="!loja.e().perfil!.mudancas.length" (click)="desfaz()"><f-icone n="desfaz" [t]="14" />Desfazer</button> } }
       <button class="bt so" title="Afastar" aria-label="Afastar" (click)="zoom(1 / 1.3)"><f-icone n="minimiza" [t]="14" /></button><button class="bt so" title="Aproximar" aria-label="Aproximar" (click)="zoom(1.3)"><f-icone n="mais" [t]="14" /></button>
-      <ul class="legenda">@if (arte() && !compara()) { @if (comConjunto()) { <li><i [style.background]="corConjunto[1]"></i>só no conjunto 1</li><li><i [style.background]="corConjunto[2]"></i>só no conjunto 2</li> } } @else { @if (temRef()) { @if (temMinha()) { <li><i [style.background]="cor.falta"></i>pegar</li><li><i [style.background]="cor.igual"></i>já tem</li><li><i [style.background]="cor.sobra"></i>só na sua</li> } @else { <li><i [style.background]="cor.falta"></i>referência</li> } @if (outras().length) { <li><i [style.background]="cor.outra"></i>outras fases do guia</li> } } @else { <li><i [style.background]="cor.igual"></i>sua build</li> }@if (!arte()) { <li><i [style.background]="especial"></i>chave, joia ou ascendência</li> } }</ul>
+      <ul class="legenda">@if (arte() && !compara()) { @if (comConjunto()) { <li><i [style.background]="corConjunto[1]"></i>só no conjunto 1</li><li><i [style.background]="corConjunto[2]"></i>só no conjunto 2</li>@if (extras()?.saldo?.conjuntos === 3) { <li><i [style.background]="corConjunto[3]"></i>só no conjunto 3</li> } } } @else { @if (temRef()) { @if (temMinha()) { <li><i [style.background]="cor.falta"></i>pegar</li><li><i [style.background]="cor.igual"></i>já tem</li><li><i [style.background]="cor.sobra"></i>só na sua</li> } @else { <li><i [style.background]="cor.falta"></i>referência</li> } @if (outras().length) { <li><i [style.background]="cor.outra"></i>outras fases do guia</li> } } @else { <li><i [style.background]="cor.igual"></i>sua build</li> }@if (!arte()) { <li><i [style.background]="especial"></i>chave, joia ou ascendência</li> } }</ul>
     </div>
     <div class="tela" #caixa><canvas #cv (pointerdown)="pega($event)" (pointermove)="move($event)" [class.clica]="editando()" (pointerup)="solta($event)" (pointercancel)="arrasto = null" (pointerleave)="sai()" (wheel)="roda($event)"></canvas>
       @if (!dados()) { <p class="fraco meio">Abrindo a árvore…</p> }
@@ -42,7 +42,7 @@ export class VistaArvore implements OnDestroy {
   protected readonly editando = linkedSignal(() => this.edita() && this.podeEditar());
   protected readonly conjunto = signal<Conjunto>(0);
   /** o registro mostra estes pontos, mas eles ainda não ligam na árvore */
-  private readonly extras = pedeExtras(this.loja);
+  protected readonly extras = pedeExtras(this.loja);
   protected readonly cor = CORES;
   protected readonly especial = ESPECIAL;
   protected readonly dados = signal<DadosArvore | null>(null);
@@ -54,7 +54,7 @@ export class VistaArvore implements OnDestroy {
   private readonly querComparar = signal(comparava);
   protected readonly compara = computed(() => this.temRef() && this.temMinha() && (this.mini() || this.querComparar()));
   protected readonly corConjunto = CORES_CONJUNTO;
-  protected readonly comConjunto = computed(() => { const p = (this.loja.e().minha ?? this.loja.fase())?.passivas; return !!(p?.set1.length || p?.set2.length); });
+  protected readonly comConjunto = computed(() => { const p = (this.loja.e().minha ?? this.loja.fase())?.passivas; return !!(p?.set1.length || p?.set2.length || this.loja.e().perfil?.jogo?.set3?.length); });
   protected readonly sobre = signal<NoArvore | null>(null);
   protected readonly dica = signal({ x: 0, y: 0 });
   private readonly vista = signal<Vista | null>(null);
@@ -63,7 +63,7 @@ export class VistaArvore implements OnDestroy {
   protected readonly temRef = computed(() => !!this.loja.fase()?.passivas);
   protected readonly temMinha = computed(() => !!this.loja.e().minha?.passivas);
   protected readonly outras = computed(() => this.loja.e().referencia?.fases.filter((f) => f !== this.loja.fase() && f.passivas) ?? []);
-  protected readonly nota = computed(() => (this.editando() ? 'Clique num ponto para marcar com o caminho até ele, ou para desmarcar. Cada clique é salvo.' : this.trazendo() ? 'Baixando as imagens da árvore, do Path of Building. São 73 MB, só na primeira vez.' : this.temRef() && !this.temMinha() ? 'Não sei a sua árvore atual: aqui aparece só a da referência.' : ''));
+  protected readonly nota = computed(() => (this.editando() ? this.conjunto() ? `Clique num ponto que só vale com o conjunto ${this.conjunto()}. O que depende dele vai junto.${this.extras()?.saldo?.passam ? ` Ainda ${this.extras()!.saldo.passam === 1 ? 'passa 1' : `passam ${this.extras()!.saldo.passam}`} do que cabe com uma arma na mão.` : ''}` : 'Clique num ponto para marcar com o caminho até ele, ou para desmarcar. Cada clique é salvo.' : this.trazendo() ? 'Baixando as imagens da árvore, do Path of Building. São 73 MB, só na primeira vez.' : this.temRef() && !this.temMinha() ? 'Não sei a sua árvore atual: aqui aparece só a da referência.' : ''));
   private readonly poe = computed((): CenarioPoe | null => { const d = this.dados(), a = this.arte(); return d && a && montaPoe(d, a, this.loja.e().minha, this.temRef() ? this.loja.fase() : null, this.outras(), this.loja.e().perfil?.jogo?.set3); });
   private readonly cena = computed(() => { const d = this.dados(); return this.poe() ?? (d ? monta(d, this.loja.e().minha, this.temRef() ? this.loja.fase() : null, this.outras(), this.asc()) : null); });
   protected readonly acha = computed(() => { const q = dobra(this.busca().trim()), c = this.cena(); return new Set(q.length < 2 || !c ? [] : c.arv.nos.filter((n) => visivel(c, n) && dobra([n.n, n.p, ...n.e].join(' ')).includes(q)).map((n) => n.i)); });

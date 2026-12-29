@@ -12,6 +12,8 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Atlas das ligas: conferir no jogo o que abre cada ponto preso, e achar os nomes em português dos pontos de liga.
 - [ ] Atualizar pelo GitHub a versão instalada. A portátil já foi conferida.
 - [ ] Trazer a lista de anúncios do site de verdade ("Trazer para a Forja") e conferir se todos são lidos. Até aqui o formato só foi testado com exemplos.
+- [ ] Comparar o valor estimado com vendas de verdade.
+- [ ] Quadro "O que a Forja sabe do jogo agora" durante uma partida: troca de personagem, campanha e hideout.
 - [ ] Entrar na conta na janela do mercado e pesquisar.
 - [ ] Com o jogo aberto: F5 para o hideout; copiar gemas nos dois modos de cópia; nível e passivas entrando sozinhos depois de jogar; refazer a árvore inteira e ver o que o registro grava.
 - [ ] Entrar no mercado, fechar a Forja e conferir depois de alguns dias se continua logado.
@@ -19,8 +21,18 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Comparar o DPS com o jogo em mais builds: hoje foi uma.
 - [ ] Ambush contra o jogo: o número da habilidade dentro e fora do Stealth, com a Darkness anotada.
 
+- [ ] Alt+C e Ctrl+Shift+C numa Waystone com o jogo aberto.
+- [ ] Melhorar uma peça com anúncios de verdade: quanto o ganho previsto pela pesquisa fica do ganho da peça trazida. Até aqui foi com mercado simulado.
+
 ## Depois
 
+- [ ] Melhorar uma peça: a análise de todas as peças leva cerca de 100 segundos num personagem completo. Dividir entre os dois motores.
+- [ ] Melhorar uma peça: duas trocas ao mesmo tempo (anel e amuleto, por exemplo). Hoje cada espaço é visto sozinho.
+- [ ] Preços por cima das recompensas do Ritual e da aba de moedas, por foto: faltam prints das duas telas.
+- [ ] Avisar quando o jogo foi aberto como administrador: os atalhos não chegam à Forja, e hoje ela não diz por quê.
+- [ ] Guia da campanha que anda sozinho pela área, em cima do ato que a Forja já sabe. Precisa de um roteiro próprio, conferido na 1.0.
+- [ ] Monitor ultrawide: o jogo desenha os painéis no 16:9 do meio; pôr os painéis da Forja ao lado deles.
+- [ ] Um só leitor do registro do jogo: hoje nível, mapas e personagem abrem o arquivo cada um por si.
 - [ ] Impale (Infiltrator, Weapon Mastery: Malice e gemas): o Path of Building ainda não calcula. É a maior falta do Shadow.
 - [ ] Master at Arms: dano que vem da arma arremessada.
 - [ ] Registro do jogo com o cliente em outros idiomas: mortes, AFK e a fala do Gateway só são lidos em inglês e português.
@@ -41,4 +53,4 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 ## Depende da Grinding Gear Games
 
 - [ ] Importar o personagem pela conta: o registro de programas novos está suspenso ([docs/API_GGG.md](docs/API_GGG.md)).
-- [ ] Buscar anúncios sem nenhum clique: não há endereço aberto para isso.
+- [ ] Buscar anúncios sem nenhum clique, e avisar na hora de um anúncio novo: não há endereço aberto para isso ([docs/API_GGG.md](docs/API_GGG.md)).

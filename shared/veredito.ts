@@ -1,7 +1,7 @@
 // Transforma duas contas do Path of Building (antes e depois) em conclusão e avisos, para o objetivo que a pessoa escolheu.
 import { dizAtributo, dizCadeia, dizEspirito, semAtributo } from './desliga';
 import { casas, medida, MEDIDAS, pedeDano, pontos, variacoes } from './objetivos';
-import type { Conta, Medida, MinimosResist, Objetivo, Regua, Selo, Veredito } from './tipos';
+import type { Conta, Medida, MinimosResist, Objetivo, Regras, Regua, Selo, Veredito } from './tipos';
 
 const NOME: Record<Selo, string> = {
   Excelente: 'Melhora muito', Significativo: 'Melhora bastante', Upgrade: 'Melhora', Marginal: 'Melhora pouco', Equivalente: 'Equivalente',
@@ -14,7 +14,11 @@ export const RESISTENCIAS = [['FireResist', 'fogo', 'fire'], ['ColdResist', 'fri
 export const minimosResist = (r: Regua, m?: MinimosResist): MinimosResist => m ?? { fire: r.res_min, cold: r.res_min, lightning: r.res_min, chaos: null };
 export interface Contexto { nivelItem: number; nivelPersonagem: number; perde: string[]; regua: Regua; objetivo: Objetivo; resist?: MinimosResist;
   /** os pontos de atributo do personagem ainda não foram conferidos com o jogo */
-  incerto?: boolean }
+  incerto?: boolean;
+  /** o que a pessoa não deixa a troca tirar */
+  regras?: Regras;
+  /** a base da peça nova, quando ela é outra */
+  outraBase?: string; unico?: boolean }
 
 export function julga(a: Conta, n: Conta, c: Contexto): Veredito {
   const quebra: string[] = [], alertas: string[] = [], motivos: string[] = [], faltam: string[] = [];
@@ -38,7 +42,12 @@ export function julga(a: Conta, n: Conta, c: Contexto): Veredito {
   if (fi(n, 'ManaUnreserved') < of(n, 'ManaCost') && fi(a, 'ManaUnreserved') >= of(a, 'ManaCost')) quebra.push('A mana livre não paga mais um uso da habilidade');
   if (n.cai) alertas.push(`${n.cai} sai junto: sem essa combinação, a outra mão não pode ficar ocupada`);
   if (n.dps <= 0 && a.dps > 0 && !quebra.length) quebra.push('A habilidade principal deixa de causar dano');
-  for (const p of c.perde) alertas.push(`Desliga ${p}`);
+  const g = c.regras;
+  for (const p of c.perde) (g?.habilidades ? faltam : alertas).push(`Desliga ${p}`);
+  if (g?.mesmaBase && c.outraBase) faltam.push(`É de outra base: ${c.outraBase}`);
+  if (g && !g.unicos && c.unico) faltam.push('É um item único, e você pediu para não ver únicos');
+  for (const [liga, k, t] of [[g?.vida, 'Life', 'A vida'], [g?.escudo, 'EnergyShield', 'O escudo de energia']] as const) if (liga && Math.round(fi(n, k)) < Math.round(fi(a, k))) faltam.push(`${t} cai de ${n0(fi(a, k))} para ${n0(fi(n, k))}`);
+  if (g?.defesa != null && fi(n, 'TotalEHP') < fi(a, 'TotalEHP') * (1 - g.defesa / 100) - 1e-6) faltam.push(`A vida efetiva (EHP) cai ${n0((1 - fi(n, 'TotalEHP') / fi(a, 'TotalEHP')) * 100, 1)}%, e o limite pedido é ${n0(g.defesa, 1)}%`);
   // derrubar resistência reprova a peça, por mais dano que ela dê; quem já estava abaixo só não pode piorar
   const minimos = minimosResist(c.regua, c.resist);
   for (const [k, t, id] of RESISTENCIAS) {

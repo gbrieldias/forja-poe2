@@ -73,16 +73,29 @@ export class RegistroJogo {
     } catch { this.estado(false); } finally { this.lendo = false; }
   }
 }
-/** Lugares comuns de instalação, sem varrer o disco. */
-export async function acha(pastaJogo: string): Promise<string> {
-  const P = ['C:\\Program Files (x86)', 'C:\\Program Files', 'D:', 'E:'];
-  const l = [pastaJogo, ...P.flatMap((p) => [`${p}\\Grinding Gear Games\\Path of Exile 2`, `${p}\\Steam\\steamapps\\common\\Path of Exile 2`, `${p}\\SteamLibrary\\steamapps\\common\\Path of Exile 2`, `${p}\\Epic Games\\PathOfExile2`])].filter(Boolean);
-  for (const lib of await fs.readFile('C:\\Program Files (x86)\\Steam\\steamapps\\libraryfolders.vdf', 'utf8').then((t) => [...t.matchAll(/"path"\s+"([^"]+)"/g)].map((m) => m[1].replace(/\\\\/g, '\\')), () => [])) l.push(`${lib}\\steamapps\\common\\Path of Exile 2`);
-  const v: { a: string; m: number }[] = [];
-  for (const p of new Set(l)) for (const n of ['Client.txt', 'KakaoClient.txt', 'LatestClient.txt']) {
-    const a = path.join(p, 'logs', n), s = await fs.stat(a).catch(() => null);
+const NOMES = ['Client.txt', 'KakaoClient.txt', 'LatestClient.txt'], JOGO = 'Path of Exile 2';
+/** Um disco de rede desligado demora a responder: ele não segura a procura. */
+const comPrazo = <T>(p: Promise<T>, ms: number): Promise<T | null> => new Promise((ok) => { const t = setTimeout(() => ok(null), ms); p.then((v) => { clearTimeout(t); ok(v); }, () => { clearTimeout(t); ok(null); }); });
+async function maisNovo(pastas: string[]): Promise<string> {
+  const v = (await Promise.all(pastas.flatMap((p) => NOMES.map(async (n) => {
+    const a = path.join(p, 'logs', n), s = await comPrazo(fs.stat(a), 2500);
     // o LatestClient.txt só tem a sessão de agora: vale quando o outro foi abandonado há mais de um dia
-    if (s) v.push({ a, m: s.mtimeMs - (n.startsWith('Latest') ? 86_400_000 : 0) });
-  }
+    return s ? [{ a, m: s.mtimeMs - (n.startsWith('Latest') ? 86_400_000 : 0) }] : [];
+  })))).flat();
   return v.sort((x, y) => y.m - x.m)[0]?.a ?? '';
+}
+/** As pastas em que o jogo costuma estar num disco. */
+export const lugares = (disco: string): string[] => ['', 'Program Files (x86)\\', 'Program Files\\', 'Games\\', 'Jogos\\'].flatMap((b) => [`${b}Grinding Gear Games\\${JOGO}`, `${b}Steam\\steamapps\\common\\${JOGO}`, `${b}SteamLibrary\\steamapps\\common\\${JOGO}`, `${b}Epic Games\\PathOfExile2`, `${b}${JOGO}`]).map((p) => `${disco}:\\${p}`);
+const bibliotecas = (t: string): string[] => [...t.matchAll(/"path"\s+"([^"]+)"/g)].map((m) => `${m[1].replace(/\\\\/g, '\\')}\\steamapps\\common\\${JOGO}`);
+let guardado = { a: '', ate: 0 };
+/** A pasta do jogo aberto vem primeiro. Sem ela, os lugares comuns de instalação em todos os discos, sem varrer nenhum. */
+export async function acha(pastaJogo: string): Promise<string> {
+  const aberto = pastaJogo ? await maisNovo([pastaJogo]) : '';
+  if (aberto || Date.now() < guardado.ate) return aberto || guardado.a;
+  const discos = (await Promise.all([...'CDEFGHIJKLMNOPQRSTUVWXYZ'].map(async (d) => ((await comPrazo(fs.stat(`${d}:\\`), 2500)) ? [d] : [])))).flat();
+  const libs = (await Promise.all(discos.flatMap((d) => ['Program Files (x86)\\Steam', 'Steam', 'Program Files\\Steam'].map((p) => comPrazo(fs.readFile(`${d}:\\${p}\\steamapps\\libraryfolders.vdf`, 'utf8'), 2500))))).flatMap((t) => (t ? bibliotecas(t) : []));
+  const a = await maisNovo([...new Set([...discos.flatMap(lugares), ...libs])]);
+  // o arquivo não muda de lugar com o jogo aberto; sem achar, tenta de novo logo
+  guardado = { a, ate: Date.now() + (a ? 600_000 : 30_000) };
+  return a;
 }

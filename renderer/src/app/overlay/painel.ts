@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { rotulo } from '../../../../shared/constantes';
-import type { AbaPainel, Cena, Rende } from '../../../../shared/tipos';
+import { FILTROS } from '../../../../shared/otimiza';
+import { aconselha } from '../../../../shared/recomenda';
+import type { AbaPainel, AnaliseSlot, Cena, ModMedido } from '../../../../shared/tipos';
 import { NumPipe, PctPipe, tom } from '../core/formato';
 import { aparencia } from '../core/aparencia';
 import { Loja } from '../core/loja';
@@ -16,11 +18,12 @@ import { VistaArvore } from '../features/arvore';
 import { VistaTemplo } from '../features/templo';
 import { VistaMapa } from './mapa';
 import { SkillsLidas } from './skills-lidas';
-import { pontos } from '../../../../shared/objetivos';
 import { Avaliacao } from '../shared/avaliacao';
 import { Arte } from '../shared/arte';
 import { Copiados } from '../shared/copiados';
 import { DicaTela } from '../shared/dica';
+import { VistaPronto } from '../shared/pronto';
+import { VistaWaystone } from '../shared/waystone';
 import { Icone } from '../shared/icone';
 import { EscolheObjetivo } from '../shared/objetivo';
 import { NaoBate, Item, Lado, SeletorFase } from '../shared/pecas';
@@ -31,7 +34,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
 /** O painel que aparece por cima do jogo. */
 @Component({
   selector: 'f-painel', changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NaoBate, NgTemplateOutlet, Copiados, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
+  imports: [NaoBate, NgTemplateOutlet, Copiados, VistaWaystone, VistaPronto, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
   host: { '[class.compacto]': '!cheio()' },
   template: `
     @if (loja.pronto()) {
@@ -79,6 +82,8 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
             @case ('aviso') { <p class="p" [class]="c.tom">{{ c.texto }}</p> }
             @case ('comparar') { <ng-container [ngTemplateOutlet]="abasItem" />@if (lista()) { <f-copiados (escolhe)="abreCopia($event)" /> } @else { <f-avaliacao [texto]="outro() || c.comp.raw" [comp]="outro() ? null : c.comp" [origem]="outro() ? null : c.origem" [noJogo]="true" />@if (!outro()) { <p class="aux num p">{{ c.origem.de === 'foto' ? 'Lido da tela' : 'Item copiado' }} em {{ c.ms }} ms.</p> } } }
             @case ('preco') { <ng-container [ngTemplateOutlet]="abasItem" />@if (lista()) { <f-copiados (escolhe)="abreCopia($event)" /> } @else if (outro()) { <f-avaliacao [texto]="outro()" [noJogo]="true" /> } @else if (c.preco.item) { <f-avaliacao [texto]="c.preco.raw" [preco]="c.preco" [origem]="c.origem" [noJogo]="true" inicio="valor" /> } @else { <f-vista-preco [preco]="c.preco" [origem]="c.origem" [noJogo]="true" /> } }
+            @case ('waystone') { @if (c.origem.duvidas.length) { <p class="alerta">Lido da tela com dúvida em: @for (d of c.origem.duvidas; track $index) { <span>{{ d.texto }}. </span> } Para um valor exato, aperte Ctrl+C em cima da Waystone e a tecla de novo.</p> }<f-waystone [aviso]="c.aviso" /> }
+            @case ('craft') { <f-pronto [aviso]="c.aviso" /> }
             @case ('mercado') { <f-vista-mercado [precos]="c.precos" /> }
             @case ('vestir') { <div class="p">
               
@@ -91,7 +96,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
             @case ('registrou') { <div class="p">@if (onde(); as s) { <p class="ganho">Registrada em {{ rotulo(s) }}.</p><button class="bt" (click)="desfaz()">Desfazer</button> }
               @else if (c.lugares.length) { <p>{{ c.texto }}</p>@for (l of c.lugares; track l.slot) { <button class="bt" (click)="registra(c.raw, l.slot)">{{ rotulo(l.slot) }}{{ l.atual ? ', no lugar de ' + l.atual : ', que está vazio' }}</button> } }
               @else { <p class="ganho">{{ c.texto }}</p><p class="fraco">O próximo item é só repetir: mouse em cima e a mesma tecla.</p><button class="bt" (click)="desfaz()">Desfazer</button> }</div> }
-            @case ('melhorar') { <div class="p"><h2>{{ rotulo(c.slot) }}</h2>@if (c.atual) { <f-item [peca]="c.atual" /> }<f-objetivo /><h3>O que mais rende aqui</h3><ul class="linhas">@for (r of rende(c.rende); track $index) { <li><span class="cresce">{{ r.pt || r.t }}</span><span class="num" [class]="tom(ganho(r))">{{ ganho(r) | pct }}</span></li> } @empty { <li class="fraco">Nenhum atributo deste espaço melhora o objetivo escolhido.</li> }</ul><div class="fila">@if (c.atual?.categoria && c.rende.length) { <button class="bt prim" [disabled]="!!loja.ocupado()" (click)="procura(c.slot, c.atual!.categoria!)"><f-icone n="lupa" [t]="14" />Pesquisar no site</button> }<button class="bt" (click)="loja.tenta('janela.abre', { rota: 'melhorar' })">Abrir na Forja</button></div></div> }
+            @case ('melhorar') { <div class="p"><h2>{{ rotulo(c.slot) }}</h2>@if (c.atual) { <f-item [peca]="c.atual" /> }<f-objetivo (mudou)="refaz(c.slot, c.analise.nivel)" />@let a = refeita() ?? c.analise; @if (conselho(); as x) { <p><b>{{ x.titulo }}</b></p><p>{{ x.texto }}</p> }<h3>O que mais rende aqui</h3><ul class="linhas">@for (r of rende(a); track $index) { <li><span class="cresce">{{ r.pt || r.t }}</span><span class="num ganho">{{ r.cheio | pct }}</span></li> } @empty { <li class="fraco">Nenhum atributo deste espaço melhora o objetivo escolhido.</li> }</ul><div class="fila">@if (a.planos[0]; as p) { <button class="bt prim" [disabled]="!!loja.ocupado()" (click)="procura(c.slot, p.link)"><f-icone n="lupa" [t]="14" />Pesquisar no site</button> }<button class="bt" (click)="loja.tenta('janela.abre', { rota: 'melhorar' })">Abrir na Forja</button></div></div> }
             @case ('skills') { <div class="p">@if (c.rage; as g) { @if (g.rage != null) { <p><b class="ouro num">Rage {{ g.rage }} de {{ g.max }}</b>, já valendo na conta. O jogo mostra {{ g.lido | num }} de DPS, e a conta com ela dá {{ g.conta ?? 0 | num }}.</p>@if (g.rage < g.max) { <p class="alerta">Você está sem a Rage cheia agora. Lutando com ela no máximo, seriam {{ g.cheia | num }}.</p><button class="bt" (click)="rageCheia()">Contar com a Rage cheia</button> } } @else { <p class="alerta">O jogo mostra {{ g.lido | num }} de DPS. A conta vai de {{ g.sem | num }} sem Rage a {{ g.cheia | num }} com ela cheia, então {{ g.talvez ? 'pode ser Rage ' + g.talvez + ', ou então falta uma peça, um suporte ou um efeito ativo. Leia parado, com a Rage zerada ou cheia, para ter certeza.' : 'a diferença é outra: uma peça, um suporte, cargas ou um efeito ativo.' }}</p> } }<f-skills-lidas [skills]="c.skills" /></div> }
             @case ('ficha') { <div class="p"><table class="num"><thead><tr><th></th><th class="n">No jogo</th><th class="n">Na build</th></tr></thead><tbody>@for (l of ficha(c.ficha); track l[0]) { <tr><td class="fraco">{{ l[0] }}</td><td class="n">{{ l[1] | num }}</td><td class="n">{{ l[2] | num }}</td></tr> }</tbody></table>@if (c.ficha['Nivel']; as n) { <button class="bt" (click)="nivel(n)">Usar o nível {{ n }}</button> }@if (tres(c.ficha); as a) { <button class="bt" [disabled]="!!loja.ocupado()" (click)="loja.tenta('leitura.atributos', a, 'Conferindo os atributos', diz)">Descobrir meus pontos de atributo</button> }</div> }
           }
@@ -124,13 +129,13 @@ export class PainelJogo {
   private readonly topo = viewChild<ElementRef<HTMLElement>>('topo');
   private readonly corpo = viewChild<ElementRef<HTMLElement>>('corpo');
   protected readonly cheio = computed(() => { const c = this.cena(); return c?.tipo === 'build' && (this.loja.aj().modoPainel === 'completo' || c.aba === 'templo'); });
-  protected readonly titulo = computed(() => { const c = this.cena(), e = this.loja.e(); switch (c?.tipo) { case 'build': return this.aba() === 'templo' ? 'Vaal Temple' : e.perfil?.nome ?? e.referencia?.nome ?? 'Forja'; case 'espera': case 'aviso': return c.titulo; case 'comparar': return 'Comparar itens'; case 'preco': return 'Avaliar item'; case 'mercado': return 'Preço'; case 'vestir': return 'Pôr na build'; case 'melhorar': return 'O que melhorar'; case 'skills': return 'Habilidades lidas da tela'; case 'ficha': return 'Personagem lido da tela'; default: return 'Forja'; } });
+  protected readonly titulo = computed(() => { const c = this.cena(), e = this.loja.e(); switch (c?.tipo) { case 'build': return this.aba() === 'templo' ? 'Vaal Temple' : e.perfil?.nome ?? e.referencia?.nome ?? 'Forja'; case 'espera': case 'aviso': return c.titulo; case 'comparar': return 'Comparar itens'; case 'preco': return 'Avaliar item'; case 'mercado': return 'Preço'; case 'waystone': return 'Waystone'; case 'craft': return 'O craft já saiu?'; case 'vestir': return 'Pôr na build'; case 'melhorar': return 'O que melhorar'; case 'skills': return 'Habilidades lidas da tela'; case 'ficha': return 'Personagem lido da tela'; default: return 'Forja'; } });
   protected readonly notas = computed(() => { const n = [this.loja.fase()?.notas, this.loja.e().referencia?.notas].filter(Boolean); return n.join('\n\n'); });
   private readonly ro = new ResizeObserver(() => { const t = this.topo()?.nativeElement, c = this.corpo()?.nativeElement; if (t && c && !this.cheio()) void this.loja.pede('painel.altura', { a: Math.min(5000, Math.max(40, (t.offsetHeight + c.scrollHeight + 2) * (this.loja.aj().zoom || 1))) }); });
   constructor() {
     aparencia('painel');
     campos(this.loja, 'painel');
-    const poe = (c: Cena | null) => { this.cena.set(c); this.vestida.set(''); this.onde.set(''); this.lista.set(false); this.outro.set(''); if (c?.tipo === 'build') this.aba.set(c.aba); };
+    const poe = (c: Cena | null) => { this.cena.set(c); this.refeita.set(null); this.vestida.set(''); this.onde.set(''); this.lista.set(false); this.outro.set(''); if (c?.tipo === 'build') this.aba.set(c.aba); };
     window.forja.ouve('cena', poe);
     void this.loja.pede('painel.cena', null).then((c) => { if (!this.cena()) poe(c); });
     effect(() => { const c = this.corpo()?.nativeElement; this.cena(); if (c) { this.ro.disconnect(); this.ro.observe(c); for (const f of Array.from(c.children)) this.ro.observe(f); } });
@@ -141,13 +146,13 @@ export class PainelJogo {
   protected tres(f: Record<string, number>): { str: number; dex: number; int: number } | null { return this.loja.e().perfil?.jogo && f['Str'] && f['Dex'] && f['Int'] ? { str: f['Str'], dex: f['Dex'], int: f['Int'] } : null; }
   protected readonly diz = (r: { texto: string }): string => r.texto;
   protected rageCheia(): void { void this.loja.tenta('build.ajusta', { combate: { ...this.loja.e().perfil?.combate, rage: 999 } }, '', () => 'A conta agora usa a Rage cheia.'); }
-  protected rende(l: Rende[]): Rende[] { return l.filter((r) => this.ganho(r) >= 0.05).sort((a, b) => this.ganho(b) - this.ganho(a)).slice(0, 8); }
-  protected ganho(r: Rende): number { return pontos(r.v, this.loja.objetivo()); }
-  /** Busca pronta, só com o que mais rende; para escolher preço e atributos, a tela da Forja. */
-  protected async procura(slot: string, categoria: string): Promise<void> {
-    const r = await this.loja.tenta('melhora.busca', { slot, categoria, teto: 0, moeda: 'divine', nivel: this.loja.nivel(), objetivo: this.loja.objetivo(), liga: this.loja.e().mercado?.liga ?? (this.loja.aj().liga || 'Standard'), ilvl_min: 0, sem_corrompido: true, exige: [], fora: [], ganho: 3 }, 'Montando a busca');
-    if (r) await this.loja.tenta('mercado.abre', { url: r.link, para: 'melhorar', slot });
-  }
+  protected rende(a: AnaliseSlot): ModMedido[] { return a.mods.filter((m) => m.cheio >= 0.05 && !m.especial).sort((x, y) => y.cheio - x.cheio).slice(0, 8); }
+  protected readonly conselho = computed(() => { const c = this.cena(); return c?.tipo === 'melhorar' ? aconselha(this.refeita() ?? c.analise, [], { ganho: this.loja.e().perfil?.filtros?.ganho ?? FILTROS.ganho, teto: '', regua: this.loja.aj().regua }) : null; });
+  /** com outro objetivo os pesos mudam, e a análise é outra */
+  protected readonly refeita = signal<AnaliseSlot | null>(null);
+  protected async refaz(slot: string, nivel: number): Promise<void> { const a = await this.loja.tenta('melhora.analisa', { slot, nivel, completa: false }, 'Calculando de novo'); if (a) this.refeita.set(a); }
+  /** A pesquisa que a análise recomenda; para escolher outra, a tela da Forja. */
+  protected async procura(slot: string, url: string): Promise<void> { await this.loja.tenta('mercado.abre', { url, para: 'melhorar', slot }); }
   protected readonly vestida = signal('');
   protected atual(c: Extract<Cena, { tipo: 'vestir' }>, s: string): string { return c.lugares.find((l) => l.slot === s)?.atual ?? ''; }
   protected readonly onde = signal('');

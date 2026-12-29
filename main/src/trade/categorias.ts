@@ -3,6 +3,7 @@
 // A ideia de pontuar por tier, valor e assunto e os casos por categoria vêm do Guia do Exilado (MIT, ver THIRD_PARTY_NOTICES.md).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { somadaEm } from './busca';
 import type { IdNumero, LinhaBusca, NumeroBusca, Peca, PropBusca } from '../../../shared/tipos';
 
 /** marca: dano = os números da arma; pontos = os atributos mais fortes; tier = só tier 1 e 2; todas; nenhuma. ilvl 0 = o nível do item não pesa. */
@@ -54,11 +55,17 @@ export function marca(p: Peca, props: PropBusca[], linhas: LinhaBusca[], extras:
     // a defesa da peça já soma os atributos dela
     const def = lista.filter((x) => x.l.length && NA_DEFESA.test(x.l[0].t)), maior = nums.filter((n) => ['ar', 'ev', 'es'].includes(n.id)).sort((a, b) => b.valor - a.valor)[0];
     if (def.length && maior && c.grupo === 'armadura') { for (const x of def) lista.splice(lista.indexOf(x), 1); lista.push({ l: [], n: Math.max(...def.map((x) => x.n)) + 0.25 * (def.length - 1), prop: maior.id }); }
-    for (const x of lista.filter((y) => y.n >= MINIMO).sort((a, b) => b.n - a.n).slice(0, MAX)) { for (const l of x.l) l.marca = true; if (x.prop) liga(x.prop); }
+    for (const x of lista.filter((y) => y.n >= MINIMO).sort((a, b) => b.n - a.n).slice(0, MAX)) {
+      // vida vale pela soma: o que importa a quem compra é o total, venha de onde vier
+      for (const l of x.l) if (!(/^\+\d+ to maximum Life$/.test(l.t) && liga('pseudo_total_life'))) l.marca = true;
+      if (x.prop) liga(x.prop);
+    }
   }
   // o que a corrupção acrescentou faz parte do preço
   if (p.corrompido && !unico && c.marca === 'pontos') for (const l of proprias) if (l.origem === 'enchant') l.marca = true;
 
+  const naConta = (l: LinhaBusca): string => somadaEm(l.t, nums) || (p.arma && c.grupo === 'arma' && NO_DPS.test(l.t) ? (nums.find((n) => n.id === 'dps')?.pt ?? '') : '') || (c.grupo === 'armadura' && NA_DEFESA.test(l.t) && nums.some((n) => ['ar', 'ev', 'es'].includes(n.id)) ? 'Defesa da peça' : '');
+  for (const l of proprias) { const s = naConta(l); if (s) l.somada = s; }
   const numeros: NumeroBusca[] = [], poe = (id: IdNumero, pt: string, valor: number | undefined, sim: boolean, exato = false) => { if (valor && valor > 0) numeros.push({ id, pt, valor, marca: sim, ...(exato ? { exato } : {}) }); };
   const teto = c.ilvl, soq = extras['rune_sockets'];
   // base boa para crafting: nível alto, fraturada, qualidade ou sockets acima do normal, e ainda dá para mexer

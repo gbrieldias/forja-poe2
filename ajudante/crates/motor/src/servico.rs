@@ -146,11 +146,19 @@ impl Servico {
                 Ok(json!({}))
             }
             "ler" => self.ler(txt(a, "texto")?, a["todos"] == true),
-            "anuncios" => Ok(json!({ "l": self.anuncios(txt(a, "texto")?) })),
+            "anuncios" => { let t = txt(a, "texto")?; Ok(json!({ "l": self.anuncios(t), "total": nucleo::tela::total(t) })) }
             "comparar" => self.comparar(a),
             "unicos" => self.unicos(a),
-            "lisa" | "rage" | "suportes" | "partes" | "oficina" | "falta" => self.lua(op, a),
-            "linhas" | "passos" | "rende" => {
+            "lisa" | "rage" | "suportes" | "partes" | "oficina" | "falta" | "mapa" | "sem" | "varias" => self.lua(op, a),
+            "bases" => {
+                let mut r = self.lua(op, a)?;
+                for x in r["l"].as_array_mut().into_iter().flatten() {
+                    x["pt"] = json!(self.pt(x["nome"].as_str().unwrap_or("")));
+                    x["categoria"] = json!(busca::categoria(x["tipo"].as_str().unwrap_or("")));
+                }
+                Ok(r)
+            }
+            "linhas" | "passos" | "rende" | "sonda" => {
                 let mut r = self.lua(op, a)?;
                 self.traduz(&mut r["l"]);
                 Ok(r)
@@ -167,6 +175,7 @@ impl Servico {
             "craft" => {
                 let mut r = self.lua(op, a)?;
                 self.traduz(&mut r["mods"]);
+                self.traduz(&mut r["duvida"]);
                 Ok(r)
             }
             "atual" => {
@@ -320,13 +329,13 @@ impl Servico {
     /// Todos os itens de um texto copiado, com o preço separado: o mesmo item com outro preço continua sendo o mesmo item.
     fn anuncios(&self, t: &str) -> Vec<Value> {
         let copias = nucleo::texto::copias(t);
-        let l: Vec<(String, Vec<String>)> = if !copias.is_empty() { copias.into_iter().map(|t| (t, vec![])).collect() } else { nucleo::tela::anuncios(t, &self.dic).iter().filter_map(|x| nucleo::tela::solto(x, &self.dic)).collect() };
+        let l: Vec<(String, Vec<String>, Option<nucleo::tela::Venda>)> = if !copias.is_empty() { copias.into_iter().map(|t| (t, vec![], None)).collect() } else { nucleo::tela::vendas(t, &self.dic).into_iter().filter_map(|v| nucleo::tela::solto(&v.texto, &self.dic).map(|(t, nao)| (t, nao, Some(v)))).collect() };
         l.into_iter()
-            .map(|(t, nao)| {
+            .map(|(t, nao, v)| {
                 let i = self.dic.ler(&t);
                 let preco = i.preco.as_ref().map(|(v, m)| (v, m, self.dic.moeda(m).map_or(m.as_str(), |x| x.1)));
                 let linhas: Vec<&str> = t.lines().filter(|l| !l.contains("~b/o ") && !l.contains("~price ")).collect();
-                json!({ "texto": linhas.join("\n").trim_end_matches(['-', '\n']), "nome": i.unico.as_ref().map_or(i.nome.clone(), |u| self.pt(u)), "base": i.base.as_ref().map(|b| self.pt(b)), "rar": i.raridade, "ilvl": i.ilvl, "preco": preco, "nao": nao })
+                json!({ "texto": linhas.join("\n").trim_end_matches(['-', '\n']), "nome": i.unico.as_ref().map_or(i.nome.clone(), |u| self.pt(u)), "base": i.base.as_ref().map(|b| self.pt(b)), "rar": i.raridade, "ilvl": i.ilvl, "preco": preco, "nao": nao, "corrompido": i.corrompido, "idade": v.as_ref().and_then(|v| v.idade), "imediata": v.as_ref().and_then(|v| v.imediata), "quem": v.map_or(String::new(), |v| v.quem) })
             })
             .collect()
     }

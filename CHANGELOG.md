@@ -2,6 +2,29 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.18.0 (29/12/2026)
+
+- **Melhorar uma peça, refeita.** A peça em uso virou só a referência: a pesquisa parte do que a build precisa e do que rende nela, com atributos, bases e combinações que a sua não tem.
+- **Três modos:** Recomendação da Forja (o que trocar primeiro), Melhorar equipamento e Pesquisa avançada.
+- **Diagnóstico da build:** o que não funciona, o que está fraco e o que sobra, sempre com o número que prova.
+- **Pesquisas por objetivo:** recomendada, mais barata, mais dano, mais defesa, dano e defesa juntos, outra base, combinações e ponto fraco.
+- **Por que a Forja recomenda este item** e **Detalhes da análise.**
+- **Restrições separadas:** atributos, habilidades, vida, escudo de energia, perda máxima de EHP, mesma base e únicos.
+- Objetivo de fábrica novo, "Recomendado pela Forja". Build que estava em "Equilíbrio" sem mínimos passa para ele.
+- **O preço dentro da Forja:** tabela de anúncios, valor estimado com confiança, conversão de moedas, filtros da lista, prévia da peça, comparação com a build e "trazer mais" sem repetir.
+- **Tolerância dos filtros** (exata, −5 a −20% ou outra), Limpar, Restaurar e Ocultos.
+- **Acompanhar uma pesquisa:** marca o que é novo desde a última vez. Só quando a pessoa pesquisa de novo.
+- **O que a Forja sabe do jogo agora**, com a origem de cada dado, em "O que fazer agora".
+- O registro do jogo é procurado em todos os discos e nas bibliotecas da Steam.
+- Corrigido: o atalho do hideout apagava o que a pessoa tinha copiado, em vez de devolver.
+- **Perigo da Waystone** na sua build, com Ctrl+C ou Ctrl+Shift+C.
+- **Preço com um clique:** no preço de um item, Pesquisar abre a lista e já a traz. Dá para desligar em Ajustes.
+- **Pontos de conjunto de armas:** quantos cabem, com os da ascendência, e o terceiro conjunto na árvore.
+- Corrigido: desde a 0.15.0, uma gema lida errada fazia a Forja tirar níveis de todas as outras. As rebaixadas voltam sozinhas.
+- Corrigido: habilidade secundária sem suporte deixava o personagem "incompleto".
+- **O craft já saiu?** com Alt+C.
+- Corrigido: a pesquisa somava o ganho do atributo novo por cima da peça em uso, sem tirá-la. Com alguns únicos em uso, quase nenhum atributo aparecia.
+
 ## 0.17.0 (29/12/2026)
 
 - **Escolher o farm.** Tela nova em Mapas: Expedition, Ritual, Breach, Abyss, Delirium, Vaal Temple e Chefes, cada um com Tablets em até três preços, Waystone, Atlas, Masters, passo a passo, o que rende segundo quem mediu, onde os guias discordam e as fontes.

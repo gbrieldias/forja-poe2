@@ -50,6 +50,8 @@ export const COM_MINIMO = MEDIDAS.filter((m) => m.id !== 'outras');
 
 /** Pontos de partida. Nenhum vale mais que o outro. O do Ambush só aparece na lista de quem tem uma habilidade que o usa. */
 export const OBJETIVOS: { id: string; nome: string; pesos: Partial<Record<Medida, number>> }[] = [
+  // metade dano, metade defesa; a defesa se divide entre aguentar muitos golpes e aguentar um só
+  { id: 'forja', nome: 'Recomendado pela Forja', pesos: { dps: 1, ehp: 0.5, golpe: 0.5 } },
   { id: 'equilibrio', nome: 'Equilíbrio entre dano e defesa', pesos: { dps: 1, ehp: 1 } },
   { id: 'dano', nome: 'Mais dano por segundo', pesos: { dps: 1 } },
   { id: 'medio', nome: 'Mais dano por uso', pesos: { medio: 1 } },
@@ -72,7 +74,7 @@ export const OBJETIVOS: { id: string; nome: string; pesos: Partial<Record<Medida
   { id: 'raridade', nome: 'Achar mais itens', pesos: { raridade: 1 } },
 ];
 export const PROPRIO = 'proprio';
-export const OBJETIVO: Objetivo = { id: 'equilibrio', pesos: { dps: 1, ehp: 1 }, minimos: {} };
+export const OBJETIVO: Objetivo = { id: 'forja', pesos: { dps: 1, ehp: 0.5, golpe: 0.5 }, minimos: {} };
 export const nomeObjetivo = (x: Objetivo): string => OBJETIVOS.find((p) => p.id === x.id)?.nome ?? 'Objetivo próprio';
 
 /** Quanto a medida mudou, em % ou em pontos de porcentagem. */

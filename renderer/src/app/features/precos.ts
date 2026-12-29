@@ -6,17 +6,19 @@ import { Avaliacao } from '../shared/avaliacao';
 import { Icone } from '../shared/icone';
 import { Modo } from '../shared/objetivo';
 import { ColOrdem, Ordem } from '../shared/tabela';
-import { fino } from './precos-item';
+import { fino } from './preco-partes';
+import { Vigias } from './vigias';
 
 const DESTAQUE = ['divine', 'exalted', 'chaos', 'annul', 'regal', 'alch', 'vaal', 'greater-exalted-orb', 'perfect-exalted-orb', 'greater-chaos-orb', 'perfect-chaos-orb', 'mirror'];
 /** Como quem joga chama as moedas, para o código que o poe.ninja usa. */
 const SIGLAS: Record<string, string> = { div: 'divine', d: 'divine', ex: 'exalted', exa: 'exalted', exalt: 'exalted', c: 'chaos', ann: 'annul', alc: 'alch', alchemy: 'alch', trans: 'transmute', aug: 'aug', kalandra: 'mirror' };
 @Component({
-  selector: 'f-precos', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Moeda, ColOrdem, Avaliacao, Icone, Modo, QuandoPipe],
+  selector: 'f-precos', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Moeda, ColOrdem, Avaliacao, Icone, Modo, QuandoPipe, Vigias],
   template: `<div class="pag"><div class="topo"><div><h1>Preços e moedas</h1><p>Moedas e únicos pelo poe.ninja. Para o resto, a busca no site oficial já preenchida.</p></div><f-modo /></div>
     <div class="col2">
       <div class="pilha">
         <section class="quadro ent"><header><h2>Preço de um item</h2></header><label class="rot">Item copiado do jogo<textarea #t rows="5" spellcheck="false" placeholder="Cole aqui qualquer item: arma, joia, waystone, gema, moeda" (paste)="cola($event, t)"></textarea></label><div><button class="bt prim" [disabled]="!!loja.ocupado()" (click)="ve(t.value)">Ver preço</button></div></section>
+        <f-vigias />
         @if (texto(); as x) { <f-avaliacao [texto]="x" [vez]="vez()" inicio="valor" /> }
       </div>
       <section class="quadro">

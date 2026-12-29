@@ -317,6 +317,7 @@ function passaCom(ov, slotNovo, novo, semEHP, modo)
   if f.totem then poe("totens", o.ActiveTotemLimit, 1) end
   if lac then poe("lacaios", o.ActiveMinionLimit, 1) end
   if next(al) then r.alcance = al end
+  r.golpes, r.recarga = n(o.TotalNumberOfHits), n(o.EnergyShieldRecharge)
   r.rage = { max = n(o.MaximumRage), atual = n(o.Rage) }
   r.cargas = { power = { max = n(o.PowerChargesMax) }, frenzy = { max = n(o.FrenzyChargesMax) }, endurance = { max = n(o.EnduranceChargesMax) } }
   local falta = quemNaoAtende(env)
@@ -1527,7 +1528,7 @@ end
 function F.craft(a)
   local it = item(a.raw)
   local info = pecaInfo(it)
-  local r = { rar = raridade(it), ilvl = n(it.itemLevel), corrompido = it.corrupted and true or false, mods = {}, incertas = 0, usados = { Prefix = 0, Suffix = 0 }, limite = { Prefix = 0, Suffix = 0 } }
+  local r = { rar = raridade(it), ilvl = n(it.itemLevel), corrompido = it.corrupted and true or false, mods = {}, incertas = 0, duvida = {}, usados = { Prefix = 0, Suffix = 0 }, limite = { Prefix = 0, Suffix = 0 } }
   local cabe = it.rarity == "MAGIC" and 1 or it.rarity == "RARE" and (it.type == "Jewel" and 2 or 3) or 0
   r.limite.Prefix, r.limite.Suffix = cabe, cabe
   local so = it.type == "Flask" or it.type == "Charm"
@@ -1559,8 +1560,8 @@ function F.craft(a)
         if not vistas[f.familia] then vistas[f.familia] = true; r.usados[f.tipo] = r.usados[f.tipo] + 1 end
         local melhor = 1
         for _, x in pairs(fam) do if x.nome == f.familia and #x.niveis == f.de and r.ilvl > 0 then for i, nv in ipairs(x.niveis) do if nv <= r.ilvl then melhor = i; break end end end end
-        r.mods[#r.mods + 1] = { t = l.t, tipo = f.tipo, tier = f.tier, de = f.de, melhor = math.min(melhor, f.tier), familia = f.familia }
-      elseif not s then r.incertas = r.incertas + 1 end
+        r.mods[#r.mods + 1] = { t = l.t, tipo = f.tipo, tier = f.tier, de = f.de, melhor = math.min(melhor, f.tier), familia = f.familia, nivel = f.nivel }
+      elseif not s then r.incertas = r.incertas + 1; r.duvida[#r.duvida + 1] = { t = l.t } end
     end
   end
   return r
@@ -1682,6 +1683,169 @@ function F.lisa(a)
   if not aceita then base = baseLisa(it) or base; x = item("Rarity: RARE\nX\n" .. base .. "\nImplicits: 0") end
   for l in ((x.base.implicit or "") .. "\n"):gmatch("(.-)\n") do if l ~= "" then imp[#imp + 1] = l end end
   return { raw = "Rarity: RARE\nPeça que valeria procurar\n" .. base .. (n(it.quality) > 0 and "\nQuality: " .. n(it.quality) or "") .. "\nImplicits: " .. #imp .. (#imp > 0 and "\n" .. table.concat(imp, "\n") or ""), base = base }
+end
+
+-- ---------- otimizador de peças ----------
+-- A peça em uso é só a referência da comparação. Tudo aqui parte de uma peça lisa da base pedida, e a lista de atributos é a que o jogo
+-- permite naquela base, tenha a peça de hoje cada um deles ou não. É a ordem do Path of Building (TradeQueryGenerator.lua, StartQuery).
+local function aceitaPrefixo(x) for _, m in pairs(itemLib.getAffixPool(x.base) or {}) do if m.type == "Prefix" and x:GetModSpawnWeight(m) > 0 then return true end end return false end
+local function cruLiso(base, q)
+  local x, imp = item("Rarity: RARE\nX\n" .. base .. "\nImplicits: 0"), {}
+  for l in ((x.base.implicit or "") .. "\n"):gmatch("(.-)\n") do if l ~= "" then imp[#imp + 1] = l end end
+  return "Rarity: RARE\nPeça que valeria procurar\n" .. base .. (q > 0 and n(x.base.quality) > 0 and "\nQuality: " .. q or "") .. "\nImplicits: " .. #imp .. (#imp > 0 and "\n" .. table.concat(imp, "\n") or ""), x
+end
+-- Os atributos que cabem na base, um por família, com todos os tiers que o nível deixa. `especial`: só aparece em peça desecrated ou por
+-- Perfect Essence. O jogo não os sorteia, mas o mercado tem peças com eles; quem os conhece por tipo de peça é a lista de essências.
+local ESSENCIA = { ["Two Hand Sword"] = "Two Handed Sword", ["Two Hand Axe"] = "Two Handed Axe", ["Two Hand Mace"] = "Two Handed Mace", ["One Hand Sword"] = "One Handed Sword", ["One Hand Axe"] = "One Handed Axe", ["One Hand Mace"] = "One Handed Mace" }
+local function familias(x, nivel)
+  local fam, l = {}, {}
+  local function poe(m, especial)
+    if (m.type ~= "Prefix" and m.type ~= "Suffix") or not m.tradeHashes or n(m.level) > nivel then return end
+    local h = {}
+    for k in pairs(m.tradeHashes) do h[#h + 1] = string.format("%.0f", k) end
+    table.sort(h)
+    local k = m.type .. "|" .. tostring(m.group) .. "|" .. table.concat(h, ",")
+    if not fam[k] then fam[k] = { h = h, m = m, tipo = m.type, familia = m.type .. "|" .. tostring(m.group), especial = especial, tiers = {} }; l[#l + 1] = k end
+    local f = fam[k]
+    if not especial then f.especial = nil end
+    f.tiers[#f.tiers + 1] = m
+    if n(f.m.level) < n(m.level) then f.m = m end
+  end
+  for _, m in pairs(itemLib.getAffixPool(x.base) or {}) do if x:GetModSpawnWeight(m) > 0 then poe(m) end end
+  if x.type ~= "Jewel" and x.type ~= "Flask" and x.type ~= "Charm" then
+    for _, m in pairs(data.itemMods.Desecrated or {}) do if x:GetModSpawnWeight(m) > 0 then poe(m, "desecrated") end end
+    for id, e in pairs(data.essences or {}) do
+      local q = id:find("Perfect", 1, true) and e.mods and (e.mods[x.type] or e.mods[ESSENCIA[x.type]])
+      local m = q and data.itemMods.Item[q]
+      if m then poe(m, "essencia") end
+    end
+  end
+  table.sort(l)
+  local r = {}
+  for _, k in ipairs(l) do table.sort(fam[k].tiers, function(a, b) return n(a.level) > n(b.level) end); r[#r + 1] = fam[k] end
+  return r
+end
+local function comOutras(a, gi, slot, novo, r)
+  r.outras = outrasCom(a.outras, function(g) return passa({ mainSocketGroup = g, repSlotName = slot, repItem = novo }, false, antes(g).modo) end)
+  r.ambush = ambushSe(a, gi, slot, novo)
+  return r
+end
+-- Várias peças no mesmo espaço, cada uma calculada inteira e sozinha. É a conta de `comparar` sem o que só a tela mostra: serve para
+-- experimentar muitas combinações. Quem vai aparecer para a pessoa passa depois por `comparar`.
+function F.varias(a)
+  local gi = grupoDe(a.skill)
+  if not gi then error("SKILL", 0) end
+  local A, out = antes(gi), {}
+  for i, raw in ipairs(a.l) do
+    local bom, novo = pcall(item, raw)
+    local ok, s = false, nil
+    if bom and novo.base then ok, s = pcall(passa, { mainSocketGroup = gi, repSlotName = a.slot, repItem = novo }, false, A.modo) end
+    if ok then
+      if not s.desligada and A.dps > 0 and s.dps <= 0 then s.desligada = (A.skill or "A habilidade") .. " fica sem dano com esta peça" end
+      out[i] = { muda = comOutras(a, gi, a.slot, novo, mudou(A, s)), desligada = s.desligada, nivel = s.nivel, suportes = s.suportes, cai = s.cai, perde = perdas(A, s), nivelReq = n(novo.requirements and novo.requirements.level), arma = (pecaInfo(novo).arma or {}).dps }
+    else out[i] = { erro = tostring(bom and s or novo) } end
+  end
+  local la = limpo(A); la.outras = outrasCom(a.outras, antes); la.ambush = ambushSe(a, gi)
+  return { antes = la, l = out }
+end
+-- A build sem a peça: o espaço vazio de verdade, e o que cai junto.
+function F.sem(a)
+  local gi = grupoDe(a.skill)
+  if not gi then error("SKILL", 0) end
+  local A, sl = antes(gi), build.itemsTab.slots[a.slot]
+  local at = sl and build.itemsTab.items[sl.selItemId]
+  if not at then error("SEMPECA", 0) end
+  local id, ok, r = sl.selItemId, nil, nil
+  local concede = {}
+  for _, c in ipairs(pecaInfo(at).concede) do concede[c] = true end
+  sl.selItemId = 0
+  ok, r = pcall(comConcedidas, a.slot, nil, gi, function() return passaCom({ mainSocketGroup = gi }, nil, nil, false, A.modo) end)
+  sl.selItemId = id
+  if not ok then error(r, 0) end
+  local pd, ja = perdas(A, r), {}
+  for _, c in ipairs(pd) do ja[c] = true end
+  for c in pairs(concede) do if not ja[c] then pd[#pd + 1] = c end end
+  if not r.desligada and A.skill and concede[A.skill] then r.desligada = "ela vem da peça que está saindo" end
+  return { antes = limpo(A), novo = limpo(r), perde = pd }
+end
+-- As bases que entram no espaço, com a peça lisa de cada uma calculada. De cada subtipo de armadura fica a de maior nível que o personagem
+-- veste; arma e joalheria têm bases que mudam por implícito, crítico e velocidade, então vão as mais altas de cada tipo.
+function F.bases(a)
+  local gi = grupoDe(a.skill)
+  if not gi then error("SKILL", 0) end
+  local sl = build.itemsTab.slots[a.slot]
+  local at = sl and build.itemsTab.items[sl.selItemId]
+  if not at then error("SEMPECA", 0) end
+  local A, grupos = antes(gi), {}
+  for _, b in pairs(data.itemBases) do
+    local nv = n(b.req and b.req.level)
+    if not b.hidden and not (b.tags or {}).not_for_sale and nv <= a.nivel and b.type ~= "Jewel" and (a.tipos or b.type == at.base.type) then
+      local ok, raw, x = pcall(cruLiso, b.name, n(at.quality))
+      if ok and x.base == b and aceitaPrefixo(x) then
+        local bom, cabe = pcall(cabeNo, x, a.slot)
+        if bom and cabe then
+          local k = b.type .. "|" .. tostring(b.subType)
+          grupos[k] = grupos[k] or {}
+          table.insert(grupos[k], { nome = b.name, nivel = nv, raw = raw, tipo = b.type, sub = b.subType, defesa = b.armour ~= nil })
+        end
+      end
+    end
+  end
+  local out = {}
+  for _, g in pairs(grupos) do
+    table.sort(g, function(p, q) if p.nivel ~= q.nivel then return p.nivel > q.nivel end return p.nome < q.nome end)
+    for i = 1, math.min(#g, g[1].defesa and 2 or (g[1].tipo == at.base.type and 14 or 4)) do
+      local b = g[i]
+      local novo = item(b.raw)
+      local ok, s = pcall(passa, { mainSocketGroup = gi, repSlotName = a.slot, repItem = novo }, false, A.modo)
+      if ok then
+        out[#out + 1] = { nome = b.nome, tipo = b.tipo, sub = b.sub, nivel = b.nivel, raw = b.raw, minha = b.nome == at.baseName, ligada = s.dps > 0 and not s.desligada, cai = s.cai, muda = mudou(A, s) }
+      end
+    end
+  end
+  table.sort(out, function(p, q) return p.nome < q.nome end)
+  return { antes = limpo(A), l = out, tipo = at.base.type }
+end
+-- Cada atributo possível, sozinho, em cima da peça `raw`: a lisa, ou uma já com alguns atributos escolhidos. A conta com ela é a `antes`.
+-- `partes`: linha que só existe junto de outra num híbrido é medida à parte, porque o site soma cada linha separada.
+function F.sonda(a)
+  local gi = grupoDe(a.skill)
+  if not gi then error("SKILL", 0) end
+  local it = item(a.raw)
+  local C, modo = com(gi, a.slot, a.raw), antes(gi).modo
+  local so, l, out = {}, familias(it, a.nivel or 75), {}
+  for _, f in ipairs(l) do if #f.h == 1 then so[f.h[1]] = true end end
+  local function mede(linhas)
+    local bom, novo = pcall(item, a.raw .. "\n" .. table.concat(linhas, "\n"))
+    if not bom then return end
+    local ok, s = pcall(passa, { mainSocketGroup = gi, repSlotName = a.slot, repItem = novo }, false, modo)
+    return ok and comOutras(a, gi, a.slot, novo, mudou(C, s)) or nil
+  end
+  local function linhasEm(m, v) local r = {}; for i, x in ipairs(m) do r[i] = itemLib.applyRange(x, v) end return r end
+  local sai = {}
+  for _, x in ipairs(a.fora or {}) do sai[x] = true end
+  for _, f in ipairs(l) do
+    if not sai[f.familia] then
+      local meio = linhasEm(f.m, 0.5)
+      local muda = mede(meio)
+      if muda then
+        local tiers = {}
+        for i, m in ipairs(f.tiers) do tiers[i] = { nivel = n(m.level), min = table.concat(linhasEm(m, 0), " / "), max = table.concat(linhasEm(m, 1), " / ") } end
+        out[#out + 1] = { t = table.concat(meio, " / "), min = tiers[1].min, tipo = f.tipo, ids = f.h, nivel = n(f.m.level), familia = f.familia, especial = f.especial, tiers = tiers, muda = muda }
+        if #f.h > 1 then for k, ls in pairs(f.m.tradeHashes) do
+          local id = string.format("%.0f", k)
+          if not so[id] then
+            so[id] = true
+            local p = linhasEm(ls, 0.5)
+            local md = mede(p)
+            if md then out[#out + 1] = { t = table.concat(p, " / "), min = table.concat(linhasEm(ls, 0), " / "), tipo = f.tipo, ids = { id }, nivel = n(f.m.level), familia = f.familia, especial = f.especial, parte = true, tiers = {}, muda = md } end
+          end
+        end end
+      end
+    end
+  end
+  local lc = comOutras(a, gi, a.slot, it, limpo(C))
+  return { antes = lc, l = out }
 end
 
 -- Em que espaços a peça entra nesta build.
@@ -2207,7 +2371,63 @@ function F.oficina(a)
     Oficina.abrir(a, v)
   end
   local l = Oficina.linhas()
-  return { l = l, nivel = Oficina.nivel() }
+  return { l = l, nivel = Oficina.nivel(), tipo = it.type }
+end
+
+-- A build dentro de um mapa: cada efeito da Waystone sozinho, e todos juntos. a.l = { { id, k = { [efeito] = valor } } }.
+-- Os efeitos entram na conta do Path of Building como opções dele, durante a conta, e saem depois.
+local ENTRA = {
+  -- [efeito] = { de quem, nome no Path of Building, tipo, sinal }
+  dano = { "ini", "Damage", "INC" }, critico = { "ini", "CritChance", "INC" }, danoCritico = { "ini", "CritMultiplier", "BASE" }, precisao = { "ini", "Accuracy", "INC" },
+  resistencia = { "ini", "ElementalResist", "BASE" }, maldicao = { "ini", "CurseEffectOnSelf", "MORE", -1 }, criticoSofrido = { "ini", "SelfCritMultiplier", "INC", -1 },
+  recarga = { "eu", "CooldownRecovery", "MORE", -1 },
+}
+local EXTRA = { fogo = "Fire", frio = "Cold", raio = "Lightning", caos = "Chaos" }
+local function noMapa(l, gi, modo)
+  local cfg = build.configTab
+  local eu, ini, inp, ph = cfg.modList, cfg.enemyModList, cfg.input, cfg.placeholder or {}
+  local e0, i0, volta = #eu, #ini, {}
+  local function por(lado, nome, tipo, v) (lado == "eu" and eu or ini):NewMod(nome, tipo, v, "Waystone") end
+  -- o golpe do inimigo do cenário, antes de qualquer efeito
+  local golpe = 0
+  for _, t in ipairs(TIPOS) do golpe = golpe + n(tonumber(inp["enemy" .. t .. "Damage"]) or tonumber(ph["enemy" .. t .. "Damage"])) end
+  local ok, r = pcall(function()
+    for _, x in ipairs(l) do for k, v in pairs(x.k) do
+      local m = ENTRA[k]
+      if m then por(m[1], m[2], m[3], v * (m[4] or 1))
+      -- o Path of Building só aplica "dano como extra" do inimigo à parte física; no mapa ele vale para o golpe inteiro
+      elseif EXTRA[k] then por("ini", EXTRA[k] .. "Min", "BASE", golpe * v / 100); por("ini", EXTRA[k] .. "Max", "BASE", golpe * v / 100)
+      elseif k == "penetra" then for _, t in ipairs({ "Fire", "Cold", "Lightning" }) do
+        local c = "enemy" .. t .. "Pen"
+        volta[#volta + 1] = { c, inp[c] }; inp[c] = n(tonumber(inp[c]) or tonumber(ph[c])) + v
+      end
+      elseif k == "maximo" then for _, t in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do por("eu", t .. "ResistMax", "BASE", -v) end
+      elseif k == "recupera" then por("eu", "LifeRecoveryRate", "MORE", -v); por("eu", "EnergyShieldRecoveryRate", "MORE", -v)
+      end
+    end end
+    return passa({ mainSocketGroup = gi }, false, modo)
+  end)
+  for i = #eu, e0 + 1, -1 do eu[i] = nil end
+  for i = #ini, i0 + 1, -1 do ini[i] = nil end
+  for i = #volta, 1, -1 do inp[volta[i][1]] = volta[i][2] end
+  if not ok then error(r, 0) end
+  return r
+end
+function F.mapa(a)
+  local gi = grupoDe(a.skill)
+  local A = antes(gi)
+  local function curto(r)
+    local f = r.ficha
+    return { golpes = r.golpes, dps = r.dps, regen = f.LifeRegenRecovery, recarga = r.recarga, resist = { f.FireResist, f.ColdResist, f.LightningResist, f.ChaosResist } }
+  end
+  local r = { antes = curto(A), cada = {} }
+  r.antes.vida, r.antes.escudo, r.antes.armadura, r.antes.evasao = A.ficha.Life, A.ficha.EnergyShield, A.ficha.Armour, A.ficha.Evasion
+  r.antes.soma = { A.ficha.FireResistTotal, A.ficha.ColdResistTotal, A.ficha.LightningResistTotal, A.ficha.ChaosResistTotal }
+  for _, x in ipairs(a.l or {}) do
+    if next(x.k or {}) then local q = curto(noMapa({ x }, gi, A.modo)); q.id = x.id; r.cada[#r.cada + 1] = q end
+  end
+  r.todos = curto(noMapa(a.l or {}, gi, A.modo))
+  return r
 end
 
 -- Tudo que ninguém calcula, na árvore, nas peças, nos únicos e nas gemas. Só para quem desenvolve: `ferramentas/falta.mjs`.

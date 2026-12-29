@@ -8,7 +8,7 @@ import { doTexto, type Identidade } from '../../../../shared/identidade';
 import { Moeda } from '../shared/arte';
 import { NomePeca, SeloTela } from '../shared/pecas';
 import { ColOrdem, Ordem } from '../shared/tabela';
-import { fino } from './precos-item';
+import { fino } from './preco-partes';
 
 @Component({
   selector: 'f-historico', changeDetection: ChangeDetectionStrategy.OnPush, imports: [NumPipe, QuandoPipe, PctPipe, SeloTela, Icone, ColOrdem, Moeda, NomePeca],
