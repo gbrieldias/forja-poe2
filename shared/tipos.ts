@@ -73,7 +73,7 @@ export interface SkillCalc {
 }
 /** Rage e cargas: quanto a build pode ter e quanto está valendo na conta */
 /** `s_…` são as situações da luta que a Forja conta (SITUACOES em suplemento.lua): só vêm quando a build tem uma linha que depende delas. */
-export interface EstadoCombate { id: `s_${string}` | 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness' | 'acertos' | 'archon'; nome: string; max: number; atual: number }
+export interface EstadoCombate { id: `s_${string}` | 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness' | 'acertos' | 'archon' | 'mark'; nome: string; max: number; atual: number }
 export type Combate = Partial<Record<EstadoCombate['id'], number>>;
 /** O DPS lido na tela do jogo e a Rage que o explica. Sem `rage`, nenhuma quantidade dá esse número. */
 export interface LeituraRage { en: string; lido: number; sem: number; cheia: number; max: number; rage?: number; conta?: number }
@@ -188,7 +188,7 @@ export interface Perfil {
   id: string; nome: string; origem: { tipo: 'ninja' | 'arquivo' | 'codigo' | 'jogo' | 'guia'; ref: string };
   /** só no personagem montado pela própria Forja */
   jogo?: Personagem;
-  skill: string | null; cenario: Cenario; proprio: Record<string, number | boolean>; combate?: Combate; nivel: number | null; objetivo: Objetivo;
+  skill: string | null; cenario: Cenario; proprio: Record<string, number | boolean>; combate?: Combate; /** Marks da build: só entram no dano com `combate.mark` */ marks?: string[]; nivel: number | null; objetivo: Objetivo;
   /** o que ficou de fora quando a build veio de um guia */
   avisos?: string[];
   /** a última Rage identificada pela tela do jogo */
@@ -345,6 +345,13 @@ export interface Alvo { c: Comparacao; linhas: { t: string; pt: string; tipo: 'P
   empate: number;
   /** quanto de cada resistência a peça nova precisa ter para a build não cair abaixo do mínimo */
   resist: FaltaResist[] }
+/** O que pesa mais agora, e por quê. `objetivo`: os pesos usados na conta */
+export interface Momento { id: 'escolhido' | 'equilibrio' | 'defesa' | 'dano' | 'raridade'; nome: string; objetivo: Objetivo; motivos: string[] }
+/** Uma rara do mesmo esforço testada neste espaço. `perde`: o que pesa agora e cai com a troca; `quebra`: por que ela não serve */
+export interface PecaOrdem { slot: string; lugar: string; nome: string; ganho: number; medidas: Medidas; linhas: string[]; perde: string[]; quebra: string; vale: boolean }
+/** A melhor runa para um encaixe. `sai`: a que está nele, vazio quando não há nenhuma; `divine`: o preço de uma, nulo sem preço na liga */
+export interface RunaOrdem { slot: string; lugar: string; nome: string; pt: string; sai: string; saiPt: string; ganho: number; medidas: Medidas; divine: number | null }
+export interface OrdemTroca { momento: Momento; pecas: PecaOrdem[]; runas: RunaOrdem[] }
 export interface FaltaResist { id: keyof MinimosResist; nome: string; min: number }
 
 /** Um item achado num texto copiado. `texto` vem sem o preço; `nao`: linhas que não batem com o texto do jogo. */
@@ -492,6 +499,8 @@ export interface Api {
   'melhora.passos': { a: null; r: Efeito[] };
   'melhora.compras': { a: { slot: string; teto: number; moeda: string; nivel: number }; r: Compras };
   'melhora.alvo': { a: { slot: string; nivel: number; ganho: number; exige: string[]; fora: string[] }; r: Alvo | null };
+  /** o que trocar primeiro, pelo momento da pessoa; nulo sem conta */
+  'melhora.ordem': { a: { fixo: boolean }; r: OrdemTroca | null };
   'melhora.minhas': { a: { slot: string }; r: LinhaMinha[] };
   'melhora.busca': { a: PedidoBusca; r: { link: string } };
   'melhora.filtros': { a: { filtros: FiltrosMelhora | null }; r: null };

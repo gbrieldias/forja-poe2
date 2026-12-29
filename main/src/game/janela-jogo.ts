@@ -85,9 +85,9 @@ class Jogo extends EventEmitter<{ frente: [boolean]; andou: [] }> {
     const j = Number(Frente());
     // o painel no jogo está com o teclado: nada mudou
     if (j && j === this.nossa && this.naFrente && Existe(this.janela)) return;
-    // no meio da troca o Windows diz que não há janela na frente, ou põe outra da Forja: insiste no jogo antes de concluir que a pessoa saiu
+    // no meio da troca o Windows diz que não há janela na frente, ou põe outra na frente por um instante: insiste no jogo antes de concluir que a pessoa saiu
     if (this.naFrente && Existe(this.janela)) {
-      const devolvendo = Date.now() < this.voltando && (j === 0 || (j !== this.janela && this.minha(j)));
+      const devolvendo = Date.now() < this.voltando && j !== this.janela;
       if (devolvendo || (j === 0 && this.vazias++ < 3)) { if (devolvendo) this.poe(); setTimeout(() => this.confere(), 100); return; }
     }
     if (j) this.vazias = 0;

@@ -45,6 +45,7 @@ export class DanoSkills {
 @Component({
   selector: 'f-combate', changeDetection: ChangeDetectionStrategy.OnPush, imports: [NumPipe, QuandoPipe],
   template: `@for (x of l(); track x.id) { @if (x.max === 1) { <label class="liga"><input type="checkbox" [checked]="!!x.atual" [disabled]="!!loja.e().calculando" (change)="vale(x, x.atual ? 0 : 1)"><span>{{ x.nome }}</span></label> } @else { <label [class.zero]="!x.atual"><span>{{ x.nome }}</span><input type="number" min="0" [max]="x.max" [value]="x.atual" [disabled]="!!loja.e().calculando" (change)="poe(x, $any($event.target))">@if (comMax(x)) { <span class="num">de {{ x.max }}</span> }@if (comMax(x) && x.atual < x.max) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="vale(x, x.max)">Usar o máximo</button> }</label> } }
+    @if (loja.conta()?.dps && loja.e().perfil?.marks?.length) { <label class="liga" title="Desligado, o dano é o da habilidade em si, como na tela do jogo"><input type="checkbox" [checked]="!!loja.e().perfil?.combate?.mark" [disabled]="!!loja.e().calculando" (change)="mark()"><span>Contar {{ loja.e().perfil!.marks!.join(' e ') }} no dano</span></label> }
     @if (temSituacao()) { <p class="aux">Marque o que vale na sua luta. Só aparece o que alguma linha desta build usa, e o que está em zero ou desmarcado não conta. Parte dessas linhas o Path of Building não lê: a conta delas é da Forja.</p> }
     @if (loja.rage(); as g) { @if (loja.conta()?.jogo?.comRage; as cheia) { <p class="num">Sem Rage <b>{{ loja.conta()!.jogo!.semRage ?? 0 | num }}</b>, com ela cheia <b>{{ cheia | num }}</b> de DPS no jogo.</p> }
       @if (lida(); as x) { <p class="aux">Rage identificada pela tela do jogo {{ x.quando | quando }}.</p> } @else { <p class="aux" [class.alerta]="!g.atual">{{ g.atual ? '' : 'A conta está sem Rage. ' }}Para a Forja identificar a sua, abra a tela de habilidades no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela, que você escolhe em Sobreposição' }}.</p> } }`,
@@ -59,6 +60,7 @@ export class Combate {
   /** A leitura só vale enquanto a conta usa o que ela achou. */
   protected readonly lida = computed(() => { const x = this.loja.e().perfil?.rageLida, g = this.loja.rage(); return x && g && Math.min(x.rage, g.max) === g.atual ? x : null; });
   protected poe(x: EstadoCombate, c: HTMLInputElement): void { const v = entre(c.value, 0, x.max, x.atual); c.value = String(v); this.vale(x, Math.round(v)); }
+  protected mark(): void { const c = this.loja.e().perfil?.combate; void this.loja.tenta('build.ajusta', { combate: { ...c, mark: c?.mark ? 0 : 1 } }); }
   /** No máximo, segue o máximo da build mesmo que ele mude com uma peça. */
   protected vale(x: EstadoCombate, v: number): void { if (v !== x.atual) void this.loja.tenta('build.ajusta', { combate: { ...this.loja.e().perfil?.combate, [x.id]: v >= x.max ? (CHEIO[x.id as keyof typeof CHEIO] ?? x.max) : v } }); }
 }

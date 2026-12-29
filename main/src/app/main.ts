@@ -135,7 +135,7 @@ function inicia(): void {
   /** Os suportes só aparecem como desenho no painel de Habilidades, então a imagem completa o que o texto trouxe. */
   const comSuportes = async (t: TelaLida): Promise<SkillLida[]> => {
     const habilidades = nomesDeHabilidade(), f = t.foto ? { l: t.foto.l, a: t.foto.a, px: Buffer.from(t.foto.px, 'base64') } : null;
-    const so = juntaSkills(t.skills, { linhas: t.linhas, habilidades, foto: null, icones: { suportes: [], habilidades: [] }, serve: () => null, atuais: () => [] });
+    const so = juntaSkills(t.skills, { linhas: t.linhas, habilidades, foto: null, icones: { suportes: [], habilidades: [], vistos: [] }, serve: () => null, atuais: () => [] });
     if (!f) return so;
     const serve = new Map(await Promise.all(so.filter((s) => !s.suporte).map(async (s) => [s.en, new Set(await forja.suportes(s.en).catch(() => []))] as const)));
     return juntaSkills(so, { linhas: [], habilidades, foto: f, recorta: recorte(f), aprendidos: aprendidos.lista(), icones: (icones ??= abreIcones(dados)), serve: (en) => serve.get(en) ?? null, atuais: (en) => forja.suportesDe(en) });
@@ -413,6 +413,7 @@ function inicia(): void {
     'melhora.passos': () => forja.passos(),
     'melhora.compras': async (a) => { await forja.mercadoVelho(); return forja.compras(a); },
     'melhora.alvo': (a) => forja.rara(a),
+    'melhora.ordem': async ({ fixo }) => { await forja.mercadoVelho().catch(() => undefined); await olhaMapas(); return forja.ordemTroca(estadoMapas(), fixo); },
     'melhora.minhas': ({ slot }) => forja.minhas(slot),
     'melhora.busca': (a) => forja.busca(a),
     'melhora.filtros': ({ filtros }) => forja.filtros(filtros),

@@ -332,5 +332,20 @@ test('ler as habilidades duas vezes seguidas não soma de novo o nível que as p
     assert.deepEqual(dela(), [18, true], 'a tela mostra 20: 18 da gema e 2 do arco');
     await g.aplicaSkills(l); await parada(g, () => !g.perfil!.skills.length);
     assert.deepEqual(dela(), [18, true]);
+    // guardada por uma versão antiga, com o +2 dentro: a gema 20 não cabe no nível 85, e a conta se acerta sozinha
+    Object.assign(g.perfil!.jogo!.skills.find((x) => x.en === 'Ice Shot')!, { nivel: 20, de: 'foto', exato: undefined, suportes: ['Fork'] });
+    await g.calcula(); assert.deepEqual(dela(), [18, true]); assert.equal(g.estado().resumo!.conta!.nivel, 20);
+    assert.deepEqual(g.perfil!.jogo!.skills.find((x) => x.en === 'Ice Shot')!.suportes, ['Fork'], 'os suportes continuam');
   } finally { m.forEach((x) => x.desliga()); g.fecha(); rmSync(dir, { recursive: true, force: true }); }
+});
+test('o que trocar primeiro: todos os espaços em uso, a mesma conta para quem pede de novo, e a build volta inteira', async () => {
+  const antes = f.estado().resumo!.conta!.dps, r = (await f.ordemTroca(null))!, conj = f.estado().resumo!.conta!.conjunto;
+  assert.deepEqual(r.pecas.map((p) => p.slot).sort(), Object.keys(f.estado().resumo!.pecas).filter((s) => !reserva(s, conj)).sort());
+  for (const p of r.pecas) { assert.ok(Number.isFinite(p.ganho)); if (p.vale) { assert.ok(p.linhas.length && !p.quebra); } }
+  const k = r.pecas.filter((p) => p.vale); assert.ok(k.every((p, i) => !i || k[i - 1].perde.length < p.perde.length || k[i - 1].ganho >= p.ganho || p.perde.length));
+  for (const x of r.runas) assert.ok(x.ganho >= 1);
+  const bota = r.pecas.find((p) => p.slot === 'Boots'); assert.ok((bota?.medidas.movimento ?? 0) > -10, `a bota sugerida não perde o movimento, só o que passa do tier 30%: ${bota?.medidas.movimento}`);
+  assert.deepEqual((await f.ordemTroca(null))!.pecas, r.pecas);
+  const w = (await f.atual('Weapon 1')).raw!; assert.ok(Math.abs((await f.compara({ raw: w, slots: ['Weapon 1'] })).op[0].novo.dps - antes) < 1);
+  console.log(k.map((p) => `${p.lugar} ${p.ganho.toFixed(1)}`).join(', '), '| runas', r.runas.length);
 });

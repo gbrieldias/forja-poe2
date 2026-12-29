@@ -29,7 +29,7 @@ export function juntaSkills(lidas: SkillLida[], x: Junta): SkillLida[] {
   for (const s of minhas) {
     const e = achou.get(s.en), usa = x.atuais(s.en);
     if (!e) continue;
-    s.encaixes = e.map((z) => ({ op: z.op, certo: z.certo, igual: z.igual, ...(z.sabe ? { sabe: true } : {}), ...(z.certo && !z.sabe ? {} : { img: x.recorta?.(z.onde), amostra: z.amostra }), usa: z.op.find((n) => usa.includes(n)) ?? z.sabe ?? (z.certo ? maior(z.op) : '') }));
+    s.encaixes = e.map((z) => ({ op: z.op, certo: z.certo, igual: z.igual, ...(z.sabe ? { sabe: true } : {}), amostra: z.amostra, ...(z.certo && !z.sabe ? {} : { img: x.recorta?.(z.onde) }), usa: z.op.find((n) => usa.includes(n)) ?? z.sabe ?? (z.certo ? maior(z.op) : '') }));
     s.suportes = [...new Set(s.encaixes.map((z) => z.usa).filter(Boolean))];
   }
   return l;

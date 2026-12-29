@@ -18,6 +18,14 @@ export function decodifica(codigo: string): string {
   return x;
 }
 export const codifica = (xml: string): string => deflateSync(Buffer.from(xml, 'utf8')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
+const MARK = /<Gem\b[^>]*?\bnameSpec="((?:Freezing|Voltaic|Sniper(?:'|&apos;|&#39;)s|Bloodhound(?:'|&apos;|&#39;)s) Mark)"[^>]*>/g;
+/** As Marks da build. O Eternal Mark é suporte, e não entra. */
+export function marksDe(codigo: string): string[] { try { return [...new Set([...decodifica(codigo).matchAll(MARK)].filter((m) => !/\benabled="false"/.test(m[0])).map((m) => solta(m[1])))]; } catch { return []; } }
+/** A mesma build sem o que a Mark dá em luta. A gema continua lá, com o que ela pede e reserva: só o efeito fica desligado, e o dano vira o da habilidade em si, como na tela do jogo. */
+export function semMark(codigo: string): string {
+  const x = decodifica(codigo), y = x.replace(MARK, (g) => { const l = g.replace(/\senableGlobal[12]="[^"]*"/g, ''), fim = l.endsWith('/>') ? '/>' : '>'; return `${l.slice(0, -fim.length).trimEnd()} enableGlobal1="false" enableGlobal2="false"${fim}`; });
+  return x === y ? codigo : codifica(y);
+}
 export const ehBuild = (x: string): boolean => /^\s*(?:<\?xml[^>]*\?>\s*)?<PathOfBuilding2\b/.test(x) && x.trimEnd().endsWith('</PathOfBuilding2>');
 
 const ponto = (n: number, m: string) => (n <= 0x10ffff ? String.fromCodePoint(n) : m);
