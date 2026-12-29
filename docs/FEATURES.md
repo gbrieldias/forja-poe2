@@ -56,6 +56,8 @@
 
 - Tudo em `dados/mapas/farms.json`, escrito à mão e baixado sozinho quando a `revisao` sobe. O teste confere que cada passiva e opção existe na árvore, que cada versão diz o que foi medido e que nenhuma pede mais de quatro Tablets.
 - Só entra quem tem público grande ou medição aberta. As fontes de cada farm e a data estão no arquivo e na tela. Onde dois guias discordam, a tela mostra os dois lados.
+- `antes`, `emGrupo` e `vende` de cada farm, e `grupo` do arquivo, são opcionais no formato: guia baixado sem eles ainda abre. O teste exige os quatro no arquivo do programa. O campo `grupo` de cada farm é o resumo que as versões 0.17.0 a 0.23.0 mostram.
+- Regras de grupo (itens a mais por pessoa, vida dos monstros, raridade de quem mata, divisão e mortes): [Partying, da poe2wiki](https://www.poe2wiki.net/wiki/Partying), lida em 29/12/2026. A própria página marca os itens a mais como não confirmados na 1.0. Papéis para três pessoas são sugestão da Forja, e a tela diz isso.
 - Ganho por hora: o que a fonte mediu, com o número de mapas. Sem medição, a tela diz que não há. A Forja não calcula nem promete ganho.
 - Preço: os que têm data foram vistos na loja oficial naquele dia. O botão abre a busca com o preço de agora; a Forja não consulta a loja.
 - Limite de preço na busca: em Exalted Orb equivalente, pela cotação do poe.ninja. Com a moeda escolhida, a loja só mostra quem anunciou naquela moeda. Sem limite, ela corta a lista em 10 mil anúncios e o primeiro deixa de ser o mais barato: conferido em 29/12/2026, com Abyss Tablet a 20 Chaos Orbs sem limite e a 1 com limite.

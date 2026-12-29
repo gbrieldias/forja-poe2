@@ -2,6 +2,15 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.24.0 (29/12/2026)
+
+- **Guia de farm completo.** Cada farm ganhou "Antes de começar" (Atlas, raridade, build e o que mais ele pede), "Em grupo" e "O que vender". Uma parte comum diz o que muda em grupo, seja qual for o farm.
+- **Breach refeita:** Jado como Master, com Doryani em "Onde os guias discordam"; Tablets de 2 Rares e Wraeclast Besieged de 4 ou mais na busca; borda primeiro, centro depois; níveis de Wombgift e o que cada um dá.
+- **Vaal Temple:** versão nova, o templo em serpente, com o tempo de montagem e o ganho medido pelo Fubgun. Corrigido: o passo que mandava matar o Architect em toda entrada atrapalhava quem ainda monta a estrada.
+- **Delirium:** Waystone corrompida, Unexpected Missions e como levar a névoa até uma cidade.
+- Abyss, Expedition, Ritual e Chefes: passos e requisitos que faltavam, conferidos com o Maxroll da 1.0.
+- `farms.json` na revisão 3. As versões desde a 0.17.0 aceitam o arquivo e mostram o que conhecem dele.
+
 ## 0.23.0 (29/12/2026)
 
 - **Árvore do Atlas com a arte do jogo:** ícones, molduras, começo e fundo de cada liga, baixados do poe2db quando a tela abre. Com as imagens desligadas, continua o desenho simples (docs/IMAGENS.md).
