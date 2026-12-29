@@ -78,13 +78,20 @@ test('guia de farm: toda passiva, opção e fonte existe, e cada versão diz o q
     for (const a of [...f.atlas, ...f.ligaAtlas]) if ([...f.atlas, ...f.ligaAtlas].filter((b) => b.nome === a.nome).length > 1) assert.ok(a.quando, `${f.id}: ${a.nome}`);
   }
   for (const id of ['Abyss', 'Breach', 'Expedition', 'Ritual', 'Delirium', 'Temple', 'Chefes']) assert.ok(GUIAS.farms.some((f) => f.id === id), id);
-  assert.ok(GUIAS.farms.find((f) => f.id === 'Breach')!.grupo);
+  // quem abre a tela não pode precisar de outro site: requisitos, grupo e o que vender em todos
+  assert.ok(GUIAS.grupo!.length >= 6);
+  for (const f of GUIAS.farms) {
+    assert.ok(f.antes!.some((n) => n.t === 'Atlas') && f.antes!.some((n) => n.t === 'Raridade') && f.emGrupo!.length && f.vende!.length && f.grupo, f.id);
+    for (const n of f.niveis) for (const k of n.fontes) assert.ok(f.fontes.includes(k), `${f.id}: ${k} fora da lista de fontes`);
+  }
+  assert.match(GUIAS.farms.find((f) => f.id === 'Breach')!.emGrupo!.map((n) => n.d).join(' '), /Uma pessoa com Atlas cheio.*golpe final/);
 });
 test('guia de farm estragado ou com endereço estranho não entra', () => {
   const g = JSON.parse(readFileSync(path.join(DADOS, 'mapas', 'farms.json'), 'utf8')) as Record<string, never>, com = (f: (j: { fontes: Record<string, { url: string }>; farms: { niveis: { tablets: { base: string; mods?: { id: string }[] }[] }[]; fontes: string[] }[] }) => void) => { const j = structuredClone(g); f(j as never); return vale('farms.json', j); };
   assert.ok(com(() => undefined));
   assert.ok(!com((j) => { Object.values(j.fontes)[0].url = 'https://site-qualquer.com/x'; })); assert.ok(!com((j) => { j.farms[0].niveis[0].tablets[0].base = 'Mirror of Kalandra'; }));
   assert.ok(!com((j) => { j.farms[0].niveis[0].tablets[0].mods = [{ id: 'explicit.outro' }]; })); assert.ok(!com((j) => { j.farms[0].fontes = ['nao-existe']; })); assert.ok(!com((j) => { j.farms[0].niveis = []; }));
+  assert.ok(!com((j) => { (j.farms[0] as { emGrupo?: unknown }).emGrupo = [{ t: 'x' }]; })); assert.ok(com((j) => { const f = j.farms[0] as { antes?: unknown; emGrupo?: unknown; vende?: unknown }; delete f.antes; delete f.emGrupo; delete f.vende; }), 'guia sem os campos novos ainda vale');
 });
 test('o farm escolhido manda no Atlas, no que vale parar e no que fazer agora', () => {
   const m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), cheio = (id: string, nivel: 'barato' | 'melhor' = 'barato'): EstadoMapas => { const e: EstadoMapas = { ...m.estado(null, '', true, { id, nivel }), ligado: true, lista: [mapa()] }; for (const p of e.rota.paradas) p.feita = true; e.rota.proxima = ''; e.atlas.principal.tem = e.atlas.principal.de; e.rota.ligas.find((x) => x.nome === 'Abyss')!.tem = 9; return e; };
@@ -94,7 +101,7 @@ test('o farm escolhido manda no Atlas, no que vale parar e no que fazer agora', 
   assert.ok(!agora({ mapas: cheio(''), nivel: 90, resist: null, guia: '' }).some((y) => y.id === 'farm')); assert.equal(v(cheio(''))['Abyss'], 'faz');
   const op = (e: EstadoMapas, nome: string) => e.atlas.rumo.find((y) => y.nome === nome)?.opcao;
   assert.match(op(cheio('Abyss'), 'Balance of Power')!, /^Amanamu \(sem raridade na build\), ou Ulaman \(com raridade na build\)$/); assert.equal(op(cheio(''), 'Balance of Power'), 'Ulaman');
-  assert.equal(m.escolha({ id: 'Temple', nivel: 'melhor' })!.versao.id, 'barato', 'versão que não existe'); assert.equal(m.escolha({ id: 'sumiu', nivel: 'barato' }), null);
+  assert.equal(m.escolha({ id: 'Chefes', nivel: 'melhor' })!.versao.id, 'barato', 'versão que não existe'); assert.equal(m.escolha({ id: 'sumiu', nivel: 'barato' }), null);
 });
 test('busca de Tablet na loja: base, atributos, um destes e teto', () => {
   const abre = (u: string) => JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { type: string; name?: string; stats: { type: string; value?: { min: number }; filters: { id: string; value: { min?: number; max?: number } }[] }[]; filters: { trade_filters?: { filters: { price: unknown } } } };

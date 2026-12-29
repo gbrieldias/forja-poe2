@@ -96,7 +96,7 @@ export class Mapas {
     const f = maisNovo<RegrasFarm & { revisao?: number; pesquisado_em: string }>('farm.json');
     this.farm = { patch: f.patch, data: f.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), raridade: f.raridade, rende: f.rende, comeco: f.comeco, ligas: f.ligas, outros: f.outros };
     const g = maisNovo<GuiasFarm & { revisao?: number; pesquisado_em: string }>('farms.json');
-    this.guias = { patch: g.patch, data: g.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), fontes: g.fontes, farms: g.farms };
+    this.guias = { patch: g.patch, data: g.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), fontes: g.fontes, farms: g.farms, ...(g.grupo ? { grupo: g.grupo } : {}) };
     this.rota.paradas.sort((a, b) => a.ordem - b.ordem);
     return true;
   }

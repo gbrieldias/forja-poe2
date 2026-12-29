@@ -533,10 +533,13 @@ export type NivelFarm = 'barato' | 'eficiente' | 'melhor';
 export interface VersaoFarm { id: NivelFarm; nome: string; custo: string; rende: string; tablets: TabletFarm[]; waystone: string; onde: string; porque: string; fontes: string[] }
 /** `quando`: a condição em que esta opção vale, se a mesma passiva aparece mais de uma vez */
 export interface EscolhaAtlas { nome: string; porque: string; opcao?: string; quando?: string }
-/** `liga`: a árvore do Atlas que ele usa; vazia nos que não têm */
-export interface GuiaFarm { id: string; nome: string; liga: string; alvo: string; resumo: string; precisa: string; mestre: { nome: string; passivas: string[]; porque: string }; atlas: EscolhaAtlas[]; ligaAtlas: EscolhaAtlas[]; niveis: VersaoFarm[]; semNivel?: string; /** a decisão que mais vale dentro do mapa, numa linha */ noMapa: string; passos: string[]; evite: string[]; discordam: string[]; grupo: string; fontes: string[] }
+/** Uma linha com título: `t` é o assunto, `d` o que fazer */
+export interface NotaFarm { t: string; d: string }
+/** `liga`: a árvore do Atlas que ele usa; vazia nos que não têm. `antes`, `emGrupo` e `vende` faltam nos guias baixados antes da 0.24.0 */
+export interface GuiaFarm { id: string; nome: string; liga: string; alvo: string; resumo: string; precisa: string; mestre: { nome: string; passivas: string[]; porque: string }; atlas: EscolhaAtlas[]; ligaAtlas: EscolhaAtlas[]; niveis: VersaoFarm[]; semNivel?: string; /** a decisão que mais vale dentro do mapa, numa linha */ noMapa: string; passos: string[]; evite: string[]; discordam: string[]; /** em poucas linhas, para as versões que não têm `emGrupo` */ grupo: string; antes?: NotaFarm[]; emGrupo?: NotaFarm[]; vende?: string[]; fontes: string[] }
 /** Os farms que dá para escolher: dados/mapas/farms.json, ou uma revisão mais nova baixada do repositório */
-export interface GuiasFarm { patch: string; data: string; fontes: Record<string, { nome: string; sobre: string; url: string }>; farms: GuiaFarm[] }
+/** `grupo`: o que muda em grupo, seja qual for o farm */
+export interface GuiasFarm { patch: string; data: string; grupo?: NotaFarm[]; fontes: Record<string, { nome: string; sobre: string; url: string }>; farms: GuiaFarm[] }
 export interface EstadoMapas {
   farm: RegrasFarm;
   /** o farm que a pessoa escolheu, com a versão; nulo: a Forja segue pelos pontos do Atlas */

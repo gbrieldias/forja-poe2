@@ -16,7 +16,8 @@ import { Abrindo } from '../shared/abrindo';
       @if (f(); as f) {
         <section class="quadro"><header><h2>{{ f.nome }}</h2>@if (f.id === meu().id && v()?.id === meu().nivel) { <button class="bt" (click)="usa('')">Deixar de seguir</button> }@else { <button class="bt prim" (click)="usa(f.id)">Usar este farm</button> }</header>
           <p class="prosa">{{ f.resumo }}</p><p class="prosa"><b>O que pede:</b> {{ f.precisa }}</p>
-          @if (raridade() != null) { <p class="aux">Raridade da sua build pela conta: {{ raridade() }}%.</p> }</section>
+          @if (raridade() != null) { <p class="aux">Raridade da sua build pela conta: {{ raridade() }}%.</p> }
+          @if (f.antes; as l) { <h3>Antes de começar</h3><dl class="ficha">@for (n of l; track n.t) { <dt>{{ n.t }}</dt><dd>{{ n.d }}</dd> }</dl> }</section>
         <section class="quadro"><header><h2>Tablets e mapa</h2></header>
           <nav class="abas" role="tablist" aria-label="Quanto gastar">@for (x of f.niveis; track x.id) { <button role="tab" [attr.aria-selected]="x.id === v()?.id" (click)="nivel.set(x.id)">{{ x.nome }}</button> }</nav>
           @if (v(); as x) {
@@ -35,18 +36,23 @@ import { Abrindo } from '../shared/abrindo';
             <h3>Master: {{ f.mestre.nome }}</h3><p>{{ f.mestre.passivas.join(', ') }}</p><p class="fraco">{{ f.mestre.porque }}</p></section>
           <div class="pilha">
             <section class="quadro"><header><h2>Como fazer</h2></header><ol class="linhas">@for (t of f.passos; track $index) { <li><b class="ouro num">{{ $index + 1 }}</b><span>{{ t }}</span></li> }</ol></section>
-            @if (f.grupo) { <section class="quadro"><header><h2>Em grupo</h2></header><p>{{ f.grupo }}</p></section> }
+            @if (f.vende; as l) { <section class="quadro"><header><h2>O que vender</h2></header><ul class="linhas">@for (t of l; track $index) { <li>{{ t }}</li> }</ul></section> }
             @if (f.evite.length) { <section class="quadro"><header><h2>Não gaste com isto</h2></header><ul class="linhas">@for (t of f.evite; track $index) { <li>{{ t }}</li> }</ul></section> }
-            @if (f.discordam.length) { <section class="quadro"><header><h2>Onde os guias discordam</h2></header><ul class="linhas">@for (t of f.discordam; track $index) { <li>{{ t }}</li> }</ul></section> }
-            <section class="quadro"><header><h2>Fontes</h2></header><ul class="linhas">@for (k of f.fontes; track k) { @if (g.fontes[k]; as s) { <li><button class="leve" (click)="loja.tenta('abre', { url: s.url })">{{ s.nome }}</button><span class="aux">{{ s.sobre }}</span></li> } }</ul></section>
           </div>
+        </div>
+        @if (f.emGrupo || f.grupo) { <div class="col2 igual"><section class="quadro"><header><h2>{{ f.nome }} em grupo</h2></header>
+          @if (f.emGrupo; as l) { <dl class="ficha">@for (n of l; track n.t) { <dt>{{ n.t }}</dt><dd>{{ n.d }}</dd> }</dl> }@else { <p>{{ f.grupo }}</p> }</section>
+          @if (g.grupo; as l) { <section class="quadro"><header><h2>Qualquer farm em grupo</h2></header><dl class="ficha">@for (n of l; track n.t) { <dt>{{ n.t }}</dt><dd>{{ n.d }}</dd> }</dl></section> }</div> }
+        <div class="col2 igual">
+          @if (f.discordam.length) { <section class="quadro"><header><h2>Onde os guias discordam</h2></header><ul class="linhas">@for (t of f.discordam; track $index) { <li>{{ t }}</li> }</ul></section> }
+            <section class="quadro"><header><h2>Fontes</h2></header><ul class="linhas">@for (k of f.fontes; track k) { @if (g.fontes[k]; as s) { <li><button class="leve" (click)="loja.tenta('abre', { url: s.url })">{{ s.nome }}</button><span class="aux">{{ s.sobre }}</span></li> } }</ul></section>
         </div>
       }
       <p class="aux">Pesquisado em {{ g.data }}, para o patch {{ g.patch }}. Os ganhos são de quem mediu, com build forte e mapa rápido: servem só para comparar.</p>
     } @else { <f-abrindo [erro]="falhou()" (denovo)="traz()">Abrindo o guia de farm…</f-abrindo> }</div>`,
   styles: `.cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; button { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; align-content: start; text-align: left; padding: 10px 12px; border: 1px solid var(--linha-2); border-radius: var(--raio-2); background: var(--painel); color: var(--texto); .fraco { grid-column: 1 / -1; font-size: 13px; } &:hover { border-color: var(--borda-ouro); } &[aria-checked='true'] { border-color: var(--ouro); background: var(--marcado); strong { color: var(--ouro-claro); } } } }
     .quadro > p + p { margin-top: 6px; } .abas { margin-bottom: 10px; } h3 { margin: 14px 0 4px; } header + h3 { margin-top: 0; }
-    .ficha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 10px 0; max-width: 90ch; dt { color: var(--fraco); } }
+    .ficha { display: grid; grid-template-columns: fit-content(150px) minmax(0, 1fr); gap: 5px 14px; margin: 10px 0; max-width: 90ch; dt { color: var(--fraco); } }
     .tablets li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--linha); } .tablets + p { margin-top: 8px; } .escolhas li { padding: 7px 0; border-top: 1px solid var(--linha); &:first-child { border: 0; } .marca { margin-left: 8px; } } .linhas > li { align-items: baseline; }`,
 })
 export class Farm {

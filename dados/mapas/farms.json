@@ -1,6 +1,6 @@
 {
  "formato": 1,
- "revisao": 2,
+ "revisao": 3,
  "patch": "1.0.1",
  "pesquisado_em": "2026-12-29",
  "fontes": {
@@ -78,6 +78,66 @@
    "nome": "Spud the King, castelos",
    "sobre": "38,2 mil inscritos",
    "url": "https://www.youtube.com/watch?v=gt8TXGI9-PI"
+  },
+  "mx-breach": {
+   "nome": "BawLoch, Maxroll, Breach",
+   "sobre": "11/12/2026",
+   "url": "https://maxroll.gg/poe2/currency/breach-rare-monster-farming-strategy"
+  },
+  "mx-abyss": {
+   "nome": "Maxroll, Abyss em cidade",
+   "sobre": "17/12/2026",
+   "url": "https://maxroll.gg/poe2/currency/200-delirium-abyss-farming-strategy"
+  },
+  "mx-deli": {
+   "nome": "Maxroll, Delirium e chefes",
+   "sobre": "27/12/2026",
+   "url": "https://maxroll.gg/poe2/currency/delirium-boss-rush"
+  },
+  "mx-temple": {
+   "nome": "Maxroll, corrida de Atziri",
+   "sobre": "10/12/2026",
+   "url": "https://maxroll.gg/poe2/currency/vaal-temple-atziri-farming"
+  },
+  "mx-ritual": {
+   "nome": "Maxroll, Ritual",
+   "sobre": "guia da mecânica",
+   "url": "https://maxroll.gg/poe2/resources/ritual"
+  },
+  "fub-breach": {
+   "nome": "Fubgun, Breach",
+   "sobre": "201 mil inscritos, vídeo da 0.5",
+   "url": "https://www.youtube.com/watch?v=tRlH7v8_r4c"
+  },
+  "fub-tem": {
+   "nome": "Fubgun, templo em serpente",
+   "sobre": "201 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=8alzbHmejF0"
+  },
+  "fub-tem10": {
+   "nome": "Fubgun, 10 entradas no templo",
+   "sobre": "201 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=dCZNnIn14Rk"
+  },
+  "ron": {
+   "nome": "ronarray, Breach",
+   "sobre": "83,3 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=7F7ba_05P94"
+  },
+  "saveq2": {
+   "nome": "SaVeQ, guia de Breach",
+   "sobre": "14,3 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=41u9rbDpe4A"
+  },
+  "snap": {
+   "nome": "Snap, builds de grupo",
+   "sobre": "25,1 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=0K_bOE_ExX0"
+  },
+  "paychak": {
+   "nome": "paychak1, Mirror Tier, RarityBot",
+   "sobre": "atualizado em 28/12/2026",
+   "url": "https://mobalytics.gg/poe-2/builds/rarity-bot-cull-bot-paychak1"
   }
  },
  "farms": [
@@ -281,7 +341,9 @@
     "Dentro da Grand Expedition, leia todos os Remnants antes de começar.",
     "Pegue cedo as runas com contorno, porque passam para as próximas. Opulent primeiro, sempre.",
     "Termine nos Remnants com mais runas: 7 ou mais.",
-    "Fallen Skies: faça sempre. Garante um Perfect Flux."
+    "Fallen Skies: faça sempre. Garante um Perfect Flux.",
+    "Sem Remnant bom na Grand Expedition, detone um explosivo só e vá para a próxima.",
+    "Remnant de bônus permanente aparece uma vez: +1 ponto de passiva, +10 de Spirit ou +5% de resistência elemental. Pegue."
    ],
    "evite": [
     "Pack Size na Waystone e nos Tablets.",
@@ -291,15 +353,59 @@
    "discordam": [
     "Scorpius usa Jado aqui; Fubgun usa Doryani e guarda Jado para quem está morrendo."
    ],
-   "grupo": "",
+   "grupo": "Só quem abre precisa de Logbook, Atlas, Master e Tablets. É onde os grupos grandes jogam, com um que mata, um de raridade e suportes. Sem medição em grupo na 1.0.",
    "fontes": [
     "fub-exp",
     "dead-exp",
     "fub-moba",
     "scorp",
-    "foe"
+    "foe",
+    "snap",
+    "paychak"
    ],
-   "noMapa": "Na Grand Expedition, leia todos os Remnants antes de começar: Opulent e as runas com contorno primeiro."
+   "noMapa": "Na Grand Expedition, leia todos os Remnants antes de começar: Opulent e as runas com contorno primeiro.",
+   "antes": [
+    {
+     "t": "Atlas",
+     "d": "Cheio, para a versão cara. Para começar, basta o Ruins of Kingsmarch aberto, na costa ao sul do início."
+    },
+    {
+     "t": "Waystone",
+     "d": "T6 ou maior para entrar numa Grand Expedition. Para lucrar, T15."
+    },
+    {
+     "t": "Logbook",
+     "d": "Cai dos monstros das bandeiras vermelhas, nas Expeditions comuns. Ele revela uma parte do oceano."
+    },
+    {
+     "t": "Raridade",
+     "d": "127% em quem mediu 49 Div por hora."
+    },
+    {
+     "t": "Build",
+     "d": "A mais exigente da lista: aguentar os monstros vale mais que velocidade."
+    }
+   ],
+   "emGrupo": [
+    {
+     "t": "Quem precisa de quê",
+     "d": "Uma pessoa com Logbook, Atlas, Master e Tablets."
+    },
+    {
+     "t": "Papéis",
+     "d": "Snap leva seis: um que mata, um de raridade com Culling Strike, um de banners, um que recupera os flasks e dois de suporte. Com três, sugestão da Forja: quem mata, quem termina os Rares com raridade e um suporte."
+    },
+    {
+     "t": "Quanto rende",
+     "d": "Nenhuma fonte grande publicou Div por hora em grupo na 1.0. Os 49 Div são de uma pessoa só."
+    }
+   ],
+   "vende": [
+    "Currency dos Remnants, até 10 Divine Orbs de uma vez",
+    "Sagas, Alloys e Fluxes",
+    "Logbooks que você não for usar",
+    "Shattered Triskelion, de Olroth"
+   ]
   },
   {
    "id": "Ritual",
@@ -508,7 +614,9 @@
     "No King in the Mist, use Waystone com 140% de Waystone Drop Chance: dá 40% de chance de um segundo Head of the King.",
     "Prenda o Head of the King na corrente de seis mapas e escolha primeiro os Foretold Proliferation: valem em todos os seguintes.",
     "Leve Rogue Exile e chefe de Summoning Circle para dentro do altar: contam como Tribute e voltam em cada Ritual.",
-    "Omen caro sem Tribute? Adie e pague num dos próximos mapas."
+    "Omen caro sem Tribute? Adie e pague num dos próximos mapas.",
+    "Guarde de 1.000 a 1.500 de Tribute para depois da última troca de prêmios: dá para adiar até o mais raro.",
+    "O Tribute não passa para o mapa seguinte. O que sobrar, ofereça ao King."
    ],
    "evite": [
     "Dois Tablets de mais trocas no primeiro mapa da corrente: falta Tribute para usar.",
@@ -517,28 +625,64 @@
    "discordam": [
     "FGKorbyn21 usa só um Tablet de mais trocas; Scorpius usa dois ou três."
    ],
-   "grupo": "",
+   "grupo": "Menos vantajoso em grupo: quem não abriu o mapa vê prêmios limitados e não pode trocá-los. Todos precisam ter ouvido a primeira conversa de Aoife.",
    "fontes": [
     "korbyn",
     "dead-rit",
     "scorp",
-    "foe"
+    "foe",
+    "mx-ritual"
    ],
-   "noMapa": "Leve Rogue Exile e chefe de Summoning Circle para dentro do altar. Omen caro sem Tribute: adie."
+   "noMapa": "Leve Rogue Exile e chefe de Summoning Circle para dentro do altar. Omen caro sem Tribute: adie.",
+   "antes": [
+    {
+     "t": "Atlas",
+     "d": "Na versão barata, qualquer um. Para as de cidade, cheio."
+    },
+    {
+     "t": "Raridade",
+     "d": "Nenhuma. O prêmio vem da troca de Tribute, não do que cai no chão."
+    },
+    {
+     "t": "Missão",
+     "d": "Fale com Aoife depois do primeiro Ritual e siga até o King in the Mist. É ele que solta o Head of the King, das versões caras."
+    },
+    {
+     "t": "Build",
+     "d": "Aguentar os mesmos monstros três ou quatro vezes, mais fortes a cada altar."
+    }
+   ],
+   "emGrupo": [
+    {
+     "t": "Vale a pena?",
+     "d": "Menos que sozinho. Cada um recebe o próprio Tribute, mas quem não abriu o mapa vê prêmios limitados e não pode trocá-los."
+    },
+    {
+     "t": "Antes de ir",
+     "d": "Todos precisam ter ouvido a primeira conversa de Aoife. Sem isso, o Ritual não começa para o grupo."
+    }
+   ],
+   "vende": [
+    "Omen of Sinistral e Dextral Annulment",
+    "Omen of Sinistral e Dextral Erasure",
+    "Omen of Whittling, Chance e Homogenising Exaltation",
+    "Audience With The King, se não for lutar"
+   ]
   },
   {
    "id": "Breach",
    "nome": "Breach",
    "liga": "Breach",
    "alvo": "Ganho pelo craft da Genesis Tree, muita experiência e o melhor farm em grupo",
-   "resumo": "O mapa dá Hiveblood e Wombgifts; o dinheiro sai da Genesis Tree. Precisa vender peça.",
-   "precisa": "Genesis Tree montada e paciência para vender anéis, cintos e amuletos.",
+   "resumo": "Dá para fazer de dois jeitos: juntar Hiveblood e Wombgift para a Genesis Tree, ou encher cada Breach de Rares e vender o que cai no chão.",
+   "precisa": "Atlas cheio e árvore Breach, para a versão de Rares. Para Hiveblood e Wombgift, basta a árvore Breach. Paciência para vender anéis, cintos e amuletos.",
    "mestre": {
-    "nome": "Doryani",
+    "nome": "Jado",
     "passivas": [
-     "Volatile Connection"
+     "Partial Translations",
+     "Unexpected Missions"
     ],
-    "porque": "É o que usa quem mediu 50 mapas com Hives, e quem enche o mapa de Rares. Em grupo, atrás de Hiveblood, SaVeQ usa Jado, com Partial Translations."
+    "porque": "É o de SaVeQ, Fubgun e Maxroll: até 40% mais efeito dos Tablets, com três pontos. Unexpected Missions pede Waystone corrompida."
    },
    "atlas": [
     {
@@ -555,6 +699,17 @@
      "nome": "History of the Precursors",
      "porque": "Um Tablet a mais nas cidades",
      "opcao": "An additional Tablet may be used, 25% reduced effect of Explicit Modifiers on Tablets"
+    },
+    {
+     "nome": "History of the Faridun",
+     "porque": "A cidade Faridun também conta como Desert, a preferida para isto",
+     "opcao": "Desert",
+     "quando": "Em cidade"
+    },
+    {
+     "nome": "Desert Mastery",
+     "porque": "Vale nas cidades Faridun e no Desert",
+     "opcao": "10% increased Effectiveness of Monsters"
     }
    ],
    "ligaAtlas": [
@@ -572,13 +727,19 @@
     },
     {
      "nome": "Breeding Program",
-     "porque": "Amuletos do Breachlord são os mais caros, e os mais raros",
+     "porque": "Catalysts vendem sempre. É a escolha mais constante do Maxroll",
+     "opcao": "Lavish Wombgifts",
+     "quando": "Para ganhar sempre"
+    },
+    {
+     "nome": "Breeding Program",
+     "porque": "Ganho raro e alto",
      "opcao": "Ornate Wombgifts",
      "quando": "Para tentar amuleto"
     },
     {
      "nome": "Breeding Program",
-     "porque": "Cintos: aqui o Wombgift de nível 65 já basta",
+     "porque": "Serve com Wombgift de nível 65",
      "opcao": "Banded Wombgifts",
      "quando": "Para tentar cinto"
     }
@@ -586,9 +747,9 @@
    "niveis": [
     {
      "id": "barato",
-     "nome": "Barata",
+     "nome": "Barata: Hiveblood e Wombgift",
      "custo": "2,8 Chaos por mapa na medição",
-     "rende": "28 a 29 Div por hora, em 50 mapas",
+     "rende": "28 a 29 Div por hora, em 50 mapas de Hives, sozinho. Em grupo, SaVeQ tira de 1.200 a 2.000 de Hiveblood por mapa",
      "tablets": [
       {
        "qt": 1,
@@ -615,32 +776,42 @@
       }
      ],
      "waystone": "T15 com 6 modificadores, em que Effectiveness e raridade somem 40% ou mais",
-     "onde": "Breach Hives, com Doryani",
+     "onde": "Qualquer mapa aberto. Quem mediu fez Breach Hives, com Doryani",
      "porque": "É a que tem mais mapas medidos em Breach.",
      "fontes": [
-      "foe"
+      "foe",
+      "saveq",
+      "ron"
      ]
     },
     {
      "id": "eficiente",
-     "nome": "Eficiente",
+     "nome": "Eficiente: Rares",
      "custo": "Na loja, a partir de 1 ou 2 Chaos por Tablet em 29/12. Quanto mais Rares, mais caro",
      "rende": "Sem medição de Div por hora",
      "tablets": [
       {
        "qt": 1,
        "base": "Breach Tablet",
-       "porque": "Procure o que dá mais Rares",
-       "nome": "Wraeclast Besieged"
+       "nome": "Wraeclast Besieged",
+       "porque": "Até 5 Rares a mais por Breach. Procure 4 ou 5, sem muito Pack Size a menos",
+       "mods": [
+        {
+         "id": "explicit.stat_3762913035",
+         "t": "additional Rare Monsters when Stabilised",
+         "min": 4
+        }
+       ]
       },
       {
        "qt": 1,
        "base": "Breach Tablet",
-       "porque": "Mais Rares ao estabilizar",
+       "porque": "2 Rares a mais por Breach. Entre dois iguais, leve o que também tiver Effectiveness",
        "mods": [
         {
          "id": "explicit.stat_3762913035",
-         "t": "additional Rare Monster when Stabilised"
+         "t": "2 additional Rare Monsters when Stabilised",
+         "min": 2
         }
        ]
       },
@@ -672,29 +843,38 @@
      "porque": "Mais itens e mais experiência que a versão das Hives.",
      "fontes": [
       "scorp",
-      "path"
+      "path",
+      "ron"
      ]
     },
     {
      "id": "melhor",
-     "nome": "Melhor",
-     "custo": "Wraeclast Besieged e dois Tablets de Rares",
+     "nome": "Melhor: Rares em cidade",
+     "custo": "Em 29/12, Wraeclast Besieged a partir de 2 Exalted e Tablet de 2 Rares a partir de 2 Chaos, com 10 usos. Com Effectiveness junto, ronarray paga de 1 a 3 Div",
      "rende": "Sem medição de Div por hora. Feita quase sempre em grupo",
      "tablets": [
       {
        "qt": 1,
        "base": "Breach Tablet",
-       "porque": "Procure o que dá mais Rares",
-       "nome": "Wraeclast Besieged"
+       "nome": "Wraeclast Besieged",
+       "porque": "Até 5 Rares a mais por Breach. Procure 4 ou 5, sem muito Pack Size a menos",
+       "mods": [
+        {
+         "id": "explicit.stat_3762913035",
+         "t": "additional Rare Monsters when Stabilised",
+         "min": 4
+        }
+       ]
       },
       {
        "qt": 2,
        "base": "Breach Tablet",
-       "porque": "Mais Rares ao estabilizar",
+       "porque": "2 Rares a mais por Breach. Entre dois iguais, leve o que também tiver Effectiveness",
        "mods": [
         {
          "id": "explicit.stat_3762913035",
-         "t": "additional Rare Monster when Stabilised"
+         "t": "2 additional Rare Monsters when Stabilised",
+         "min": 2
         }
        ]
       },
@@ -721,35 +901,107 @@
        }
       }
      ],
-     "waystone": "T15 com 6 modificadores e a maior Effectiveness",
-     "onde": "Cidade",
+     "waystone": "T15 corrompida com 6 modificadores, em que Effectiveness e raridade de item somem 40% ou mais",
+     "onde": "Cidade, de preferência Faridun, que conta como Desert. Com a névoa de Delirium em 200%, se tiver",
      "porque": "Enche o mapa de Rares. Pede build muito forte.",
      "fontes": [
-      "scorp"
+      "mx-breach",
+      "scorp",
+      "fub-breach"
      ]
     }
    ],
    "passos": [
-    "Primeiros quatro pontos: o caminho até Moment of Risk. Depois, Shape the Chains.",
-    "Na árvore Breach, deixe Tear Open the Rift por último.",
-    "Foque em um ou dois tipos de Wombgift e venda os outros.",
-    "Para amuleto, use Wombgift de nível 75 ou mais. Para cinto, o de nível 65 basta.",
-    "Acompanhe os pontos na tela Genesis Tree."
+    "Abra a Unstable Breach e rode pela borda matando tudo. Matar aumenta o tempo dela, e os monstros que chegam depois de estabilizar não soltam itens.",
+    "Quando estabilizar, vá ao centro: é ali que nascem os Rares, que são o dinheiro.",
+    "Limpe o mapa inteiro e faça todas as Breaches.",
+    "Use os Wombgifts na Genesis Tree. Signet dá anel; Ornate, amulet; Banded, belt; Lavish, currency e Catalysts.",
+    "Nível do Wombgift: 65 basta para belt e para Lavish; para amulet, 75 ou mais. O de nível 65 gasta de 100 a 160 de Hiveblood; o de 79, perto de 550.",
+    "Foque em um ou dois tipos e venda os outros. Três que sobram viram um aleatório na Reforging Bench.",
+    "Na árvore Breach, deixe Tear Open the Rift por último. A tela Genesis Tree diz onde pôr cada ponto."
    ],
    "evite": [
-    "Pagar por raridade de item se você faz só pelo Hiveblood."
+    "Raridade na build, se você faz só pelo Hiveblood.",
+    "Correr para o centro cedo: os Rares dos Tablets só aparecem quando a Breach estabiliza.",
+    "Pack Size na versão de Rares. O Fubgun diz que não muda nada nela."
    ],
    "discordam": [
-    "Reactive Hiveseeding: Path of Evening pega; SaVeQ não pega, porque a Hive num mapa vizinho dá menos Hiveblood que uma Breach com Tablets."
+    "Reactive Hiveseeding: Path of Evening pega; SaVeQ não pega, porque a Hive num mapa vizinho dá menos Hiveblood que uma Breach com Tablets.",
+    "Master: SaVeQ, Fubgun e Maxroll usam Jado. ronarray testou os dois e prefere Doryani nos Rares; quem mediu as Hives também usa Doryani.",
+    "ronarray acha Hiveblood e Wombgift mais lucrativo que Rares. Maxroll e Fubgun preferem Rares."
    ],
-   "grupo": "Só quem abre o mapa precisa de Atlas, Masters e Tablets. Todos ganham Hiveblood e ouro, e o que cai no chão é dividido. Combine antes quem paga os Tablets. Scorpius diz que é assim que mais rende.",
+   "grupo": "Só quem abre o mapa precisa de Atlas, árvore Breach, Master e Tablets. Todos ganham Hiveblood e ouro, e o que cai no chão é dividido. A raridade que vale é a de quem dá o golpe final. Fechem a borda juntos e matem os Rares no centro depois de estabilizar. Combine antes quem paga os Tablets.",
    "fontes": [
     "path",
     "saveq",
     "scorp",
-    "foe"
+    "foe",
+    "mx-breach",
+    "fub-breach",
+    "ron",
+    "saveq2",
+    "paychak",
+    "snap"
    ],
-   "noMapa": "Estabilize as Unstable Breaches: os Rares a mais saem daí."
+   "noMapa": "Na Unstable Breach, rode pela borda até estabilizar. Só então vá ao centro matar os Rares.",
+   "antes": [
+    {
+     "t": "Atlas",
+     "d": "Cheio, para as versões de Rares. É o que Maxroll e Fubgun pedem."
+    },
+    {
+     "t": "Árvore Breach",
+     "d": "Os quatro primeiros pontos até Moment of Risk, que dá 2 Rares a mais por Breach. Depois, Shape the Chains."
+    },
+    {
+     "t": "Raridade",
+     "d": "Perto de 100%, para Rares. Para Hiveblood e Wombgift não faz falta."
+    },
+    {
+     "t": "Build",
+     "d": "Dano em área para fechar a borda da Breach e dano forte em Rares. Sem isso, use a versão barata."
+    },
+    {
+     "t": "Genesis Tree",
+     "d": "Cada pessoa tem a sua, com o próprio Hiveblood. O limite é 100 mil: gaste antes de encher."
+    },
+    {
+     "t": "Quantos Tablets cabem",
+     "d": "Waystone com 3 a 5 modificadores aceita 2; com 6 ou mais, 3; em cidade com History of the Precursors, 4."
+    }
+   ],
+   "emGrupo": [
+    {
+     "t": "Quem precisa de quê",
+     "d": "Uma pessoa com Atlas cheio, árvore Breach, Jado e os Tablets. Os outros vão sem nada, e todos ganham Hiveblood para a própria Genesis Tree."
+    },
+    {
+     "t": "Com 3 pessoas",
+     "d": "Sugestão da Forja, a partir dos papéis que Snap usa. O mais forte mata. O de mais raridade termina os Rares. O terceiro ajuda com aura, curse ou mais dano em área na borda."
+    },
+    {
+     "t": "Na Breach",
+     "d": "Cada um pega um pedaço da borda, sem se afastar demais. Estabilizou, todos ao centro. O de mais raridade dá o golpe final nos Rares."
+    },
+    {
+     "t": "RarityBot",
+     "d": "É um personagem à parte: Ritualist com 435% de raridade ou mais e Culling Strike, que não tem dano próprio. Precisa de alguém forte ao lado e só compensa em mapa muito carregado. Sem ele o grupo funciona."
+    },
+    {
+     "t": "Qual versão",
+     "d": "Com build média, Hiveblood e Wombgift: cada pessoa enche a própria Genesis Tree. Com alguém que mate Rare depressa, a de Rares em cidade."
+    },
+    {
+     "t": "Quanto rende",
+     "d": "Nenhuma fonte grande publicou Div por hora de Breach em grupo na 1.0."
+    }
+   ],
+   "vende": [
+    "Catalysts, dos Lavish Wombgifts",
+    "Anéis, cintos e amuletos bons da Genesis Tree",
+    "Wombgifts dos tipos que você não usa",
+    "Breachstone, se não for abrir Breach Stronghold"
+   ]
   },
   {
    "id": "Abyss",
@@ -933,7 +1185,8 @@
      "porque": "Junta Rogue Exiles com o mapa cheio de Abyss, atrás da Heart of the Well.",
      "fontes": [
       "red",
-      "foe"
+      "foe",
+      "mx-abyss"
      ]
     }
    ],
@@ -941,7 +1194,9 @@
     "Junte com outra coisa: chefes no caminho ou mapas de Cleansed.",
     "Feche os Pits na ordem e vá até o último. Se abrir as Abyssal Depths, entre.",
     "Dentro das Depths, vá até o fim: o último Rare é quem mais solta Omen.",
-    "Ancient Desecrated Currency: venda. Vários valem mais de 1 Div."
+    "Ancient Desecrated Currency: venda. Vários valem mais de 1 Div.",
+    "Com Amanamu, tire o Rare de dentro da fumaça antes de matar: aumenta a chance de Omen melhor.",
+    "Com a cidade em 200% de Delirium, Maxroll troca os Rogue Exiles por três Tablets de tipos diferentes com um modificador a mais e mais Rare Monsters, ao lado de Unforeseen Consequences."
    ],
    "evite": [
     "Pagar caro por Tablet de Abyssal Depths: nos testes, três deles deram só 1 ou 2 Depths a mais em 20 mapas.",
@@ -949,17 +1204,53 @@
    ],
    "discordam": [
     "Facção: Scorpius ainda prefere Amanamu; Redviles, Ulaman. MisoxShiru testou as duas em mais de 75 mapas cada e deu quase igual sem raridade.",
-    "Tablets de Depths: Scorpius e Redviles usam na versão barata; MisoxShiru mediu e não viu diferença que pague."
+    "Tablets de Depths: Scorpius e Redviles usam na versão barata; MisoxShiru mediu e não viu diferença que pague.",
+    "Maxroll trocou Amanamu por Ulaman em 17/12 na versão de cidade, mas a página geral de Abyss ainda indica Amanamu para Omen of Light."
    ],
-   "grupo": "",
+   "grupo": "Só quem abre o mapa precisa de Atlas, Master e Tablets. Nenhuma fonte grande mediu Abyss em grupo.",
    "fontes": [
     "misox",
     "red",
     "scorp",
     "foe",
-    "fub-atlas"
+    "fub-atlas",
+    "mx-abyss"
    ],
-   "noMapa": "Abriram as Abyssal Depths? Vá até o último Rare: é quem mais solta Omen."
+   "noMapa": "Abriram as Abyssal Depths? Vá até o último Rare: é quem mais solta Omen.",
+   "antes": [
+    {
+     "t": "Atlas",
+     "d": "Na versão barata, qualquer um. Na de cidade, Maxroll pede o Atlas e a árvore Abyss completos."
+    },
+    {
+     "t": "Raridade",
+     "d": "Zero na versão barata: a medição foi feita sem nenhuma. Na de cidade, perto de 100%."
+    },
+    {
+     "t": "Build",
+     "d": "A barata serve a quase todas. Nas Abyssal Depths os Rares vêm em grupo e com modificadores a mais."
+    },
+    {
+     "t": "Onde conseguir os pontos",
+     "d": "Mapas nas fissuras que saem do Well of Souls. Cada vitória contra o Vessel of Kulemak dá mais 3 pontos."
+    }
+   ],
+   "emGrupo": [
+    {
+     "t": "Em grupo",
+     "d": "Nenhuma fonte grande mediu este farm em grupo na 1.0. Valem as regras gerais abaixo."
+    },
+    {
+     "t": "Quem mata",
+     "d": "Os Omens caem dos Rares. Se a build de um tiver raridade, deixe com ele o golpe final no Rare do fim das Depths."
+    }
+   ],
+   "vende": [
+    "Omen of Light, o mais caro",
+    "Omen of Abyssal Echoes, Sinistral e Dextral Necromancy",
+    "Kulemak's Invitation",
+    "Ancient Jawbone, Rib e Collarbone"
+   ]
   },
   {
    "id": "Delirium",
@@ -967,13 +1258,14 @@
    "liga": "Delirium",
    "alvo": "2 a 3 Div por mapa, para quem limpa rápido",
    "resumo": "A maior parte dos Splinters vem dos chefes da névoa. Os três marcadores embaixo da barra aumentam o que os Rares soltam.",
-   "precisa": "Velocidade e dano. O Fubgun não recomenda no começo da liga.",
+   "precisa": "Atlas e árvore Delirium completos, velocidade e dano. O Fubgun não recomenda no começo da liga.",
    "mestre": {
     "nome": "Jado",
     "passivas": [
-     "Partial Translations"
+     "Partial Translations",
+     "Unexpected Missions"
     ],
-    "porque": "Mais efeito dos Tablets. É o que o Fubgun usa em Delirium."
+    "porque": "Mais efeito dos Tablets. É o do Fubgun e, desde 27/12, o do Maxroll. Unexpected Missions pede Waystone corrompida."
    },
    "atlas": [
     {
@@ -1029,7 +1321,7 @@
        ]
       }
      ],
-     "waystone": "T15 com 67% de Monster Rarity: em 68% o preço salta de 1 para 30 Chaos",
+     "waystone": "T15 corrompida, com 67% de Monster Rarity: em 68% o preço salta de 1 para 30 Chaos",
      "onde": "Cidade. Sem cidade, 3 Tablets em qualquer mapa",
      "porque": "Ganho mais igual de mapa para mapa: não depende de achar chefe.",
      "fontes": [
@@ -1064,12 +1356,13 @@
        }
       }
      ],
-     "waystone": "T15 com 67% de Monster Rarity",
+     "waystone": "T15 corrompida, com 67% de Monster Rarity",
      "onde": "Mapa em linha, sem voltas",
      "porque": "É a dos chefes: melhor quando aparecem, fraca quando não.",
      "fontes": [
       "baw",
-      "fub-moba"
+      "fub-moba",
+      "mx-deli"
      ]
     }
    ],
@@ -1078,7 +1371,10 @@
     "Junte três Escalation Shards, os azuis, antes dos Rares fortes e do chefe do mapa.",
     "Só encerre o encontro depois de matar o chefe.",
     "Pegue o ponto Is this about me... or you? e use mapa de nível 75 ou mais: é ele que faz cair Splinter.",
-    "Antes de vender os Splinters soltos, veja o preço do Simulacrum inteiro."
+    "Antes de vender os Splinters soltos, veja o preço do Simulacrum inteiro.",
+    "O chefe do mapa pode revelar um Grand Mirror num mapa vizinho. Complete esse mapa e espalhe a névoa sobre uma cidade.",
+    "Essa névoa não some e passa de um mapa para o outro, até 200%. Suba até 200% em mapas comuns com muitos Rares.",
+    "Guarde a cidade com 200% para um farm caro: Expedition, Abyss ou Breach de Rares."
    ],
    "evite": [
     "Mapa com muito vai e volta: a névoa acaba antes."
@@ -1086,12 +1382,37 @@
    "discordam": [
     "I know your childhood fears...: há quem pule, porque parte das Liquid Emotions vira Ancient. Para BawLoch, dá no mesmo."
    ],
-   "grupo": "",
+   "grupo": "Só quem abre o mapa precisa de Atlas, Master e Tablets. Nenhuma fonte grande mediu Delirium em grupo.",
    "fontes": [
     "baw",
-    "fub-moba"
+    "fub-moba",
+    "mx-deli"
    ],
-   "noMapa": "Junte três Escalation Shards antes dos Rares fortes, e só encerre o encontro depois do chefe do mapa."
+   "noMapa": "Junte três Escalation Shards antes dos Rares fortes, e só encerre o encontro depois do chefe do mapa.",
+   "antes": [
+    {
+     "t": "Atlas",
+     "d": "Principal e Delirium completos, com Recurring Nightmares."
+    },
+    {
+     "t": "Raridade",
+     "d": "Perto de 100%, segundo Maxroll."
+    },
+    {
+     "t": "Build",
+     "d": "Rápida. A névoa some com o tempo, e quem para perde Splinters."
+    }
+   ],
+   "emGrupo": [
+    {
+     "t": "Em grupo",
+     "d": "Nenhuma fonte grande mediu este farm em grupo na 1.0. Valem as regras gerais abaixo."
+    }
+   ],
+   "vende": [
+    "Simulacrum inteiro ou Splinters soltos: compare os dois preços",
+    "Potent Liquid Ferocity e Ancient Potent Liquid Contempt"
+   ]
   },
   {
    "id": "Temple",
@@ -1106,9 +1427,27 @@
      "Partial Translations",
      "Unexpected Missions"
     ],
-    "porque": "Até 40% mais efeito nos Tablets de cristal. Pede Waystone corrompida."
+    "porque": "Até 40% mais efeito nos Tablets de cristal. Unexpected Missions pede Waystone corrompida. Com o templo em serpente pronto, o Fubgun também usa Jado; Hilda, com 15% mais Rare Monsters, é a outra opção."
    },
-   "atlas": [],
+   "atlas": [
+    {
+     "nome": "Forest Mastery",
+     "porque": "Atziri's Communion é Lineage Support, o prêmio mais caro daqui",
+     "opcao": "60% increased chance to find Lineage Supports",
+     "quando": "Corrida de Atziri"
+    },
+    {
+     "nome": "Nemesis Rising",
+     "porque": "A opção não fala em mapas, por isso vale dentro do templo",
+     "opcao": "15% increased Rarity of Items Dropped by Rare Monsters",
+     "quando": "Templo em serpente"
+    },
+    {
+     "nome": "History of the Precursors",
+     "porque": "Um Tablet de cristal a mais nas cidades",
+     "opcao": "An additional Tablet may be used, 25% reduced effect of Explicit Modifiers on Tablets"
+    }
+   ],
    "ligaAtlas": [
     {
      "nome": "Atziri's Assets",
@@ -1169,27 +1508,94 @@
      "fontes": [
       "dead-tem"
      ]
+    },
+    {
+     "id": "melhor",
+     "nome": "Melhor: templo em serpente",
+     "custo": "Quase nada em currency, e de 25 a 30 horas para montar",
+     "rende": "50 a 60 Div por hora com o templo pronto, em 10 entradas do Fubgun. Montando, 15 a 20",
+     "tablets": [
+      {
+       "qt": 3,
+       "base": "Temple Tablet",
+       "porque": "Qualquer um serve: aqui o dinheiro está no templo, não no mapa",
+       "teto": {
+        "v": 20,
+        "moeda": "exalted"
+       }
+      }
+     ],
+     "waystone": "T16: deixa o templo no nível 81, e os Rares soltam item de nível 82",
+     "onde": "Mapas rápidos, 60 cristais por vez. Depois, dez entradas seguidas",
+     "porque": "Só para quem gosta de montar o templo. Metade do ganho vem dos Infusers: se o preço deles cair, deixa de compensar.",
+     "fontes": [
+      "fub-tem",
+      "fub-tem10"
+     ]
     }
    ],
-   "semNivel": "Nenhuma versão mais cara compensa: gastar mais nos mapas não melhora o templo.",
    "passos": [
-    "Junte cristais: cada entrada gasta 6, e cabem 60.",
-    "No templo, faça uma estrada reta no meio e ponha salas dos dois lados. Assim a sala que leva a Atziri nasce perto da estrada.",
-    "Mate o Architect em toda entrada. Atziri, a cada duas.",
+    "Junte cristais em mapas rápidos. Para guardar viagem, entre com 60.",
+    "Corrida de Atziri: faça uma estrada reta, só de Path, até o outro lado do templo. Ponha salas no fim e dos lados, para elas caírem no lugar da estrada.",
+    "Enquanto a estrada não estiver pronta, só mate o Architect se ele estiver no caminho: isso derruba uns 30% das salas, em vez de 10%.",
+    "Estrada pronta: numa entrada, mate o Architect e pegue o Royal Access Chamber. Na seguinte, ligue a sala à estrada e enfrente Atziri.",
+    "Quipolatl's Medallion sobe a sala de nível: use em Sacrificial Chamber, Corruption Chamber ou Thaumaturgy no nível 2. Juatalotli's Medallion protege a sala já no nível 3.",
+    "Serpente: uma corrente só de salas até o Architect. Comece alternando Golem Works e Smithy, com salas soltas à esquerda para caírem no lugar da corrente.",
+    "Serpente: nunca feche um círculo na corrente e só ligue ao Architect no fim. Um círculo estraga tudo, e não há como desfazer.",
     "Currency do templo vende todo dia. Os prêmios grandes são Atziri's Communion e Flesh Crucible."
    ],
    "evite": [
-    "Parar o mapa por um Vaal Beacon longe: o próximo mapa tem outro."
+    "Parar o mapa por um Vaal Beacon longe: o próximo mapa tem outro.",
+    "Alchemy Lab no nível 3 na serpente: ao pegar o prêmio, a sala vira estrada.",
+    "Começar a serpente sem gostar do templo: em 25 horas, outro farm rende mais. Quem diz é o próprio Fubgun."
    ],
    "discordam": [
-    "O 1.0.1 diminuiu o templo. O Fubgun falou em uns 40%; DEADRABB1T continua achando dos melhores pela corrida de Atziri."
+    "O 1.0.1 diminuiu o templo. O Fubgun falou em uns 40%, e depois mediu 12 Div por entrada com o templo pronto.",
+    "DEADRABB1T mata o Architect em toda entrada. Maxroll só mata depois de a estrada estar pronta."
    ],
-   "grupo": "",
+   "grupo": "As medições deste farm foram feitas por uma pessoa só.",
    "fontes": [
     "dead-tem",
-    "scorp"
+    "scorp",
+    "mx-temple",
+    "fub-tem",
+    "fub-tem10"
    ],
-   "noMapa": "Pegue os Vaal Beacons da rota e siga: não volte por um."
+   "noMapa": "Pegue os Vaal Beacons da rota e siga: não volte por um.",
+   "antes": [
+    {
+     "t": "Atlas",
+     "d": "Não precisa estar cheio: este farm rende enquanto você revela o Atlas."
+    },
+    {
+     "t": "Cristais",
+     "d": "6 por entrada, e cabem 60. Vêm dos Vaal Beacons."
+    },
+    {
+     "t": "Nível do templo",
+     "d": "75 ou mais ao matar o Architect. Abaixo disso, o Royal Access Chamber, que leva a Atziri, não aparece."
+    },
+    {
+     "t": "Raridade",
+     "d": "Perto de 100%, segundo Maxroll."
+    },
+    {
+     "t": "Atziri",
+     "d": "Vença pelo menos uma vez: abre o resto dos pontos da árvore do templo."
+    }
+   ],
+   "emGrupo": [
+    {
+     "t": "Em grupo",
+     "d": "As medições deste farm foram feitas por uma pessoa só. Valem as regras gerais abaixo."
+    }
+   ],
+   "vende": [
+    "Atziri's Communion e Flesh Crucible",
+    "Architect's Orb, Core Destabiliser e Crystallised Corruption",
+    "Infusers: na serpente, são metade do ganho",
+    "Bases excepcionais de nível 82, na serpente"
+   ]
   },
   {
    "id": "Chefes",
@@ -1286,20 +1692,84 @@
     "Vá só pelos mapas que levam a uma Citadel, a um Hall ou a um castelo.",
     "Venda as chaves. Nas medições, lutar com Arbiter of Ash e Arbiter of Divinity deu prejuízo.",
     "King in the Mist: Waystone com 140% de Waystone Drop Chance, para tentar dois Head of the King.",
-    "Castelos: chegue com o dobro da força do inimigo, com Waystone T15. Para gastar menos War Supplies, T1."
+    "Castelos: chegue com o dobro da força do inimigo, com Waystone T15. Para gastar menos War Supplies, T1.",
+    "Sacred Reservoir e The Jade Isle são mapas especiais, com um redemoinho em volta. Complete os vizinhos para abrir."
    ],
    "evite": [
     "Pôr Tablet caro em mapa de chefe.",
     "Comprar chave de Arbiter para farmar."
    ],
    "discordam": [],
-   "grupo": "",
+   "grupo": "Com três pessoas, o chefe tem 200% mais vida, e só quem abriu o mapa traz o grupo de volta. Nenhuma fonte grande mediu em grupo.",
    "fontes": [
     "misox",
     "spud",
     "foe"
    ],
-   "noMapa": "Vá direto ao chefe. Pare só no Abyss que estiver no caminho."
+   "noMapa": "Vá direto ao chefe. Pare só no Abyss que estiver no caminho.",
+   "antes": [
+    {
+     "t": "Atlas",
+     "d": "Não precisa estar cheio. É o farm que mais revela o Atlas."
+    },
+    {
+     "t": "Raridade",
+     "d": "Nenhuma fonte pede. O que paga é a chave."
+    },
+    {
+     "t": "Build",
+     "d": "Dano alto em um alvo só e velocidade."
+    }
+   ],
+   "emGrupo": [
+    {
+     "t": "Em grupo",
+     "d": "Nenhuma fonte grande mediu este farm em grupo na 1.0. Valem as regras gerais abaixo."
+    },
+    {
+     "t": "Chefes",
+     "d": "Com 3 pessoas, o Unique tem 200% mais vida, e só quem abriu o mapa traz o grupo de volta depois de uma morte."
+    }
+   ],
+   "vende": [
+    "Crisis Fragments, das Citadels",
+    "Origin Spark e Origin Cradle, dos Halls",
+    "Cidades e Grand Mirrors do caminho: guarde para o seu farm caro"
+   ]
+  }
+ ],
+ "grupo": [
+  {
+   "t": "Quem prepara",
+   "d": "Atlas, Master, Tablets e Waystone são os de quem abre o mapa. Os outros não precisam de nada disso. Abre quem tiver o Atlas e a árvore do farm mais completos."
+  },
+  {
+   "t": "Mais itens",
+   "d": "Com 2 pessoas, 11% a mais. Com 3, 22%. Com 4, 32%. Com 5, 42%. Com 6, 51%. Números da poe2wiki.net, ainda sem confirmação na 1.0."
+  },
+  {
+   "t": "Monstros com mais vida",
+   "d": "Com 3 pessoas, a vida sobe 100% nos normais, 160% nos Rares e 200% nos Unique. Se os Rares demorarem, tire modificador da Waystone."
+  },
+  {
+   "t": "Raridade",
+   "d": "Só vale a de quem dá o golpe final. Raridade em quem não mata não muda nada."
+  },
+  {
+   "t": "Fiquem juntos",
+   "d": "Só conta para os itens quem está perto quando o monstro morre."
+  },
+  {
+   "t": "Divisão",
+   "d": "O líder escolhe quem pode pegar cada item: todos, reserva curta ou reserva permanente. Cada um recebe a mesma quantia de ouro. Combine antes quem paga os Tablets."
+  },
+  {
+   "t": "Auras, curses e Marks",
+   "d": "Aura igual não soma, vale a maior. Curse e Mark de um substitui a do outro: combine quem usa qual."
+  },
+  {
+   "t": "Mortes",
+   "d": "No mapa, cada um tem as próprias tentativas. Na luta de chefe, só quem abriu o mapa traz o grupo de volta, e gasta uma tentativa de cada um."
   }
  ]
 }
