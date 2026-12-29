@@ -46,7 +46,7 @@ export interface Conta {
   /** Conjunto de armas que a habilidade usa: 1, 2 ou 3 */
   conjunto?: number;
   /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
-  jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number };
+  jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
   ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
   /** O que pede mais atributo do que o personagem tem, e por isso o jogo desliga */
   pede?: SemAtributo[];
@@ -184,6 +184,7 @@ export interface MudouPob { caminho: string; nome: string; quando: number; certa
 
 // ---------- perfis e ajustes ----------
 export interface Mudanca { quando: number; texto: string }
+export interface DpsTela { dps: number; fator: number; quando: number }
 export interface Perfil {
   id: string; nome: string; origem: { tipo: 'ninja' | 'arquivo' | 'codigo' | 'jogo' | 'guia'; ref: string };
   /** só no personagem montado pela própria Forja */
@@ -193,6 +194,8 @@ export interface Perfil {
   avisos?: string[];
   /** a última Rage identificada pela tela do jogo */
   rageLida?: { quando: number; rage: number; max: number };
+  /** o DPS do painel do jogo, por habilidade */
+  tela?: Record<string, DpsTela>;
   /** peças trocadas à mão, por cima da build: espaço -> texto da peça */
   pecas: Record<string, string>; mudancas: Mudanca[]; atualizado: number;
   /** o que a pessoa escolheu em Melhorar uma peça, nesta build */
@@ -452,6 +455,7 @@ export interface Api {
   'build.atualiza': { a: null; r: { texto: string } };
   'build.desfaz': { a: null; r: { texto: string } };
   'build.ajusta': { a: { skill?: string | null; cenario?: Cenario; proprio?: Record<string, number | boolean>; combate?: Combate; nivel?: number | null; objetivo?: Objetivo }; r: null };
+  'build.tela': { a: { dps: number | null }; r: { texto: string } };
   'build.conjunto': { a: { tipo: keyof Conjuntos; i: number }; r: null };
   'build.veste': { a: { slot: string; raw: string }; r: null };
   'build.larga': { a: { slot: string }; r: null };

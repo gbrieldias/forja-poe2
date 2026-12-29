@@ -4,6 +4,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## 0.16.0 (28/12/2026)
 
+- **O dano parte do número do jogo.** O DPS lido do painel de habilidades, ou digitado em Resumo, vira o ponto de partida do dano e das comparações de peça.
 - **Ctrl+C já responde.** Copiar um item no jogo abre a comparação sozinha: troque, fique com a sua, ou o que falta para poder trocar. Não precisa de outra tecla. Dá para desligar em Ajustes.
 - **Os dois anéis lado a lado.** Cada diferença contra o Anel 1 e contra o Anel 2 na mesma tabela, e a resposta diz qual deles sai.
 - **Copiados.** Os últimos 30 itens copiados, com a resposta de cada um, no painel do jogo e em Comparar peça.
