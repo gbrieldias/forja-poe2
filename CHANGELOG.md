@@ -2,6 +2,16 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.17.0 (29/12/2026)
+
+- **Escolher o farm.** Tela nova em Mapas: Expedition, Ritual, Breach, Abyss, Delirium, Vaal Temple e Chefes, cada um com Tablets em até três preços, Waystone, Atlas, Masters, passo a passo, o que rende segundo quem mediu, onde os guias discordam e as fontes.
+- **O farm escolhido manda no resto.** A ordem e as opções na tela Atlas, o "O que fazer agora", o que vale parar no mapa e o quadro por cima do jogo passam a seguir a escolha. Sem escolha, tudo segue como antes, pelos pontos do Atlas.
+- **Tablet direto na loja.** Cada Tablet do guia abre a busca pronta na loja oficial, com os modificadores e o preço máximo.
+- O guia de farm se atualiza sozinho, como as outras regras de mapa.
+- **Corrigido: teto de preço escondia os mais baratos.** "Até 2 Divine Orbs" só achava quem anunciava em Divine Orb. Agora o teto vale para qualquer moeda, pela cotação da liga.
+- Ganho por hora de cada liga atualizado com as medições de 29/12/2026.
+- **Corrigido: erro ao abrir o quadro por cima do jogo** antes de a build carregar.
+
 ## 0.16.1 (29/12/2026)
 
 - **Corrigido: o DPS no jogo contava efeitos de luta.** Build importada costuma vir com Rage, cargas, banner e condições como "acertou crítico recentemente" ligados, e o número ficava várias vezes maior que o do painel do jogo. Agora ele conta o que está sempre ativo e o que você escolher, e Resumo mostra à parte o valor com o resto.

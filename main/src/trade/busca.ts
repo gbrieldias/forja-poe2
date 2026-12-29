@@ -1,7 +1,7 @@
 // Monta o endereço da pesquisa no site oficial. O programa nunca consulta o mercado: só abre a página no navegador.
 import { constants, gunzipSync, gzipSync } from 'node:zlib';
 import { pontos } from '../../../shared/objetivos';
-import type { FaltaResist, FiltroBusca, IdNumero, Peca, PedidoBusca, PropBusca, Rende } from '../../../shared/tipos';
+import type { FaltaResist, FiltroBusca, IdNumero, ModTablet, Peca, PedidoBusca, PropBusca, Rende, TabletFarm } from '../../../shared/tipos';
 
 /**
  * Desde 18/12/2026 o mercado mora em pathofexile2.com e lê do caminho só a consulta, em gzip e base64 sem os "=" do fim.
@@ -54,6 +54,23 @@ export function parecidos(liga: string, f: FiltroBusca): string {
   if (f.desde) poe('trade_filters', 'indexed', { option: f.desde });
   return link(liga, { status: { option: f.venda }, ...(f.nome ? { name: f.nome } : {}), ...(f.base ? { type: f.base } : {}), stats: [{ type: 'and', filters: e }, ...ou], filters });
 }
+/**
+ * O teto de preço em qualquer moeda. Pedir "até 2 Divine Orbs" à loja só acha quem anunciou em Divine Orb e esconde o que é mais barato em Chaos Orb;
+ * sem a moeda, ela compara pelo valor em Exalted Orb. Sem cotação, resta a moeda pedida.
+ */
+export function ate(v: number, moeda: string, cot: Record<string, number> = {}): { max: number; option?: string } {
+  const de = moeda === 'divine' ? 1 : cot[moeda], ex = cot['exalted'];
+  return moeda === 'exalted' ? { max: v } : de && ex ? { max: Math.ceil((v / de) * ex) } : { max: v, option: moeda };
+}
+/**
+ * A busca de um Tablet do guia de farm, do mais barato para o mais caro. Sem limite de preço, a loja corta a lista em 10 mil anúncios e o primeiro deixa de ser o mais barato: por isso "qualquer Tablet" abre com até 1 Divine Orb.
+ */
+export function tabletNaLoja(liga: string, x: TabletFarm, cot: Record<string, number> = {}): string {
+  const f = (m: ModTablet) => ({ id: m.id, value: faixa({ min: m.min ?? null, max: m.max ?? null }), disabled: false });
+  const largo = !x.nome && !x.mods && !x.ou && cot['exalted'], preco = x.teto ? ate(x.teto.v, x.teto.moeda, cot) : largo ? ate(1, 'divine', cot) : null;
+  return link(liga, { status: { option: 'securable' }, ...(x.nome ? { name: x.nome } : {}), type: x.base, stats: [{ type: 'and', filters: (x.mods ?? []).map(f) }, ...(x.ou ? [{ type: 'count', value: { min: x.ou.min }, filters: x.ou.mods.map(f) }] : [])],
+    filters: { ...(x.nome ? {} : { type_filters: { filters: { rarity: { option: 'nonunique' } } } }), ...(preco ? { trade_filters: { filters: { price: preco } } } : {}) } });
+}
 const media = (t: string): number => { const v = (t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 1; };
 /**
  * Pontos que empatam com a peça em uso. A soma dos atributos dela não serve: a base, as runas e os atributos que se multiplicam ficam de fora.
@@ -67,14 +84,14 @@ const peso = (g: number, t: string): number => Number((g / media(t)).toPrecision
  * `emUso`: quantos pontos uma peça nova precisa só para empatar com a que está em uso (ver `empate`); `arma`: DPS mínimo da arma. Sem isso o site mostraria peças que pioram a build.
  * `resist`: o que a peça tem que trazer para nenhuma resistência cair abaixo do mínimo.
  */
-export function melhores(p: PedidoBusca, l: Rende[], emUso: number | null = null, arma = 0, resist: FaltaResist[] = [], mantem: string[][] = []): string {
+export function melhores(p: PedidoBusca, l: Rende[], emUso: number | null = null, arma = 0, resist: FaltaResist[] = [], mantem: string[][] = [], cot: Record<string, number> = {}): string {
   // modificador híbrido tem vários ids e não dá para repartir o ganho entre eles
   const vistos = new Set<string>(), v = l.filter((x) => x.ids.length === 1 && !p.fora.includes(x.ids[0])).map((x) => ({ x, g: pontos(x.v, p.objetivo) })).filter((y) => y.g > 0.1).sort((a, b) => b.g - a.g)
     .filter((y) => !vistos.has(y.x.ids[0]) && vistos.add(y.x.ids[0])).slice(0, 20);
   if (!v.length && !p.exige.length && !mantem.length) throw new Error('Nenhum atributo desta peça melhora o objetivo escolhido. Troque o objetivo ou marque um atributo como obrigatório.');
   const filters: Record<string, { filters: Record<string, unknown> }> = {
     type_filters: { filters: { category: { option: p.categoria }, rarity: { option: 'nonunique' }, ...(p.ilvl_min > 0 ? { ilvl: { min: p.ilvl_min } } : {}) } },
-    req_filters: { filters: { lvl: { max: p.nivel } } }, trade_filters: { filters: p.teto > 0 ? { price: { max: p.teto, option: p.moeda } } : {} },
+    req_filters: { filters: { lvl: { max: p.nivel } } }, trade_filters: { filters: p.teto > 0 ? { price: ate(p.teto, p.moeda, cot) } : {} },
     ...(arma > 0 ? { equipment_filters: { filters: { dps: { min: arma } } } } : {}),
     ...(p.sem_corrompido ? { misc_filters: { filters: { corrupted: { option: 'false' } } } } : {}),
   };

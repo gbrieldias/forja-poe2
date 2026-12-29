@@ -36,6 +36,7 @@ export const AJUSTES: Ajustes = {
   aparencia: { janela: 0, painel: 32, vidro: true, efeitos: 60, sombras: true }, preso: false, lugar: { x: 0.62, y: 0.08, l: 760, a: 860 }, modoPainel: 'completo',
   segura: true,
   arvore: { x: 0, y: 0, escala: 1, opacidade: 0.85, acompanha: true, oculta: [] },
+  farm: { id: '', nivel: 'barato' },
   agora: { abre: true, mini: false, x: 0.012, y: 0.2 },
   regua: { excelente: 25, significativo: 10, upgrade: 3, marginal: 0.5, res_min: 75 },
   animar: true, zoom: 0, menuCurto: false, atualiza: true, versaoNova: true, modo: 'simples', imagens: true, mercadoEm: 'janela', aoFechar: 'bandeja',
@@ -56,7 +57,7 @@ export const IDIOMAS: { id: string; nome: string }[] = [
 ];
 
 /** Único lugar para onde o programa abre o navegador. */
-export const SITES = ['www.pathofexile.com', 'pathofexile.com', 'pathofexile2.com', 'poe.ninja', 'mobalytics.gg', 'maxroll.gg', 'pathofbuilding.community', 'github.com', 'creativecommons.org', 'repoe-fork.github.io', 'poe2db.tw'];
+export const SITES = ['www.pathofexile.com', 'pathofexile.com', 'pathofexile2.com', 'poe.ninja', 'mobalytics.gg', 'maxroll.gg', 'pathofbuilding.community', 'github.com', 'creativecommons.org', 'repoe-fork.github.io', 'poe2db.tw', 'www.youtube.com', 'farmofexile.com'];
 export function siteLiberado(url: string): boolean {
   try {
     const u = new URL(url);

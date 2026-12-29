@@ -51,7 +51,7 @@ export class Melhoria {
     }));
     void this.loja.pede('melhora.estado', null).then((e) => this.busca.set(e)).catch(() => undefined);
     // outra build: nada do que foi calculado serve
-    effect(() => { const id = this.loja.e().perfil?.id ?? ''; if (id === this.de) return; this.de = id; this.unicos.set({}); this.feitas.set({}); this.pesquisa.set(null); });
+    effect(() => { if (!this.loja.pronto()) return; const id = this.loja.e().perfil?.id ?? ''; if (id === this.de) return; this.de = id; this.unicos.set({}); this.feitas.set({}); this.pesquisa.set(null); });
   }
   lugar(slot: string): FiltrosLugar { return this.filtros().lugares[categoriaDe(slot)] ?? LUGAR; }
   muda(p: Partial<Omit<FiltrosMelhora, 'lugares'>>): void { void this.loja.tenta('melhora.filtros', { filtros: { ...this.filtros(), ...p } }); }

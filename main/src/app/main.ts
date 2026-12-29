@@ -31,6 +31,7 @@ import { TemploSalvo } from '../mapas/templo';
 import { Ajudante } from '../pob/ajudante';
 import { abreGemas, gemaDe, nomesDeHabilidade, textoDaGema } from '../pob/gemas';
 import { abreAtributos } from '../trade/atributos';
+import { tabletNaLoja } from '../trade/busca';
 import { abreCategorias } from '../trade/categorias';
 import { leGuardadas, novidades } from '../services/novidades';
 import { projeto, Versao } from '../services/versao';
@@ -320,7 +321,7 @@ function inicia(): void {
   // a janela do jogo só é vista quando passa pela frente: até lá, registro escrito há pouco também diz que ele está aberto
   let vista = false, estava = false;
   const jogoAberto = (): boolean => (estava = jogo.janela !== 0 || (!vista && Date.now() / 1000 - regMapas.visto < 15 * 60));
-  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas, jogoAberto());
+  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas, jogoAberto(), forja.aj.farm);
   /** Só com a leitura do registro ligada em Ajustes. */
   const olhaMapas = (): Promise<void> => (lendoMapas ??= (async () => {
     const antes = textoMapas;
@@ -470,7 +471,7 @@ function inicia(): void {
     'leitura.skills': ({ skills }) => forja.aplicaSkills(skills),
     'leitura.nivel': ({ nivel }) => forja.ajusta({ nivel }),
     'leitura.atributos': (a) => forja.descobreAtributos(a),
-    'ajustes.muda': (a) => forja.mudaAjustes(a),
+    'ajustes.muda': (a) => { forja.mudaAjustes(a); if (a.farm) espalha('mapas', estadoMapas()); },
     'ajustes.registro': async () => {
       const r = await dialog.showOpenDialog(janela!, { title: 'Escolha o Client.txt do jogo', properties: ['openFile'], filters: [{ name: 'Registro do jogo', extensions: ['txt'] }] });
       const a = r.filePaths[0] ?? '';
@@ -517,6 +518,13 @@ function inicia(): void {
     'craft.caminhos': async (a) => { await forja.mercadoVelho(); return forja.caminhos(a); },
     'mapas.estado': async () => { await olhaMapas(); return estadoMapas(); },
     'mapas.arvore': () => mapas.arvore(),
+    'mapas.farms': () => mapas.farms(),
+    'mapas.tablet': ({ farm, nivel, i }) => {
+      const t = mapas.escolha({ id: farm, nivel })?.versao.tablets[i];
+      if (!t) throw new Error('Este Tablet saiu do guia. Abra a tela Farm de novo.');
+      destino = { para: 'preco', slot: '' };
+      return mercado(tabletNaLoja(forja.ligaAtual(), t, forja.cotacao()));
+    },
     'mapas.ponto': ({ nos, tem }) => { mapas.ponto(nos, tem); espalha('mapas', estadoMapas()); },
     'mapas.marca': ({ id }) => { mapas.marca(id); espalha('mapas', estadoMapas()); },
     'genesis.arvore': () => mapas.genesis.arvore(),

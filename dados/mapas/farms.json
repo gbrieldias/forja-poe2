@@ -1,0 +1,1305 @@
+{
+ "formato": 1,
+ "revisao": 1,
+ "patch": "1.0.1",
+ "pesquisado_em": "2026-12-29",
+ "fontes": {
+  "fub-exp": {
+   "nome": "Fubgun, Expedition",
+   "sobre": "201 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=dhq32DLp5wM"
+  },
+  "fub-atlas": {
+   "nome": "Fubgun, Atlas",
+   "sobre": "201 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=GahO1wpslg8"
+  },
+  "fub-moba": {
+   "nome": "Fubgun, Mobalytics",
+   "sobre": "21/12/2026",
+   "url": "https://mobalytics.gg/poe-2/atlas-trees/fubgun-atlas-tree-strats"
+  },
+  "scorp": {
+   "nome": "Scorpius, Mobalytics",
+   "sobre": "23/12/2026",
+   "url": "https://mobalytics.gg/poe-2/atlas-trees/all-mechanics-farming-strategy"
+  },
+  "foe": {
+   "nome": "Farm of Exile",
+   "sobre": "medições de 29/12/2026",
+   "url": "https://farmofexile.com/poe2/strategies"
+  },
+  "misox": {
+   "nome": "MisoxShiru, Abyss",
+   "sobre": "62 mil inscritos, mais de 170 mapas",
+   "url": "https://www.youtube.com/watch?v=Euogs6ywvmw"
+  },
+  "red": {
+   "nome": "Redviles, Abyss",
+   "sobre": "11,7 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=WFi_nNA63wE"
+  },
+  "path": {
+   "nome": "Path of Evening, Breach",
+   "sobre": "42,6 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=LRpEjyt25VY"
+  },
+  "saveq": {
+   "nome": "SaVeQ, Breach em grupo",
+   "sobre": "14,2 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=vey9jK_x7FQ"
+  },
+  "dead-exp": {
+   "nome": "DEADRABB1T, Expedition",
+   "sobre": "51,8 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=XgC_zWCdiWc"
+  },
+  "dead-rit": {
+   "nome": "DEADRABB1T, Ritual",
+   "sobre": "51,8 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=fhqi5BogdzQ"
+  },
+  "dead-tem": {
+   "nome": "DEADRABB1T, Vaal Temple",
+   "sobre": "51,8 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=Cy7vtOpdEg4"
+  },
+  "korbyn": {
+   "nome": "FGKorbyn21, Ritual",
+   "sobre": "29,5 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=F_ETkg22j1g"
+  },
+  "baw": {
+   "nome": "BawLoch, Delirium",
+   "sobre": "14,9 mil inscritos, autor no Maxroll",
+   "url": "https://www.youtube.com/watch?v=mIKmBpnE2-I"
+  },
+  "spud": {
+   "nome": "Spud the King, castelos",
+   "sobre": "38,2 mil inscritos",
+   "url": "https://www.youtube.com/watch?v=gt8TXGI9-PI"
+  }
+ },
+ "farms": [
+  {
+   "id": "Expedition",
+   "nome": "Expedition",
+   "liga": "Expedition",
+   "alvo": "O maior ganho por hora já medido, para build forte",
+   "resumo": "O dinheiro está na Grand Expedition, com Logbook. Os monstros são os mais perigosos desta lista.",
+   "precisa": "Build que aguenta T15 carregado, para a versão cara. A barata dá para fazer com duas tentativas por mapa.",
+   "mestre": {
+    "nome": "Doryani",
+    "passivas": [
+     "Evolutionary Pressure",
+     "Stitch the Flesh",
+     "Improved Calibration",
+     "Volatile Connection"
+    ],
+    "porque": "É o do Fubgun e o de quem mediu 49 Div por hora. Se estiver morrendo, ele troca por Jado, com Partial Translations, Unexpected Missions e Keen Appraisal."
+   },
+   "atlas": [
+    {
+     "nome": "The Journey Ahead",
+     "porque": "Mais recompensa por monstro",
+     "opcao": "25% increased Effectiveness of Monsters in your Maps"
+    },
+    {
+     "nome": "Nemesis Rising",
+     "porque": "Os Rares são quem solta a currency",
+     "opcao": "25% increased Effectiveness of Rare Monsters in your Maps"
+    },
+    {
+     "nome": "Forest Mastery",
+     "porque": "O Fubgun prefere Desert ou Forest",
+     "opcao": "18% increased Rare Monsters"
+    }
+   ],
+   "ligaAtlas": [
+    {
+     "nome": "Double or Nothing",
+     "porque": "Junta modificadores mais rápido nos Remnants",
+     "opcao": "25% chance to add an additional Runic Modifier"
+    },
+    {
+     "nome": "Calculated Investment",
+     "porque": "Mais itens a cada modificador",
+     "opcao": "1% increased Quantity of Items dropped by Monsters per Runic Modifier"
+    },
+    {
+     "nome": "Steady Development",
+     "porque": "Mais um Remnant na corrente",
+     "opcao": "Remnant"
+    },
+    {
+     "nome": "Expanding Territory",
+     "porque": "Mais um Remnant nas Grand Expeditions",
+     "opcao": "10% chance for an additional Verisium Remnant Encounter",
+     "quando": "No dia a dia"
+    },
+    {
+     "nome": "Expanding Territory",
+     "porque": "Revela mais Expeditions; depois volte para a outra opção",
+     "opcao": "25% increased chance of Expedition Encounters",
+     "quando": "Só na hora de usar o Logbook"
+    },
+    {
+     "nome": "Cultivate the Sea",
+     "porque": "Os guias discordam entre Forest, Grass e Desert. Escolha o que você já melhorou na árvore principal",
+     "opcao": "Forest"
+    }
+   ],
+   "niveis": [
+    {
+     "id": "barato",
+     "nome": "Barata",
+     "custo": "Na loja, a partir de 2 Chaos por Tablet em 29/12",
+     "rende": "Sem medição de Div por hora. Quem ensina diz que já paga bem.",
+     "tablets": [
+      {
+       "qt": 2,
+       "base": "Irradiated Tablet",
+       "porque": "Um modificador bom já basta aqui",
+       "ou": {
+        "min": 1,
+        "mods": [
+         {
+          "id": "explicit.stat_2065500219",
+          "t": "Monsters have increased Effectiveness"
+         },
+         {
+          "id": "explicit.stat_4142653832",
+          "t": "increased Monster Rarity"
+         },
+         {
+          "id": "explicit.stat_2306002879",
+          "t": "increased Rarity of Items found"
+         }
+        ]
+       }
+      }
+     ],
+     "waystone": "T15 com Orb of Alchemy: 4 modificadores, 2 Tablets e mais tentativas",
+     "onde": "Grand Expedition. Nos mapas de passagem, 2 Expedition Tablets",
+     "porque": "Morrer não acaba com o mapa.",
+     "fontes": [
+      "dead-exp"
+     ]
+    },
+    {
+     "id": "eficiente",
+     "nome": "Eficiente",
+     "custo": "Na loja, a partir de 2 Chaos por Tablet em 29/12. Os melhores vão até 1 Div",
+     "rende": "Sem medição própria. É a mesma estratégia da cara, sem o modificador que encarece.",
+     "tablets": [
+      {
+       "qt": 3,
+       "base": "Irradiated Tablet",
+       "porque": "Dois dos três, sem o modificador a mais",
+       "ou": {
+        "min": 2,
+        "mods": [
+         {
+          "id": "explicit.stat_2065500219",
+          "t": "Monsters have increased Effectiveness"
+         },
+         {
+          "id": "explicit.stat_3793155082",
+          "t": "increased number of Rare Monsters"
+         },
+         {
+          "id": "explicit.stat_4142653832",
+          "t": "increased Monster Rarity"
+         }
+        ]
+       },
+       "teto": {
+        "v": 1,
+        "moeda": "divine"
+       }
+      }
+     ],
+     "waystone": "T15 com 6 modificadores e Effectiveness alta. Evite Pack Size",
+     "onde": "Grand Expedition",
+     "porque": "Tira só o modificador que custa caro.",
+     "fontes": [
+      "fub-exp"
+     ]
+    },
+    {
+     "id": "melhor",
+     "nome": "Melhor",
+     "custo": "1 a 3 Div por Tablet, e muitos já com poucos usos. O Fubgun diz para não pagar 5",
+     "rende": "49 a 51 Div por hora, em 67 mapas, com 127% de raridade e 1,2 Div de custo por mapa",
+     "tablets": [
+      {
+       "qt": 3,
+       "base": "Irradiated Tablet",
+       "porque": "Effectiveness é o melhor, depois Rares e raridade dos monstros",
+       "mods": [
+        {
+         "id": "explicit.stat_588512487",
+         "t": "Map has additional random Modifier",
+         "min": 1
+        }
+       ],
+       "ou": {
+        "min": 1,
+        "mods": [
+         {
+          "id": "explicit.stat_2065500219",
+          "t": "Monsters have increased Effectiveness"
+         },
+         {
+          "id": "explicit.stat_3793155082",
+          "t": "increased number of Rare Monsters"
+         },
+         {
+          "id": "explicit.stat_4142653832",
+          "t": "increased Monster Rarity"
+         }
+        ]
+       },
+       "teto": {
+        "v": 3,
+        "moeda": "divine"
+       }
+      }
+     ],
+     "waystone": "T15 com 8 modificadores e a maior Effectiveness. T16 não é preciso",
+     "onde": "Grand Expedition",
+     "porque": "É a que tem mais mapas medidos.",
+     "fontes": [
+      "fub-exp",
+      "foe"
+     ]
+    }
+   ],
+   "passos": [
+    "Use o Logbook onde houver três ou mais rumours de Grand Expedition.",
+    "Nos mapas de passagem, ponha o explosivo em cima das bandeiras vermelhas: é de onde mais cai Logbook.",
+    "Dentro da Grand Expedition, leia todos os Remnants antes de começar.",
+    "Pegue cedo as runas com contorno, porque passam para as próximas. Opulent primeiro, sempre.",
+    "Termine nos Remnants com mais runas: 7 ou mais.",
+    "Fallen Skies: faça sempre. Garante um Perfect Flux."
+   ],
+   "evite": [
+    "Pack Size na Waystone e nos Tablets.",
+    "Pagar mais de 3 Div num Tablet.",
+    "Usar T16 corrompida: venda."
+   ],
+   "discordam": [
+    "Scorpius usa Jado aqui; Fubgun usa Doryani e guarda Jado para quem está morrendo."
+   ],
+   "grupo": "",
+   "fontes": [
+    "fub-exp",
+    "dead-exp",
+    "fub-moba",
+    "scorp",
+    "foe"
+   ],
+   "noMapa": "Na Grand Expedition, leia todos os Remnants antes de começar: Opulent e as runas com contorno primeiro."
+  },
+  {
+   "id": "Ritual",
+   "nome": "Ritual",
+   "liga": "Ritual",
+   "alvo": "Ganho alto e constante, sem precisar de raridade",
+   "resumo": "O ganho vem dos Omens. Quanto mais trocas de Favours e mais Tribute, mais Omens.",
+   "precisa": "Nenhuma raridade na build. Aguentar os monstros que voltam mais fortes a cada altar.",
+   "mestre": {
+    "nome": "Jado",
+    "passivas": [
+     "Partial Translations",
+     "Unexpected Missions"
+    ],
+    "porque": "Até 40% mais efeito dos Tablets, que compensa os 25% que as cidades tiram. FGKorbyn21 e Scorpius usam o mesmo."
+   },
+   "atlas": [
+    {
+     "nome": "History of the Precursors",
+     "porque": "Um Tablet a mais nas cidades, e aqui cada Tablet conta",
+     "opcao": "An additional Tablet may be used, 25% reduced effect of Explicit Modifiers on Tablets"
+    },
+    {
+     "nome": "Overlord's Domain",
+     "porque": "O chefe do Summoning Circle pode ser levado para dentro do altar e volta a cada Ritual",
+     "opcao": "A Summoning Circle, Reactivation Runes"
+    }
+   ],
+   "ligaAtlas": [
+    {
+     "nome": "Traveller's Woe",
+     "porque": "Tainted traz cintos, onde estão os Uniques mais caros",
+     "opcao": "Tainted"
+    },
+    {
+     "nome": "Invigorated Sacrifices",
+     "porque": "Muito mais Tribute, com monstros que ficam mais fortes a cada volta",
+     "opcao": "Revived monsters from Rituals have 20% increased Toughness, and 10% increased Damage for each time they have been Revived, Revived monsters from Rituals have 50% reduced penalty to Tribute granted",
+     "quando": "Build forte"
+    },
+    {
+     "nome": "Invigorated Sacrifices",
+     "porque": "Um pouco mais de Tribute sem aumentar o perigo",
+     "opcao": "Revived monsters from Rituals have 5% reduced penalty to Tribute granted",
+     "quando": "Se estiver morrendo"
+    }
+   ],
+   "niveis": [
+    {
+     "id": "barato",
+     "nome": "Barata",
+     "custo": "Na loja, em 29/12: Freedom of Faith por 3 a 5 Chaos, e os outros dois de 3 a 22",
+     "rende": "Sem medição de Div por hora nesta versão",
+     "tablets": [
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Dobra as trocas de Favours. É o único obrigatório",
+       "nome": "Freedom of Faith"
+      },
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Mais Omens e trocas mais baratas",
+       "mods": [
+        {
+         "id": "explicit.stat_4219853180",
+         "t": "Favours have increased chance to be Omens"
+        },
+        {
+         "id": "explicit.stat_2282052746",
+         "t": "Rerolling Favours costs less Tribute",
+         "max": -1
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Mais Omens, e adiar custa menos",
+       "mods": [
+        {
+         "id": "explicit.stat_4219853180",
+         "t": "Favours have increased chance to be Omens"
+        },
+        {
+         "id": "explicit.stat_1345835998",
+         "t": "Deferring Favours costs less Tribute",
+         "max": -1
+        }
+       ]
+      }
+     ],
+     "waystone": "T15 com 6 modificadores e Pack Size: mais monstros, mais Tribute",
+     "onde": "Qualquer mapa",
+     "porque": "Não precisa de cidade nem de Head of the King.",
+     "fontes": [
+      "scorp",
+      "dead-rit"
+     ]
+    },
+    {
+     "id": "eficiente",
+     "nome": "Eficiente",
+     "custo": "2,8 Div por mapa na medição, com cidade",
+     "rende": "34 Div por hora, em 6 mapas. Medição curta",
+     "tablets": [
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Dobra as trocas de Favours",
+       "nome": "Freedom of Faith"
+      },
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Mais Omens",
+       "mods": [
+        {
+         "id": "explicit.stat_4219853180",
+         "t": "Favours have increased chance to be Omens"
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Trocar custa menos Tribute",
+       "mods": [
+        {
+         "id": "explicit.stat_2282052746",
+         "t": "Rerolling Favours costs less Tribute",
+         "max": -1
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Adiar custa menos Tribute",
+       "mods": [
+        {
+         "id": "explicit.stat_1345835998",
+         "t": "Deferring Favours costs less Tribute",
+         "max": -1
+        }
+       ]
+      }
+     ],
+     "waystone": "T15 com 6 modificadores e Pack Size",
+     "onde": "Cidade, com Head of the King",
+     "porque": "Os Tablets baratos rendem quase o mesmo que os de mais trocas.",
+     "fontes": [
+      "korbyn",
+      "dead-rit",
+      "foe"
+     ]
+    },
+    {
+     "id": "melhor",
+     "nome": "Melhor",
+     "custo": "1,4 Div por mapa na medição, fora o Head of the King",
+     "rende": "45 Div por hora, em 10 mapas. Medição curta",
+     "tablets": [
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Dobra também as trocas que os outros dão",
+       "nome": "Freedom of Faith"
+      },
+      {
+       "qt": 2,
+       "base": "Ritual Tablet",
+       "porque": "O modificador mais caro: 3 a 4 Div na loja em 29/12, com 1 uso. Use do segundo mapa da corrente em diante",
+       "mods": [
+        {
+         "id": "explicit.stat_120737942",
+         "t": "rerolling Favours an additional time"
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "Mais Omens",
+       "mods": [
+        {
+         "id": "explicit.stat_4219853180",
+         "t": "Favours have increased chance to be Omens"
+        }
+       ]
+      }
+     ],
+     "waystone": "T15 com 6 modificadores e Pack Size",
+     "onde": "Cidade, na corrente do Rite of the Nameless",
+     "porque": "Na corrente, cada mapa dá mais trocas, e o Freedom of Faith dobra todas.",
+     "fontes": [
+      "scorp",
+      "korbyn",
+      "foe"
+     ]
+    }
+   ],
+   "passos": [
+    "Comece com Freedom of Faith e dois Ritual Tablets quaisquer até ter Audience With The King.",
+    "No King in the Mist, use Waystone com 140% de Waystone Drop Chance: dá 40% de chance de um segundo Head of the King.",
+    "Prenda o Head of the King na corrente de seis mapas e escolha primeiro os Foretold Proliferation: valem em todos os seguintes.",
+    "Leve Rogue Exile e chefe de Summoning Circle para dentro do altar: contam como Tribute e voltam em cada Ritual.",
+    "Omen caro sem Tribute? Adie e pague num dos próximos mapas."
+   ],
+   "evite": [
+    "Dois Tablets de mais trocas no primeiro mapa da corrente: falta Tribute para usar.",
+    "Usar T16 corrompida: venda."
+   ],
+   "discordam": [
+    "FGKorbyn21 usa só um Tablet de mais trocas; Scorpius usa dois ou três."
+   ],
+   "grupo": "",
+   "fontes": [
+    "korbyn",
+    "dead-rit",
+    "scorp",
+    "foe"
+   ],
+   "noMapa": "Leve Rogue Exile e chefe de Summoning Circle para dentro do altar. Omen caro sem Tribute: adie."
+  },
+  {
+   "id": "Breach",
+   "nome": "Breach",
+   "liga": "Breach",
+   "alvo": "Ganho pelo craft da Genesis Tree, muita experiência e o melhor farm em grupo",
+   "resumo": "O mapa dá Hiveblood e Wombgifts; o dinheiro sai da Genesis Tree. Precisa vender peça.",
+   "precisa": "Genesis Tree montada e paciência para vender anéis, cintos e amuletos.",
+   "mestre": {
+    "nome": "Doryani",
+    "passivas": [
+     "Volatile Connection"
+    ],
+    "porque": "É o que usa quem mediu 50 mapas com Hives, e quem enche o mapa de Rares. Em grupo, atrás de Hiveblood, SaVeQ usa Jado, com Partial Translations."
+   },
+   "atlas": [
+    {
+     "nome": "The Journey Ahead",
+     "porque": "O melhor atributo para Breach, segundo Path of Evening",
+     "opcao": "25% increased Effectiveness of Monsters in your Maps"
+    },
+    {
+     "nome": "Nemesis Rising",
+     "porque": "A Breach é feita de Rares",
+     "opcao": "25% increased Effectiveness of Rare Monsters in your Maps"
+    },
+    {
+     "nome": "History of the Precursors",
+     "porque": "Um Tablet a mais nas cidades",
+     "opcao": "An additional Tablet may be used, 25% reduced effect of Explicit Modifiers on Tablets"
+    }
+   ],
+   "ligaAtlas": [
+    {
+     "nome": "Shape the Chains",
+     "porque": "Os Rares são quem mais solta Hiveblood e item",
+     "opcao": "30% increased Effectiveness of Rare Breach Monsters",
+     "quando": "Build forte"
+    },
+    {
+     "nome": "Shape the Chains",
+     "porque": "Mais monstros, sem fortalecer ninguém",
+     "opcao": "Breaches have 15% increased Pack Size",
+     "quando": "Se estiver morrendo"
+    },
+    {
+     "nome": "Breeding Program",
+     "porque": "Amuletos do Breachlord são os mais caros, e os mais raros",
+     "opcao": "Ornate Wombgifts",
+     "quando": "Para tentar amuleto"
+    },
+    {
+     "nome": "Breeding Program",
+     "porque": "Cintos: aqui o Wombgift de nível 65 já basta",
+     "opcao": "Banded Wombgifts",
+     "quando": "Para tentar cinto"
+    }
+   ],
+   "niveis": [
+    {
+     "id": "barato",
+     "nome": "Barata",
+     "custo": "2,8 Chaos por mapa na medição",
+     "rende": "28 a 29 Div por hora, em 50 mapas",
+     "tablets": [
+      {
+       "qt": 1,
+       "base": "Breach Tablet",
+       "porque": "Quanto mais Hiveblood, mais peças",
+       "mods": [
+        {
+         "id": "explicit.stat_2778285247",
+         "t": "increased Quantity of Hiveblood",
+         "min": 54
+        }
+       ]
+      },
+      {
+       "qt": 2,
+       "base": "Breach Tablet",
+       "porque": "Wombgift é o que acaba primeiro",
+       "mods": [
+        {
+         "id": "explicit.stat_472809816",
+         "t": "increased Quantity of Wombgifts"
+        }
+       ]
+      }
+     ],
+     "waystone": "T15 com 6 modificadores, em que Effectiveness e raridade somem 40% ou mais",
+     "onde": "Breach Hives, com Doryani",
+     "porque": "É a que tem mais mapas medidos em Breach.",
+     "fontes": [
+      "foe"
+     ]
+    },
+    {
+     "id": "eficiente",
+     "nome": "Eficiente",
+     "custo": "Na loja, a partir de 1 ou 2 Chaos por Tablet em 29/12. Quanto mais Rares, mais caro",
+     "rende": "Sem medição de Div por hora",
+     "tablets": [
+      {
+       "qt": 1,
+       "base": "Breach Tablet",
+       "porque": "Procure o que dá mais Rares",
+       "nome": "Wraeclast Besieged"
+      },
+      {
+       "qt": 1,
+       "base": "Breach Tablet",
+       "porque": "Mais Rares ao estabilizar",
+       "mods": [
+        {
+         "id": "explicit.stat_3762913035",
+         "t": "additional Rare Monster when Stabilised"
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Irradiated Tablet",
+       "porque": "Fortalece os Rares da Breach",
+       "ou": {
+        "min": 2,
+        "mods": [
+         {
+          "id": "explicit.stat_2065500219",
+          "t": "Monsters have increased Effectiveness"
+         },
+         {
+          "id": "explicit.stat_2306002879",
+          "t": "increased Rarity of Items found"
+         },
+         {
+          "id": "explicit.stat_4142653832",
+          "t": "increased Monster Rarity"
+         }
+        ]
+       }
+      }
+     ],
+     "waystone": "T15 com 6 modificadores e a maior Effectiveness",
+     "onde": "Qualquer mapa",
+     "porque": "Mais itens e mais experiência que a versão das Hives.",
+     "fontes": [
+      "scorp",
+      "path"
+     ]
+    },
+    {
+     "id": "melhor",
+     "nome": "Melhor",
+     "custo": "Wraeclast Besieged e dois Tablets de Rares",
+     "rende": "Sem medição de Div por hora. Feita quase sempre em grupo",
+     "tablets": [
+      {
+       "qt": 1,
+       "base": "Breach Tablet",
+       "porque": "Procure o que dá mais Rares",
+       "nome": "Wraeclast Besieged"
+      },
+      {
+       "qt": 2,
+       "base": "Breach Tablet",
+       "porque": "Mais Rares ao estabilizar",
+       "mods": [
+        {
+         "id": "explicit.stat_3762913035",
+         "t": "additional Rare Monster when Stabilised"
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Irradiated Tablet",
+       "porque": "Para o quarto espaço, na cidade",
+       "ou": {
+        "min": 2,
+        "mods": [
+         {
+          "id": "explicit.stat_2065500219",
+          "t": "Monsters have increased Effectiveness"
+         },
+         {
+          "id": "explicit.stat_2306002879",
+          "t": "increased Rarity of Items found"
+         },
+         {
+          "id": "explicit.stat_4142653832",
+          "t": "increased Monster Rarity"
+         }
+        ]
+       }
+      }
+     ],
+     "waystone": "T15 com 6 modificadores e a maior Effectiveness",
+     "onde": "Cidade",
+     "porque": "Enche o mapa de Rares. Pede build muito forte.",
+     "fontes": [
+      "scorp"
+     ]
+    }
+   ],
+   "passos": [
+    "Primeiros quatro pontos: o caminho até Moment of Risk. Depois, Shape the Chains.",
+    "Na árvore Breach, deixe Tear Open the Rift por último.",
+    "Foque em um ou dois tipos de Wombgift e venda os outros.",
+    "Para amuleto, use Wombgift de nível 75 ou mais. Para cinto, o de nível 65 basta.",
+    "Acompanhe os pontos na tela Genesis Tree."
+   ],
+   "evite": [
+    "Pagar por raridade de item se você faz só pelo Hiveblood."
+   ],
+   "discordam": [
+    "Reactive Hiveseeding: Path of Evening pega; SaVeQ não pega, porque a Hive num mapa vizinho dá menos Hiveblood que uma Breach com Tablets."
+   ],
+   "grupo": "Só quem abre o mapa precisa de Atlas, Masters e Tablets. Todos ganham Hiveblood e ouro, e o que cai no chão é dividido. Combine antes quem paga os Tablets. Scorpius diz que é assim que mais rende.",
+   "fontes": [
+    "path",
+    "saveq",
+    "scorp",
+    "foe"
+   ],
+   "noMapa": "Estabilize as Unstable Breaches: os Rares a mais saem daí."
+  },
+  {
+   "id": "Abyss",
+   "nome": "Abyss",
+   "liga": "Abyss",
+   "alvo": "O mais fácil de começar, e anda junto com outros farms",
+   "resumo": "Barato e simples. Sozinho rende menos: junte com chefes ou com mapas de Cleansed.",
+   "precisa": "Quase nada. É o que o Fubgun faz no primeiro dia da liga.",
+   "mestre": {
+    "nome": "Doryani",
+    "passivas": [
+     "Volatile Connection"
+    ],
+    "porque": "Mais modificadores no mapa, e os da Waystone valem dentro das Abyssal Depths. Para o farm de Rares em Cleansed, Jado; com quatro Tablets diferentes na cidade, Hilda."
+   },
+   "atlas": [
+    {
+     "nome": "Nemesis Rising",
+     "porque": "Os Rares são quem solta os Omens",
+     "opcao": "25% increased Effectiveness of Rare Monsters in your Maps"
+    },
+    {
+     "nome": "Forest Mastery",
+     "porque": "Desert, depois Forest, segundo Redviles",
+     "opcao": "18% increased Rare Monsters"
+    },
+    {
+     "nome": "The Chosen Path",
+     "porque": "A joia Heart of the Well cai de Rogue Exile em mapa com Abyss",
+     "opcao": "Rogue Exiles",
+     "quando": "Na versão melhor"
+    }
+   ],
+   "ligaAtlas": [
+    {
+     "nome": "Balance of Power",
+     "porque": "Junta os convites sem depender de sorte",
+     "opcao": "Amanamu",
+     "quando": "Sem raridade na build"
+    },
+    {
+     "nome": "Balance of Power",
+     "porque": "O último Rare pode se dividir em até três, e cada um pode soltar Omen. Também tem mais baús de currency",
+     "opcao": "Ulaman",
+     "quando": "Com raridade na build"
+    },
+    {
+     "nome": "Vile Treasures",
+     "porque": "Echoes e Light são o que paga",
+     "opcao": "Omens"
+    },
+    {
+     "nome": "Lord of the Pit",
+     "porque": "Mais recompensa a cada Pit, e mais perigo",
+     "opcao": "Abyssal Monsters have 10% increased Effectiveness for each closed Pit, up to 100%",
+     "quando": "Build forte"
+    },
+    {
+     "nome": "Lord of the Pit",
+     "porque": "Mais um Abyss, sem fortalecer os monstros",
+     "opcao": "Abysses have a 20% chance to contain an additional Abyss",
+     "quando": "Se estiver morrendo"
+    }
+   ],
+   "niveis": [
+    {
+     "id": "barato",
+     "nome": "Barata",
+     "custo": "Tablets quaisquer: cerca de 1 Chaos por mapa",
+     "rende": "12 Div por hora em média, em mais de 150 mapas. 21 quando junta com chefes",
+     "tablets": [
+      {
+       "qt": 2,
+       "base": "Abyss Tablet",
+       "porque": "Qualquer um. O que conta é ter Abyss, não o modificador",
+       "teto": {
+        "v": 3,
+        "moeda": "chaos"
+       }
+      },
+      {
+       "qt": 1,
+       "base": "Delirium Tablet",
+       "porque": "Qualquer um: soma Splinters e Grand Mirror",
+       "teto": {
+        "v": 3,
+        "moeda": "chaos"
+       }
+      }
+     ],
+     "waystone": "T15 com 30% de Effectiveness e 30% de raridade, por volta de 1 Chaos",
+     "onde": "Qualquer mapa. Desert, Forest e Grass primeiro",
+     "porque": "É a que tem mais mapas medidos, sem raridade na build.",
+     "fontes": [
+      "misox"
+     ]
+    },
+    {
+     "id": "eficiente",
+     "nome": "Eficiente",
+     "custo": "Na loja, de 6 a 10 Chaos por Tablet em 29/12",
+     "rende": "Sem medição de Div por hora. Uma Fracturing Orb a cada 2 mapas",
+     "tablets": [
+      {
+       "qt": 3,
+       "base": "Abyss Tablet",
+       "porque": "Rares e raridade de monstro",
+       "ou": {
+        "min": 1,
+        "mods": [
+         {
+          "id": "explicit.stat_3793155082",
+          "t": "increased number of Rare Monsters"
+         },
+         {
+          "id": "explicit.stat_4142653832",
+          "t": "increased Monster Rarity"
+         }
+        ]
+       }
+      }
+     ],
+     "waystone": "T15 com 6 modificadores",
+     "onde": "Mapas de Cleansed, com Jado",
+     "porque": "A Fracturing Orb vem dos monstros de Cleansed, e o Abyss enche o mapa de Rares.",
+     "fontes": [
+      "red"
+     ]
+    },
+    {
+     "id": "melhor",
+     "nome": "Melhor",
+     "custo": "2,5 Div por mapa na medição",
+     "rende": "15 Div por hora medidos em 30 mapas; Redviles diz 20 a 30",
+     "tablets": [
+      {
+       "qt": 1,
+       "base": "Abyss Tablet",
+       "porque": "Até 20 Abysses por mapa. Na loja, perto de 2 Div em 29/12, com 1 uso",
+       "nome": "Unforeseen Consequences"
+      },
+      {
+       "qt": 1,
+       "base": "Breach Tablet",
+       "porque": "Tipos diferentes somam 8% cada com Hilda",
+       "mods": [
+        {
+         "id": "explicit.stat_3550168289",
+         "t": "additional Rogue Exile",
+         "min": 1
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Delirium Tablet",
+       "porque": "De outro tipo, e mais barato que o de Abyss",
+       "mods": [
+        {
+         "id": "explicit.stat_3550168289",
+         "t": "additional Rogue Exile",
+         "min": 1
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Ritual Tablet",
+       "porque": "De outro tipo, pelo mesmo motivo",
+       "mods": [
+        {
+         "id": "explicit.stat_3550168289",
+         "t": "additional Rogue Exile",
+         "min": 1
+        }
+       ]
+      }
+     ],
+     "waystone": "T15 com 6 modificadores e a maior Effectiveness",
+     "onde": "Cidade, com Hilda e os pontos de Rogue Exile",
+     "porque": "Junta Rogue Exiles com o mapa cheio de Abyss, atrás da Heart of the Well.",
+     "fontes": [
+      "red",
+      "foe"
+     ]
+    }
+   ],
+   "passos": [
+    "Junte com outra coisa: chefes no caminho ou mapas de Cleansed.",
+    "Feche os Pits na ordem e vá até o último. Se abrir as Abyssal Depths, entre.",
+    "Dentro das Depths, vá até o fim: o último Rare é quem mais solta Omen.",
+    "Ancient Desecrated Currency: venda. Vários valem mais de 1 Div."
+   ],
+   "evite": [
+    "Pagar caro por Tablet de Abyssal Depths: nos testes, três deles deram só 1 ou 2 Depths a mais em 20 mapas.",
+    "Contar com os modificadores do Tablet dentro das Depths: lá valem os da Waystone."
+   ],
+   "discordam": [
+    "Facção: Scorpius ainda prefere Amanamu; Redviles, Ulaman. MisoxShiru testou as duas em mais de 75 mapas cada e deu quase igual sem raridade.",
+    "Tablets de Depths: Scorpius e Redviles usam na versão barata; MisoxShiru mediu e não viu diferença que pague."
+   ],
+   "grupo": "",
+   "fontes": [
+    "misox",
+    "red",
+    "scorp",
+    "foe",
+    "fub-atlas"
+   ],
+   "noMapa": "Abriram as Abyssal Depths? Vá até o último Rare: é quem mais solta Omen."
+  },
+  {
+   "id": "Delirium",
+   "nome": "Delirium",
+   "liga": "Delirium",
+   "alvo": "2 a 3 Div por mapa, para quem limpa rápido",
+   "resumo": "A maior parte dos Splinters vem dos chefes da névoa. Os três marcadores embaixo da barra aumentam o que os Rares soltam.",
+   "precisa": "Velocidade e dano. O Fubgun não recomenda no começo da liga.",
+   "mestre": {
+    "nome": "Jado",
+    "passivas": [
+     "Partial Translations"
+    ],
+    "porque": "Mais efeito dos Tablets. É o que o Fubgun usa em Delirium."
+   },
+   "atlas": [
+    {
+     "nome": "The Journey Ahead",
+     "porque": "Pack Size também aumenta a chance de Rares",
+     "opcao": "10% increased Pack Size"
+    },
+    {
+     "nome": "Nemesis Rising",
+     "porque": "Os Rares soltam os Splinters",
+     "opcao": "Rare Monster Packs in your Maps have a 75% increased chance to have an Additional Rare Monster"
+    },
+    {
+     "nome": "Overlord's Domain",
+     "porque": "O chefe do círculo, dentro da névoa, paga bem",
+     "opcao": "A Summoning Circle, Reactivation Runes"
+    }
+   ],
+   "ligaAtlas": [
+    {
+     "nome": "Recurring Nightmares",
+     "porque": "Névoa em mais mapas, sem deixar cada um mais difícil",
+     "opcao": "Delirium Fog spreads to +4 additional Maps"
+    }
+   ],
+   "niveis": [
+    {
+     "id": "eficiente",
+     "nome": "Eficiente",
+     "custo": "Na loja, de 3 a 12 Chaos por Tablet em 29/12",
+     "rende": "Cerca de 2,5 Div de lucro por mapa, em cidades",
+     "tablets": [
+      {
+       "qt": 2,
+       "base": "Delirium Tablet",
+       "porque": "Espelhos quebrados trazem monstros, e deles vêm Splinters",
+       "mods": [
+        {
+         "id": "explicit.stat_900933517",
+         "t": "increased Mirror Shards"
+        }
+       ]
+      },
+      {
+       "qt": 2,
+       "base": "Delirium Tablet",
+       "porque": "Os três marcadores melhoram estes espelhos",
+       "mods": [
+        {
+         "id": "explicit.stat_551040294",
+         "t": "increased Fracturing Mirrors"
+        }
+       ]
+      }
+     ],
+     "waystone": "T15 com 67% de Monster Rarity: em 68% o preço salta de 1 para 30 Chaos",
+     "onde": "Cidade. Sem cidade, 3 Tablets em qualquer mapa",
+     "porque": "Ganho mais igual de mapa para mapa: não depende de achar chefe.",
+     "fontes": [
+      "baw"
+     ]
+    },
+    {
+     "id": "melhor",
+     "nome": "Melhor",
+     "custo": "1 a 2 Div por Tablet, uns 0,6 por mapa",
+     "rende": "Cerca de 2 Div de lucro por mapa. Varia muito",
+     "tablets": [
+      {
+       "qt": 3,
+       "base": "Delirium Tablet",
+       "porque": "Cada chefe dá perto de 1 Div em Splinters, com o segundo modificador",
+       "mods": [
+        {
+         "id": "explicit.stat_3962960008",
+         "t": "more likely to spawn Unique Bosses",
+         "min": 15
+        },
+        {
+         "id": "explicit.stat_3836551197",
+         "t": "Stack size of Simulacrum Splinters",
+         "min": 15
+        }
+       ],
+       "teto": {
+        "v": 2,
+        "moeda": "divine"
+       }
+      }
+     ],
+     "waystone": "T15 com 67% de Monster Rarity",
+     "onde": "Mapa em linha, sem voltas",
+     "porque": "É a dos chefes: melhor quando aparecem, fraca quando não.",
+     "fontes": [
+      "baw",
+      "fub-moba"
+     ]
+    }
+   ],
+   "semNivel": "Para BawLoch não existe versão barata, porque Tablet fraco não paga aqui. Com pouco para gastar, comece por Abyss ou Ritual.",
+   "passos": [
+    "Junte três Escalation Shards, os azuis, antes dos Rares fortes e do chefe do mapa.",
+    "Só encerre o encontro depois de matar o chefe.",
+    "Pegue o ponto Is this about me... or you? e use mapa de nível 75 ou mais: é ele que faz cair Splinter.",
+    "Antes de vender os Splinters soltos, veja o preço do Simulacrum inteiro."
+   ],
+   "evite": [
+    "Mapa com muito vai e volta: a névoa acaba antes."
+   ],
+   "discordam": [
+    "I know your childhood fears...: há quem pule, porque parte das Liquid Emotions vira Ancient. Para BawLoch, dá no mesmo."
+   ],
+   "grupo": "",
+   "fontes": [
+    "baw",
+    "fub-moba"
+   ],
+   "noMapa": "Junte três Escalation Shards antes dos Rares fortes, e só encerre o encontro depois do chefe do mapa."
+  },
+  {
+   "id": "Temple",
+   "nome": "Vaal Temple",
+   "liga": "Temple",
+   "alvo": "Ganho constante em currency do templo, e prêmios muito caros",
+   "resumo": "Os mapas só juntam cristais: quase não tiram tempo. O dinheiro sai dentro do templo, matando Atziri.",
+   "precisa": "Entender o tabuleiro. A tela Vaal Temple da Forja mostra onde pôr cada sala.",
+   "mestre": {
+    "nome": "Jado",
+    "passivas": [
+     "Partial Translations",
+     "Unexpected Missions"
+    ],
+    "porque": "Até 40% mais efeito nos Tablets de cristal. Pede Waystone corrompida."
+   },
+   "atlas": [],
+   "ligaAtlas": [
+    {
+     "nome": "Atziri's Assets",
+     "porque": "É a currency que vende todo dia, e Atziri dá em toda vitória",
+     "opcao": "Temple Currency"
+    }
+   ],
+   "niveis": [
+    {
+     "id": "barato",
+     "nome": "Barata",
+     "custo": "Poucos Exalted por Tablet",
+     "rende": "Sem medição de Div por hora",
+     "tablets": [
+      {
+       "qt": 3,
+       "base": "Temple Tablet",
+       "porque": "Os três mais baratos que achar",
+       "teto": {
+        "v": 20,
+        "moeda": "exalted"
+       }
+      }
+     ],
+     "waystone": "T15 ou T16 qualquer, com Orb of Alchemy",
+     "onde": "Mapas rápidos, para revelar o Atlas",
+     "porque": "É a que quem ensina usa. Junta cristais e abre cidades e Citadels pelo caminho.",
+     "fontes": [
+      "dead-tem",
+      "scorp"
+     ]
+    },
+    {
+     "id": "eficiente",
+     "nome": "Eficiente",
+     "custo": "Na loja, a partir de 3 Chaos por Tablet em 29/12. Os novos vão até 1 Div",
+     "rende": "Sem medição de Div por hora. Enche os 60 cristais em 5 a 10 mapas",
+     "tablets": [
+      {
+       "qt": 3,
+       "base": "Temple Tablet",
+       "porque": "Cada Vaal Beacon pode dar um cristal a mais",
+       "mods": [
+        {
+         "id": "explicit.stat_1940774881",
+         "t": "additional Crystal from Vaal Beacons"
+        }
+       ],
+       "teto": {
+        "v": 1,
+        "moeda": "divine"
+       }
+      }
+     ],
+     "waystone": "T15 corrompida",
+     "onde": "Mapas rápidos",
+     "porque": "Para quem quer ficar mais dentro do templo que nos mapas.",
+     "fontes": [
+      "dead-tem"
+     ]
+    }
+   ],
+   "semNivel": "Não achei uma versão mais cara que valha: gastar mais nos mapas não melhora o templo.",
+   "passos": [
+    "Junte cristais: cada entrada gasta 6, e cabem 60.",
+    "No templo, faça uma estrada reta no meio e ponha salas dos dois lados. Assim a sala que leva a Atziri nasce perto da estrada.",
+    "Mate o Architect em toda entrada. Atziri, a cada duas.",
+    "Currency do templo vende todo dia. Os prêmios grandes são Atziri's Communion e Flesh Crucible."
+   ],
+   "evite": [
+    "Parar o mapa por um Vaal Beacon longe: o próximo mapa tem outro."
+   ],
+   "discordam": [
+    "O 1.0.1 diminuiu o templo. O Fubgun falou em uns 40%; DEADRABB1T continua achando dos melhores pela corrida de Atziri."
+   ],
+   "grupo": "",
+   "fontes": [
+    "dead-tem",
+    "scorp"
+   ],
+   "noMapa": "Pegue os Vaal Beacons da rota e siga: não volte por um."
+  },
+  {
+   "id": "Chefes",
+   "nome": "Chefes",
+   "liga": "",
+   "alvo": "Vender chaves e fragmentos, com build que mata rápido",
+   "resumo": "Corra de chefe em chefe: Citadels, Halls e King in the Mist. O ganho está em vender o que cai, não em lutar com os Arbiters.",
+   "precisa": "Velocidade e muito dano em um alvo só.",
+   "mestre": {
+    "nome": "Doryani",
+    "passivas": [
+     "Volatile Connection"
+    ],
+    "porque": "Mais tentativas e mais Effectiveness, que aumenta o que os chefes soltam."
+   },
+   "atlas": [
+    {
+     "nome": "Overlord's Domain",
+     "porque": "Todo Powerful Map Boss passa a trazer uma Essence",
+     "opcao": "1 additional Essences"
+    }
+   ],
+   "ligaAtlas": [],
+   "niveis": [
+    {
+     "id": "barato",
+     "nome": "Barata",
+     "custo": "Só os Tablets dos mapas de passagem",
+     "rende": "21 Div por hora, com Abyss no caminho",
+     "tablets": [
+      {
+       "qt": 2,
+       "base": "Abyss Tablet",
+       "porque": "Qualquer um, só nos mapas de passagem",
+       "teto": {
+        "v": 3,
+        "moeda": "chaos"
+       }
+      },
+      {
+       "qt": 1,
+       "base": "Delirium Tablet",
+       "porque": "Qualquer um, só nos mapas de passagem",
+       "teto": {
+        "v": 3,
+        "moeda": "chaos"
+       }
+      }
+     ],
+     "waystone": "T15 com Waystone Drop Chance alta nos mapas de chave",
+     "onde": "Citadels e Halls. Abyss nos mapas até lá",
+     "porque": "É a que MisoxShiru mediu: Abyss sozinho deu 12, com chefes deu 21.",
+     "fontes": [
+      "misox"
+     ]
+    },
+    {
+     "id": "eficiente",
+     "nome": "Eficiente",
+     "custo": "Na loja, perto de 10 Exalted por Tablet em 29/12",
+     "rende": "9,5 Div por hora em Essence, ainda subindo o Atlas. Tempo estimado",
+     "tablets": [
+      {
+       "qt": 2,
+       "base": "Irradiated Tablet",
+       "porque": "Uma Essence a mais em cada mapa",
+       "mods": [
+        {
+         "id": "explicit.stat_395808938",
+         "t": "Map contains an additional Essence"
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Overseer Tablet",
+       "porque": "Qualquer um: melhora o chefe do mapa",
+       "teto": {
+        "v": 20,
+        "moeda": "exalted"
+       }
+      }
+     ],
+     "waystone": "T15 com 3 modificadores ou mais",
+     "onde": "Mapas com Powerful Map Boss",
+     "porque": "Para quem ainda está enchendo o Atlas: soma os pontos com as Essences.",
+     "fontes": [
+      "foe"
+     ]
+    }
+   ],
+   "semNivel": "Não há versão cara: nos chefes, Tablet não melhora o prêmio. O que paga é a velocidade.",
+   "passos": [
+    "Vá só pelos mapas que levam a uma Citadel, a um Hall ou a um castelo.",
+    "Venda as chaves. Nas medições, lutar com Arbiter of Ash e Arbiter of Divinity deu prejuízo.",
+    "King in the Mist: Waystone com 140% de Waystone Drop Chance, para tentar dois Head of the King.",
+    "Castelos: chegue com o dobro da força do inimigo, com Waystone T15. Para gastar menos War Supplies, T1."
+   ],
+   "evite": [
+    "Pôr Tablet caro em mapa de chefe.",
+    "Comprar chave de Arbiter para farmar."
+   ],
+   "discordam": [],
+   "grupo": "",
+   "fontes": [
+    "misox",
+    "spud",
+    "foe"
+   ],
+   "noMapa": "Vá direto ao chefe. Pare só no Abyss que estiver no caminho."
+  }
+ ]
+}

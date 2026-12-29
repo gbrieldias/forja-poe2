@@ -4,8 +4,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import { Mapas } from '../../main/src/mapas/mapas';
 import { ARQUIVOS, buscaRegras, vale } from '../../main/src/mapas/regras';
+import { ate, tabletNaLoja } from '../../main/src/trade/busca';
 import { agora } from '../../shared/agora';
 import { custoDaParada, decisoes, faseFarm, gargalo } from '../../shared/farm';
 import type { EstadoMapas, MapaFeito } from '../../shared/tipos';
@@ -63,4 +65,46 @@ test('regras novas: só entram as mais novas e bem formadas, e valem sem abrir d
     assert.deepEqual(await com({ ...farm, revisao: 98 }), [], 'mais velha que a baixada');
     mkdirSync(path.join(u, 'mapas', 'baixados'), { recursive: true }); writeFileSync(path.join(u, 'mapas', 'baixados', 'farm.json'), '{'); m.carrega(); assert.equal(m.estado(null, '').farm.patch, farm['patch'], 'arquivo estragado: vale o do programa');
   } finally { rmSync(u, { recursive: true, force: true }); }
+});
+
+const GUIAS = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')).farms();
+test('guia de farm: toda passiva, opção e fonte existe, e cada versão diz o que foi medido', () => {
+  const nos = readFileSync(path.join(DADOS, 'mapas', 'atlas_arvore.txt'), 'utf8').split(/\r?\n/).map((l) => l.split('\t')).filter((c) => c[0] === 'N');
+  for (const f of GUIAS.farms) {
+    const arvore = f.liga === 'Temple' ? 'Incursion' : f.liga;
+    for (const [grupo, l] of [['Main', f.atlas], [arvore, f.ligaAtlas]] as const) for (const a of l) assert.ok(nos.some((c) => c[6] === grupo && c[8] === a.nome && (!a.opcao || (c[10] ?? '').split('|').includes(a.opcao))), `${f.id}: ${a.nome}, ${a.opcao}`);
+    for (const n of f.niveis) { assert.match(n.rende, /Div|medição/, f.id); assert.ok(n.tablets.reduce((s, t) => s + t.qt, 0) <= 4, `${f.id} ${n.id}: a cidade aceita quatro Tablets`); }
+    // a mesma passiva com duas opções só faz sentido com a condição de cada uma
+    for (const a of [...f.atlas, ...f.ligaAtlas]) if ([...f.atlas, ...f.ligaAtlas].filter((b) => b.nome === a.nome).length > 1) assert.ok(a.quando, `${f.id}: ${a.nome}`);
+  }
+  for (const id of ['Abyss', 'Breach', 'Expedition', 'Ritual', 'Delirium', 'Temple', 'Chefes']) assert.ok(GUIAS.farms.some((f) => f.id === id), id);
+  assert.ok(GUIAS.farms.find((f) => f.id === 'Breach')!.grupo);
+});
+test('guia de farm estragado ou com endereço estranho não entra', () => {
+  const g = JSON.parse(readFileSync(path.join(DADOS, 'mapas', 'farms.json'), 'utf8')) as Record<string, never>, com = (f: (j: { fontes: Record<string, { url: string }>; farms: { niveis: { tablets: { base: string; mods?: { id: string }[] }[] }[]; fontes: string[] }[] }) => void) => { const j = structuredClone(g); f(j as never); return vale('farms.json', j); };
+  assert.ok(com(() => undefined));
+  assert.ok(!com((j) => { Object.values(j.fontes)[0].url = 'https://site-qualquer.com/x'; })); assert.ok(!com((j) => { j.farms[0].niveis[0].tablets[0].base = 'Mirror of Kalandra'; }));
+  assert.ok(!com((j) => { j.farms[0].niveis[0].tablets[0].mods = [{ id: 'explicit.outro' }]; })); assert.ok(!com((j) => { j.farms[0].fontes = ['nao-existe']; })); assert.ok(!com((j) => { j.farms[0].niveis = []; }));
+});
+test('o farm escolhido manda no Atlas, no que vale parar e no que fazer agora', () => {
+  const m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), cheio = (id: string, nivel: 'barato' | 'melhor' = 'barato'): EstadoMapas => { const e: EstadoMapas = { ...m.estado(null, '', true, { id, nivel }), ligado: true, lista: [mapa()] }; for (const p of e.rota.paradas) p.feita = true; e.rota.proxima = ''; e.atlas.principal.tem = e.atlas.principal.de; e.rota.ligas.find((x) => x.nome === 'Abyss')!.tem = 9; return e; };
+  const r = cheio('Ritual'), p = agora({ mapas: r, nivel: 90, resist: null, guia: '' }), x = p.find((y) => y.id === 'farm')!;
+  assert.equal(v(r)['Ritual'], 'faz', 'vale a escolha, não a árvore com mais pontos'); assert.equal(v(r)['Abyss'], r.farm.ligas['Abyss'].solto);
+  assert.match(x.titulo, /Ritual, versão barata/); assert.match(x.faz.join(' '), /1x Freedom of Faith \(Ritual Tablet\)/); assert.deepEqual(x.vai, ['farm', 'Ver o farm']);
+  assert.ok(!agora({ mapas: cheio(''), nivel: 90, resist: null, guia: '' }).some((y) => y.id === 'farm')); assert.equal(v(cheio(''))['Abyss'], 'faz');
+  const op = (e: EstadoMapas, nome: string) => e.atlas.rumo.find((y) => y.nome === nome)?.opcao;
+  assert.match(op(cheio('Abyss'), 'Balance of Power')!, /^Amanamu \(sem raridade na build\), ou Ulaman \(com raridade na build\)$/); assert.equal(op(cheio(''), 'Balance of Power'), 'Ulaman');
+  assert.equal(m.escolha({ id: 'Temple', nivel: 'melhor' })!.versao.id, 'barato', 'versão que não existe'); assert.equal(m.escolha({ id: 'sumiu', nivel: 'barato' }), null);
+});
+test('busca de Tablet na loja: base, atributos, um destes e teto', () => {
+  const abre = (u: string) => JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { type: string; name?: string; stats: { type: string; value?: { min: number }; filters: { id: string; value: { min?: number; max?: number } }[] }[]; filters: { trade_filters?: { filters: { price: unknown } } } };
+  const t = (id: string, n: string, i: number, cot?: Record<string, number>) => abre(tabletNaLoja('Standard', GUIAS.farms.find((f) => f.id === id)!.niveis.find((y) => y.id === n)!.tablets[i], cot)), COT = { divine: 1, exalted: 360, chaos: 18 };
+  const e = t('Expedition', 'melhor', 0); assert.equal(e.type, 'Irradiated Tablet'); assert.equal(e.stats[0].filters.length, 1); assert.equal(e.stats[1].type, 'count'); assert.deepEqual(e.filters.trade_filters!.filters.price, { max: 3, option: 'divine' });
+  assert.deepEqual(t('Expedition', 'melhor', 0, COT).filters.trade_filters!.filters.price, { max: 1080 }, 'o teto vale para quem anuncia em qualquer moeda');
+  assert.deepEqual(t('Abyss', 'barato', 0, COT).filters.trade_filters!.filters.price, { max: 60 });
+  const largo = (cot?: Record<string, number>) => abre(tabletNaLoja('Standard', { qt: 1, base: 'Abyss Tablet', porque: 'x' }, cot)).filters.trade_filters?.filters.price;
+  assert.deepEqual(largo(COT), { max: 360 }, 'busca larga tem limite, para a loja achar o mais barato'); assert.equal(largo(), undefined); assert.equal(t('Breach', 'barato', 0, COT).filters.trade_filters, undefined);
+  assert.deepEqual(ate(2, 'divine', COT), { max: 720 }); assert.deepEqual(ate(9, 'chaos', COT), { max: 180 }); assert.deepEqual(ate(5, 'exalted'), { max: 5 }); assert.deepEqual(ate(2, 'divine'), { max: 2, option: 'divine' });
+  const f = t('Ritual', 'barato', 0); assert.equal(f.name, 'Freedom of Faith'); assert.equal(f.filters.trade_filters, undefined);
+  assert.deepEqual(t('Ritual', 'barato', 1).stats[0].filters.map((y) => y.value), [{}, { max: -1 }], 'custar menos é número negativo na loja');
 });

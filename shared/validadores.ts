@@ -66,12 +66,14 @@ const sala = (x: unknown) => (/^[a-z]{1,20}$/.test(texto(20, 1)(x)) ? (x as stri
 const rota = (x: unknown) => (/^[a-z/-]{1,40}$/.test(texto(40, 1)(x)) ? (x as string) : erro('tela'));
 
 const valor = ou(num(-1e6, 1e6)), simNao = um(['', 'sim', 'nao'] as const);
+const nivelFarm = um(['barato', 'eficiente', 'melhor'] as const);
 const AJ: Record<string, V<unknown>> = {
   painel: sim, copia: sim, aoCopiar: sim, registro: sim, idioma: um(IDIOMAS.map((i) => i.id)), itensEm: um(['en', 'pt'] as const), liga: texto(60), ociosoMin: num(1, 120), aparencia: obj({ janela: num(0, 30), painel: num(0, 70), vidro: sim, efeitos: num(0, 100), sombras: sim }), preso: sim,
   teclas: (x) => { const t = mapa(tecla, 20)(x); return Object.fromEntries(ACOES.filter((a) => a.id in t).map((a) => [a.id, t[a.id]])); },
   modoPainel: um(['completo', 'compacto'] as const), animar: sim, menuCurto: sim, atualiza: sim, versaoNova: sim, modo: um(['simples', 'avancado'] as const), imagens: sim, mercadoEm: um(['janela', 'navegador'] as const), aoFechar: um(['bandeja', 'sair'] as const), zoom: um([0, 0.9, 1, 1.1, 1.25, 1.5] as const),
   arvore: obj({ x: num(-30000, 30000), y: num(-30000, 30000), escala: num(0.3, 6), opacidade: num(0.2, 1), acompanha: sim, oculta: lista(um(['falta', 'igual', 'sobra', 'futura', 'outra', 'especial'] as const), 6) }, ['oculta']),
   agora: obj({ abre: sim, mini: sim, x: num(0, 1), y: num(0, 1) }),
+  farm: obj({ id: texto(40), nivel: nivelFarm }),
   segura: sim, lugar: obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(320, 1600), a: num(200, 2000) }),
   regua: obj({ excelente: num(0, 1000), significativo: num(0, 1000), upgrade: num(0, 1000), marginal: num(0, 1000), res_min: num(-60, 90) }),
 };
@@ -193,6 +195,8 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'craft.caminhos': obj({ slot: texto(40), raw: item, alvo: texto(120, 1), nivel: inteiro(0, 100), passo: um([-1, 1] as const), sai: lista(texto(200, 1), 8), nova: sim }, ['raw', 'alvo', 'nivel', 'passo']),
   'mapas.estado': nada,
   'mapas.arvore': nada,
+  'mapas.farms': nada,
+  'mapas.tablet': obj({ farm: id, nivel: nivelFarm, i: inteiro(0, 9) }),
   'mapas.marca': obj({ id }),
   'mapas.ponto': obj({ nos: lista(inteiro(0, 5000), 80), tem: sim }),
   'genesis.arvore': nada,
