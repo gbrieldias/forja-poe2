@@ -6,7 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - **Guia de farm, só dados:** zona corrompida da Weylin Acropolis em Expedition e Abyss, chefe do mapa primeiro no Rite of the Nameless, e o motivo do Vaal Temple com a medição do Fubgun.
 - O teto de 3 Div por Tablet de Expedition vale fora da zona corrompida.
-- `farms.json` na revisão 4 e `farm.json` na 3. As versões desde a 0.17.0 baixam os dois sozinhas.
+- **Delirium:** versão barata, com um modificador por Tablet, e preços do Simulacrum e dos Tablets de 29/12.
+- Ganho por hora de Expedition, Ritual, Breach e Abyss refeito com os preços de 29/12.
+- `farms.json` na revisão 5 e `farm.json` na 3. As versões desde a 0.17.0 baixam os dois sozinhas.
 
 ## 0.24.0 (29/12/2026)
 
