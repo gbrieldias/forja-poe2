@@ -2,21 +2,23 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { ESPACOS, rotulo } from '../../../../shared/constantes';
 import { Loja } from '../core/loja';
 import { Avaliacao } from '../shared/avaliacao';
+import { Copiados } from '../shared/copiados';
 import { Icone } from '../shared/icone';
 import { EscolheObjetivo, Modo } from '../shared/objetivo';
 import { Incompleta, Falta } from '../shared/pecas';
 
 @Component({
-  selector: 'f-comparar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Incompleta, Avaliacao, EscolheObjetivo, Falta, Icone, Modo],
+  selector: 'f-comparar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Incompleta, Avaliacao, Copiados, EscolheObjetivo, Falta, Icone, Modo],
   template: `<div class="pag"><div class="topo"><div><h1>Comparar peça</h1><p>Um item novo contra o que está em uso.</p></div><f-modo /></div><f-incompleta />
     @if (loja.e().perfil) {
       <div class="col2 lado">
         <section class="quadro ent"><header><h2>Item</h2></header><textarea #t [rows]="texto() ? 6 : 12" spellcheck="false" placeholder="No jogo, aperte Ctrl+C em cima do item e cole aqui. Também vale o texto de um anúncio do site, selecionado com o mouse" aria-label="Item copiado" (paste)="cola($event, t)"></textarea>
           <label class="rot">Comparar com<select #s (change)="onde.set(s.value)"><option value="">todos os espaços onde couber</option>@for (e of espacos; track e) { <option [value]="e" [selected]="e === (onde() ?? slot())">{{ rotulo(e) }}</option> }</select></label>
           <f-objetivo />
-          <div class="fila"><button class="bt prim" [disabled]="!!loja.ocupado()" (click)="vai(t.value)">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="pega(t)"><f-icone n="importa" [t]="14" />Usar o que copiei</button></div></section>
+          <div class="fila"><button class="bt prim" [disabled]="!!loja.ocupado()" (click)="vai(t.value)">Comparar</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="pega(t)"><f-icone n="importa" [t]="14" />Usar o que copiei</button></div>
+          @if (loja.vistos().length) { <hr><h3>Copiados no jogo</h3><f-copiados (escolhe)="t.value = $event; vai($event)" /> }</section>
         @if (texto(); as x) { <f-avaliacao [texto]="x" [slots]="slots()" [vez]="vez()" /> }
-        @else { <section class="quadro"><div class="vazio"><p>O resultado aparece aqui em três partes: quanto o item vale, quanto ele ajuda esta build e o que ainda dá para fazer nele. A build só muda quando você mandar.</p><p>Dentro do jogo é mais rápido: mouse em cima do item e <b>{{ loja.aj().teclas.comparar || 'a tecla de comparar' }}</b>.</p></div></section> }
+        @else { <section class="quadro"><div class="vazio"><p>O resultado aparece aqui em três partes: quanto o item vale, quanto ele ajuda esta build e o que ainda dá para fazer nele. A build só muda quando você mandar.</p><p>Dentro do jogo é mais rápido: {{ loja.aj().aoCopiar ? 'aperte Ctrl+C em cima do item e a resposta já aparece.' : 'mouse em cima do item e ' + (loja.aj().teclas.comparar || 'a tecla de comparar') + '.' }}</p></div></section> }
       </div>
     } @else { <f-falta /> }</div>`,
   styles: '.ent { display: grid; gap: 10px; > header { margin-bottom: 0; } }',

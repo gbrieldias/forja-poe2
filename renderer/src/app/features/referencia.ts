@@ -54,7 +54,7 @@ export class Referencia {
   protected readonly site = SITE;
   protected readonly tom = tom;
   protected readonly apaga = signal('');
-  protected readonly lado = computed((): [string, number, number][] => { const r = this.loja.e().resumoFase?.conta, m = this.loja.conta(); return !r || !m ? [] : [['Dano por segundo', r.jogo?.dps ?? r.dps, m.jogo?.dps ?? m.dps], ...([['Vida', 'Life'], ['Escudo de energia', 'EnergyShield'], ['Aguenta por golpe', 'TotalEHP'], ['Mana', 'Mana']] as const).map(([n, k]): [string, number, number] => [n, r.ficha[k], m.ficha[k]])]; });
+  protected readonly lado = computed((): [string, number, number][] => { const r = this.loja.e().resumoFase?.conta, m = this.loja.conta(); return !r || !m ? [] : [['Dano por segundo', r.jogo?.dps ?? r.dps, (m.jogo?.dps ?? m.dps) / (m.jogo?.fator ?? 1)], ...([['Vida', 'Life'], ['Escudo de energia', 'EnergyShield'], ['Aguenta por golpe', 'TotalEHP'], ['Mana', 'Mana']] as const).map(([n, k]): [string, number, number] => [n, r.ficha[k], m.ficha[k]])]; });
   protected readonly usou = (r: { nome: string }): string => `${r.nome} agora é a sua build ativa.`;
   protected async traz(t: HTMLTextAreaElement): Promise<void> {
     if (!t.value.trim()) return this.loja.diz('Cole um link ou um código antes.', 'perda');

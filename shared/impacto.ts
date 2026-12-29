@@ -7,7 +7,7 @@ import { RESISTENCIAS } from './veredito';
 export type Tom = 'perda' | 'alerta' | 'ganho' | '';
 /** `valor`: o que vale no jogo; `total`: com o que passa do limite. `falta`: quanto falta para o mínimo; `sobra`: quanto dá para perder sem sair do limite. */
 export interface ResistNova { id: keyof MinimosResist; nome: string; antes: number; valor: number; total: number; dif: number; falta: number; sobra: number; tom: Tom; diz: string }
-export interface MudaNumero { id: Medida; nome: string; valor: string; dif: string; tom: Tom }
+export interface MudaNumero { id: Medida | 'inimigo'; nome: string; valor: string; dif: string; tom: Tom }
 export interface Impacto { resist: ResistNova[]; numeros: MudaNumero[]; aviso: string; bom: string }
 
 const NOME: Record<string, string> = { fire: 'Fogo', cold: 'Frio', lightning: 'Raio', chaos: 'Caos' };
@@ -35,7 +35,10 @@ export function impacto(a: Conta, n: Conta, minimos: MinimosResist): Impacto {
     if (igual && !fixo) return [];
     // o dano no mesmo número que a tela do jogo mostra, como no resto da comparação
     const mostra = id === 'dps' ? (n.jogo?.dps ?? n.dps) : m.le(n);
-    return [{ id, nome, valor: casas(m, mostra), dif: igual ? 'igual' : i < SEMPRE ? sinal(x, 1) + '%' : sinal(d) + (m.unidade ?? ''), tom: igual ? '' : d > 0 ? 'ganho' : 'perda', peso: d < 0 ? 1000 : Math.abs(x), fixo }];
+    const linha: MudaNumero & { peso: number; fixo: boolean } = { id, nome, valor: casas(m, mostra), dif: igual ? 'igual' : i < SEMPRE ? sinal(x, 1) + '%' : sinal(d) + (m.unidade ?? ''), tom: igual ? '' : d > 0 ? 'ganho' : 'perda', peso: d < 0 ? 1000 : Math.abs(x), fixo };
+    // penetração, precisão e afins não aparecem no painel do jogo: quando contra o inimigo a troca muda outra coisa, a pessoa vê os dois
+    const luta = id === 'dps' && a.peloJogo && a.dps > 0 ? (n.dps / a.dps - 1) * 100 : x;
+    return Math.abs(luta - x) < 1 ? [linha] : [linha, { id: 'inimigo', nome: 'Contra o inimigo', valor: casas(m, n.dps), dif: sinal(luta, 1) + '%', tom: luta > 0 ? 'ganho' : 'perda', peso: Math.abs(luta), fixo }];
   });
   // quando não cabe tudo, o que sai são os menores ganhos: perda nunca some
   const fica = new Set([...l].sort((x, y) => Number(y.fixo) - Number(x.fixo) || y.peso - x.peso).slice(0, Math.max(MAX, l.filter((x) => x.fixo || x.tom === 'perda').length)));

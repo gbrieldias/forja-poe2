@@ -1,7 +1,8 @@
 import { app, BrowserWindow, dialog, screen, nativeTheme } from 'electron';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Acao, Cena, Duvida, OrigemItem, SkillLida } from '../../../shared/tipos';
+import { poeCopia, resumeCopia } from '../../../shared/decisao';
+import type { Acao, Cena, Comparacao, Duvida, ItemCopiado, OrigemItem, Preco, SkillLida } from '../../../shared/tipos';
 import { Forja } from '../builds/forja';
 import { pagina } from '../builds/mobalytics';
 import * as pob from '../builds/pasta-pob';
@@ -47,6 +48,8 @@ interface TelaLida {
   /** só do painel de Habilidades: a parte dele na mesma foto, para reconhecer os suportes pelo desenho */
   foto?: { l: number; a: number; px: string };
 }
+/** O quadro que abriu pela cópia sai sozinho depois disto. */
+const SAI_MS = 20_000;
 const raiz = app.isPackaged ? process.resourcesPath : app.getAppPath();
 const exeDir = path.dirname(app.getPath('exe'));
 const portatil = app.isPackaged && existsSync(path.join(exeDir, 'portatil.txt'));
@@ -164,6 +167,34 @@ function inicia(): void {
     clearTimeout(t);
     if (n === vez) await painel.mostra(c);
   };
+  /** Os itens copiados no jogo, o mais novo primeiro. Só na memória: fechou a Forja, acabou. */
+  let copiados: ItemCopiado[] = [], idCopia = 0, sobreo = 0;
+  /** A pessoa copiou um item no jogo: a resposta aparece sem outra tecla. O que não é item, e o que não deu para ler, não abre nada. */
+  const copiou = async (texto: string): Promise<void> => {
+    const t0 = Date.now(), n = ++vez, origem: OrigemItem = { de: 'copiado', duvidas: [] };
+    const guarda = (r: { comp: Comparacao } | { preco: Preco }): void => { copiados = poeCopia(copiados, { id: ++idCopia, ...resumeCopia(texto, Date.now(), r) }); espalha('copiados', copiados); };
+    const comp = forja.perfil ? await forja.compara({ texto }).catch(() => null) : null;
+    let c: Cena;
+    if (comp?.op.length) { guarda({ comp }); c = { tipo: 'comparar', comp, origem, ms: Date.now() - t0 }; }
+    else {
+      await forja.mercadoVelho().catch(() => undefined);
+      const preco = await forja.preco(texto).catch((e: Error) => { anota(`item copiado sem leitura: ${e.message}`); return null; });
+      if (!preco) return;
+      guarda({ preco }); c = { tipo: 'preco', preco, origem };
+    }
+    if (n !== vez || !jogo.naFrente) return;
+    await painel.mostra(c); sobreo = Date.now();
+  };
+  let olhando = false;
+  const relogioCopia = setInterval(() => {
+    if (!jogo.naFrente || !forja.aj.painel || !forja.aj.aoCopiar) return copia.vigia.naoOlhes();
+    // quem abriu sozinho sai sozinho, a menos que o mouse esteja nele
+    if (sobreo && painel.aberto && painel.comMouse()) sobreo = Date.now();
+    if (sobreo && Date.now() - sobreo > SAI_MS) { sobreo = 0; if (painel.cena?.tipo === 'comparar' || painel.cena?.tipo === 'preco') painel.esconde(); }
+    if (olhando) return;
+    olhando = true;
+    void copia.vigia.olha().then((t) => { olhando = false; if (t) void copiou(t); }, () => { olhando = false; });
+  }, 120);
   const ABAS = { build: 'geral', gemas: 'gemas', equipamento: 'pecas', estatisticas: 'numeros', mapa: 'mapa' } as const;
   /** Com o console aberto, uma foto por toque: a Forja lê as cartas e as salas e põe os números por cima dele. Sem console na tela, abre o tabuleiro no painel. */
   let salas: IconeSala[] | null = null, lendoTemplo = false;
@@ -192,6 +223,7 @@ function inicia(): void {
     finally { lendoTemplo = false; }
   };
   const aperta = (a: Acao): void => {
+    sobreo = 0;
     // o teclado estava num campo do painel: volta para o jogo antes, para a cópia e a foto valerem
     if (devolve()) return void setTimeout(() => aperta(a), 80);
     if (a === 'agora') return quadro.alterna();
@@ -373,6 +405,7 @@ function inicia(): void {
     'build.atualiza': () => forja.atualiza(),
     'build.desfaz': () => forja.desfaz(),
     'build.ajusta': (a) => forja.ajusta(a),
+    'build.tela': ({ dps }) => forja.telaDaPrincipal(dps),
     'build.conjunto': ({ tipo, i }) => forja.conjunto(tipo, i),
     'build.veste': ({ slot, raw }) => forja.veste(slot, raw),
     'build.larga': ({ slot }) => forja.larga(slot),
@@ -402,6 +435,8 @@ function inicia(): void {
     'item.atual': ({ slot }) => forja.atual(slot),
     'item.linhas': ({ slot, raw }) => forja.linhas(slot, raw),
     'item.copiado': () => copia.pagina(),
+    'item.copiados': () => copiados,
+    'item.limpaCopiados': () => { copiados = []; espalha('copiados', copiados); return null; },
     'runas.ve': ({ slot, runas }) => forja.runas(slot, runas),
     'runas.mede': ({ slot, runas, i }) => forja.rendeRunas(slot, runas, i),
     'suportes.ve': ({ alvo, suportes, de }) => forja.trocaSuportes(alvo, suportes, de),
@@ -534,7 +569,7 @@ function inicia(): void {
   app.on('before-quit', () => { saindo = true; });
   app.on('second-instance', volta);
   v = pob.vigia(forja.pastaPob, (a) => void forja.arquivoMudou(a));
-  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); clearInterval(relogioRegras); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho].forEach((x) => x.desliga()); });
+  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); clearInterval(relogioCopia); clearInterval(relogioRegras); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho].forEach((x) => x.desliga()); });
   escuta();
   versao.limpa();
   const ve = () => { if (forja.aj.versaoNova) void versao.procura(true); };

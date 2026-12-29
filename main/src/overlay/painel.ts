@@ -61,6 +61,7 @@ export class Painel {
     this.guardado = false;
     jogo.segue(true);
   }
+  comMouse(): boolean { if (!this.w || !this.aberto) return false; const m = screen.getCursorScreenPoint(), b = this.w.getBounds(); return m.x >= b.x && m.x < b.x + b.width && m.y >= b.y && m.y < b.y + b.height; }
   esconde(): void { devolve(); this.aberto = false; this.guardado = false; this.teste = false; this.w?.hide(); }
   destroi(): void { this.esconde(); this.w?.destroy(); }
   frente(sim: boolean): void {

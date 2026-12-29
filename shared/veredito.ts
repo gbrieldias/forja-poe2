@@ -53,7 +53,8 @@ export function julga(a: Conta, n: Conta, c: Contexto): Veredito {
   // mínimos que a pessoa exigiu: cair abaixo reprova; continuar abaixo sem piorar só avisa
   for (const [k, min] of Object.entries(c.objetivo.minimos) as [Medida, number][]) {
     const m = medida(k); if (!m) continue;
-    const x = m.le(a), y = m.le(n);
+    // o mínimo de dano foi pedido em cima da conta contra o inimigo
+    const x = k === 'dps' ? a.dps : m.le(a), y = k === 'dps' ? n.dps : m.le(n);
     if (y >= min || (resist && y < x && RESISTENCIAS.some((q) => q[1] === k && min <= (minimos[q[2]] ?? -Infinity)))) continue;
     const t = `${m.nome}: ${casas(m, y)}, e o mínimo pedido é ${casas(m, min)}`;
     if (x >= min || y < x - 1e-9) faltam.push(t); else alertas.push(t);

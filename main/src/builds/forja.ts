@@ -14,6 +14,7 @@ import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
 import { PARADO, type Ajudante } from '../pob/ajudante';
 import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild, marksDe, semMark } from '../pob/build-xml';
+import { fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela } from '../../../shared/tela';
 import { atributosIncertos, completude, niveisSomados } from '../../../shared/completude';
 import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
@@ -165,7 +166,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const r: Partial<Estado> = {}, p = this.perfil;
     if (q.includes('perfis')) {
       r.perfis = this.b.perfis.map((x) => ({ id: x.id, nome: x.nome, detalhe: { ninja: 'poe.ninja', arquivo: 'Path of Building', jogo: 'do jogo', codigo: 'código colado', guia: 'guia' }[x.origem.tipo] }));
-      r.perfil = p && { id: p.id, nome: p.nome, origem: p.origem.tipo === 'codigo' ? { tipo: 'codigo', ref: '' } : p.origem, skill: p.skill, cenario: p.cenario, proprio: p.proprio, combate: p.combate, marks: this.vistaMark(p.codigo).marks, rageLida: p.rageLida, nivel: p.nivel, objetivo: p.objetivo, filtros: p.filtros, jogo: p.jogo, avisos: p.avisos, pecas: p.pecas, mudancas: p.mudancas.map((m) => ({ quando: m.quando, texto: m.texto })), atualizado: p.atualizado };
+      r.perfil = p && { id: p.id, nome: p.nome, origem: p.origem.tipo === 'codigo' ? { tipo: 'codigo', ref: '' } : p.origem, skill: p.skill, cenario: p.cenario, proprio: p.proprio, combate: p.combate, marks: this.vistaMark(p.codigo).marks, rageLida: p.rageLida, tela: p.tela, nivel: p.nivel, objetivo: p.objetivo, filtros: p.filtros, jogo: p.jogo, avisos: p.avisos, pecas: p.pecas, mudancas: p.mudancas.map((m) => ({ quando: m.quando, texto: m.texto })), atualizado: p.atualizado };
       r.falta = this.falta();
       r.minha = this.minha;
       r.conjuntos = this.sets;
@@ -238,7 +239,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       const r = await this.motor.conta<ResumoBruto>(this.sessao(p), 'abrir');
       this.versoes ??= await this.motor.solto<{ pob: string; arvore: string }>('versao', {});
       if (vez !== this.vez) return;
-      this.resumo = r;
+      this.resumo = resumoNaTela(r, p.tela);
       if (r.bases) for (const s of p.skills) { const x = r.bases[s.en]; /* peça nenhuma tira nível: a gema nunca passa do que o jogo mostra */ if (x != null) s.base = s.nivel != null ? Math.min(x, s.nivel) : x; }
       // habilidades lidas da tela: com o nível da gema descoberto, passam a ser do personagem
       if (p.jogo && p.skills.length) {
@@ -276,7 +277,14 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   private async pergunta<T>(op: string, a: Record<string, unknown> = {}, v = this.agora()): Promise<T> {
     const r = await this.motor.conta<T>(v.s, op, a);
     if (this.b.ativo !== v.p.id) throw new Error('Você abriu outra build antes de a conta terminar. Tente de novo.');
-    return r;
+    if (op !== 'comparar' && op !== 'unicos') return r;
+    // o antes e o depois partem do mesmo número, o que o jogo mostra
+    const f = v.p.tela?.[gemaDoId(String(a['skill'] ?? ''))]?.fator, um = (c: Cru): Cru => {
+      const op = lista<Cru['op'][number]>(c.op), vale = julgaPeloJogo(c.antes, op.map((o) => o.novo), v.p.cenario), poe = (x: Conta): Conta => (vale ? peloJogo(naTela(x, f)) : naTela(x, f));
+      return { ...c, antes: poe(c.antes), op: op.map((o) => ({ ...o, novo: poe(o.novo) })) };
+    };
+    const x = r as unknown as Cru | Cru[];
+    return (Array.isArray(x) ? x.map(um) : x?.antes ? um(x) : x) as unknown as T;
   }
   /** Habilidade da conta. Vazia numa build sem dano, como suporte ou personagem novo: aí só as defesas contam. */
   private async alvo(todas = this.perfil?.objetivo.pesos.outras, v = this.agora(), de?: string): Promise<{ skill: string; outras: string[]; ambush: boolean }> {
@@ -679,15 +687,30 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       p.skills = [...p.skills.filter((x) => !v.some((s) => s.en === x.en && (!x.id || s.suportes.length))), ...v.map((s) => ({ en: s.en, nivel: s.valores['nivel'] ?? null, base: null, qualidade: s.valores['qualidade'] ?? null, suportes: s.suportes }))];
     });
     const g = await this.identifica(l).catch((e: Error) => { console.error('rage', e.message); return null; });
-    return { texto: (v.length === 1 ? '1 habilidade aplicada na build.' : `${v.length} habilidades aplicadas na build.`) + (g?.rage != null ? ` Rage identificada: ${g.rage} de ${g.max}.` : '') + this.bateComJogo(v) };
+    // a Rage lida refaz a conta: o DPS do jogo só se compara com a conta pronta
+    if (g?.rage != null) await this.calcula();
+    const telas = v.filter((s) => s.valores['dps'] > 0).sort((a, b) => b.valores['dps'] - a.valores['dps']).map((s) => this.prende(s.en, s.valores['dps']));
+    if (telas.some(Boolean)) await this.muda('', () => undefined);
+    return { texto: (v.length === 1 ? '1 habilidade aplicada na build.' : `${v.length} habilidades aplicadas na build.`) + (g?.rage != null ? ` Rage identificada: ${g.rage} de ${g.max}.` : '') + (telas.find(Boolean) ?? '') };
   }
 
-  /** O DPS que o painel do jogo mostra é a prova da conta. Longe dele, falta ou sobra algo na build, e a pessoa precisa saber. */
-  private bateComJogo(l: SkillLida[]): string {
-    const s = l.filter((x) => x.valores['dps'] > 0).sort((a, b) => b.valores['dps'] - a.valores['dps'])[0], minha = s && this.resumo?.skills.find((x) => x.gema === s.en && (x.jogo ?? 0) > 0);
-    if (!minha) return '';
-    const N = (x: number): string => Math.round(x).toLocaleString('pt-BR'), jogo = s.valores['dps'], conta = minha.jogo!, d = (conta / jogo - 1) * 100;
-    return Math.abs(d) < 10 ? ` O DPS de ${minha.pt} bate com o do jogo.` : ` Em ${minha.pt}, o jogo mostra ${N(jogo)} de DPS e a conta dá ${N(conta)}. ${this.perfil?.combate?.mark && d > 0 ? 'A Mark está contando no dano, e o painel do jogo não a mostra. Se não for isso, confira' : 'Confira'} os suportes, o grau deles e as peças.`;
+  /** O DPS do painel do jogo vira o ponto de partida. Longe demais da conta, falta ou sobra algo na build, e a pessoa precisa saber. */
+  private prende(en: string, dps: number): string {
+    const p = this.perfil!, s = this.resumo?.skills.find((x) => x.gema === en && (x.jogo ?? 0) > 0), N = (x: number): string => Math.round(x).toLocaleString('pt-BR');
+    if (!s) return '';
+    if (p.combate?.mark) return ` O painel do jogo não conta a Mark. Desligue "Contar no dano", em Resumo, para a conta partir dos ${N(dps)} de ${s.pt}.`;
+    const conta = s.jogo! / (p.tela?.[en]?.fator ?? 1), fator = fatorTela(dps, conta), { [en]: _, ...resto } = p.tela ?? {};
+    p.tela = fator ? { ...resto, [en]: { dps, fator, quando: Date.now() } } : resto;
+    return fator ? ` ${s.pt} agora parte dos ${N(dps)} de DPS que o jogo mostra.` : ` Em ${s.pt}, o jogo mostra ${N(dps)} de DPS e a conta dá ${N(conta)}. É longe demais para usar: confira os suportes, o grau deles e as peças.`;
+  }
+  /** O número digitado pela pessoa, para a habilidade da conta. Vazio, volta ao da Forja. */
+  async telaDaPrincipal(dps: number | null): Promise<{ texto: string }> {
+    const p = this.agora().p, en = gemaDoId(this.resumo?.usar ?? '');
+    if (!en) throw new Error('Escolha a habilidade principal antes.');
+    let texto = 'A conta voltou a usar o número da Forja.';
+    if (dps != null) texto = this.prende(en, dps).trim() || 'Esta habilidade não tem DPS no painel do jogo.'; else if (p.tela) delete p.tela[en];
+    await this.muda('', () => undefined);
+    return { texto };
   }
 
   // ---------- builds de referência ----------

@@ -2,6 +2,7 @@
 import { clipboard, nativeImage } from 'electron';
 import { PAGINA_MAX } from '../../../shared/constantes';
 import { colaNoChat, copiaNoJogo, vezDaCopia } from '../game/janela-jogo';
+import { Vigia } from './vigia';
 
 const LIMITE = 20_000;
 /** Todo item copiado do jogo tem as divisórias "--------"; no resto o texto muda com o idioma. */
@@ -12,7 +13,7 @@ async function copiado(): Promise<string> {
 }
 /** A página de anúncios que a pessoa copiou. O que é item e o que não é, quem diz é o motor. */
 export async function pagina(): Promise<string> { const t = await clipboard.readText(); return t.length <= PAGINA_MAX && t.trim().split('\n').length > 3 ? t : ''; }
-let usada = -1;
+let usada = -1, mandando = false;
 /** Texto copiado depois da última leitura; o que já foi usado não vale para outra peça. */
 export async function novo(): Promise<string> {
   const v = vezDaCopia();
@@ -35,6 +36,8 @@ export async function imagem(): Promise<{ l: number; a: number; px: Uint8Array }
 export async function poe(t: string): Promise<void> { await clipboard.writeText(t); }
 export const vezAgora = vezDaCopia;
 export const jaVisto = (): void => { usada = vezDaCopia(); };
+/** A cópia que a pessoa fez com Ctrl+C, com o jogo na frente. */
+export const vigia = new Vigia(vezDaCopia, (v) => mandando || v === usada, copiado);
 export async function pelaTecla(): Promise<string> {
   const antes = vezDaCopia();
   if (!copiaNoJogo()) return '';
@@ -44,7 +47,6 @@ export async function pelaTecla(): Promise<string> {
   }
   return '';
 }
-let mandando = false;
 /** Escreve um comando no chat do jogo. O que a pessoa tinha copiado volta logo depois. */
 export async function comando(texto: string): Promise<boolean> {
   if (mandando) return false;

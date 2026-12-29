@@ -45,11 +45,12 @@ export class DanoSkills {
 @Component({
   selector: 'f-combate', changeDetection: ChangeDetectionStrategy.OnPush, imports: [NumPipe, QuandoPipe],
   template: `@for (x of l(); track x.id) { @if (x.max === 1) { <label class="liga"><input type="checkbox" [checked]="!!x.atual" [disabled]="!!loja.e().calculando" (change)="vale(x, x.atual ? 0 : 1)"><span>{{ x.nome }}</span></label> } @else { <label [class.zero]="!x.atual"><span>{{ x.nome }}</span><input type="number" min="0" [max]="x.max" [value]="x.atual" [disabled]="!!loja.e().calculando" (change)="poe(x, $any($event.target))">@if (comMax(x)) { <span class="num">de {{ x.max }}</span> }@if (comMax(x) && x.atual < x.max) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="vale(x, x.max)">Usar o máximo</button> }</label> } }
+    @if (loja.conta()?.jogo?.dps) { <label title="O DPS que o painel de habilidades do jogo mostra. As trocas de peça são somadas em cima dele"><span>DPS no painel do jogo</span><input class="tela num" type="text" inputmode="numeric" [value]="tela() ? (tela()!.dps | num) : ''" [placeholder]="loja.dps() | num" [disabled]="!!loja.e().calculando" (change)="daTela($any($event.target))">@if (tela()) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="semTela()">Usar o da Forja</button> }</label> }
     @if (loja.conta()?.dps && loja.e().perfil?.marks?.length) { <label class="liga" title="Desligado, o dano é o da habilidade em si, como na tela do jogo"><input type="checkbox" [checked]="!!loja.e().perfil?.combate?.mark" [disabled]="!!loja.e().calculando" (change)="mark()"><span>Contar {{ loja.e().perfil!.marks!.join(' e ') }} no dano</span></label> }
     @if (temSituacao()) { <p class="aux">Marque o que vale na sua luta. Só aparece o que alguma linha desta build usa, e o que está em zero ou desmarcado não conta. Parte dessas linhas o Path of Building não lê: a conta delas é da Forja.</p> }
     @if (loja.rage(); as g) { @if (loja.conta()?.jogo?.comRage; as cheia) { <p class="num">Sem Rage <b>{{ loja.conta()!.jogo!.semRage ?? 0 | num }}</b>, com ela cheia <b>{{ cheia | num }}</b> de DPS no jogo.</p> }
       @if (lida(); as x) { <p class="aux">Rage identificada pela tela do jogo {{ x.quando | quando }}.</p> } @else { <p class="aux" [class.alerta]="!g.atual">{{ g.atual ? '' : 'A conta está sem Rage. ' }}Para a Forja identificar a sua, abra a tela de habilidades no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela, que você escolhe em Sobreposição' }}.</p> } }`,
-  styles: `:host { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; &:empty { display: none; } } label { display: flex; align-items: center; gap: 7px; font-size: 13px; } label > span:first-child { color: var(--fraco); } input { width: 58px; min-height: 26px; } .liga input { width: 17px; min-height: 0; } p { flex-basis: 100%; margin: 0; } b { color: var(--titulo); }`,
+  styles: `:host { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; &:empty { display: none; } } label { display: flex; align-items: center; gap: 7px; font-size: 13px; } label > span:first-child { color: var(--fraco); } input { width: 58px; min-height: 26px; } .tela { width: 96px; } .liga input { width: 17px; min-height: 0; } p { flex-basis: 100%; margin: 0; } b { color: var(--titulo); }`,
 })
 export class Combate {
   protected readonly loja = inject(Loja);
@@ -60,6 +61,9 @@ export class Combate {
   /** A leitura só vale enquanto a conta usa o que ela achou. */
   protected readonly lida = computed(() => { const x = this.loja.e().perfil?.rageLida, g = this.loja.rage(); return x && g && Math.min(x.rage, g.max) === g.atual ? x : null; });
   protected poe(x: EstadoCombate, c: HTMLInputElement): void { const v = entre(c.value, 0, x.max, x.atual); c.value = String(v); this.vale(x, Math.round(v)); }
+  protected readonly tela = computed(() => { const g = this.loja.skill()?.gema; return g ? (this.loja.e().perfil?.tela?.[g] ?? null) : null; });
+  protected daTela(c: HTMLInputElement): void { const v = Number(c.value.replace(/\D/g, '')); c.value = this.tela() ? Math.round(this.tela()!.dps).toLocaleString('pt-BR') : ''; void this.loja.tenta('build.tela', { dps: v || null }, '', (r) => r.texto); }
+  protected semTela(): void { void this.loja.tenta('build.tela', { dps: null }, '', (r) => r.texto); }
   protected mark(): void { const c = this.loja.e().perfil?.combate; void this.loja.tenta('build.ajusta', { combate: { ...c, mark: c?.mark ? 0 : 1 } }); }
   /** No máximo, segue o máximo da build mesmo que ele mude com uma peça. */
   protected vale(x: EstadoCombate, v: number): void { if (v !== x.atual) void this.loja.tenta('build.ajusta', { combate: { ...this.loja.e().perfil?.combate, [x.id]: v >= x.max ? (CHEIO[x.id as keyof typeof CHEIO] ?? x.max) : v } }); }
@@ -175,7 +179,7 @@ export class VistaGeral {
         <div class="pilha">
           @if (!p.jogo) { <section class="quadro"><header><h2>Conjuntos do Path of Building</h2></header><f-conjuntos /></section> }
           <section class="quadro"><header><h2 class="corta gn">{{ ref ? ref.nome : 'Guia que eu sigo' }}</h2>@if (ref) { <a class="leve" routerLink="/diferencas">Diferenças</a> }</header>
-            @if (ref) { <div class="fila fs"><f-fase />@if (loja.e().resumoFase?.conta; as k) { @if (c && k.dps > 0) { <span class="num fraco">você tem <span [class]="tom(loja.dps() - (k.jogo?.dps ?? k.dps))">{{ (loja.dps() / (k.jogo?.dps ?? k.dps) - 1) * 100 | pct: 0 }}</span> do DPS dela</span> } }</div><f-prioridades [max]="9" /> }
+            @if (ref) { <div class="fila fs"><f-fase />@if (loja.e().resumoFase?.conta; as k) { @if (c && k.dps > 0) { @let meu = loja.dps() / (c.jogo?.fator ?? 1); <span class="num fraco">você tem <span [class]="tom(meu - (k.jogo?.dps ?? k.dps))">{{ (meu / (k.jogo?.dps ?? k.dps) - 1) * 100 | pct: 0 }}</span> do DPS dela</span> } }</div><f-prioridades [max]="9" /> }
             @else { <div class="vazio"><p>Escolha um guia ou a build de outra pessoa. A Forja compara com a sua e mostra o que falta, do mais importante para o menos.</p><a class="bt" routerLink="/referencia">Escolher referência</a></div> }</section>
         </div>
       </div>

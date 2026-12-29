@@ -46,7 +46,9 @@ export interface Conta {
   /** Conjunto de armas que a habilidade usa: 1, 2 ou 3 */
   conjunto?: number;
   /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
-  jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number };
+  jogo?: { dps: number; medio: number; velocidade: number; semRage?: number; comRage?: number; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
+  /** nesta comparação, o dano julgado é o da tela do jogo, e não o contra o inimigo */
+  peloJogo?: boolean;
   ficha: Record<string, number>; of: Record<string, number>; tipos: Record<string, number>; desligada?: string; aviso?: string; cai?: string;
   /** O que pede mais atributo do que o personagem tem, e por isso o jogo desliga */
   pede?: SemAtributo[];
@@ -184,6 +186,7 @@ export interface MudouPob { caminho: string; nome: string; quando: number; certa
 
 // ---------- perfis e ajustes ----------
 export interface Mudanca { quando: number; texto: string }
+export interface DpsTela { dps: number; fator: number; quando: number }
 export interface Perfil {
   id: string; nome: string; origem: { tipo: 'ninja' | 'arquivo' | 'codigo' | 'jogo' | 'guia'; ref: string };
   /** só no personagem montado pela própria Forja */
@@ -193,6 +196,8 @@ export interface Perfil {
   avisos?: string[];
   /** a última Rage identificada pela tela do jogo */
   rageLida?: { quando: number; rage: number; max: number };
+  /** o DPS do painel do jogo, por habilidade */
+  tela?: Record<string, DpsTela>;
   /** peças trocadas à mão, por cima da build: espaço -> texto da peça */
   pecas: Record<string, string>; mudancas: Mudanca[]; atualizado: number;
   /** o que a pessoa escolheu em Melhorar uma peça, nesta build */
@@ -235,6 +240,8 @@ export interface Ajustes {
   segura: boolean;
   /** a tecla também aperta Ctrl+C no jogo; desligado, vale o que já foi copiado ou uma foto */
   copia: boolean;
+  /** Ctrl+C da pessoa em cima de um item, com o jogo na frente, já abre a comparação */
+  aoCopiar: boolean;
   registro: boolean; registroArquivo: string;
   /** pasta de builds do Path of Building; vazio: a que ele usa de fábrica */
   pastaPob: string;
@@ -281,6 +288,8 @@ export interface Estado {
   falta: Falta[] | null;
 }
 export type AbaPainel = 'geral' | 'gemas' | 'pecas' | 'passivas' | 'numeros' | 'fases' | 'notas' | 'diferencas' | 'mapa' | 'templo';
+/** Um item que a pessoa copiou no jogo desde que a Forja abriu. `pontos` vazio: não há o que comparar. */
+export interface ItemCopiado { id: number; texto: string; quando: number; nome: string; rar: string; lugar: string; titulo: string; tom: 'ganho' | 'perda' | 'alerta' | ''; pontos: number | null }
 export type Cena =
   | { tipo: 'build'; aba: AbaPainel }
   | { tipo: 'espera'; titulo: string; texto: string }
@@ -448,6 +457,7 @@ export interface Api {
   'build.atualiza': { a: null; r: { texto: string } };
   'build.desfaz': { a: null; r: { texto: string } };
   'build.ajusta': { a: { skill?: string | null; cenario?: Cenario; proprio?: Record<string, number | boolean>; combate?: Combate; nivel?: number | null; objetivo?: Objetivo }; r: null };
+  'build.tela': { a: { dps: number | null }; r: { texto: string } };
   'build.conjunto': { a: { tipo: keyof Conjuntos; i: number }; r: null };
   'build.veste': { a: { slot: string; raw: string }; r: null };
   'build.larga': { a: { slot: string }; r: null };
@@ -483,6 +493,8 @@ export interface Api {
   'item.atual': { a: { slot: string }; r: { raw: string | null; info: Peca | null } };
   'item.linhas': { a: { slot: string; raw: string }; r: Efeito[] };
   'item.copiado': { a: null; r: string };
+  'item.copiados': { a: null; r: ItemCopiado[] };
+  'item.limpaCopiados': { a: null; r: null };
   /** `runas` nulo: as que estão na peça. `slot` vazio: a primeira peça que aceita runa */
   'runas.ve': { a: { slot: string; runas: string[] | null }; r: Runas };
   /** quanto cada runa rende no encaixe `i`, a partir de 0, contra ele vazio */
@@ -597,6 +609,7 @@ export interface Eventos {
   estado: Partial<Estado>;
   melhoria: Partial<EstadoBusca>;
   anuncios: PrecosCopiados;
+  copiados: ItemCopiado[];
   mercado: BarraMercado;
   versao: EstadoVersao;
   cena: Cena;
