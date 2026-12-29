@@ -2,7 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
-## 0.20.2 (29/12/2026)
+## 0.22.2 (29/12/2026)
+
+- **Logo novo** em vetor (`f-logo`) no topo da janela, nos painéis do jogo e em Sobre; a bigorna dele é o ícone do programa. A letra Cinzel saiu.
+- **Abertura animada** de 3 segundos, uma vez por abertura; clique ou tecla pula, e Animações desligadas não a mostram.
 
 - **Conselheiro da Forja:** até três trocas juntas, cada conjunto calculado inteiro, em planos Econômico, Recomendado e Máximo, com o papel de cada peça e a ordem de vestir (docs/FORJA_ADVISOR.md).
 - **Corrigir minha build**, aba nova de Melhorar equipamento. O orçamento é parte do Conselheiro, em "Comparar outras compras". "Não trocar" protege uma peça.

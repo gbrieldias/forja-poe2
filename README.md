@@ -1,4 +1,4 @@
-<p align="center"><img src="renderer/public/arte/marca/forja-128.png" width="96" alt=""></p>
+<p align="center"><img src="renderer/public/arte/marca/logo.svg" width="440" alt="Forja"></p>
 
 # Forja PoE2
 
@@ -8,7 +8,7 @@ A sua build de Path of Exile 2 por cima do jogo, com as contas do Path of Buildi
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Estado:** em desenvolvimento, versão 0.20.2. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
+> **Estado:** em desenvolvimento, versão 0.22.2. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
 
 ![Resumo da build](docs/imagens/resumo.png)
 

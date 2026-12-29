@@ -2,7 +2,9 @@
 
 Identidade oficial desde a 0.5.0 (26/12/2026, pedido do usuário; substitui o visual anterior). Grafite escuro, detalhes em ouro, vidro de verdade nos painéis do jogo, tudo compacto. A fonte da verdade é `renderer/src/estilos.scss`; nenhuma tela define cor própria fora dos dados do jogo (elementos, árvore). O Guia do Exilado continua referência de uso, não de aparência.
 
-**Continua proibido:** textura, grão, moldura ou canto ornamentado, runa, relevo, pedra, imagem decorativa de fundo, emoji como ícone, e animação com a tela parada. Gradiente só os do arquivo, discretos. A letra Cinzel só no nome FORJA.
+**Continua proibido:** textura, grão, moldura ou canto ornamentado, runa, relevo, pedra, imagem decorativa de fundo, emoji como ícone, e animação com a tela parada (a única exceção é a abertura do programa, uma vez, que clique ou tecla pula). Gradiente só os do arquivo, discretos.
+
+**Marca:** o logo inteiro (`arte/marca/logo.svg`, componente `f-logo`) no topo das janelas e em Sobre; só a bigorna (`f-icone n="bigorna"`) no ícone do programa e onde o nome não cabe. O vetor sai da imagem original com `ferramentas/traca-logo.cjs`, e os ícones, com `ferramentas/gera-marca.cjs`.
 
 ## Cores
 

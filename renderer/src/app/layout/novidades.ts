@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, injec
 import { NovidadesTela } from '../core/novidades';
 import { Icone } from '../shared/icone';
 import { NotasVersao } from '../shared/notas';
+import { abrindo } from './abertura';
 
 /** Janela "O que há de novo?": versões de um lado, notas da escolhida do outro. */
 @Component({
@@ -28,5 +29,5 @@ export class NovidadesJanela {
   /** Clique fora da janela fecha. Não devolve nada: no Angular, devolver false cancela o clique, e o que abre e fecha ali dentro para de funcionar. */
   protected fora(e: MouseEvent, d: HTMLDialogElement): void { if (e.target === d) d.close(); }
   private readonly d = viewChild.required<ElementRef<HTMLDialogElement>>('d');
-  constructor() { effect(() => { const d = this.d().nativeElement; if (this.t.aberta() && !d.open) { this.escolhida.set(''); queueMicrotask(() => { if (!d.open) d.showModal(); }); } }); }
+  constructor() { effect(() => { const d = this.d().nativeElement; if (this.t.aberta() && !abrindo() && !d.open) { this.escolhida.set(''); queueMicrotask(() => { if (!d.open) d.showModal(); }); } }); }
 }

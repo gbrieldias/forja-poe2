@@ -4,7 +4,6 @@
 @font-face { font-family: Forja; src: url('/letras/texto-cyrillic.woff2'); font-weight: 200 900; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 @font-face { font-family: Forja; src: url('/letras/texto-latin-ext.woff2'); font-weight: 200 900; unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C4, U+2113; }
 @font-face { font-family: Forja; src: url('/letras/texto-latin.woff2'); font-weight: 200 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
-@font-face { font-family: Marca; src: url('/letras/marca-cinzel.woff2'); font-weight: 600; }
 :root {
   // ---------- paleta ----------
   // fundos
@@ -140,8 +139,8 @@ details.faixa { display: block; ul { margin: 6px 0 0 16px; } }
 .par { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 14px; > dt { color: var(--fraco); padding: 3px 0; } > dd { text-align: right; padding: 3px 0; min-width: 0; font-variant-numeric: tabular-nums; } }
 /** Rótulo curto em cima de um nome ou número, como na cabeça das tabelas. */
 .sob { color: var(--fraco); font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; line-height: 1.3; }
-/** O nome do programa, no alto das janelas. */
-.logo { display: inline-flex; align-items: center; gap: 11px; flex: none; color: var(--ouro); f-icone { background: linear-gradient(180deg, var(--champanhe), var(--ouro-medio)); } b { font: 600 16px/1 Marca, Georgia, serif; letter-spacing: .3em; margin-right: -.3em; } }
+/** O logo do programa, no alto das janelas. */
+.logo { display: inline-flex; align-items: center; gap: 11px; flex: none; color: var(--ouro); f-icone { background: linear-gradient(180deg, var(--champanhe), var(--ouro-medio)); } }
 .rolagem { overflow: auto; margin-inline: -14px; padding-inline: 14px; }
 table { width: 100%; border-collapse: collapse; line-height: 1.35;
   th { text-align: left; font-weight: 600; color: var(--texto-2); padding: 7px 8px; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; background: var(--cab); position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 var(--linha-2); &:first-child { border-top-left-radius: 6px; } &:last-child { border-top-right-radius: 6px; } > button { background: none; border: 0; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; display: inline-flex; align-items: center; gap: 3px; &:hover { color: var(--titulo); } } &[aria-sort] > button { color: var(--ouro); } }

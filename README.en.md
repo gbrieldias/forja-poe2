@@ -1,4 +1,4 @@
-<p align="center"><img src="renderer/public/arte/marca/forja-128.png" width="96" alt=""></p>
+<p align="center"><img src="renderer/public/arte/marca/logo.svg" width="440" alt="Forja"></p>
 
 # Forja PoE2
 
@@ -8,7 +8,7 @@ Your Path of Exile 2 build on top of the game, calculated by Path of Building. I
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Status:** in development, version 0.20.2. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
+> **Status:** in development, version 0.22.2. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
 
 ![Build summary](docs/imagens/resumo.png)
 
