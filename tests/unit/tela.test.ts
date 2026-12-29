@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../shared/tela';
+import { doPainel, fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../shared/tela';
 import { impacto } from '../../shared/impacto';
 import { variacoes } from '../../shared/objetivos';
 import { valida } from '../../shared/validadores';
@@ -39,4 +39,13 @@ test('a porcentagem da troca é a do número que a pessoa vê, e a do inimigo ap
   assert.equal(impacto(peloJogo(a), peloJogo(c(53702, 44000)), {} as never).numeros.some((x) => x.id === 'inimigo'), false);
   assert.equal(julgaPeloJogo(a, [n], 'boss'), false); assert.equal(julgaPeloJogo(c(100, 1000, 900), [n], 'build'), false); assert.equal(julgaPeloJogo(a, [{ ...n, jogo: undefined }], 'build'), false);
   const parada = { ...n, dps: 0, jogo: undefined } as Conta; assert.equal(julgaPeloJogo(a, [parada], 'build'), true); assert.equal(variacoes(peloJogo(a), peloJogo(parada)).dps, -100);
+});
+test('com Ambush, ou em habilidade que o jogo mostra por uso, a comparação é com o número do painel', () => {
+  const s = { gema: 'Shadow Assault', jogo: 200, painel: 100 }; assert.equal(doPainel(s), 100); assert.equal(doPainel({ jogo: 200 }), 200);
+  // o que foi medido com o Ambush dentro da conta é medido de novo, uma vez só
+  const velho = { 'Shadow Assault': { dps: 101, fator: 0.505, quando: 1 } }, novo = revisaTela(velho, [s]); assert.deepEqual(novo['Shadow Assault'], { dps: 101, fator: 1.01, quando: 1, painel: true });
+  assert.deepEqual(revisaTela(novo, [{ ...s, painel: 150 }]), novo, 'trocar de peça depois não desfaz');
+  const longe = { 'Shadow Assault': { dps: 101, fator: 1, quando: 1, longe: 200 } }; assert.equal(revisaTela(longe, [s])['Shadow Assault'].longe, undefined);
+  const r = resumoNaTela({ usar: 'Shadow Assault#1', conta: { dps: 900, jogo: { dps: 200, painel: 100, medio: 1, velocidade: 1 } }, skills: [s] } as unknown as Resumo, novo);
+  assert.equal(r.skills[0].painel, 101); assert.equal(r.skills[0].jogo, 202); assert.equal(r.conta!.jogo!.painel, 101);
 });

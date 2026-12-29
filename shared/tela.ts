@@ -4,16 +4,19 @@ import type { Conta, DpsTela, Resumo } from './tipos';
 /** Longe demais, o que está errado é a build ou a leitura. Esticar a conta até lá esconderia o problema. */
 const LONGE = 1.5;
 export const fatorTela = (jogo: number, conta: number): number | null => { const f = jogo / conta; return conta > 0 && f >= 1 / LONGE && f <= LONGE ? f : null; };
+/** O número que o painel do jogo escreveria: em geral é o DPS da conta; com Ambush, ou em habilidade que o jogo mostra por uso, é outro. */
+export const doPainel = (s: { jogo?: number | null; painel?: number }): number => s.painel ?? s.jogo ?? 0;
 /**
  * Cada conta nova confere de novo o que o jogo mostrou. Longe demais, o número fica marcado e a tela avisa enquanto durar;
  * quando a peça ou o suporte que faltava entra, a conta passa a partir do número do jogo. `fechou`: habilidades cujo nível lido
- * esperava uma peça que agora entrou. O ajuste medido sem ela contaria a peça duas vezes.
+ * esperava uma peça que agora entrou. O ajuste medido sem ela contaria a peça duas vezes. O que foi medido antes da 0.19.0, com o Ambush
+ * dentro da conta, é medido de novo uma vez.
  */
-export function revisaTela(tela: Record<string, DpsTela>, skills: { gema: string; jogo?: number | null }[], fechou: string[] = []): Record<string, DpsTela> {
+export function revisaTela(tela: Record<string, DpsTela>, skills: { gema: string; jogo?: number | null; painel?: number }[], fechou: string[] = []): Record<string, DpsTela> {
   return Object.fromEntries(Object.entries(tela).map(([en, t]) => {
-    const conta = skills.find((s) => s.gema === en && (s.jogo ?? 0) > 0)?.jogo;
-    if (!(t.longe || t.remede || fechou.includes(en)) || !conta) return [en, t];
-    const { longe: _, remede: __, ...resto } = t, fator = fatorTela(t.dps, conta);
+    const s = skills.find((x) => x.gema === en && (x.jogo ?? 0) > 0), conta = s && doPainel(s), velho = s?.painel != null && !t.painel;
+    if (!(t.longe || t.remede || velho || fechou.includes(en)) || !conta) return [en, t];
+    const { longe: _, remede: __, ...era } = t, resto = s.painel != null ? { ...era, painel: true as const } : era, fator = fatorTela(t.dps, conta);
     return [en, fator ? { ...resto, fator } : { ...resto, fator: 1, longe: conta }];
   }));
 }
@@ -21,12 +24,12 @@ export function revisaTela(tela: Record<string, DpsTela>, skills: { gema: string
 export const gemaDoId = (id: string): string => id.replace(/#\d+$/, '');
 export function naTela(c: Conta, f?: number): Conta {
   if (!f || !c.jogo) return c;
-  const { semRage, comRage, luta } = c.jogo;
-  return { ...c, jogo: { ...c.jogo, dps: c.jogo.dps * f, medio: c.jogo.medio * f, ...(semRage != null ? { semRage: semRage * f } : {}), ...(comRage != null ? { comRage: comRage * f } : {}), ...(luta != null ? { luta: luta * f } : {}), fator: f } };
+  const { semRage, comRage, luta, painel } = c.jogo;
+  return { ...c, jogo: { ...c.jogo, dps: c.jogo.dps * f, medio: c.jogo.medio * f, ...(painel != null ? { painel: painel * f } : {}), ...(semRage != null ? { semRage: semRage * f } : {}), ...(comRage != null ? { comRage: comRage * f } : {}), ...(luta != null ? { luta: luta * f } : {}), fator: f } };
 }
 export function resumoNaTela<T extends Resumo>(r: T, tela: Record<string, DpsTela> = {}): T {
   if (!Object.keys(tela).length) return r;
-  return { ...r, conta: r.conta && naTela(r.conta, tela[gemaDoId(r.usar ?? '')]?.fator), skills: r.skills.map((s) => (s.jogo && tela[s.gema] ? { ...s, jogo: s.jogo * tela[s.gema].fator } : s)) };
+  return { ...r, conta: r.conta && naTela(r.conta, tela[gemaDoId(r.usar ?? '')]?.fator), skills: r.skills.map((s) => (s.jogo && tela[s.gema] ? { ...s, jogo: s.jogo * tela[s.gema].fator, ...(s.painel != null ? { painel: s.painel * tela[s.gema].fator } : {}) } : s)) };
 }
 /** Dano ao longo do tempo não entra no DPS do painel do jogo: quem vive dele é julgado pela conta inteira. */
 const DOT = 0.05;

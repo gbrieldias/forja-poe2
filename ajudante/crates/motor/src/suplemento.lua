@@ -38,20 +38,22 @@ local L = {
 }
 -- Contas da 0.9.0: linhas da 1.0 com texto claro no jogo. O que depende da luta fica em zero até a pessoa dizer, em SITUACOES.
 -- Cada situação: o nome na tela, o máximo, e de onde vem o valor. `cfg` é uma opção que o Path of Building já tem; as outras são nossas.
+-- `painel = false`: o painel do jogo não tem como contar, porque depende do inimigo ou do que você fez no golpe.
 SITUACOES = {
   { id = "s_boost", v = "Boost", nome = "Habilidade com Boost", max = 1 },
   { id = "s_empowered", cfg = "conditionEmpowered", c = "Empowered", nome = "Ataque Empowered", max = 1 },
   { id = "s_moving", cfg = "conditionMoving", c = "Moving", nome = "Você em movimento", max = 1 },
+  { id = "s_andou", cfg = "momentumDamage", c = "Moved2m", painel = false, nome = "Você andou 2 m durante a habilidade", max = 1 },
   { id = "s_pinned", cfg = "conditionEnemyPinned", e = "Pinned", nome = "Inimigo Pinned", max = 1 },
   { id = "s_immobilised", cfg = "conditionEnemyImmobilised", e = "Immobilised", nome = "Inimigo Immobilised", max = 1 },
-  { id = "s_ignitedground", v = "ChaoIgnited", nome = "Inimigo em Ignited Ground", max = 1 },
-  { id = "s_chilledground", v = "ChaoChilled", nome = "Inimigo em Chilled Ground", max = 1 },
-  { id = "s_shockedground", v = "ChaoShocked", nome = "Inimigo em Shocked Ground", max = 1 },
-  { id = "s_jagged", v = "ChaoJagged", nome = "Inimigo no seu Jagged Ground", max = 1 },
-  { id = "s_alerta", v = "Alerta", nome = "Inimigo em High Alert", max = 1 },
-  { id = "s_undead", v = "InimigoUndead", nome = "Inimigo é Undead", max = 1 },
-  { id = "s_demon", v = "InimigoDemon", nome = "Inimigo é Demon", max = 1 },
-  { id = "s_bloodboil", v = "BloodBoil", nome = "Inimigo com Blood Boil", max = 1 },
+  { id = "s_ignitedground", v = "ChaoIgnited", painel = false, nome = "Inimigo em Ignited Ground", max = 1 },
+  { id = "s_chilledground", v = "ChaoChilled", painel = false, nome = "Inimigo em Chilled Ground", max = 1 },
+  { id = "s_shockedground", v = "ChaoShocked", painel = false, nome = "Inimigo em Shocked Ground", max = 1 },
+  { id = "s_jagged", v = "ChaoJagged", painel = false, nome = "Inimigo no seu Jagged Ground", max = 1 },
+  { id = "s_alerta", v = "Alerta", painel = false, nome = "Inimigo em High Alert", max = 1 },
+  { id = "s_undead", v = "InimigoUndead", painel = false, nome = "Inimigo é Undead", max = 1 },
+  { id = "s_demon", v = "InimigoDemon", painel = false, nome = "Inimigo é Demon", max = 1 },
+  { id = "s_bloodboil", v = "BloodBoil", painel = false, nome = "Inimigo com Blood Boil", max = 1 },
   { id = "s_longe", v = "SemInimigoPerto", nome = "Nenhum inimigo a menos de 3 m", max = 1 },
   { id = "s_frenzygasta", v = "GastouFrenzy", nome = "Frenzy Charge gasta há pouco", max = 1 },
   { id = "s_powergasta", v = "GastaPower", nome = "Magia gastando Power Charge", max = 1 },
@@ -92,6 +94,7 @@ local function alto(t) return (t:gsub("^%l", string.upper)) end
 local F, bor = setmetatable({}, { __index = function(_, k) return ModFlag[k] end }), bit.bor -- este arquivo abre antes do Path of Building
 local N = "([%d%.]+)%% "
 for _, x in ipairs({
+  { "^" .. N .. "(%a+) [Dd]amage with Shades$", function(n, s) return m("Damage", "INC", pct(n, s), "", T "UsedByDemonShade") end },
   { "^Fragment Skills deal " .. N .. "(%a+) Damage$", function(n, s) return m("Damage", "INC", pct(n, s), "", T "Fragment") end },
   { "^Fragment Skills have " .. N .. "(%a+) Area of Effect$", function(n, s) return m("AreaOfEffect", "INC", pct(n, s), "", T "Fragment") end },
   { "^Fragment Skills have " .. N .. "(%a+) Freeze Buildup$", function(n, s) return m("EnemyFreezeBuildup", "INC", pct(n, s), "", T "Fragment") end },

@@ -361,6 +361,32 @@ fn engulf(t: &mut T) {
     assert!(((a.0 + b.0) / 2.0 / media.0 - 1.0).abs() < 0.02 && ((a.1 + b.1) / 2.0 / media.1 - 1.0).abs() < 0.02, "{a:?} {b:?} {media:?}");
 }
 
+/// O número do painel do jogo: por uso onde o jogo mostra assim, sem a velocidade do Crescendo e sem o Ambush, que segue no DPS da Forja.
+fn painel(t: &mut T) {
+    let acha = |r: &Value, g: &str| r["skills"].as_array().unwrap().iter().find(|s| s["gema"] == g).unwrap().clone();
+    let r = t.abre("b43");
+    let f = |v: &Value| v.as_f64().unwrap();
+    let (sh, sa) = (acha(&r, "Shroud"), acha(&r, "Shadow Assault"));
+    assert!(sh["painelUso"] == true && f(&sh["painel"]) > f(&sh["jogo"]) * 2.0, "{sh}");
+    assert!(sa["painelUso"].is_null() && f(&sa["painel"]) < f(&sa["jogo"]) * 0.95, "{sa}");
+    let c = t.c("resumo", json!({ "manual": sh["id"] }))["conta"]["jogo"].clone();
+    assert!((f(&c["painel"]) / f(&c["medio"]) - 1.0).abs() < 1e-6, "{c}");
+    let a = t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1 } }));
+    for (g, era) in [("Shroud", &sh), ("Shadow Assault", &sa)] {
+        let x = acha(&a, g);
+        assert!(f(&x["jogo"]) > f(&era["jogo"]) * 1.3, "o Ambush não entrou no DPS da Forja: {x}");
+        assert!((f(&x["painel"]) / f(&era["painel"]) - 1.0).abs() < 1e-6, "o Ambush entrou no painel: {x} {era}");
+    }
+    let de_novo = t.c("cenario", json!({ "nome": "build", "combate": {} }));
+    assert!((f(&acha(&de_novo, "Shadow Assault")["jogo"]) / f(&sa["jogo"]) - 1.0).abs() < 1e-9);
+    // "damage with Shades" vale para o golpe que a Shade dá, e não para o seu
+    let linha = "100% increased damage with Shades";
+    let raw = format!("{}\n{linha}", t.atual("Weapon 1"));
+    let r = t.compara(sa["id"].as_str().unwrap(), "Weapon 1", &raw);
+    assert!((dps(&r).1 / dps(&r).0 - 1.0).abs() < 1e-9, "{:?}", dps(&r));
+    let r = t.c("vestir", json!({ "slot": "Weapon 1", "raw": raw }));
+    assert!(!r["fora"].as_array().unwrap().iter().any(|x| x["t"].as_str().unwrap().contains("damage with Shades")), "{}", r["fora"]);
+}
 /// Ambush ligado na conta: o golpe, o Corrupted Blood da arma e as linhas que o Path of Building não lê. Desligar volta tudo.
 fn ambush(t: &mut T) {
     let r = t.abre("b13");
@@ -744,6 +770,7 @@ const G: &[Grupo] = &[
     ("ambush", ambush),
     ("chayula", chayula),
     ("engulf", engulf),
+    ("painel", painel),
     ("atributos", atributos),
     ("permissao", permissao),
     ("modos", modos),
