@@ -1,6 +1,6 @@
 {
  "formato": 1,
- "revisao": 4,
+ "revisao": 5,
  "patch": "1.0.1",
  "pesquisado_em": "2026-12-29",
  "fontes": {
@@ -148,6 +148,11 @@
    "nome": "Fubgun, Ritual",
    "sobre": "201 mil inscritos, 26/12/2026",
    "url": "https://www.youtube.com/watch?v=YeWhDxU3HnU"
+  },
+  "ron-deli": {
+   "nome": "ronarray, Delirium",
+   "sobre": "83,3 mil inscritos, 29/12/2026",
+   "url": "https://www.youtube.com/watch?v=Y0M3px6GkQQ"
   }
  },
  "farms": [
@@ -300,7 +305,7 @@
      "id": "melhor",
      "nome": "Melhor",
      "custo": "1 a 3 Div por Tablet, e muitos já com poucos usos. O Fubgun diz para não pagar 5",
-     "rende": "49 a 51 Div por hora, em 67 mapas, com 127% de raridade e 1,2 Div de custo por mapa",
+     "rende": "53 Div por hora com os preços de 29/12, em 67 mapas, com 127% de raridade e 1,1 Div de custo por mapa",
      "tablets": [
       {
        "qt": 3,
@@ -525,7 +530,7 @@
      "id": "eficiente",
      "nome": "Eficiente",
      "custo": "2,8 Div por mapa na medição, com cidade",
-     "rende": "34 Div por hora, em 6 mapas. Medição curta",
+     "rende": "39 Div por hora com os preços de 29/12, em 6 mapas. Medição curta",
      "tablets": [
       {
        "qt": 1,
@@ -582,7 +587,7 @@
      "id": "melhor",
      "nome": "Melhor",
      "custo": "1,4 Div por mapa na medição, fora o Head of the King",
-     "rende": "45 Div por hora, em 10 mapas. Medição curta",
+     "rende": "50 Div por hora com os preços de 29/12, em 10 mapas. Medição curta",
      "tablets": [
       {
        "qt": 1,
@@ -766,8 +771,8 @@
     {
      "id": "barato",
      "nome": "Barata: Hiveblood e Wombgift",
-     "custo": "2,8 Chaos por mapa na medição",
-     "rende": "28 a 29 Div por hora, em 50 mapas de Hives, sozinho. Em grupo, SaVeQ tira de 1.200 a 2.000 de Hiveblood por mapa",
+     "custo": "2,4 Chaos por mapa na medição",
+     "rende": "30 Div por hora com os preços de 29/12, em 50 mapas de Hives, sozinho. Em grupo, SaVeQ tira de 1.200 a 2.000 de Hiveblood por mapa",
      "tablets": [
       {
        "qt": 1,
@@ -1153,7 +1158,7 @@
      "id": "melhor",
      "nome": "Melhor",
      "custo": "2,5 Div por mapa na medição",
-     "rende": "15 Div por hora medidos em 30 mapas; Redviles diz 20 a 30",
+     "rende": "18 Div por hora com os preços de 29/12, em 30 mapas; Redviles diz 20 a 30",
      "tablets": [
       {
        "qt": 1,
@@ -1287,7 +1292,7 @@
      "Partial Translations",
      "Unexpected Missions"
     ],
-    "porque": "Mais efeito dos Tablets. É o do Fubgun e, desde 27/12, o do Maxroll. Unexpected Missions pede Waystone corrompida."
+    "porque": "Mais efeito dos Tablets. É o do Fubgun, do ronarray e, desde 27/12, o do Maxroll. Unexpected Missions pede Waystone corrompida."
    },
    "atlas": [
     {
@@ -1314,6 +1319,44 @@
     }
    ],
    "niveis": [
+    {
+     "id": "barato",
+     "nome": "Barata",
+     "custo": "De 4 a 7 Chaos por Tablet em 29/12",
+     "rende": "Sem medição de Div por hora. Varia muito: ronarray teve de quase nada a 80 Splinters num mapa",
+     "tablets": [
+      {
+       "qt": 2,
+       "base": "Delirium Tablet",
+       "porque": "Cada chefe da névoa solta de 20 a 40 Splinters. Monster Rarity junto é bônus",
+       "mods": [
+        {
+         "id": "explicit.stat_3962960008",
+         "t": "more likely to spawn Unique Bosses",
+         "min": 25
+        }
+       ]
+      },
+      {
+       "qt": 1,
+       "base": "Delirium Tablet",
+       "porque": "Em cidade cabem dois destes",
+       "mods": [
+        {
+         "id": "explicit.stat_3836551197",
+         "t": "Stack size of Simulacrum Splinters",
+         "min": 15
+        }
+       ]
+      }
+     ],
+     "waystone": "T15 com 45 a 50% de Monster Rarity, feita por você",
+     "onde": "Cidade, de preferência Vaal City, que tem mais Rares. Qualquer mapa serve",
+     "porque": "Os chefes trazem a maior parte dos Splinters, e um modificador por Tablet já basta.",
+     "fontes": [
+      "ron-deli"
+     ]
+    },
     {
      "id": "eficiente",
      "nome": "Eficiente",
@@ -1353,7 +1396,7 @@
     {
      "id": "melhor",
      "nome": "Melhor",
-     "custo": "1 a 2 Div por Tablet, uns 0,6 por mapa",
+     "custo": "2 a 3 Div por Tablet com os dois modificadores, em 29/12",
      "rende": "Cerca de 2 Div de lucro por mapa. Varia muito",
      "tablets": [
       {
@@ -1373,42 +1416,46 @@
         }
        ],
        "teto": {
-        "v": 2,
+        "v": 3,
         "moeda": "divine"
        }
       }
      ],
      "waystone": "T15 corrompida, com 67% de Monster Rarity",
      "onde": "Mapa em linha, sem voltas",
-     "porque": "É a dos chefes: melhor quando aparecem, fraca quando não.",
+     "porque": "É a dos chefes: melhor quando aparecem, fraca quando não. Se o preço subir mais, volte para a barata.",
      "fontes": [
       "baw",
       "fub-moba",
-      "mx-deli"
+      "mx-deli",
+      "ron-deli"
      ]
     }
    ],
-   "semNivel": "Para BawLoch não existe versão barata, porque Tablet fraco não paga aqui. Com pouco para gastar, comece por Abyss ou Ritual.",
    "passos": [
     "Junte três Escalation Shards, os azuis, antes dos Rares fortes e do chefe do mapa.",
+    "Quebre os espelhos que estão no caminho, mate o chefe e saia. Os espelhos fora do caminho dão de 1 a 3 Splinters e não pagam o tempo.",
     "Só encerre o encontro depois de matar o chefe.",
     "Pegue o ponto Is this about me... or you? e use mapa de nível 75 ou mais: é ele que faz cair Splinter.",
-    "Antes de vender os Splinters soltos, veja o preço do Simulacrum inteiro.",
+    "Venda o Simulacrum inteiro, feito com 300 Splinters: valia de 11 a 12 Div em 29/12, contra 9 no dia anterior. Confira o preço antes.",
     "O chefe do mapa pode revelar um Grand Mirror num mapa vizinho. Complete esse mapa e espalhe a névoa sobre uma cidade.",
     "Essa névoa não some e passa de um mapa para o outro, até 200%. Suba até 200% em mapas comuns com muitos Rares.",
-    "Guarde a cidade com 200% para um farm caro: Expedition, Abyss ou Breach de Rares."
+    "Guarde a cidade com 200% para um farm caro: Expedition, Abyss ou Breach de Rares.",
+    "Faça pelo menos 20 mapas antes de decidir se compensa: um mapa ruim ou bom não diz nada."
    ],
    "evite": [
     "Mapa com muito vai e volta: a névoa acaba antes."
    ],
    "discordam": [
+    "Versão barata: ronarray faz, com um modificador por Tablet. Para BawLoch, Tablet fraco não paga em Delirium.",
     "I know your childhood fears...: há quem pule, porque parte das Liquid Emotions vira Ancient. Para BawLoch, dá no mesmo."
    ],
    "grupo": "Só quem abre o mapa precisa de Atlas, Master e Tablets. Nenhuma fonte grande mediu Delirium em grupo.",
    "fontes": [
     "baw",
     "fub-moba",
-    "mx-deli"
+    "mx-deli",
+    "ron-deli"
    ],
    "noMapa": "Junte três Escalation Shards antes dos Rares fortes, e só encerre o encontro depois do chefe do mapa.",
    "antes": [
@@ -1432,8 +1479,9 @@
     }
    ],
    "vende": [
-    "Simulacrum inteiro ou Splinters soltos: compare os dois preços",
-    "Potent Liquid Ferocity e Ancient Potent Liquid Contempt"
+    "Simulacrum inteiro, de 11 a 12 Div em 29/12",
+    "Potent Liquid Ferocity e Ancient Potent Liquid Contempt",
+    "Liquid Emotions de Isolation e Suffering, perto de 4 Div segundo ronarray"
    ]
   },
   {
