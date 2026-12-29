@@ -235,6 +235,8 @@ export interface Ajustes {
   segura: boolean;
   /** a tecla também aperta Ctrl+C no jogo; desligado, vale o que já foi copiado ou uma foto */
   copia: boolean;
+  /** Ctrl+C da pessoa em cima de um item, com o jogo na frente, já abre a comparação */
+  aoCopiar: boolean;
   registro: boolean; registroArquivo: string;
   /** pasta de builds do Path of Building; vazio: a que ele usa de fábrica */
   pastaPob: string;
@@ -281,6 +283,8 @@ export interface Estado {
   falta: Falta[] | null;
 }
 export type AbaPainel = 'geral' | 'gemas' | 'pecas' | 'passivas' | 'numeros' | 'fases' | 'notas' | 'diferencas' | 'mapa' | 'templo';
+/** Um item que a pessoa copiou no jogo desde que a Forja abriu. `pontos` vazio: não há o que comparar. */
+export interface ItemCopiado { id: number; texto: string; quando: number; nome: string; rar: string; lugar: string; titulo: string; tom: 'ganho' | 'perda' | 'alerta' | ''; pontos: number | null }
 export type Cena =
   | { tipo: 'build'; aba: AbaPainel }
   | { tipo: 'espera'; titulo: string; texto: string }
@@ -483,6 +487,8 @@ export interface Api {
   'item.atual': { a: { slot: string }; r: { raw: string | null; info: Peca | null } };
   'item.linhas': { a: { slot: string; raw: string }; r: Efeito[] };
   'item.copiado': { a: null; r: string };
+  'item.copiados': { a: null; r: ItemCopiado[] };
+  'item.limpaCopiados': { a: null; r: null };
   /** `runas` nulo: as que estão na peça. `slot` vazio: a primeira peça que aceita runa */
   'runas.ve': { a: { slot: string; runas: string[] | null }; r: Runas };
   /** quanto cada runa rende no encaixe `i`, a partir de 0, contra ele vazio */
@@ -597,6 +603,7 @@ export interface Eventos {
   estado: Partial<Estado>;
   melhoria: Partial<EstadoBusca>;
   anuncios: PrecosCopiados;
+  copiados: ItemCopiado[];
   mercado: BarraMercado;
   versao: EstadoVersao;
   cena: Cena;

@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.16.0 (28/12/2026)
+
+- **Ctrl+C já responde.** Copiar um item no jogo abre a comparação sozinha: troque, fique com a sua, ou o que falta para poder trocar. Não precisa de outra tecla. Dá para desligar em Ajustes.
+- **Os dois anéis lado a lado.** Cada diferença contra o Anel 1 e contra o Anel 2 na mesma tabela, e a resposta diz qual deles sai.
+- **Copiados.** Os últimos 30 itens copiados, com a resposta de cada um, no painel do jogo e em Comparar peça.
+- A resposta avisa quando o ganho de um lado custa o outro, e quando a troca tira raridade ou velocidade de movimento.
+
 ## 0.15.0 (28/12/2026)
 
 - **O que trocar primeiro.** Melhorar uma peça abre com a ordem de troca da build. A Forja testa o mesmo esforço em cada espaço, uma rara com quatro bons atributos, e põe na frente a que mais melhora.

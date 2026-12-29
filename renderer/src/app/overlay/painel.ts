@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { rotulo } from '../../../../shared/constantes';
 import type { AbaPainel, Cena, Rende } from '../../../../shared/tipos';
 import { NumPipe, PctPipe, tom } from '../core/formato';
@@ -18,6 +19,7 @@ import { SkillsLidas } from './skills-lidas';
 import { pontos } from '../../../../shared/objetivos';
 import { Avaliacao } from '../shared/avaliacao';
 import { Arte } from '../shared/arte';
+import { Copiados } from '../shared/copiados';
 import { DicaTela } from '../shared/dica';
 import { Icone } from '../shared/icone';
 import { EscolheObjetivo } from '../shared/objetivo';
@@ -29,7 +31,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
 /** O painel que aparece por cima do jogo. */
 @Component({
   selector: 'f-painel', changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
+  imports: [NgTemplateOutlet, Copiados, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
   host: { '[class.compacto]': '!cheio()' },
   template: `
     @if (loja.pronto()) {
@@ -75,8 +77,8 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
             }
             @case ('espera') { <p class="p fraco">{{ c.texto }}</p> }
             @case ('aviso') { <p class="p" [class]="c.tom">{{ c.texto }}</p> }
-            @case ('comparar') { <f-avaliacao [texto]="c.comp.raw" [comp]="c.comp" [origem]="c.origem" [noJogo]="true" /><p class="aux num p">{{ c.origem.de === 'foto' ? 'Lido da tela' : 'Item copiado' }} em {{ c.ms }} ms.</p> }
-            @case ('preco') { @if (c.preco.item) { <f-avaliacao [texto]="c.preco.raw" [preco]="c.preco" [origem]="c.origem" [noJogo]="true" inicio="valor" /> } @else { <f-vista-preco [preco]="c.preco" [origem]="c.origem" [noJogo]="true" /> } }
+            @case ('comparar') { <ng-container [ngTemplateOutlet]="abasItem" />@if (lista()) { <f-copiados (escolhe)="abreCopia($event)" /> } @else { <f-avaliacao [texto]="outro() || c.comp.raw" [comp]="outro() ? null : c.comp" [origem]="outro() ? null : c.origem" [noJogo]="true" />@if (!outro()) { <p class="aux num p">{{ c.origem.de === 'foto' ? 'Lido da tela' : 'Item copiado' }} em {{ c.ms }} ms.</p> } } }
+            @case ('preco') { <ng-container [ngTemplateOutlet]="abasItem" />@if (lista()) { <f-copiados (escolhe)="abreCopia($event)" /> } @else if (outro()) { <f-avaliacao [texto]="outro()" [noJogo]="true" /> } @else if (c.preco.item) { <f-avaliacao [texto]="c.preco.raw" [preco]="c.preco" [origem]="c.origem" [noJogo]="true" inicio="valor" /> } @else { <f-vista-preco [preco]="c.preco" [origem]="c.origem" [noJogo]="true" /> } }
             @case ('mercado') { <f-vista-mercado [precos]="c.precos" /> }
             @case ('vestir') { <div class="p">
               
@@ -97,7 +99,8 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
         @if (loja.recado(); as r) { <p class="faixa" [class]="r.tom" role="status">{{ r.texto }}</p> }
       </main>
       <f-dica />
-    }`,
+    }
+    <ng-template #abasItem>@if (loja.vistos().length > 1) { <nav class="abas" role="tablist" aria-label="Itens"><button role="tab" [attr.aria-selected]="!lista()" (click)="lista.set(false)">Este item</button><button role="tab" [attr.aria-selected]="lista()" (click)="lista.set(true)">Copiados ({{ loja.vistos().length }})</button></nav> }</ng-template>`,
   styles: `
     :host { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(.2 * var(--luz))); }
     header { display: flex; align-items: center; gap: 2px; min-height: 44px; min-width: 0; margin: 0 14px; border-bottom: 1px solid var(--linha-2); > button { width: 32px; height: 32px; flex: none; border: 0; border-radius: var(--raio); background: none; color: var(--texto-2); display: grid; place-items: center; &:hover { color: var(--titulo); background: rgb(255 255 255 / .1); } &[aria-pressed='true'] { color: var(--ouro); } &:last-child { margin-right: -6px; } } select { min-height: 28px; padding-block: 1px; max-width: 190px; font-size: 13px; margin-right: 6px; } }
@@ -110,6 +113,10 @@ export class PainelJogo {
   protected readonly cena = signal<Cena | null>(null);
   protected readonly aba = signal<AbaPainel>('geral');
   protected readonly ref = signal(false);
+  /** a aba dos itens copiados, e um deles aberto de novo */
+  protected readonly lista = signal(false);
+  protected readonly outro = signal('');
+  protected abreCopia(texto: string): void { this.outro.set(texto); this.lista.set(false); }
   protected readonly abas = ABAS;
   protected readonly rotulo = rotulo;
   protected readonly tom = tom;
@@ -123,7 +130,7 @@ export class PainelJogo {
   constructor() {
     aparencia('painel');
     campos(this.loja, 'painel');
-    const poe = (c: Cena | null) => { this.cena.set(c); this.vestida.set(''); this.onde.set(''); if (c?.tipo === 'build') this.aba.set(c.aba); };
+    const poe = (c: Cena | null) => { this.cena.set(c); this.vestida.set(''); this.onde.set(''); this.lista.set(false); this.outro.set(''); if (c?.tipo === 'build') this.aba.set(c.aba); };
     window.forja.ouve('cena', poe);
     void this.loja.pede('painel.cena', null).then((c) => { if (!this.cena()) poe(c); });
     effect(() => { const c = this.corpo()?.nativeElement; this.cena(); if (c) { this.ro.disconnect(); this.ro.observe(c); for (const f of Array.from(c.children)) this.ro.observe(f); } });

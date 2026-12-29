@@ -32,6 +32,8 @@ import { Regua } from '../shared/regua';
         <section class="quadro grade"><header><h2>Leitura do item</h2></header>
           <span>Jogo instalado em</span><select aria-label="Idioma em que o jogo está instalado" (change)="muda({ idioma: $any($event.target).value })">@for (i of idiomas; track i.id) { <option [value]="i.id" [selected]="i.id === a.idioma">{{ i.nome }}</option> }</select>
           <span>Mostrar itens em</span><select aria-label="Idioma em que os itens aparecem" (change)="muda({ itensEm: $any($event.target).value })"><option value="en" [selected]="a.itensEm === 'en'">Inglês</option><option value="pt" [selected]="a.itensEm === 'pt'">Português</option></select>
+          <label class="lin tudo"><input type="checkbox" [checked]="a.aoCopiar" (change)="muda({ aoCopiar: !a.aoCopiar })">Comparar sozinho quando eu copiar um item no jogo</label>
+          <p class="aux">Ctrl+C em cima do item, com o jogo na frente, já abre a resposta. O quadro sai sozinho em 20 segundos, ou no X, e fica enquanto o mouse estiver nele. A Forja só lê a cópia que você faz dentro do jogo.</p>
           <label class="lin tudo"><input type="checkbox" [checked]="a.copia" (change)="muda({ copia: !a.copia })">A tecla também copia o item por mim</label>
           <p class="aux">Desligado, a Forja usa o item que você copiou com Ctrl+C e, sem cópia nova, uma foto da janela do jogo, que não é gravada. Ligado, cada toque seu envia um único Ctrl+C ao jogo. Fora isso, o programa só envia ao jogo o comando de ir para o hideout, quando você aperta a tecla dele.</p></section>
       </div>

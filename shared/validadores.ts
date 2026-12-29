@@ -67,7 +67,7 @@ const rota = (x: unknown) => (/^[a-z/-]{1,40}$/.test(texto(40, 1)(x)) ? (x as st
 
 const valor = ou(num(-1e6, 1e6)), simNao = um(['', 'sim', 'nao'] as const);
 const AJ: Record<string, V<unknown>> = {
-  painel: sim, copia: sim, registro: sim, idioma: um(IDIOMAS.map((i) => i.id)), itensEm: um(['en', 'pt'] as const), liga: texto(60), ociosoMin: num(1, 120), aparencia: obj({ janela: num(0, 30), painel: num(0, 70), vidro: sim, efeitos: num(0, 100), sombras: sim }), preso: sim,
+  painel: sim, copia: sim, aoCopiar: sim, registro: sim, idioma: um(IDIOMAS.map((i) => i.id)), itensEm: um(['en', 'pt'] as const), liga: texto(60), ociosoMin: num(1, 120), aparencia: obj({ janela: num(0, 30), painel: num(0, 70), vidro: sim, efeitos: num(0, 100), sombras: sim }), preso: sim,
   teclas: (x) => { const t = mapa(tecla, 20)(x); return Object.fromEntries(ACOES.filter((a) => a.id in t).map((a) => [a.id, t[a.id]])); },
   modoPainel: um(['completo', 'compacto'] as const), animar: sim, menuCurto: sim, atualiza: sim, versaoNova: sim, modo: um(['simples', 'avancado'] as const), imagens: sim, mercadoEm: um(['janela', 'navegador'] as const), aoFechar: um(['bandeja', 'sair'] as const), zoom: um([0, 0.9, 1, 1.1, 1.25, 1.5] as const),
   arvore: obj({ x: num(-30000, 30000), y: num(-30000, 30000), escala: num(0.3, 6), opacidade: num(0.2, 1), acompanha: sim, oculta: lista(um(['falta', 'igual', 'sobra', 'futura', 'outra', 'especial'] as const), 6) }, ['oculta']),
@@ -117,7 +117,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'item.compara': obj({ texto: item, raw: item, slots: lista(slot, 6) }, ['texto', 'raw', 'slots']),
   'item.atual': obj({ slot }),
   'item.linhas': obj({ slot, raw: item }),
-  'item.copiado': nada,
+  'item.copiado': nada, 'item.copiados': nada, 'item.limpaCopiados': nada,
   'runas.ve': obj({ slot: um(['', ...ESP] as const), runas: ou(runas) }),
   'suportes.ve': obj({ alvo: texto(120, 1), suportes: ou(suportes), de: texto(120) }),
   'suportes.mede': obj({ alvo: texto(120, 1), suportes, i: inteiro(0, 8), de: texto(120) }),

@@ -31,7 +31,7 @@ export const ACOES: { id: Acao; nome: string }[] = [
 export const AJUSTES: Ajustes = {
   painel: true,
   teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M', templo: 'Alt+V', agora: 'Alt+N' },
-  copia: false, registro: false, registroArquivo: '', pastaPob: '', idioma: '', itensEm: 'en', liga: '', ociosoMin: 10,
+  copia: false, aoCopiar: true, registro: false, registroArquivo: '', pastaPob: '', idioma: '', itensEm: 'en', liga: '', ociosoMin: 10,
   aparencia: { janela: 0, painel: 32, vidro: true, efeitos: 60, sombras: true }, preso: false, lugar: { x: 0.62, y: 0.08, l: 760, a: 860 }, modoPainel: 'completo',
   segura: true,
   arvore: { x: 0, y: 0, escala: 1, opacidade: 0.85, acompanha: true, oculta: [] },

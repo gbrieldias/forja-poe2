@@ -2,7 +2,7 @@ import { CENARIOS } from '../../../../shared/constantes';
 import { OBJETIVO } from '../../../../shared/objetivos';
 import { computed, Injectable, signal } from '@angular/core';
 import { diferencas } from '../../../../shared/diferencas';
-import type { Api, DadosArvore, Estado, Nome, Ponte, PrecosCopiados } from '../../../../shared/tipos';
+import type { Api, DadosArvore, Estado, ItemCopiado, Nome, Ponte, PrecosCopiados } from '../../../../shared/tipos';
 
 declare global { interface Window { forja: Ponte } }
 
@@ -34,6 +34,8 @@ export class Loja {
   readonly paraPreco = signal('');
   /** anúncios da última pesquisa de preço que a pessoa copiou do site */
   readonly copiados = signal<PrecosCopiados | null>(null);
+  /** itens copiados no jogo com Ctrl+C, o mais novo primeiro */
+  readonly vistos = signal<ItemCopiado[]>([]);
   readonly recado = signal<{ texto: string; tom: 'ganho' | 'perda' | '' } | null>(null);
   /** o que está em andamento: a mais nova aparece, e uma que termina não apaga o aviso da outra */
   private readonly tarefas = signal<{ texto: string }[]>([]);
@@ -44,6 +46,8 @@ export class Loja {
 
   constructor() {
     window.forja.ouve('anuncios', (p) => this.copiados.set(p));
+    window.forja.ouve('copiados', (p) => this.vistos.set(p));
+    void window.forja.pede('item.copiados', null).then((l) => this.vistos.set(l), () => undefined);
     window.forja.ouve('estado', (p) => this.tudo.update((v) => (v ? { ...v, ...p } : v)));
     void window.forja.pede('estado', null).then((v) => this.tudo.set(v));
   }

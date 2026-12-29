@@ -2,7 +2,7 @@
 
 ## Perguntas
 
-**É permitido usar?** A Grinding Gear Games não aprova programas de terceiros, e a Forja não tem aprovação dela. O que ela faz: lê a tela ou a área de transferência quando você aperta uma tecla e abre o site oficial para você usar. O que ela não faz: ler a memória do jogo, injetar código, jogar ou comprar. A única coisa que escreve no jogo é `/hideout`, quando você aperta F5.
+**É permitido usar?** A Grinding Gear Games não aprova programas de terceiros, e a Forja não tem aprovação dela. O que ela faz: lê a tela quando você aperta uma tecla, lê o item que você copia com Ctrl+C dentro do jogo e abre o site oficial para você usar. O que ela não faz: ler a memória do jogo, injetar código, jogar ou comprar. A única coisa que escreve no jogo é `/hideout`, quando você aperta F5.
 
 **Por que preciso clicar em "Trazer para a Forja"?** Porque a GGG não abriu a lista de anúncios para outros programas, e ler o site sem ninguém mandar seria uma consulta automática. Um clique traz todos os que estão na página. [API_GGG.md](API_GGG.md) explica.
 
