@@ -8,7 +8,7 @@ local function limpa() cache = {}; versao = versao + 1 end
 local function raridade(it) return it.rarity == "RELIC" and "UNIQUE" or it.rarity end
 -- Quem aguenta qualquer golpe recebe "infinito" do Path of Building: vira um número muito alto, e não zero, que pareceria perda total.
 local function n(v) if v == math.huge then return 1e9 end if type(v) == "number" and v == v and math.abs(v) < 1e15 then return v end return 0 end
-local comChayula
+local comChayula, poeNosso
 local function calcs() return comChayula(build.calcsTab.calcs) end
 -- Peça que concede habilidade com nome igual ao de um suporte derruba o Path of Building, que lê os tipos dela sem ver se existem (CalcSetup).
 for _, s in pairs(data.skills) do if s.support and not s.skillTypes then s.skillTypes = {} end end
@@ -110,12 +110,23 @@ local function poeFlecha(s)
     if bit.band(m.keywordFlags or 0, KeywordFlag.Arrow) ~= 0 then l:NewMod("Damage", "INC", m.value, m.source, bit.bor(ModFlag.Bow, ModFlag.Hit), m.keywordFlags, unpack(m)) end
   end
 end
+-- O painel do jogo não soma a velocidade que o Crescendo só dá aos golpes que não são o final. Conferido no jogo em 29/12/2026 com Shadow Assault:
+-- sem ela a conta fica a 0,3% do painel; com ela, 14% acima. No DPS da Forja a velocidade continua valendo.
+local function semCrescendo(s)
+  local l = s.skillModList
+  for _, v in ipairs(l:Tabulate("INC", s.skillCfg, "Speed")) do
+    for _, t in ipairs(v.mod) do if t.type == "Condition" and t.var == "FinalStrike" and t.neg then
+      s.foraDoPainel = true
+      if nosso.painel then l:NewMod("Speed", "INC", -v.value, "Forja", v.mod.flags) end
+    end end
+  end
+end
 function comChayula(c)
   if c.daForja then return c end
   c.daForja = true
   local dele = c.offence
   function c.offence(env, ator, s)
-    if not nosso.cru and ator == env.player and s and not s.daForja then s.daForja = true; poeChayula(env, s); poeFlecha(s) end
+    if not nosso.cru and ator == env.player and s and not s.daForja then s.daForja = true; poeChayula(env, s); poeFlecha(s); semCrescendo(s) end
     return dele(env, ator, s)
   end
   return c
@@ -378,6 +389,10 @@ local function noJogo(gi, modo, slot, novo, vazio, luta)
     local duas = lado and (lado.skillFlags or {}).bothWeaponAttack and ms.skillData and ms.skillData.doubleHitsWhenDualWielding and 2 or 1
     local v = { dps = r.modo == "dps" and n(d.TotalDPS) > 0 and n(d.TotalDPS) / duas or r.dps, medio = n(d.AverageDamage or mh.AverageDamage), velocidade = n(d.Speed or mh.Speed), critico = n(d.CritChance or mh.CritChance), multi = n(d.CritMultiplier or mh.CritMultiplier) }
     if duas == 2 then v.golpes = 2 end
+    -- há habilidade em que o painel escreve o dano de um uso, e não por segundo (Shroud): é o próprio jogo que marca
+    local set = lado and ms.activeEffect.grantedEffect.statSets[lado.index or 1]
+    for _, k in ipairs(set and set.stats or {}) do if k == "base_skill_show_average_damage_instead_of_dps" then v.porUso = true end end
+    v.outro = v.porUso or ms and ms.foraDoPainel or nil
     -- com duas armas batendo, cada mão tem a sua faixa, e o painel do jogo não mostra uma só
     if not d.OffHand or not next(d.OffHand) then
       v.faixa = {}
@@ -396,6 +411,46 @@ local function noJogo(gi, modo, slot, novo, vazio, luta)
   if ok and r and fora then r.fora = fora end
   for i = #volta, 1, -1 do local x = volta[i]; x[1][x[2]] = x[3] end
   return ok and r or nil
+end
+
+-- O que o painel do jogo escreve, quando não é o DPS da Forja: ele não conta o Ambush nem o estado do inimigo, e em algumas habilidades
+-- mostra o dano de um uso. `l`: { grupo, modo, jogo }. Devolve um { v, uso } por habilidade, ou false quando os dois são o mesmo número.
+local function noPainel(l)
+  local tab, era, sit, muda, volta = build.configTab, { nosso.ambush, nosso.sit }, {}, nosso.ambush, {}
+  for k, v in pairs(nosso.sit) do sit[k] = v end
+  for _, s in ipairs(SITUACOES) do if s.painel == false then
+    if n(sit[s.id]) > 0 then sit[s.id], muda = nil, true end
+    if s.cfg and tab.input[s.cfg] then volta[s.cfg], muda = tab.input[s.cfg], true end
+  end end
+  if nosso.ambush then volta.conditionInStealth = tab.input.conditionInStealth end
+  local alguma = muda
+  for _, x in ipairs(l) do alguma = alguma or x[3].outro end
+  local r = {}
+  for i = 1, #l do r[i] = false end
+  if not alguma then return r end
+  if muda then
+    nosso.ambush, nosso.sit = false, sit
+    for k in pairs(volta) do tab.input[k] = nil end
+    poeNosso(); tab:BuildModList()
+  end
+  nosso.painel = true
+  local ok, e = pcall(function()
+    for i, x in ipairs(l) do if muda or x[3].outro then
+      local j = noJogo(x[1], x[2])
+      if j then
+        local v = j.porUso and j.medio or j.dps
+        if v > 0 and (j.porUso or math.abs(v / x[3].dps - 1) > 0.001) then r[i] = { v = v, uso = j.porUso } end
+      end
+    end end
+  end)
+  nosso.painel = nil
+  if muda then
+    nosso.ambush, nosso.sit = era[1], era[2]
+    for k, v in pairs(volta) do tab.input[k] = v end
+    poeNosso(); tab:BuildModList()
+  end
+  if not ok then falhou("Painel do jogo", e) end
+  return r
 end
 
 -- Ambush completo: o golpe que sai do Stealth, o Corrupted Blood que ele deixa e a explosão do Engulf in Darkness. O Path of Building
@@ -482,7 +537,7 @@ local function maldicoesCurtas()
 end
 -- Escreve a situação nos modificadores próprios da build. Devolve se mudou alguma coisa.
 local TITULO = { ["Forja: Ambush"] = true, ["Forja: maldição"] = true, ["Forja: situação"] = true, ["Forja: penalidade"] = true }
-local function poeNosso()
+function poeNosso()
   local ct, sim = build.configTab, nosso.ambush
   local set = ct.configSets and ct.configSets[ct.activeConfigSetId]
   if not set then return false end
@@ -952,7 +1007,7 @@ local function estados(r)
   -- passiva ou peça que só vale em Ambush também mostra a opção, mesmo sem habilidade com golpe próprio
   local env = build.calcsTab.mainEnv
   if env and env.conditionsUsed and env.conditionsUsed.Ambushing then tem = true end
-  if chamas then l[#l + 1] = { id = "chamas", nome = "Chamas roxas", max = 10, atual = math.min(10, n(inp.purpleFlameStacks)) } end
+  if chamas then l[#l + 1] = { id = "chamas", nome = "Chamas roxas (Purple Flames)", max = 10, atual = math.min(10, n(inp.purpleFlameStacks)) } end
   if tem then l[#l + 1] = { id = "ambush", nome = "Ataques em Ambush, saindo do Stealth", max = 1, atual = nosso.ambush and 1 or 0 } end
   if herald then l[#l + 1] = { id = "acertos", nome = "Seus acertos no inimigo antes da explosão do Herald of Chayula", max = 100, atual = nosso.acertos } end
   if archon then l[#l + 1] = { id = "archon", nome = "Archon of Chayula ativo", max = 1, atual = nosso.archon and 1 or 0 } end
@@ -1110,7 +1165,7 @@ end
 function F.resumo()
   local r = { classe = build.spec.curClassName, asc = build.spec.curAscendClassName, nivel = n(build.characterLevel), skills = {}, pecas = {} }
   local importado = build.mainSocketGroup
-  local c = {}
+  local c, doPainel = {}, {}
   for i, g in ipairs(build.skillsTab.socketGroupList) do
     if g.enabled and g.gemList[1] then
       local k = g.gemList[1].nameSpec or "?"
@@ -1124,13 +1179,16 @@ function F.resumo()
         for _, t in ipairs(PAPEL) do if SkillType[t] and s.skillTypes and s.skillTypes[SkillType[t]] then tp[t] = true end end
         local sup = {}
         for x = 2, #g.gemList do local q = g.gemList[x]; if q.enabled and q.nameSpec then sup[#sup + 1] = q.nameSpec end end
-        r.skills[#r.skills + 1] = { id = k .. "#" .. c[k], grupo = i, nome = idDe(s) == TORNADO and k or nomeSkill(s), gema = k, dps = p.dps, jogo = p.dps > 0 and guarda("J" .. i, function() return noJogo(i, p.modo) or {} end).dps or nil, modo = p.modo, ritmo = p.of.TotalDPS, bruto = p.bruto, nivel = p.nivel or 0, nivelGema = n(g.gemList[1].level),
+        local jogo = p.dps > 0 and guarda("J" .. i, function() return noJogo(i, p.modo) or {} end) or {}
+        if n(jogo.dps) > 0 then doPainel[#doPainel + 1] = { i, p.modo, jogo, #r.skills + 1 } end
+        r.skills[#r.skills + 1] = { id = k .. "#" .. c[k], grupo = i, nome = idDe(s) == TORNADO and k or nomeSkill(s), gema = k, dps = p.dps, jogo = jogo.dps, modo = p.modo, ritmo = p.of.TotalDPS, bruto = p.bruto, nivel = p.nivel or 0, nivelGema = n(g.gemList[1].level),
           qualidade = n(g.gemList[1].quality), suportes = sup, aplicados = p.suportes or 0, tipos = tp, fonte = g.source or "", importada = i == importado,
           noDPSTotal = g.includeInFullDPS and true or false, desligada = p.desligada, aviso = p.aviso, estimativa = p.estimativa and p.estimativa.tipo ~= "archon" or nil, lacaio = p.lacaio, dano = p.tipos, dot = p.of.TotalDotDPS,
           conjunto = (g.set1 == false and g.set2 == false and 3) or (g.set1 == false and 2) or (g.set2 == false and 1) or 0, recarga = p.of.Cooldown }
       end
     end
   end
+  for i, x in ipairs(guarda("P", function() return noPainel(doPainel) end)) do if x then local s = r.skills[doPainel[i][4]]; s.painel, s.painelUso = x.v, x.uso end end
   for _, s in ipairs(SLOTS) do
     local sl = build.itemsTab.slots[s]
     local it = sl and build.itemsTab.items[sl.selItemId]
@@ -1287,6 +1345,10 @@ function F.conta(a)
         r.jogo.luta, r.jogo.deLuta = x.dps, l
       end
     end
+  end
+  if r.jogo and r.jogo.dps > 0 then
+    local x = noPainel({ { gi, r.modo, r.jogo } })[1]
+    if x then r.jogo.painel, r.jogo.painelUso = x.v, x.uso end
   end
   r.ambush = ambushDe(gi)
   -- quanto a Rage pesa: sem ela e com ela cheia

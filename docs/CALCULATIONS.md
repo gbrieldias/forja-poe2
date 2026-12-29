@@ -37,6 +37,26 @@ Outra build conferida em 29/12/2026 (Ice Shot nível 20): 48.820 no jogo e 45.21
 
 O painel do jogo só conta o que está ativo na hora. Rage, cargas, banner e condições de luta que vieram ligados numa build importada ficam fora do DPS no jogo até a pessoa escolher, e seguem na conta contra o inimigo. Em 40 builds públicas, 31 mostravam um número diferente por isso, até 20 vezes maior.
 
+### O número do painel, quando não é o DPS da Forja (0.19.0)
+
+O DPS da Forja conta o que a pessoa marcou em "Variáveis do dano". O painel do jogo não tem como contar parte disso. Quando os dois são diferentes, a Forja mostra também o número que deve aparecer lá (`noPainel`, em `motor.lua`), e é com ele que o quadro "Igual ao jogo" compara:
+
+- **Ambush e estado do inimigo** (High Alert, chão, Undead, Demon, Blood Boil) e o dano por ter andado 2 m (Momentum) ficam de fora.
+- **Dano por uso:** nas habilidades que o jogo marca com `base_skill_show_average_damage_instead_of_dps`, como Shroud, o painel escreve o dano de um uso, e não por segundo.
+- **Crescendo:** a velocidade que ele dá só aos golpes que não são o final não entra no painel. No DPS da Forja, entra.
+
+Conferido em 29/12/2026 com uma build, 10 Purple Flames, sem Ambush:
+
+| Habilidade | Jogo | Forja |
+|---|---|---|
+| Impaling Blade | 27.209 | 27.164 (−0,2%) |
+| Shroud, por uso | 7.821 | 7.809 (−0,2%) |
+| Shadow Assault | 57.733 | 57.593 (−0,2%) |
+| Nightmare | 27.517 | 24.859 (−9,7%) |
+| Blade of Night | 71.346 | 62.646 (−12%) |
+
+As duas últimas ainda não têm explicação confirmada. Em Nightmare, dois níveis a mais do que a Forja leu dão 27.501.
+
 ### Velocidade de flecha e dano com arco
 
 Feathered Fletching diz "Increases and Reductions to Projectile Speed also apply to Damage with Bows". O Path of Building 0.28.1 procura essa velocidade sem dizer que é flecha, e "increased Arrow Speed" fica de fora. A Forja soma essa linha. Conferido em 29/12/2026 com uma Deadeye de Ice Shot nível 20, trocando só a aljava: o painel do jogo mostra 50.969 e a conta dá 50.647; com a outra, 48.820. Fogo, frio, raio e caos por acerto saem iguais aos do jogo. A diferença de 0,6% está toda no dano físico, equivale a 1% do dano como físico extra, e a origem dela não foi achada: nada foi somado por conta disso.
@@ -120,8 +140,8 @@ As regras de Ambush, Darkness e Lunaris Boost vêm dos textos do próprio jogo q
 
 Cada regra sai do texto do jogo e usa os números do Path of Building; não há valor inventado. Se ele passar a ler uma delas, a gema dele vale sozinha e a linha nossa sai de `suplemento.lua`.
 
-- **Valem sempre:** Fragment Skills (dano, área, projéteis, Freeze); habilidades que criam Fissures (dano, duração); dano de Chaos contínuo por Chaos Resistance; dano de magia por Spirit livre e regeneração de Mana por Spirit reservado; fogo de maça convertido em frio; projétil extra de arco; resistência sem penalidade de área; e os suportes Combo Finisher, Meginord's Pride e Multithrow. O Long Fuse vale só na parte da habilidade que detona, não no impacto.
-- **Dependem da luta:** Boost, Empowered, Frenzy ou Power Charge gasta, Pinned, Immobilised, High Alert, chão Ignited, Chilled, Shocked e Jagged, inimigo Undead ou Demon, Blood Boil, Parry, Infusion guardada, corpo consumido, Detonator, planta Overgrown, lacaio renascido, Glory gasta, magias, ataques, Warcries e recargas diferentes, e outras. Ficam em zero até você marcar em Resumo, no modo avançado, e só aparece a opção que alguma linha da build usa.
+- **Valem sempre:** "damage with Shades", só no golpe que a própria Shade dá, como o de Nightmare; Fragment Skills (dano, área, projéteis, Freeze); habilidades que criam Fissures (dano, duração); dano de Chaos contínuo por Chaos Resistance; dano de magia por Spirit livre e regeneração de Mana por Spirit reservado; fogo de maça convertido em frio; projétil extra de arco; resistência sem penalidade de área; e os suportes Combo Finisher, Meginord's Pride e Multithrow. O Long Fuse vale só na parte da habilidade que detona, não no impacto.
+- **Dependem da luta:** Boost, Empowered, Frenzy ou Power Charge gasta, Pinned, Immobilised, High Alert, chão Ignited, Chilled, Shocked e Jagged, inimigo Undead ou Demon, Blood Boil, Parry, Infusion guardada, corpo consumido, Detonator, planta Overgrown, lacaio renascido, Glory gasta, magias, ataques, Warcries e recargas diferentes, e outras. Ficam em zero até você marcar em Resumo, no quadro "Variáveis do dano", e só aparece a opção que alguma linha da build usa.
 - **O que a quantidade quer dizer:** "for each different", "per" e "up to" seguem a linha: o valor vezes a quantidade que você pôs, parando no limite escrito nela.
 - **Withered que enfraquece o inimigo** usa os acúmulos de Withered do cenário.
 
