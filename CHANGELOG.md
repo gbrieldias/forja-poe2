@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.19.1 (29/12/2026)
+
+- Corrigido: os painéis pequenos por cima do jogo, como o do preço, cortavam o que passava da altura da tela. Agora rolam, com a barra à direita.
+
 ## 0.19.0 (29/12/2026)
 
 - **Variáveis do dano:** quadro no Resumo e no painel do jogo com chamas roxas, Ambush, Darkness, cargas, Rage e as situações que a build usa. Antes ficavam em "Cálculos extras".
