@@ -39,7 +39,7 @@ import { projeto, Versao } from '../services/versao';
 import { Teclas } from '../shortcuts/teclas';
 import { abreSite, manda, registraEsquema, serveTelas } from '../windows/comum';
 import { avisaBandeja, bandeja } from '../windows/bandeja';
-import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoSouber, traz, escondeMercado, pesquisaAberta, quandoTrazer } from '../windows/mercado';
+import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoLer, quandoSouber, traz, escondeMercado, pesquisaAberta, quandoTrazer } from '../windows/mercado';
 import { criaPrincipal } from '../windows/principal';
 import { poeVidro, temVidro } from '../windows/vidro';
 
@@ -415,6 +415,12 @@ function inicia(): void {
   /** Do site de volta para onde a pesquisa começou: o painel no jogo ou a janela da Forja. */
   const mostraResultado = (): void => { if (destino.painel) { escondeMercado(); jogo.volta(); return; } if (destino.para === 'preco') escondeMercado(); volta(); if (destino.para !== 'preco') manda(janela, 'rota', 'melhorar'); };
   quandoTrazer(() => { if (destino.para === 'preco') mostraResultado(); });
+  const leva = async (t: string): Promise<string> => {
+    if (destino.para === 'preco') { const r = await forja.precosCopiados(t, pesquisaAberta() || destino.url); espalha('anuncios', r); return r.itens.length ? `${r.entraram === 1 ? '1 anúncio novo levado' : `${r.entraram} anúncios novos levados`} para a Forja` : r.total === 0 ? 'Nenhum anúncio com estes filtros' : 'Nenhum destes anúncios tem preço'; }
+    const r = await forja.melhorias.avalia(t, destino.slot);
+    return `${r.novos === 1 ? '1 peça nova' : `${r.novos} peças novas`} na Forja${r.achados > r.novos ? `, ${r.achados - r.novos} já estavam lá` : ''}${r.semOrdem ? '. Para as melhores, clique em "Sum" num anúncio e traga de novo' : ''}`;
+  };
+  quandoLer(leva);
   quandoCopiar(async () => {
     // o navegador põe o texto na área de transferência depois da tecla, e uma página grande demora
     const era = copia.vezAgora();
@@ -424,9 +430,7 @@ function inicia(): void {
     const t = await copia.pagina();
     copia.jaVisto();
     if (!t) return '';
-    if (destino.para === 'preco') { const r = await forja.precosCopiados(t, pesquisaAberta() || destino.url); espalha('anuncios', r); return r.itens.length ? `${r.entraram === 1 ? '1 anúncio novo levado' : `${r.entraram} anúncios novos levados`} para a Forja` : 'Nenhum destes anúncios tem preço'; }
-    const r = await forja.melhorias.avalia(t, destino.slot);
-    return `${r.novos === 1 ? '1 peça nova' : `${r.novos} peças novas`} na Forja${r.achados > r.novos ? `, ${r.achados - r.novos} já estavam lá` : ''}${r.semOrdem ? '. Para as melhores, clique em "Sum" num anúncio e traga de novo' : ''}`;
+    return leva(t);
   });
   liga({
     estado: () => forja.estado(),
@@ -527,7 +531,7 @@ function inicia(): void {
     },
     'motor.para': () => forja.para(),
     abre: ({ url }) => abreSite(url),
-    'mercado.abre': ({ url, para, slot, fora, mais }) => { if (fora) return abreSite(url); destino = { para: para ?? 'preco', slot: slot ?? '', url, painel: painel.aberto && !painel.teste }; return mercado(url, mais, forja.aj.trazSo && destino.para === 'preco' && !mais); },
+    'mercado.abre': ({ url, para, slot, fora, mais }) => { if (fora) return abreSite(url); destino = { para: para ?? 'preco', slot: slot ?? '', url, painel: painel.aberto && !painel.teste }; return mercado(url, mais, forja.aj.trazSo && destino.para === 'preco'); },
     'mercado.entra': () => { destino = { ...destino, slot: '' }; return mercado(`https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(forja.ligaAtual())}`); },
     'mercado.barra': () => barraMercado(),
     'mercado.traz': () => traz(),

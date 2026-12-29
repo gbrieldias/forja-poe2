@@ -726,7 +726,7 @@ mod t {
         assert!(v[1].0.corrompido && !v[0].0.corrompido);
         assert!(v.iter().all(|(i, nao)| nao.is_empty() && i.falta.is_empty() && i.base.as_deref() == Some("Stocky Mitts")), "{v:#?}");
         // o preço em outras escritas: junto do rótulo, com o código da moeda, em português
-        for (preco, v, m) in [("Asking Price: 5× Divine Orb", 5.0, "divine"), ("Exact Price:\n5×Divine Orb", 5.0, "divine"), ("Asking Price\n1,200×\nexalted", 1200.0, "exalted"), ("3 × divine", 3.0, "divine"), ("Asking Price:\u{a0}2\u{a0}×\u{a0}Orb of Annulment", 2.0, "annul"), ("Preço pedido:\n5×Orbe Divino", 5.0, "divine"), ("Buyout\n0.5 divine", 0.5, "divine")] {
+        for (preco, v, m) in [("Asking Price: 5× Divine Orb", 5.0, "divine"), ("Exact Price:\n5×Divine Orb", 5.0, "divine"), ("Asking Price\n1,200×\nexalted", 1200.0, "exalted"), ("3 × divine", 3.0, "divine"), ("Asking Price:\u{a0}2\u{a0}×\u{a0}Orb of Annulment", 2.0, "annul"), ("Preço pedido:\n5×Orbe Divino", 5.0, "divine"), ("Buyout\n0.5 divine", 0.5, "divine"), ("Asking Price: \n1×exaltedExalted Orb", 1.0, "exalted"), ("Asking Price: \n2×divineDivine Orb", 2.0, "divine")] {
             let t = format!("Corpse Hand\nStocky Mitts\nArmour: 60\nItem Level: 81\n+40 to maximum Life\n{preco}\nFee: 12,000 Gold\nListed 2 hours ago\nOutra#99\nOnline\n");
             let l = crate::tela::anuncios(&t, &D);
             let (t, nao) = crate::tela::solto(&l[0], &D).unwrap();
@@ -750,6 +750,18 @@ mod t {
             let x = crate::tela::vendas(&um(&format!("{l}\nPessoa#1234")), &D);
             assert_eq!(x[0].idade, m, "{l}");
         }
+    }
+    /// O formato que o site oficial usa desde 29/12/2026, com nomes inventados: moeda colada no código, etiqueta de preço e rodapé dentro da peça.
+    #[test]
+    fn pagina_como_o_site_escreve_hoje() {
+        let um = |preco: &str, fim: &str| format!("Doom Fist\nStocky Mitts\nGloves\nArmour: 116\nItem Level: 54\nRequires: Level 45, 56 Str\n+59 to maximum Life\n~b/o 1 exalted\nArmour139\nAsking Price: \n{preco}\nFee:  6.811\n{fim}\n\n");
+        let pagina = format!("Trade\nSearch Items...\nInstant Buyout\nShowing 50 results (10000+ matched)\n\n{}{}", um("1×exaltedExalted Orb", "Pessoa#1234 listed last week"), um("2×divineDivine Orb", "Outra#5678 listed 2 weeks ago"));
+        let v = crate::tela::vendas(&pagina, &D);
+        assert_eq!(v.iter().map(|x| x.idade).collect::<Vec<_>>(), [Some(10_080), Some(20_160)], "{v:#?}");
+        assert_eq!(crate::tela::total(&pagina), Some(10_000));
+        let l: Vec<_> = v.iter().map(|x| crate::tela::solto(&x.texto, &D).unwrap()).map(|(t, nao)| (D.ler(&t), nao)).collect();
+        assert_eq!(l.iter().map(|(i, _)| i.preco.clone().unwrap()).collect::<Vec<_>>(), [(1.0, "exalted".into()), (2.0, "divine".into())]);
+        assert!(l.iter().all(|(i, nao)| nao.is_empty() && i.falta.is_empty() && i.mods.len() == 1), "{l:#?}");
     }
     #[test]
     fn varias_copias_do_jogo_de_uma_vez() {

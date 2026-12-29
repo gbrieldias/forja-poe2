@@ -2,6 +2,15 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.18.1 (29/12/2026)
+
+- **O preço vem direto.** Pesquisar traz os anúncios sem abrir a janela do site. Ela só aparece quando o site pede a conta ou uma verificação. "Trazer mais" busca os seguintes do mesmo jeito.
+- Corrigido: os anúncios vinham "todos sem preço". O site junta o código da moeda ao nome quando a página é copiada.
+- Corrigido: a lista abria e a Forja continuava esperando, até a última imagem do site carregar.
+- Corrigido: total de anúncios em pesquisas com mais de 10 mil, e a data "last week".
+- Corrigido: a etiqueta de preço do vendedor e o rodapé do site entravam na peça como atributos.
+- Pesquisar não mexe mais no que você tinha copiado.
+
 ## 0.18.0 (29/12/2026)
 
 - **Melhorar uma peça, refeita.** A peça em uso virou só a referência: a pesquisa parte do que a build precisa e do que rende nela, com atributos, bases e combinações que a sua não tem.
