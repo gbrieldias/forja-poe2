@@ -49,7 +49,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
         <button title="Ajustes" aria-label="Ajustes" (click)="loja.tenta('janela.abre', { rota: 'overlay' })"><f-icone n="ajustes" [t]="16" /></button>
         <button title="Fechar" aria-label="Fechar" (click)="loja.tenta('painel.fecha', null)"><f-icone n="fecha" [t]="16" /></button>
       </header>
-      <main #corpo [class.surge]="!!cena()"><f-nao-bate />
+      <main #corpo><div class="dentro" #dentro [class.surge]="!!cena()"><f-nao-bate />
         <div class="titulo"><h1 class="corta">{{ titulo() }}</h1>@if (cena()?.tipo === 'build' && e.resumo; as r) { <span class="aux corta">{{ $any(r).asc || $any(r).classe }}, nível {{ loja.nivel() }}</span> }</div>
         @if (cena(); as c) {
           @switch (c.tipo) {
@@ -102,7 +102,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
           }
         }
         @if (loja.recado(); as r) { <p class="faixa" [class]="r.tom" role="status">{{ r.texto }}</p> }
-      </main>
+      </div></main>
       <f-dica />
     }
     <ng-template #abasItem>@if (loja.vistos().length > 1) { <nav class="abas" role="tablist" aria-label="Itens"><button role="tab" [attr.aria-selected]="!lista()" (click)="lista.set(false)">Este item</button><button role="tab" [attr.aria-selected]="lista()" (click)="lista.set(true)">Copiados ({{ loja.vistos().length }})</button></nav> }</ng-template>`,
@@ -110,8 +110,8 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
     :host { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(.2 * var(--luz))); }
     header { display: flex; align-items: center; gap: 2px; min-height: 44px; min-width: 0; margin: 0 14px; border-bottom: 1px solid var(--linha-2); > button { width: 32px; height: 32px; flex: none; border: 0; border-radius: var(--raio); background: none; color: var(--texto-2); display: grid; place-items: center; &:hover { color: var(--titulo); background: rgb(255 255 255 / .1); } &[aria-pressed='true'] { color: var(--ouro); } &:last-child { margin-right: -6px; } } select { min-height: 28px; padding-block: 1px; max-width: 190px; font-size: 13px; margin-right: 6px; } }
     .alca { flex: 1; align-self: stretch; display: flex; align-items: center; min-width: 0; padding-left: 4px; -webkit-app-region: drag; &.preso { -webkit-app-region: no-drag; } } .titulo { display: flex; align-items: baseline; gap: 10px; min-width: 0; h1 { font-size: 20px; } .aux { flex: none; } }
-    main { overflow: auto; padding: 11px 18px 16px; display: flex; flex-direction: column; gap: 10px; container-type: inline-size; } .p { display: grid; gap: 10px; justify-items: start; ul, table, f-prioridades, f-fase { width: 100%; } } .linha { display: flex; justify-content: space-between; width: 100%; strong { font-size: 20px; line-height: 1.2; } } .dps { align-items: center; gap: 10px; strong { margin-left: auto; } } .troca { gap: 10px; } .notas { white-space: pre-line; } .arv { min-height: 420px; }
-    :host(.compacto) { height: auto; main { overflow: visible; } }`,
+    main { overflow: auto; overscroll-behavior: contain; padding: 11px 18px 16px; container-type: inline-size; &::-webkit-scrollbar-thumb { background-color: var(--ouro-fundo); } } .dentro { display: flex; flex-direction: column; gap: 10px; } .p { display: grid; gap: 10px; justify-items: start; ul, table, f-prioridades, f-fase { width: 100%; } } .linha { display: flex; justify-content: space-between; width: 100%; strong { font-size: 20px; line-height: 1.2; } } .dps { align-items: center; gap: 10px; strong { margin-left: auto; } } .troca { gap: 10px; } .notas { white-space: pre-line; } .arv { min-height: 420px; }
+    :host(.compacto) { height: auto; max-height: 100%; }`,
 })
 export class PainelJogo {
   protected readonly loja = inject(Loja);
@@ -131,6 +131,8 @@ export class PainelJogo {
   protected readonly cheio = computed(() => { const c = this.cena(); return c?.tipo === 'build' && (this.loja.aj().modoPainel === 'completo' || c.aba === 'templo'); });
   protected readonly titulo = computed(() => { const c = this.cena(), e = this.loja.e(); switch (c?.tipo) { case 'build': return this.aba() === 'templo' ? 'Vaal Temple' : e.perfil?.nome ?? e.referencia?.nome ?? 'Forja'; case 'espera': case 'aviso': return c.titulo; case 'comparar': return 'Comparar itens'; case 'preco': return 'Avaliar item'; case 'mercado': return 'Preço'; case 'waystone': return 'Waystone'; case 'craft': return 'O craft já saiu?'; case 'vestir': return 'Pôr na build'; case 'melhorar': return 'O que melhorar'; case 'skills': return 'Habilidades lidas da tela'; case 'ficha': return 'Personagem lido da tela'; default: return 'Forja'; } });
   protected readonly notas = computed(() => { const n = [this.loja.fase()?.notas, this.loja.e().referencia?.notas].filter(Boolean); return n.join('\n\n'); });
+  private readonly dentro = viewChild<ElementRef<HTMLElement>>('dentro');
+  /** O painel pede a altura do que mostra. A janela para no tamanho do jogo, e daí para baixo quem mostra o resto é a barra de rolagem. */
   private readonly ro = new ResizeObserver(() => { const t = this.topo()?.nativeElement, c = this.corpo()?.nativeElement; if (t && c && !this.cheio()) void this.loja.pede('painel.altura', { a: Math.min(5000, Math.max(40, (t.offsetHeight + c.scrollHeight + 2) * (this.loja.aj().zoom || 1))) }); });
   constructor() {
     aparencia('painel');
@@ -138,7 +140,7 @@ export class PainelJogo {
     const poe = (c: Cena | null) => { this.cena.set(c); this.refeita.set(null); this.vestida.set(''); this.onde.set(''); this.lista.set(false); this.outro.set(''); if (c?.tipo === 'build') this.aba.set(c.aba); };
     window.forja.ouve('cena', poe);
     void this.loja.pede('painel.cena', null).then((c) => { if (!this.cena()) poe(c); });
-    effect(() => { const c = this.corpo()?.nativeElement; this.cena(); if (c) { this.ro.disconnect(); this.ro.observe(c); for (const f of Array.from(c.children)) this.ro.observe(f); } });
+    effect(() => { const c = this.corpo()?.nativeElement, d = this.dentro()?.nativeElement; this.cena(); if (c && d) { c.scrollTop = 0; this.ro.disconnect(); this.ro.observe(d); } });
     effect(() => { if (this.loja.pronto()) document.documentElement.style.zoom = String(this.loja.aj().zoom || 1); });
   }
   protected ficha(f: Record<string, number>): [string, number, number | undefined][] { const b = this.loja.conta()?.ficha; return Object.keys(FICHA).filter((k) => k in f).map((k) => [FICHA[k], f[k], k === 'Nivel' ? this.loja.e().resumo?.nivel : b?.[k]]); }
