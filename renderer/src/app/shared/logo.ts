@@ -8,5 +8,5 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class Logo {
   /** Altura, em px. */
   readonly a = input(26);
-  protected largura(): number { return Math.round(this.a() * 1732 / 310); }
+  protected largura(): number { return Math.round(this.a() * 1912 / 322); }
 }
