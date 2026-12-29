@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - A rara sugerida repõe o Espírito, os atributos e a velocidade de movimento que só a peça em uso segura. Antes ela podia desligar uma gema ou sugerir uma bota lenta.
 - Trocar dano por defesa, ou o contrário, só é sugerido quando o ganho é pelo menos metade do que se perde.
 - **Suportes na foto.** O desenho é comparado pelo contorno e pela cor, e os já conferidos no jogo são reconhecidos direto. Qualquer suporte lido pode ser trocado, a busca aceita "2" no lugar de "II", e nenhum fica fora da lista por não combinar no Path of Building.
+- **Dano da habilidade em si.** O bônus de uma Mark não entra mais no dano nem na comparação de peças, a não ser que a pessoa ligue em Resumo. Vale também para a build de referência.
 - Depois de ler as habilidades, a Forja diz se o DPS da conta bate com o do jogo.
 - Corrigido: habilidades lidas antes da 0.13.1 ficavam com o nível das peças somado duas vezes até a pessoa ler de novo. Agora a conta se acerta sozinha quando a gema não caberia no nível do personagem.
 - Corrigido: o painel podia sair da frente quando outro programa tomava o lugar do jogo no instante em que a pessoa terminava de escolher.
