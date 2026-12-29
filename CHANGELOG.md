@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.24.1 (29/12/2026)
+
+- **Guia de farm, só dados:** zona corrompida da Weylin Acropolis em Expedition e Abyss, chefe do mapa primeiro no Rite of the Nameless, e o motivo do Vaal Temple com a medição do Fubgun.
+- O teto de 3 Div por Tablet de Expedition vale fora da zona corrompida.
+- `farms.json` na revisão 4 e `farm.json` na 3. As versões desde a 0.17.0 baixam os dois sozinhas.
+
 ## 0.24.0 (29/12/2026)
 
 - **Guia de farm completo.** Cada farm ganhou "Antes de começar" (Atlas, raridade, build e o que mais ele pede), "Em grupo" e "O que vender". Uma parte comum diz o que muda em grupo, seja qual for o farm.
