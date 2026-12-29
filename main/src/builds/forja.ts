@@ -1215,8 +1215,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   /** Os preços dos anúncios que a pessoa trouxe do site, só com a cotação do dia. A mesma pesquisa soma; outra começa do zero. */
   async precosCopiados(texto: string, link = ''): Promise<PrecosCopiados & { novosVigia: number }> {
     const r = await this.motor.solto<{ l: unknown; total?: number | null }>('anuncios', { texto }), l = lista<ItemLido>(r.l), quando = Date.now();
-    if (!l.length) throw new Error('Não achei nenhuma peça. Espere a lista de anúncios abrir, clique numa parte vazia da página e tente de novo.');
-    const liga = ligaDoLink(link) || this.ligaAtual(), antes = link ? this.pesquisas.get(link) : undefined;
+    if (!l.length && r.total !== 0) throw new Error('Não achei nenhuma peça. Espere a lista de anúncios abrir, clique numa parte vazia da página e tente de novo.');
+    const liga = ligaDoLink(link) || this.ligaAtual(), antes = link && r.total !== 0 ? this.pesquisas.get(link) : undefined;
     const novos = l.flatMap((x): Anuncio[] => (x.preco ? [{ id: randomUUID(), nome: x.nome, base: x.base ?? '', rar: x.rar, ilvl: x.ilvl, corrompido: !!x.corrompido, preco: x.preco, divine: null, desde: x.idade == null ? null : quando - x.idade * 60_000, imediata: x.imediata ?? null, quem: x.quem ?? '', raw: x.texto, pt: linhasDoTexto(x.texto) }] : []));
     if (this.aj.itensEm !== 'en') { const todas = [...new Set(novos.flatMap((x) => x.pt))], t = todas.length ? await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: todas }) : { linhas: [] }, m = new Map(todas.map((x, i) => [x, t.linhas[i] ?? x])); for (const x of novos) x.pt = x.pt.map((y) => m.get(y) ?? y); }
     const { itens, entraram } = soma(antes?.itens ?? [], novos);

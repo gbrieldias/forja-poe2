@@ -13,7 +13,7 @@ import type { Filtros } from './filtros';
 import { fino, MOEDAS_REF } from './preco-partes';
 
 const NIVEL = { alta: ['Confiança alta', 'ganho'], media: ['Confiança média', 'alerta'], baixa: ['Confiança baixa', 'perda'], insuficiente: ['Dados insuficientes', ''] } as const;
-const PAG = 20;
+const PAG = 20, BUSCANDO = 'Buscando os preços no site oficial';
 @Component({
   selector: 'f-anuncios', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Moeda, EscolheMoeda, Icone, ComDica, Impacto, PctPipe, QuandoPipe],
   template: `
@@ -24,7 +24,7 @@ const PAG = 20;
     @if (seguindo()) { <form class="segue" (submit)="$event.preventDefault(); segue(teto.value)"><label class="lin">Avisar até<input #teto class="num" type="text" inputmode="decimal" placeholder="sem limite" [value]="tetoAgora()"></label><f-escolhe-moeda [opcoes]="moedasTeto" [valor]="moedaTeto()" (muda)="moedaTeto.set($any($event))" /><button class="bt prim">Guardar</button>@if (vigia(); as v) { <button type="button" class="leve" (click)="larga(v.id)">Parar</button> }
       <p class="aux">A Forja não olha o site sozinha. Quando você repetir a pesquisa e trouxer os anúncios, ela mostra os que ainda não tinha visto.</p></form> }
     @if (!c) {
-      <div class="passos"><p>@if (janela) { <b>Pesquisar</b> abre o site oficial já com estes filtros. @if (loja.aj().trazSo) { Quando a lista abre, a janela sai da frente e os preços aparecem aqui. } @else { Lá, um clique em <b>Trazer para a Forja</b> e os preços aparecem aqui. } } @else { <b>Pesquisar</b> abre o navegador já com estes filtros. Na lista, aperte Ctrl+A e Ctrl+C, volte e clique em <b>Já copiei</b>. }</p>
+      <div class="passos"><p>@if (janela) { <b>Pesquisar</b> consulta o site oficial com estes filtros. @if (loja.aj().trazSo) { Os preços aparecem aqui, sem abrir janela. Só na primeira vez o site pede para entrar na sua conta. } @else { Lá, um clique em <b>Trazer para a Forja</b> e os preços aparecem aqui. } } @else { <b>Pesquisar</b> abre o navegador já com estes filtros. Na lista, aperte Ctrl+A e Ctrl+C, volte e clique em <b>Já copiei</b>. }</p>
         <div class="fila">@if (!janela) { <button class="bt" [disabled]="!!loja.ocupado()" (click)="pega()">Já copiei</button> } @else { <button class="leve" title="O site só mostra os anúncios para quem entrou na conta. A senha é digitada no site, e a Forja não a vê." (click)="loja.tenta('mercado.entra', null)">Entrar na conta do site</button><button class="leve" title="Para quem copiou a lista no navegador, com Ctrl+A e Ctrl+C" [disabled]="!!loja.ocupado()" (click)="pega()">Já copiei a lista</button> }</div></div>
     } @else {
       @if (c.link !== busca().link()) { <p class="faixa">Os filtros mudaram depois desta pesquisa. Os anúncios abaixo são da anterior.</p> }
@@ -60,7 +60,7 @@ const PAG = 20;
         } @else { <div class="vazio"><p>Nenhum dos {{ num(c.itens.length) }} anúncios passa nestes filtros.</p><button class="bt" (click)="f.set(sem)">Limpar os filtros da lista</button></div> }
       } @else { <p class="fraco">{{ c.semPreco ? 'Os anúncios trazidos estavam todos sem preço.' : 'A pesquisa não trouxe nenhum anúncio. Aceite uma folga maior ou desmarque algum filtro.' }}</p> }
       @if (c.itens.length && c.semPreco) { <p class="aux">{{ c.semPreco === 1 ? 'Um anúncio estava sem preço e ficou de fora.' : c.semPreco + ' anúncios estavam sem preço e ficaram de fora.' }}</p> }
-      <div class="fila entre"><button class="leve" (click)="esquece()">Limpar os resultados</button>@if (janela) { <button class="bt" title="Volta à mesma lista. Role até onde quiser e traga: os novos entram junto." (click)="loja.tenta('mercado.abre', { url: c.link || busca().link(), para: 'preco', mais: true })">{{ c.total != null && c.total > c.itens.length ? 'Ver os ' + num(c.total) + ' no site e trazer mais' : 'Trazer mais do site' }}</button> } @else { <button class="bt" [disabled]="!!loja.ocupado()" (click)="pega()">Já copiei mais</button> }</div>
+      <div class="fila entre"><button class="leve" (click)="esquece()">Limpar os resultados</button>@if (janela && loja.aj().trazSo) { <button class="bt" [disabled]="!!loja.ocupado()" title="Traz os próximos anúncios da mesma pesquisa" (click)="traMais(c)">Trazer mais</button> } @else if (janela) { <button class="bt" title="Volta à mesma lista. Role até onde quiser e traga: os novos entram junto." (click)="loja.tenta('mercado.abre', { url: c.link || busca().link(), para: 'preco', mais: true })">{{ c.total != null && c.total > c.itens.length ? 'Ver os ' + num(c.total) + ' no site e trazer mais' : 'Trazer mais do site' }}</button> } @else { <button class="bt" [disabled]="!!loja.ocupado()" (click)="pega()">Já copiei mais</button> }</div>
     }`,
   styles: `:host { display: grid; gap: 9px; min-width: 0; container-type: inline-size; } p { margin: 0; }
     .barra { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 7px 8px 7px 12px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--campo); .bt { display: inline-flex; align-items: center; gap: 6px; } .ligado { color: var(--ouro-claro); border-color: var(--borda-ouro); } }
@@ -124,7 +124,12 @@ export class Anuncios {
   protected dicaDe(x: Anuncio): { peca: { slot: string; nome: string; base: string; basePt: string; rar: string; linhas: string[]; pt: string[]; runas: number } } { return { peca: { slot: '', nome: x.nome, base: x.base, basePt: x.base, rar: x.rar, linhas: x.pt, pt: x.pt, runas: 0 } }; }
 
   // ---------- pesquisa ----------
-  protected async pesquisa(): Promise<void> { const l = await this.busca().monta(); if (!l) return; this.espera.set(true); await this.loja.tenta('mercado.abre', { url: l, para: 'preco' }); }
+  protected async pesquisa(): Promise<void> { const l = await this.busca().monta(); if (!l) return; this.espera.set(true); await this.loja.tenta('mercado.abre', { url: l, para: 'preco' }, this.loja.aj().mercadoEm === 'janela' && this.loja.aj().trazSo ? BUSCANDO : ''); }
+  protected async traMais(c: PrecosCopiados): Promise<void> {
+    const n = c.itens.length;
+    if ((await this.loja.tenta('mercado.abre', { url: c.link || this.busca().link(), para: 'preco', mais: true }, BUSCANDO)) === null && this.loja.recado()?.tom === 'perda') return;
+    if (this.res()?.itens.length === n) this.loja.diz('O site não mostrou nenhum anúncio novo.');
+  }
   protected async pega(): Promise<void> {
     const t = await this.loja.tenta('item.copiado', null, 'Lendo o que você copiou');
     if (typeof t !== 'string' || !t) return this.loja.diz('A última coisa copiada não é uma lista de anúncios.', 'perda');

@@ -614,7 +614,13 @@ fn quantia(t: &str) -> Option<f64> {
 }
 /// "5x Divine Orb", ou só "Divine Orb" quando a quantia ficou na linha de cima.
 /// O site também escreve o preço junto do rótulo ("Asking Price: 5× Divine Orb"), só com o código da moeda ("5× divine") ou em outro idioma. Só vale com moeda conhecida.
+/// Copiada, a página traz junto o texto da imagem da moeda: "1×exaltedExalted Orb".
 fn pedido(ls: &[String], k: usize, dic: &Dicionario) -> Option<(f64, String)> {
+    if let Some(c) = COLADA.captures(&ls[k]) {
+        if let Some(m) = dic.moeda(c[2].trim()) {
+            return quantia(&c[1]).map(|v| (v, m.0.to_string()));
+        }
+    }
     if let Some(c) = COM_ROTULO.captures(&ls[k]).or_else(|| COM_MOEDA.captures(&ls[k])) {
         if let Some(m) = dic.moeda(c[2].trim()) {
             return quantia(&c[1]).map(|v| (v, m.0.to_string()));
@@ -662,6 +668,9 @@ fn idade(l: &str) -> Option<u32> {
     if ONTEM.is_match(l) {
         return Some(1440);
     }
+    if let Some(c) = PASSADA.captures(l) {
+        return Some(match c[1].to_lowercase().as_str() { "week" => 10_080, "month" => 43_200, _ => 525_600 });
+    }
     let c = IDADE.captures(l).or_else(|| IDADE_PT.captures(l))?;
     let n: f64 = if c[1].chars().all(|x| x.is_ascii_digit()) { c[1].parse().ok()? } else { 1.0 };
     let u = c[2].to_lowercase();
@@ -682,7 +691,7 @@ pub fn total(t: &str) -> Option<u32> {
     c.get(1).or_else(|| c.get(2))?.as_str().replace([',', '.', ' ', '\u{a0}'], "").parse().ok()
 }
 pub fn vendas(t: &str, dic: &Dicionario) -> Vec<Venda> {
-    let ls: Vec<String> = t.lines().map(limpa).filter(|l| !l.is_empty()).collect();
+    let ls: Vec<String> = t.lines().map(limpa).filter(|l| !l.is_empty() && !RODAPE.is_match(l)).collect();
     let ix = dic.indices(lingua(&ls));
     let liso = |l: &str| !l.contains([':', '：']) && !l.chars().any(|c| c.is_ascii_digit()) && l.chars().count() < 60;
     // logo abaixo do nome vêm os números da peça. No filtro da página há nomes de base soltos, sem isso embaixo.
@@ -892,11 +901,15 @@ re!(MOEDA_LINHA, r"(?i)^(?:(\d[\d.,]*)\s*[x×]?\s*)?((?:[a-z][a-z']* )*(?:orbs?(
 re!(QUANTIA, r"^(\d[\d.,]*)\s*[x×]?$");
 re!(COM_ROTULO, r"(?i)^(?:(?:asking|exact|fixed|listing|buyout)\s+)?(?:price|preço)[^:\d]{0,20}:?\s*(\d[\d.,]*)\s*[x×]?\s*(\p{L}[\p{L}' -]{1,40})$");
 re!(COM_MOEDA, r"(?i)^(\d[\d.,]*)\s*[x×]?\s*(\p{L}[\p{L}' -]{1,40})$");
+re!(COLADA, r"^(\d[\d.,]*)\s*[x×]\s*[a-z][a-z0-9-]*(\p{Lu}[\p{L}' -]{1,40})$");
+re!(PASSADA, r"(?i)\blisted last (week|month|year)\b");
+// o que o site escreve embaixo da peça ("Armour139", com a qualidade no máximo) e a etiqueta de preço do vendedor: nada disso é atributo
+re!(RODAPE, r"(?i)^(?:~(?:b/o|price)\b.*|(?:armour|evasion|energy shield|(?:runic )?ward|(?:(?:total|physical|phys|elemental|ele|chaos) )?dps)\s?\d.*)$");
 re!(CODIGO, r"^[A-Za-z][A-Za-z-]{1,20}$");
 re!(IDADE, r"(?i)\b(\d+|an?|one)\s*(seconds?|secs?|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|months?|mo|years?|y)\.?\s+ago\b");
 re!(IDADE_PT, r"(?i)\bhá\s+(?:cerca de\s+)?(\d+|uma?)\s*(segundos?|seg|s|minutos?|min|m|horas?|h|dias?|d|semanas?|sem|mês|meses|anos?|a)\b");
 re!(ONTEM, r"(?i)^(?:listed\s+)?(?:yesterday|ontem)$");
-re!(TOTAL, r"(?i)(\d[\d., \x{a0}]*?)\s+(?:matched|matches|correspondentes|encontrados)\b|\((\d[\d.,]*)\s+(?:results|resultados)\)");
+re!(TOTAL, r"(?i)(\d[\d., \x{a0}]*?)\+?\s+(?:matched|matches|correspondentes|encontrados)\b|\((\d[\d.,]*)\s+(?:results|resultados)\)");
 re!(CONTA, r"(?:^|\s)([^\s#@]{2,40}#\d{4})\b");
 re!(JA, r"(?i)^(?:travel to hideout|instant buyout|fee\b|teleport|viajar (?:para|ao)|ir (?:para o|ao) (?:refúgio|esconderijo|hideout))");
 re!(CONVERSA, r"(?i)^(?:direct whisper|copy whisper|whisper|enviar mensagem|sussurr)");

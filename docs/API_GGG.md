@@ -21,7 +21,7 @@ Outros programas consultam o endereço interno com a sessão da pessoa. Isso nã
 
 | O que não dá para fazer | Do que depende |
 |---|---|
-| Mostrar os anúncios sem abrir a página do site | de um recurso documentado que devolva anúncios do Path of Exile 2. Hoje não há endereço nem permissão (*scope*) para isso: as de Path of Exile 2 são ligas, classificação, personagens e filtro de itens |
+| Receber os anúncios sem carregar a página do site | de um recurso documentado que devolva anúncios do Path of Exile 2. Hoje não há endereço nem permissão (*scope*) para isso: as de Path of Exile 2 são ligas, classificação, personagens e filtro de itens |
 | Avisar na hora em que um item é anunciado | do mesmo recurso. O aviso ao vivo do site é um canal interno dele, também fora da documentação |
 | Pedir qualquer um dos dois com a conta da pessoa | do registro de programas, que está suspenso, e de a GGG criar a permissão |
 
@@ -31,8 +31,10 @@ O Guia do Exilado mostra a lista sozinho porque chama `/api/trade/search` e `/ap
 
 1. Calcula o que a peça precisa ter e monta a pesquisa.
 2. Abre o site oficial numa janela isolada. A pessoa entra na conta e vê a lista.
-3. A pessoa clica em "Trazer para a Forja", na barra da janela. O clique usa o Selecionar tudo e o Copiar do navegador, uma vez, e o programa lê a área de transferência. Ctrl+A e Ctrl+C na página fazem o mesmo. A ordem da lista também é escolhida pela pessoa: a Forja só diz onde clicar. No preço de um item, o clique em "Pesquisar" já vale por esse: a Forja espera a lista daquela pesquisa abrir, na janela à vista, e a copia uma vez. O site recebe o mesmo que receberia de alguém olhando a página. Dá para desligar em Ajustes, Mercado oficial. Nada é copiado com a janela escondida, ao rolar nem de tempos em tempos. Isto também não tem aprovação da GGG.
-4. Cada anúncio é separado e os repetidos saem. No preço de um item, a janela sai da frente e a lista aparece na Forja, com o valor estimado. Em Melhorar uma peça, todos são simulados na build.
+3. A pessoa clica em "Trazer para a Forja", na barra da janela. O clique lê o texto da lista que está na página, uma vez. Ctrl+A e Ctrl+C na página fazem o mesmo. A ordem da lista também é escolhida pela pessoa: a Forja só diz onde clicar.
+   - **No preço de um item, a página abre fora da vista (0.18.1, pedido do usuário em 29/12/2026).** Um clique em "Pesquisar" carrega uma página oficial, com a conta que a pessoa deixou aberta nela, e lê a lista uma vez. "Trazer mais" rola a página uma vez, e o próprio site busca os seguintes. Quem faz os pedidos é a página, os mesmos de quem a abre num navegador: a Forja não chama os endereços internos. Se o site pede a conta, uma verificação ou não responde em 20 segundos, a janela aparece e quem resolve é a pessoa. Nada se repete por tempo nem sem clique.
+   - Isto não tem aprovação da GGG, e a página é carregada e lida por um programa. Quem preferir ver a janela desliga em Ajustes, Mercado oficial.
+4. Cada anúncio é separado e os repetidos saem. No preço de um item, a lista aparece na Forja, com o valor estimado. Em Melhorar uma peça, todos são simulados na build.
 
 O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido nem que um novo apareceu, e não há link para um anúncio específico. "Voltar aos anúncios" reabre a pesquisa.
 
