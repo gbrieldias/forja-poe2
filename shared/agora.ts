@@ -6,7 +6,7 @@ import { custoDaParada, decisoes, faseFarm, gargalo, ligaFarm, planoLiga, relogi
 import type { EstadoMapas, MapaFeito, ParadaRota } from './tipos';
 
 export interface PassoAgora {
-  id: 'registro' | 'campanha' | 'mapa' | 'resist' | 'mortes' | 'tier' | 'parada' | 'conq' | 'encher' | 'build' | 'liga' | 'mestres' | 'atlas' | 'guia';
+  id: 'registro' | 'campanha' | 'mapa' | 'resist' | 'mortes' | 'tier' | 'parada' | 'conq' | 'encher' | 'build' | 'troca' | 'liga' | 'mestres' | 'atlas' | 'guia';
   titulo: string; porque: string;
   /** como fazer, uma coisa por linha */
   faz: string[];
@@ -24,6 +24,8 @@ export interface DadosAgora {
   guia: string;
   /** defesa e raridade pela conta; nulo quando a build não é a da pessoa ou está incompleta */
   build?: BuildFarm | null;
+  /** o que trocar primeiro na build; nulo quando ainda não há conta, ou nada compensa */
+  troca?: { titulo: string; porque: string; faz: string[] } | null;
   /** quanto custam hoje as duas chaves do Arbiter of Divinity, já escrito; vazio sem preço */
   entrada?: string;
 }
@@ -96,6 +98,7 @@ export function agora(d: DadosAgora): PassoAgora[] {
     if (n > 0) passos.push({ id: 'encher', titulo: `Encha o Atlas: ${n === 1 ? 'falta 1 ponto' : `faltam ${n} pontos`}`, porque: `O registro viu ${pr.tem} de ${pr.de} pontos gastos.${c ? ` No seu ritmo, ${relogioCurto(c)} de um mapa ao outro, são até ${n} mapas e ${tempo(c * n)}. Torres e Arbiter encurtam.` : ''}`, faz: comoEncher(m, c, alto, d.entrada ?? ''), vai: ['atlas', 'Ver o Atlas'] });
     const seg = segura(l, d.build ?? null, m.farm.raridade);
     if (seg) passos.push(seg);
+    if (d.troca) passos.push({ id: 'troca', ...d.troca, vai: ['melhorar', 'Ver a ordem inteira'] });
     const pl = planoLiga(m);
     if (falta('liga') && lg && pl) passos.push({ id: 'liga', titulo: pl.falta ? `${n > 0 ? 'Depois do Atlas, abra' : 'Abra'} ${pl.nome}: rende a partir de ${pl.falta} pontos` : `Farme ${pl.nome} e feche a árvore`, porque: `Você tem ${lg.tem} de ${lg.de} pontos nela.${pl.rende ? ` Rende ${pl.rende} Div por hora com build muito forte (${m.farm.rende['fonte']}).` : ''}`,
       faz: [...(pl.falta ? [`O mínimo, pela conta da Forja: ${E(pl.nomes)}.`] : []), lg.texto, ...(pl.nome === m.farm.comeco && !lg.tem ? [`Expedition (${m.farm.rende['Expedition']}) e Ritual (${m.farm.rende['Ritual']}) rendem mais, mas pedem Logbooks, vários Tablets e uma build que não morre em T15 carregado. Uma liga só: os pontos se somam.`] : [])], vai: ['atlas', 'Ver o Atlas'] });

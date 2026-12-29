@@ -345,6 +345,13 @@ export interface Alvo { c: Comparacao; linhas: { t: string; pt: string; tipo: 'P
   empate: number;
   /** quanto de cada resistência a peça nova precisa ter para a build não cair abaixo do mínimo */
   resist: FaltaResist[] }
+/** O que pesa mais agora, e por quê. `objetivo`: os pesos usados na conta */
+export interface Momento { id: 'escolhido' | 'equilibrio' | 'defesa' | 'dano' | 'raridade'; nome: string; objetivo: Objetivo; motivos: string[] }
+/** Uma rara do mesmo esforço testada neste espaço. `perde`: o que pesa agora e cai com a troca; `quebra`: por que ela não serve */
+export interface PecaOrdem { slot: string; lugar: string; nome: string; ganho: number; medidas: Medidas; linhas: string[]; perde: string[]; quebra: string; vale: boolean }
+/** A melhor runa para um encaixe. `sai`: a que está nele, vazio quando não há nenhuma; `divine`: o preço de uma, nulo sem preço na liga */
+export interface RunaOrdem { slot: string; lugar: string; nome: string; pt: string; sai: string; saiPt: string; ganho: number; medidas: Medidas; divine: number | null }
+export interface OrdemTroca { momento: Momento; pecas: PecaOrdem[]; runas: RunaOrdem[] }
 export interface FaltaResist { id: keyof MinimosResist; nome: string; min: number }
 
 /** Um item achado num texto copiado. `texto` vem sem o preço; `nao`: linhas que não batem com o texto do jogo. */
@@ -492,6 +499,8 @@ export interface Api {
   'melhora.passos': { a: null; r: Efeito[] };
   'melhora.compras': { a: { slot: string; teto: number; moeda: string; nivel: number }; r: Compras };
   'melhora.alvo': { a: { slot: string; nivel: number; ganho: number; exige: string[]; fora: string[] }; r: Alvo | null };
+  /** o que trocar primeiro, pelo momento da pessoa; nulo sem conta */
+  'melhora.ordem': { a: { fixo: boolean }; r: OrdemTroca | null };
   'melhora.minhas': { a: { slot: string }; r: LinhaMinha[] };
   'melhora.busca': { a: PedidoBusca; r: { link: string } };
   'melhora.filtros': { a: { filtros: FiltrosMelhora | null }; r: null };

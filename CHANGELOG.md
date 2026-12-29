@@ -2,6 +2,14 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.15.0 (28/12/2026)
+
+- **O que trocar primeiro.** Melhorar uma peça abre com a ordem de troca da build. A Forja testa o mesmo esforço em cada espaço, uma rara com quatro bons atributos, e põe na frente a que mais melhora.
+- **Pelo seu momento.** O que pesa sai do registro do jogo e da conta: quem morre vê defesa, quem demora vê dano, quem faz as duas coisas vê raridade. Resistência abaixo do mínimo e caos fraco também contam. A tela diz os motivos, e dá para usar só o objetivo da build.
+- **Runas antes das peças.** Encaixe vazio e runa fraca aparecem primeiro, com a melhor runa para o lugar e o preço.
+- O que trocar primeiro entra em O que fazer agora e no quadro do jogo.
+- A rara sugerida repõe o Espírito e os atributos que só a peça em uso segura. Antes ela podia desligar uma gema.
+
 ## 0.14.0 (28/12/2026)
 
 - **O que fazer agora decide, em vez de lembrar o óbvio.** Dentro do mapa, o quadro diz em que mecânica parar, quais passar reto, quantos mapas por hora a parada custa e quando isso muda. Sai das passivas do Atlas que a pessoa tem, dos pontos de cada liga e do ritmo dela.

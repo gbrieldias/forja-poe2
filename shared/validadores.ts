@@ -127,6 +127,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'item.cabe': obj({ slot, raw: item, tipo: um(['Prefix', 'Suffix'] as const), nivel: num(1, 100) }),
   'melhora.rende': obj({ slot, nivel: num(1, 100) }),
   'melhora.passos': nada,
+  'melhora.ordem': obj({ fixo: sim }),
   'melhora.compras': obj({ slot, teto: num(0, 1e6), moeda: um(['divine', 'exalted', 'chaos'] as const), nivel: num(1, 100) }),
   'melhora.alvo': obj({ slot, nivel: num(1, 100), ganho: num(0, 1000), exige: lista(stat, 12), fora: lista(stat, 80) }),
   'melhora.minhas': obj({ slot }),

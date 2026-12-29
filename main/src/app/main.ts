@@ -413,6 +413,7 @@ function inicia(): void {
     'melhora.passos': () => forja.passos(),
     'melhora.compras': async (a) => { await forja.mercadoVelho(); return forja.compras(a); },
     'melhora.alvo': (a) => forja.rara(a),
+    'melhora.ordem': async ({ fixo }) => { await forja.mercadoVelho().catch(() => undefined); await olhaMapas(); return forja.ordemTroca(estadoMapas(), fixo); },
     'melhora.minhas': ({ slot }) => forja.minhas(slot),
     'melhora.busca': (a) => forja.busca(a),
     'melhora.filtros': ({ filtros }) => forja.filtros(filtros),

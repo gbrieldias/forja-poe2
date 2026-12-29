@@ -35,6 +35,14 @@ Lista à esquerda, ficha da peça no centro e o que muda na build à direita. "T
 - **Nunca viram recomendação:** peça que quebra um mínimo, que sacrifica algo que você pediu, que derruba 5% ou mais do DPS da tela do jogo quando o objetivo é dano, ou que fica no conjunto de armas que a habilidade não usa.
 - **Não lido não some:** linha ou peça que não deu para entender aparece em "fora da conta", com o motivo.
 
+## O que trocar primeiro
+
+`shared/ordem.ts` decide, `Forja.ordemTroca` mede. Cada espaço em uso recebe uma rara do mesmo esforço: dois prefixos e dois sufixos, no menor valor do melhor tier até o nível 75, mais o que a peça segura de resistência, Espírito e atributos.
+
+- **Momento:** com cinco mapas de nível 78 ou mais no registro, `gargalo` (shared/farm.ts) diz o que segura. Defesa: EHP 2, maior golpe 0,5, dano 1. Dano: dano 2, EHP 1. Raridade: 0,75 com dano e EHP em 1. A raridade que a pessoa já tem pesa 0,25 até a meta de farm.json. Resistência abaixo do mínimo pesa 0,5, e caos fraco 0,25. São critério da Forja.
+- **Ordem:** ganho de 3% ou mais, e as que tiram 5% ou mais de algo que pesa vêm depois das que só somam. O que quebra a build nunca é recomendado.
+- **Runas:** encaixe vazio a partir de 1%, troca a partir de 2%. Runa presa, com limite ou de nível maior que o do personagem fica de fora.
+
 ## Resistência mínima
 
 A linha "Não diminuir as resistências abaixo de" tem fogo, frio, raio e caos, cada um com a sua marca e o seu mínimo, gravados na build. Peça que derruba uma resistência marcada abaixo do mínimo é reprovada, por mais dano que dê. Quem já está abaixo só não pode piorar.

@@ -6,9 +6,10 @@ import { copyFileSync, existsSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { AJUSTES, reserva } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
-import { nomeObjetivo, OBJETIVO, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type { AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, Suportes, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
+import { nomeObjetivo, OBJETIVO, PERDA, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
+import type { EstadoMapas, Medida, Medidas, Momento, OrdemTroca, PecaOrdem, RunaOrdem, AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, Suportes, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
+import { ESFORCO, lugarDe, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem, VALE_PECA } from '../../../shared/ordem';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
 import { PARADO, type Ajudante } from '../pob/ajudante';
@@ -910,7 +911,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
    * Os valores são os menores do melhor tier que o nível permite. Se nem com seis melhora, devolve essa mesma, com o ganho negativo à vista.
    * A resistência que a peça em uso segura vem antes de tudo: é o que falta quando o lugar fica com uma peça lisa.
    */
-  async rara(a: Api['melhora.alvo']['a'], o: Objetivo = this.perfil!.objetivo): Promise<Alvo | null> {
+  async rara(a: Api['melhora.alvo']['a'], o: Objetivo = this.perfil!.objetivo, so?: [number, number]): Promise<Alvo | null> {
     const vz = this.agora(), lisa = (await this.pergunta<{ raw: string }>('lisa', { slot: a.slot }, vz)).raw, vistos = new Set<string>(), mantem = await this.mantidas(a.slot);
     // o implícito já vem com a base
     const ficam = mantem.filter((x) => !/^(implicit|enchant)/.test(x.ids[0]));
@@ -930,11 +931,16 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       // nunca promete mais do que uma rolagem média do melhor tier dá
       if (x && !vistos.has(x.familia)) { segura.push({ x, g: pontos(x.v, o), min: x.t.replace(/\d+/, (v) => String(Math.min(Number(v), min))) }); vistos.add(x.familia); }
     }
+    // o Espírito e os atributos que só a peça em uso segura: sem eles, a rara sugerida desligaria uma gema ou outra peça
+    const antes = nua.antes.ficha, espirito: { x: Rende; g: number; min: string }[] = [], falta = (tem: string, pede: string): number => Math.ceil((depois[pede] ?? 0) - (depois[tem] ?? 0));
+    const repoe = (re: RegExp, n: number, em: typeof espirito): void => { const x = n > 0 ? todos.find((y) => re.test(y.t)) : undefined; if (x && !vistos.has(x.familia)) { em.push({ x, g: pontos(x.v, o), min: x.t.replace(/\d+/, (v) => String(Math.min(Number(v), n))) }); vistos.add(x.familia); } };
+    if ((antes['SpiritUnreserved'] ?? 0) >= 0) repoe(/^\+\d+ to Spirit$/, -(depois['SpiritUnreserved'] ?? 0), espirito);
+    for (const [k, nome] of [['Str', 'Strength'], ['Dex', 'Dexterity'], ['Int', 'Intelligence']] as const) if ((antes[k] ?? 0) >= (antes[`Req${k}`] ?? 0)) repoe(new RegExp(`^\\+\\d+ to ${nome}$`), falta(k, `Req${k}`), segura);
     const l = todos.filter((x) => Object.keys(x.v).length).map((x) => ({ x, g: pontos(x.v, o), e: a.exige.includes(x.ids[0]) })).filter((y) => (y.e || y.g > 0.05) && !a.fora.includes(y.x.ids[0])).sort((p, q) => Number(q.e) - Number(p.e) || q.g - p.g).filter((y) => !vistos.has(y.x.familia) && vistos.add(y.x.familia));
-    const linha = (y: { x: Rende; g: number }) => ({ ...y, min: y.x.min }), pre = l.filter((y) => y.x.tipo === 'Prefix').map(linha), livres = l.filter((y) => y.x.tipo === 'Suffix'), pedidos = livres.filter((y) => y.e).map(linha);
+    const linha = (y: { x: Rende; g: number }) => ({ ...y, min: y.x.min }), pre = [...espirito, ...l.filter((y) => y.x.tipo === 'Prefix').map(linha)], livres = l.filter((y) => y.x.tipo === 'Suffix'), pedidos = livres.filter((y) => y.e).map(linha);
     const suf = [...pedidos, ...segura, ...livres.filter((y) => !y.e).map(linha)], fixos = segura.length ? pedidos.length + segura.length : 0;
     let melhor: Alvo | null = null;
-    for (const [p, s] of [[1, 1], [2, 1], [2, 2], [3, 2], [3, 3]]) {
+    for (const [p, s] of so ? [so] : [[1, 1], [2, 1], [2, 2], [3, 2], [3, 3]]) {
       const usa = [...pre.slice(0, Math.min(p, cabeP)), ...suf.slice(0, Math.min(cabeS, Math.max(s, fixos)))];
       if (!usa.length && !presas.length) return null;
       const c = await testa(usa.flatMap((y) => y.min.split(' / '))), v = c.op[0]?.veredito;
@@ -944,6 +950,62 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     }
     if (melhor) { const pt = this.aj.itensEm === 'en' ? melhor.linhas.map((x) => x.t) : (await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: melhor.linhas.map((x) => x.t) })).linhas; melhor.linhas.forEach((x, i) => { x.pt = pt[i]; }); }
     return melhor;
+  }
+  private ordens = new Map<string, Promise<OrdemTroca | null>>();
+  /** O que trocar primeiro. A mesma conta serve à janela e ao quadro do jogo: quem pede de novo com tudo igual recebe a pronta. */
+  ordemTroca(mapas: EstadoMapas | null, fixo = false): Promise<OrdemTroca | null> {
+    const p = this.perfil, c = this.resumo?.conta;
+    if (!p || !c) return Promise.resolve(null);
+    const minimos = minimosResist(this.aj.regua, p.filtros?.resist), m = momento({ ficha: c.ficha, nivel: this.resumo!.nivel, objetivo: p.objetivo, minimos, mapas: p.origem.tipo === 'guia' ? null : mapas, fixo });
+    const chave = createHash('sha1').update(JSON.stringify([p.id, this.sessao(p), m.objetivo, minimos, p.filtros?.mantem, this.aj.itensEm, this.b.mercado?.quando])).digest('base64');
+    const ja = this.ordens.get(chave);
+    if (ja) return ja.then((r) => r && { ...r, momento: m });
+    const r = this.fazOrdem(m, c.conjunto);
+    this.ordens.set(chave, r);
+    if (this.ordens.size > 4) this.ordens.delete(this.ordens.keys().next().value!);
+    r.catch(() => { if (this.ordens.get(chave) === r) this.ordens.delete(chave); });
+    return r;
+  }
+  private async fazOrdem(m: Momento, conjunto?: number): Promise<OrdemTroca> {
+    const pecas = this.resumo!.pecas, id = this.b.ativo, l: PecaOrdem[] = [], runas: RunaOrdem[] = [], nivel = Math.min(NIVEL_ATRIBUTO, this.resumo!.nivel);
+    const precos = await todasAsTrocas(this.ligaAtual()).catch(() => ({} as Record<string, number>));
+    for (const [slot, peca] of Object.entries(pecas).filter(([s]) => !reserva(s, conjunto))) {
+      if (this.b.ativo !== id) throw new Error(PARADO);
+      // uma peça que o motor não consegue medir não derruba a ordem das outras; parar, sim
+      const a = await this.rara({ slot, nivel, ganho: 0, exige: [], fora: [] }, m.objetivo, ESFORCO).catch((e: Error) => { if (e.message === PARADO) throw e; return null; });
+      const v = a?.c.op[0]?.veredito;
+      const lugar = lugarDe(slot, peca.categoria ?? '');
+      // sem nenhum atributo que ajude: também é uma resposta
+      if (!a || !v) l.push({ slot, lugar, nome: peca.nomePt, ganho: 0, medidas: {}, linhas: [], perde: [], quebra: '', vale: false });
+      else l.push({ slot, lugar, nome: peca.nomePt, ganho: a.ganho, medidas: v.medidas, linhas: a.linhas.map((x) => x.pt || x.t), perde: perdas(v.medidas, m.objetivo), quebra: v.quebra[0] ?? '', vale: a.ganho >= VALE_PECA && !v.quebra.length });
+      runas.push(...(await this.runasDaOrdem(slot, lugar, m.objetivo, precos).catch((e: Error) => { if (e.message === PARADO) throw e; return []; })));
+    }
+    return { momento: m, pecas: poeEmOrdem(l), runas: runasEmOrdem(runas) };
+  }
+  /** A melhor runa para cada encaixe da peça em uso, contra a que está nele. A que o jogo não deixa tirar, a de nível maior que o do personagem e a que passaria do limite ficam de fora. */
+  private async runasDaOrdem(slot: string, lugar: string, o: Objetivo, precos: Record<string, number>): Promise<RunaOrdem[]> {
+    const r = await this.runas(slot, null), l: RunaOrdem[] = [], por = new Map(r.l.map((x) => [x.nome, x])), usadas = [...r.atuais], nivel = this.resumo!.nivel;
+    if (r.semNome.length) return [];
+    for (const [i, sai] of r.atuais.entries()) {
+      const de = por.get(sai);
+      // runa com limite, presa ou que o Path of Building não mede: quem pôs tinha motivo
+      if (sai !== 'None' && (!de || de.presa || de.limite || de.linhas.some((x) => !x.laco && !x.t))) continue;
+      const cabe = (nome: string): boolean => { const x = por.get(nome); return !!x && !x.presa && !x.limite && x.nivel <= nivel && (!r.corrompido || !!x.naCorrompida); };
+      const medidas = (await this.rendeRunas(slot, usadas, i)).map((x) => ({ ...x, g: pontos(x.v, o) })), agora = medidas.find((x) => x.nome === sai);
+      if (sai !== 'None' && (!agora || agora.g < 0.05)) continue;
+      const b = medidas.filter((x) => cabe(x.nome)).sort((x, y) => y.g - x.g)[0], ganho = (b?.g ?? 0) - (agora?.g ?? 0);
+      if (!b || ganho <= 0 || b.nome === sai) continue;
+      const v: Medidas = {}; for (const k of new Set([...Object.keys(b.v), ...Object.keys(agora?.v ?? {})]) as Set<Medida>) { const x = (b.v[k] ?? 0) - (agora?.v[k] ?? 0); if (Math.abs(x) >= 0.05) v[k] = x; }
+      if (Object.entries(v).some(([k, x]) => (o.pesos[k as Medida] ?? 0) > 0 && x < -PERDA) || this.derruba(v)) continue;
+      l.push({ slot, lugar, nome: b.nome, pt: por.get(b.nome)?.pt ?? '', sai: sai === 'None' ? '' : sai, saiPt: de?.pt ?? '', ganho, medidas: v, divine: precos[b.nome] ?? null });
+      usadas[i] = b.nome;
+    }
+    return l;
+  }
+  /** A troca de runa tira resistência ou Espírito que faz falta? */
+  private derruba(v: Medidas): boolean {
+    const f = this.resumo!.conta!.ficha, m = minimosResist(this.aj.regua, this.perfil?.filtros?.resist);
+    return RESISTENCIAS.some(([k, nome, id]) => m[id] != null && (v[nome as Medida] ?? 0) < 0 && (f[k] ?? 0) + (v[nome as Medida] ?? 0) < m[id]!) || (v.espirito ?? 0) < 0 || (v.forca ?? 0) < 0 || (v.destreza ?? 0) < 0 || (v.inteligencia ?? 0) < 0;
   }
   /** Só fatos da peça: não depende da build aberta. */
   async craft(raw: string): Promise<Craft> { const r = await this.motor.solto<Craft>('craft', { raw }); return { ...r, mods: lista(r.mods) }; }

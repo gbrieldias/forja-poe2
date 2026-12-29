@@ -6,16 +6,18 @@ import type { Alvo, Efeito, Medida, Medidas, Peca, Rende, LinhaMinha } from '../
 import { entre, num, pct, PctPipe, sinal, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { CURTO, dpsDe, Melhoria, principalDe } from '../core/melhoria';
+import { LojaOrdem } from '../core/ordem';
 import { Arte, EscolheMoeda } from '../shared/arte';
 import { Icone } from '../shared/icone';
 import { EscolheObjetivo, Modo } from '../shared/objetivo';
 import { Incompleta, Falta, Item } from '../shared/pecas';
 import { ColOrdem, Ordem } from '../shared/tabela';
+import { OrdemTrocaTela } from './ordem-troca';
 import { Resultados } from './resultados';
 
 type Moeda = 'divine' | 'exalted' | 'chaos';
 @Component({
-  selector: 'f-melhorar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Incompleta, Arte, ColOrdem, EscolheMoeda, Falta, Icone, EscolheObjetivo, Item, Modo, PctPipe, Resultados],
+  selector: 'f-melhorar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Incompleta, Arte, ColOrdem, EscolheMoeda, Falta, Icone, EscolheObjetivo, Item, Modo, OrdemTrocaTela, PctPipe, Resultados],
   template: `<div class="pag">
     <div class="topo"><div><h1>Melhorar uma peça</h1><p>@if (loja.conta(); as c) { @if (c.dps > 0) { Os ganhos são contra {{ loja.cenario() }}. } @else { Esta build não tem habilidade de dano, então só as defesas e os atributos entram na conta. } } @else { {{ loja.e().calculando || 'Sem conta nesta build.' }} }</p></div><f-modo /></div><f-incompleta />
     @if (loja.e().perfil) {
@@ -24,6 +26,7 @@ type Moeda = 'divine' | 'exalted' | 'chaos';
         @else { <f-arte class="caixinha" [peca]="atual()" [t]="92" /><div class="diz"><h2 [class]="atual()?.rar ?? ''">{{ atual()?.nomePt ?? 'Nada equipado' }}</h2><p>{{ ficha() }}</p></div> }
         @if (loja.conta(); as c) { @let p = principal()!; <div class="dps num"><span class="sob">{{ p.id === 'dps' ? 'DPS no jogo' : p.nome }}</span><strong>{{ p.valor(c) }}</strong>@if (loja.skill(); as s) { <span class="aux">{{ $any(s).pt }}{{ loja.rage() ? ', Rage ' + loja.rage()!.atual + ' de ' + loja.rage()!.max : '' }}</span> } @else if (c.dps > 0) { <span class="aux">Ataque básico</span> }</div> }
       </section>
+      @if (todas()) { <f-ordem-troca (abre)="abre($event)" (procura)="procura($event.slot, $event.objetivo)" /> }
       <section class="compra">
         <div class="pede">
           <div class="rot peca1">Peça<button type="button" class="escolhe" popovertarget="quais" aria-haspopup="true"><span class="corta">{{ todas() ? 'Todas as peças' : rotulo(aberto()) }}</span></button>
@@ -32,7 +35,7 @@ type Moeda = 'divine' | 'exalted' | 'chaos';
           <f-objetivo parte="lista" (monta)="pesos.set(true); filtra.set(true)" />
           <div class="rot teto">Pagar até<span class="fila"><input type="number" min="0" placeholder="sem limite" aria-label="Preço máximo" [value]="f().teto || ''" (change)="m.muda({ teto: entre($any($event.target).value, 0, 1000000, 0) }); $any($event.target).value = f().teto || ''"><f-escolhe-moeda [opcoes]="moedas" [valor]="f().moeda" (muda)="m.muda({ moeda: $any($event) })" /></span></div>
           @if (!todas()) { <button class="bt prim busca" [disabled]="!!loja.ocupado() || !atual()?.categoria || !loja.conta()" (click)="procura(aberto())"><f-icone n="lupa" [t]="17" />Buscar melhorias</button> }
-          @else { @let melhor = onde()[0]; <button class="bt prim busca" [disabled]="!!loja.ocupado() || !melhor?.vale" [title]="melhor?.vale ? 'Abre a pesquisa da peça que mais vale trocar' : fazendo() ? 'Descobrindo qual peça mais vale trocar' : 'Nenhuma rara vale a pena agora'" (click)="procura(melhor!.slot)"><f-icone n="lupa" [t]="17" /><span class="corta">Buscar melhorias{{ melhor?.vale ? ': ' + rotulo(melhor!.slot).toLowerCase() : '' }}</span></button> }
+          @else { @let melhor = primeira(); <button class="bt prim busca" [disabled]="!!loja.ocupado() || !melhor" [title]="melhor ? 'Abre a pesquisa da peça que mais vale trocar' : ordem.fazendo() ? 'Descobrindo qual peça mais vale trocar' : 'Nenhuma rara vale a pena agora'" (click)="procura(melhor!.slot, primeiraDe()!.momento.objetivo)"><f-icone n="lupa" [t]="17" /><span class="corta">Buscar melhorias{{ melhor ? ': ' + melhor!.lugar.toLowerCase() : '' }}</span></button> }
         </div>
         <details class="filtros" [open]="filtra()" (toggle)="filtra.set($any($event.target).open)"><summary><b>Filtros avançados</b><span class="aux">{{ resumoFiltros() }}</span></summary>
           <div class="dentro">
@@ -61,11 +64,7 @@ type Moeda = 'divine' | 'exalted' | 'chaos';
         <details class="mao"><summary>De onde vêm as peças e os preços</summary><p class="aux prosa">Peça que derruba uma resistência marcada abaixo do mínimo nunca é recomendada. Únicos: preço médio do poe.ninja{{ loja.e().mercado ? ' na liga ' + loja.e().mercado!.liga : '' }}, calculados com o valor do meio de cada atributo que varia. Raras: a GGG não libera a lista de anúncios para outros programas, então ela só vem quando você manda, um clique por vez.</p></details>
       </section>
       <div class="obra">
-          @if (todas()) {
-            <section class="quadro largo onde"><header><h2>Onde vale procurar uma rara</h2></header>
-              <table class="num zebra"><thead><tr><th>Peça</th><th>O mínimo que já resolve</th><th class="n">Ganho</th><th class="fino"></th></tr></thead><tbody>@for (o of onde(); track o.slot) { <tr><td class="quem">{{ rotulo(o.slot) }}</td><td [class.fraco]="!o.vale">{{ o.vale ? textoDe(o.a) : semVale(o.a) }}</td><td class="n" [class]="tom(o.a.ganho)"><b>{{ o.a.ganho | pct }}</b></td><td class="fino"><button class="leve" (click)="abre(o.slot)">Detalhes</button><button class="bt" [class.prim]="o.vale" [disabled]="!!loja.ocupado()" (click)="procura(o.slot)">Buscar</button></td></tr> } @empty { <tr><td colspan="4" class="fraco">{{ fazendo() ? 'Calculando.' : 'Nenhuma peça para comparar.' }}</td></tr> }</tbody></table>
-              <p class="aux">Cada linha é uma rara montada e calculada inteira nesta build, com o menor valor do melhor tier que o seu nível permite. Quanto menos atributos, mais fácil de achar e mais barata.</p></section>
-          } @else {
+          @if (!todas()) {
           @if (atual(); as p) { <section class="quadro uso"><header><h2>Em uso</h2></header><f-item [peca]="p" />
             @if (minhas(); as l) { @if (l.length) { <div class="mantem" role="group" aria-label="O que a peça nova precisa manter"><div class="fila"><b class="cresce">Manter na peça nova</b>@if (podem().length > 1) { <button class="leve" (click)="mantemTudo()">{{ mantidas().length === podem().length ? 'Não manter nada' : 'Manter tudo' }}</button> }</div>
               @for (x of l; track $index) { <label class="lin" [class.fraco]="!x.id" [title]="x.id ? '' : 'O site não tem um filtro só para esta linha'"><input type="checkbox" [disabled]="!x.id" [checked]="mantidas().includes(x.id)" (change)="mantemEsta(x.id)"><span>{{ x.pt }}</span></label> }
@@ -177,9 +176,9 @@ export class Melhorar {
   /** de que conta são os ganhos fora das peças */
   private readonly deConta = computed(() => { const c = this.loja.conta(); return JSON.stringify([this.loja.e().perfil?.id, c?.skill, c?.dps, c?.ficha['Life'], c?.ficha['TotalEHP'], this.loja.objetivo().pesos.ambush ? c?.ambush?.total ?? 0 : null]); });
   protected troca(a: Alvo): string { return this.m.troca(a.c); }
-  /** Quanto menos atributos bons ela pede, mais fácil é achar. */
-  protected readonly onde = computed(() => this.lugares().flatMap((slot) => { const f = this.m.feitas()[slot]; return f?.alvo && f.chave === this.chaveDe(slot) ? [{ slot, a: f.alvo, vale: f.alvo.ganho >= this.ganhoMin() && !f.alvo.c.op[0].veredito.quebra.length && !this.troca(f.alvo) }] : []; }).sort((a, b) => Number(b.vale) - Number(a.vale) || (a.vale ? a.a.linhas.length - b.a.linhas.length : 0) || b.a.ganho - a.a.ganho));
-  protected textoDe(a: Alvo): string { return a.linhas.map((x) => x.pt || x.t).join(', '); }
+  protected readonly ordem = inject(LojaOrdem);
+  protected readonly primeiraDe = computed(() => (this.ordem.fixo() ? this.ordem.fixa() : this.ordem.o()));
+  protected readonly primeira = computed(() => this.primeiraDe()?.pecas.find((p) => p.vale) ?? null);
   protected vai(a: Alvo): string { const [x, y] = [a.c.antes, a.c.op[0].novo], e = (c: typeof x) => c.ficha['TotalEHP'] ?? 0, d = (t: string, p: number, q: number) => (num(p) === num(q) ? `${t} igual` : `${t} de ${num(p)} para ${num(q)}`); return `${d('DPS no jogo', dpsDe(x), dpsDe(y))}, ${d('EHP', e(x), e(y))}.`; }
   protected semVale(a: Alvo): string { const t = this.troca(a); return a.c.op[0].veredito.quebra[0] ?? (a.ganho <= 0 ? `Nem com ${a.linhas.length} atributos no melhor tier: a sua já é melhor` : t && a.ganho >= this.ganhoMin() ? `Só trocando: ${t}` : `Com ${a.linhas.length} atributos no melhor tier, ainda não chega a ${this.ganhoMin()}%`); }
   protected readonly situacao = computed(() => {
@@ -200,14 +199,15 @@ export class Melhorar {
     effect(() => { const chave = this.chaveM(), slot = this.aberto(); if (chave) untracked(() => void this.loja.pede('melhora.minhas', { slot }).then((l) => this.lidas.set({ chave, l })).catch(() => undefined)); });
     // a build mudou: com a tela aberta, os anúncios são calculados de novo sozinhos
     effect(() => { const b = this.m.busca(); if (b.velhos && b.etapa !== 'lendo' && b.etapa !== 'calculando' && b.etapa !== 'parada' && this.loja.conta() && !this.loja.e().calculando) untracked(() => void this.loja.tenta('melhora.refaz', null)); });
-    effect(() => { if (this.loja.conta() && !this.loja.e().calculando && (this.falta().length || (!this.todas() && !this.lista()))) untracked(() => void this.calcula()); });
+    // em Todas as peças, o que trocar primeiro sai antes dos únicos: os dois usam a mesma fila
+    effect(() => { if (this.todas() && this.ordem.fazendo()) return; if (this.loja.conta() && !this.loja.e().calculando && (this.falta().length || (!this.todas() && !this.lista()))) untracked(() => void this.calcula()); });
   }
   private tentou = '';
   protected async calcula(): Promise<void> {
     if (this.fazendo()) return;
     this.fazendo.set(true);
     try {
-      while (this.vivo && this.loja.conta() && !this.loja.e().calculando) {
+      while (this.vivo && this.loja.conta() && !this.loja.e().calculando && !(this.todas() && this.ordem.fazendo())) {
         const chaveR = this.chaveR();
         if (!this.todas() && !this.lista() && this.tentou !== chaveR) {
           this.tentou = chaveR;
@@ -241,10 +241,10 @@ export class Melhorar {
     const id = r.ids[0], sem = (l: string[]) => l.filter((x) => x !== id), l = this.lugar();
     this.m.mudaLugar(this.aberto(), { exige: como === 'exige' ? [...sem(l.exige), id].slice(-12) : sem(l.exige), fora: como === 'fora' ? [...sem(l.fora), id].slice(-80) : sem(l.fora) });
   }
-  protected async procura(slot: string): Promise<void> {
+  protected async procura(slot: string, objetivo = this.loja.objetivo()): Promise<void> {
     const categoria = this.loja.resumo()?.pecas[slot]?.categoria, l = this.m.lugar(slot), f = this.f();
     if (!categoria) return this.loja.diz('O site não tem uma categoria para esta peça.', 'perda');
-    const r = await this.loja.tenta('melhora.busca', { slot, categoria, teto: f.teto, moeda: f.moeda, nivel: this.nivelMax(), objetivo: this.loja.objetivo(), liga: this.loja.e().mercado?.liga ?? (this.loja.aj().liga || 'Standard'), ilvl_min: l.ilvl, sem_corrompido: l.semCorrompido, exige: l.exige, fora: l.fora, ganho: f.ganho }, 'Preparando a pesquisa');
+    const r = await this.loja.tenta('melhora.busca', { slot, categoria, teto: f.teto, moeda: f.moeda, nivel: this.nivelMax(), objetivo, liga: this.loja.e().mercado?.liga ?? (this.loja.aj().liga || 'Standard'), ilvl_min: l.ilvl, sem_corrompido: l.semCorrompido, exige: l.exige, fora: l.fora, ganho: f.ganho }, 'Preparando a pesquisa');
     if (!r) return;
     this.m.pesquisa.set({ slot, link: r.link });
     if (this.todas()) this.abre(slot);

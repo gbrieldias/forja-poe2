@@ -21,6 +21,12 @@ export function ligaFarm(m: EstadoMapas): EstadoMapas['rota']['ligas'][number] |
   const l = m.rota.ligas;
   return [...l].sort((a, b) => b.tem - a.tem).find((x) => x.tem) ?? l.find((x) => x.nome === m.atlas.liga.nome) ?? l.find((x) => x.nome === m.farm.comeco);
 }
+/** Defesa e raridade pela conta do Path of Building. */
+export function buildFarm(f: Record<string, number>): BuildFarm {
+  const n = (k: string): number => f[k] ?? 0;
+  return { raridade: Math.max(0, (n('EffectiveLootRarityMod') || 1) * 100 - 100), caos: n('ChaosResist'), golpe: { fisico: n('PhysicalMaximumHitTaken'), caos: n('ChaosMaximumHitTaken'), elemental: Math.min(n('FireMaximumHitTaken'), n('ColdMaximumHitTaken'), n('LightningMaximumHitTaken')) },
+    sobra: ([['FireResist', 'fogo'], ['ColdResist', 'frio'], ['LightningResist', 'raio']] as const).flatMap(([c, nome]) => { const x = Math.round(n(c + 'Total') - n(c)); return x >= 10 ? [{ nome, n: x }] : []; }) };
+}
 export function faseFarm(m: EstadoMapas): FaseFarm {
   if (m.rota.paradas.some((p) => !p.mao && !p.feita)) return 'missao';
   if (m.atlas.principal.tem < m.atlas.principal.de) return 'encher';
