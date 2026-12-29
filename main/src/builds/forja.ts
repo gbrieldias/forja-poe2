@@ -17,7 +17,7 @@ import { julga as julgaMapa, leMods, type AvisoMapa, type ContaMapa } from '../.
 import { grava, gravador, le } from '../database/arquivo';
 import { PARADO, type Ajudante } from '../pob/ajudante';
 import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild, marksDe, semMark } from '../pob/build-xml';
-import { fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../../shared/tela';
+import { doPainel, fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../../shared/tela';
 import { acertaNiveis, atributosIncertos, completude, maiorGema } from '../../../shared/completude';
 import { extrasDe, mexeNosPontos, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
@@ -720,9 +720,9 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   private prende(en: string, dps: number): string {
     const p = this.perfil!, s = this.resumo?.skills.find((x) => x.gema === en && (x.jogo ?? 0) > 0), N = (x: number): string => Math.round(x).toLocaleString('pt-BR');
     if (!s) return '';
-    const conta = s.jogo! / (p.tela?.[en]?.fator ?? 1), fator = fatorTela(dps, conta), luta = this.resumo?.usar === s.id ? this.resumo.conta?.jogo?.luta : 0, { [en]: _, ...resto } = p.tela ?? {};
-    p.tela = { ...resto, [en]: { dps, fator: fator ?? 1, quando: Date.now(), ...(fator ? {} : { longe: conta }) } };
-    return fator ? ` ${s.pt} agora parte dos ${N(dps)} de DPS que o jogo mostra.` : ` Em ${s.pt}, o jogo mostra ${N(dps)} de DPS e a conta dá ${N(conta)}. É longe demais para usar: ${luta && fatorTela(dps, luta) ? 'o seu painel parece ter Rage ou cargas ativas. Diga em Resumo quais você tem.' : 'confira os suportes, o grau deles e as peças.'}`;
+    const conta = doPainel(s) / (p.tela?.[en]?.fator ?? 1), un = s.painelUso ? 'dano por uso' : 'DPS', fator = fatorTela(dps, conta), luta = this.resumo?.usar === s.id ? this.resumo.conta?.jogo?.luta : 0, { [en]: _, ...resto } = p.tela ?? {};
+    p.tela = { ...resto, [en]: { dps, fator: fator ?? 1, quando: Date.now(), ...(s.painel != null ? { painel: true as const } : {}), ...(fator ? {} : { longe: conta }) } };
+    return fator ? ` ${s.pt} agora parte dos ${N(dps)} de ${un} que o jogo mostra.` : ` Em ${s.pt}, o jogo mostra ${N(dps)} de ${un} e a conta dá ${N(conta)}. É longe demais para usar: ${luta && fatorTela(dps, luta) ? 'o seu painel parece ter Rage ou cargas ativas. Diga em Resumo quais você tem.' : 'confira os suportes, o grau deles e as peças.'}`;
   }
   /** Peça registrada num espaço que a Forja não conhecia é, quase sempre, uma que já estava no corpo: o DPS lido do jogo já a contava. */
   private remede(): void { for (const t of Object.values(this.perfil?.tela ?? {})) t.remede = true; }

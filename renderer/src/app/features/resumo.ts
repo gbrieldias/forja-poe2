@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { RouterLink } from '@angular/router';
 import { CENARIOS, rotulo } from '../../../../shared/constantes';
 import { atributosIncertos } from '../../../../shared/completude';
+import { doPainel } from '../../../../shared/tela';
 import { quebrado } from '../../../../shared/desliga';
 import type { Cenario, Conjuntos, EstadoCombate, ExtrasDano, ForaDaConta } from '../../../../shared/tipos';
 import { NumPipe, num, PctPipe, QuandoPipe, entre, tom } from '../core/formato';
@@ -40,20 +41,31 @@ export class DanoSkills {
   readonly max = input(8);
   protected readonly dano = computed(() => (this.loja.resumo()?.skills ?? []).map((s) => ({ ...s, v: s.jogo ?? s.dps })).filter((s) => s.v > 0).sort((a, b) => b.v - a.v).slice(0, this.max()));
 }
-/** Rage e cargas valendo na conta. O Path of Building começa com elas em zero; no jogo o número muda conforme você tem. */
+/** O que a pessoa pode mudar na conta: flames, Ambush, Rage, cargas e situações da luta. O Path of Building começa com tudo em zero. */
 @Component({
   selector: 'f-combate', changeDetection: ChangeDetectionStrategy.OnPush, imports: [NumPipe, QuandoPipe],
-  template: `@for (x of l(); track x.id) { @if (x.max === 1) { <label class="liga"><input type="checkbox" [checked]="!!x.atual" [disabled]="!!loja.e().calculando" (change)="vale(x, x.atual ? 0 : 1)"><span>{{ x.nome }}</span></label> } @else { <label [class.zero]="!x.atual"><span>{{ x.nome }}</span><input type="number" min="0" [max]="x.max" [value]="x.atual" [disabled]="!!loja.e().calculando" (change)="poe(x, $any($event.target))">@if (comMax(x)) { <span class="num">de {{ x.max }}</span> }@if (comMax(x) && x.atual < x.max) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="vale(x, x.max)">Usar o máximo</button> }</label> } }
+  template: `@if (l().length || escondidas()) { <section [class.quadro]="!mini()"><header><h2>Variáveis do dano</h2>@if (loja.conta()?.dps) { <span class="aux num">{{ loja.skill()?.pt }}: <b>{{ loja.dps() | num }}</b> {{ loja.unidade() }}</span> }</header>
+    <p class="aux">Mude aqui o que vale na conta. Todas as habilidades são refeitas na hora.</p>
+    <div class="campos">@for (x of l(); track x.id) { @if (x.max === 1) { <label class="liga"><input type="checkbox" [checked]="!!x.atual" [disabled]="!!loja.e().calculando" (change)="vale(x, x.atual ? 0 : 1)"><span>{{ x.nome }}</span></label> } @else { <label [class.zero]="!x.atual"><span>{{ x.nome }}</span><input type="number" min="0" [max]="x.max" [value]="x.atual" [disabled]="!!loja.e().calculando" (change)="poe(x, $any($event.target))">@if (comMax(x)) { <span class="num">de {{ x.max }}</span> }@if (comMax(x) && x.atual < x.max) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="vale(x, x.max)">Usar o máximo</button> }</label> } }
+    @if (escondidas()) { <button class="leve" type="button" [attr.aria-expanded]="todas()" (click)="todas.set(!todas())">{{ todas() ? 'Mostrar menos' : 'Mostrar mais ' + escondidas() }}</button> }</div>
+    @if (painel(); as v) { <p class="aux">O painel do jogo não conta Ambush, estado do inimigo nem a velocidade do Crescendo. Lá deve aparecer <b class="num">{{ v | num }}</b>{{ loja.conta()!.jogo!.painelUso ? ' de dano por uso' : ' de DPS' }}.</p> }
     @if (temSituacao()) { <p class="aux">Marque o que vale na sua luta. Só aparece o que alguma linha desta build usa, e o que está em zero ou desmarcado não conta. Parte dessas linhas o Path of Building não lê: a conta delas é da Forja.</p> }
     @if (loja.conta()?.jogo?.deLuta; as l) { <p class="num">O DPS no jogo não conta o que veio ligado na build e só vale em luta ({{ l.join(', ') }}). Com isso, <b>{{ loja.conta()!.jogo!.luta ?? 0 | num }}</b>.@if (cargas().length) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="contaCargas()">Contar {{ nomes() }}</button> }</p> }
     @if (loja.rage(); as g) { @if (loja.conta()?.jogo?.comRage; as cheia) { <p class="num">Sem Rage <b>{{ loja.conta()!.jogo!.semRage ?? 0 | num }}</b>, com ela cheia <b>{{ cheia | num }}</b> de DPS no jogo.</p> }
-      @if (lida(); as x) { <p class="aux">Rage identificada pela tela do jogo {{ x.quando | quando }}.</p> } @else { <p class="aux" [class.alerta]="!g.atual">{{ g.atual ? '' : 'A conta está sem Rage. ' }}Para a Forja identificar a sua, abra a tela de habilidades no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela, que você escolhe em Sobreposição' }}.</p> } }`,
-  styles: `:host { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; &:empty { display: none; } } label { display: flex; align-items: center; gap: 7px; font-size: 13px; } label > span:first-child { color: var(--fraco); } input { width: 58px; min-height: 26px; } .liga input { width: 17px; min-height: 0; } p { flex-basis: 100%; margin: 0; } b { color: var(--titulo); }`,
+      @if (lida(); as x) { <p class="aux">Rage identificada pela tela do jogo {{ x.quando | quando }}.</p> } @else { <p class="aux" [class.alerta]="!g.atual">{{ g.atual ? '' : 'A conta está sem Rage. ' }}Para a Forja identificar a sua, abra a tela de habilidades no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela, que você escolhe em Sobreposição' }}.</p> } }</section> }`,
+  styles: `:host { display: block; &:empty { display: none; } } header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; } h2 { font-size: 15px; margin: 0; } .campos { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; margin: 8px 0; } label { display: flex; align-items: center; gap: 7px; font-size: 13px; } label > span:first-child { color: var(--fraco); } input { width: 58px; min-height: 26px; } .liga input { width: 17px; min-height: 0; } p { margin: 4px 0 0; } b { color: var(--titulo); }`,
 })
 export class Combate {
   protected readonly loja = inject(Loja);
-  /** Carga em zero só aparece no modo avançado: a maioria das builds não junta nenhuma. */
-  protected readonly l = computed(() => (this.loja.conta()?.dps ? (this.loja.resumo()?.estados ?? []) : []).filter((x) => SEMPRE.includes(x.id) || x.atual > 0 || !this.loja.simples()));
+  readonly mini = input(false);
+  /** Só quando o número do jogo é outro. */
+  protected readonly painel = computed(() => { const j = this.loja.conta()?.jogo; return j?.painel && Math.abs(j.painel / j.dps - 1) > 0.001 ? j.painel : null; });
+  protected readonly todas = signal(false);
+  private readonly tudo = computed(() => (this.loja.conta()?.dps ? [...(this.loja.resumo()?.estados ?? [])] : []).sort((a, b) => Number(SEMPRE.includes(b.id)) - Number(SEMPRE.includes(a.id))));
+  /** Carga em zero começa escondida no modo simples: a maioria das builds não junta nenhuma. */
+  private readonly essencial = computed(() => this.tudo().filter((x) => SEMPRE.includes(x.id) || x.atual > 0 || !this.loja.simples()));
+  protected readonly escondidas = computed(() => this.tudo().length - this.essencial().length);
+  protected readonly l = computed(() => (this.todas() ? this.tudo() : this.essencial()));
   protected readonly temSituacao = computed(() => this.l().some((x) => situacao(x.id)));
   protected comMax(x: EstadoCombate): boolean { return x.id !== 'acertos' && !situacao(x.id); }
   /** A leitura só vale enquanto a conta usa o que ela achou. */
@@ -70,12 +82,12 @@ export class Combate {
 @Component({
   selector: 'f-igual', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, NumPipe, RouterLink],
   template: `@if (l().length) { <section [class.quadro]="!mini()"><header><h2>Igual ao jogo</h2><span class="aux">{{ certas() }} de {{ l().length }} conferidas</span></header>
-    <p class="aux">Abra o painel de habilidades no jogo, fora de luta, e copie o nível e o DPS de cada uma. A qualidade está na gema. {{ loja.aj().teclas.ler ? loja.aj().teclas.ler + ' com o painel aberto preenche sozinho.' : '' }}</p>
+    <p class="aux">Abra o painel de habilidades no jogo, fora de luta, e copie o nível e o DPS de cada uma. A qualidade está na gema. O painel não conta Ambush nem o estado do inimigo, e aqui eles também ficam de fora. {{ loja.aj().teclas.ler ? loja.aj().teclas.ler + ' com o painel aberto preenche sozinho.' : '' }}</p>
     <table class="num"><thead><tr><th></th><th scope="col">Nível</th><th scope="col">Qualidade</th><th scope="col">DPS no jogo</th><th scope="col">Situação</th></tr></thead><tbody>
     @for (x of l(); track x.en) { <tr><th scope="row"><f-arte [gema]="{ nome: x.en, suporte: false }" [t]="26" /><span>{{ x.pt }}@if (x.sup === 0) { <a class="alerta" routerLink="/montar">sem suportes, escolher</a> }</span></th>
       <td>@if (x.fixo) { {{ x.nivel }} } @else { <input type="number" min="1" max="40" [attr.aria-label]="'Nível de ' + x.pt + ' no jogo'" [value]="x.nivel" [disabled]="!!loja.e().calculando" (change)="nivel(x, $any($event.target))"> }</td>
       <td><input type="number" min="0" max="100" [attr.aria-label]="'Qualidade de ' + x.pt + ', em %'" [value]="x.qualidade" [disabled]="!!loja.e().calculando" (change)="quali(x, $any($event.target))"> %</td>
-      <td><input class="dps" type="text" inputmode="numeric" [attr.aria-label]="'DPS de ' + x.pt + ' no jogo'" [value]="x.tela ? (x.tela.dps | num) : ''" [placeholder]="x.conta | num" [disabled]="!!loja.e().calculando" (change)="dps(x, $any($event.target))"></td>
+      <td><input class="dps" type="text" inputmode="numeric" [attr.aria-label]="'DPS de ' + x.pt + ' no jogo'" [value]="x.tela ? (x.tela.dps | num) : ''" [placeholder]="x.conta | num" [disabled]="!!loja.e().calculando" (change)="dps(x, $any($event.target))">@if (x.uso) { <small class="fraco">por uso</small> }</td>
       <td [class]="x.tom">{{ x.diz }}@if (x.tela) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="solta(x.en)">Limpar</button> }</td></tr> }</tbody></table></section> }`,
   styles: `:host { display: block; &:empty { display: none; } } header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } h2 { font-size: 15px; margin: 0; } p { margin: 4px 0 8px; } table { width: 100%; border-collapse: collapse; font-size: 13.5px; } th, td { padding: 4px 6px; text-align: left; font-weight: 400; vertical-align: middle; } thead th { color: var(--fraco); font-size: 12px; } tbody tr { border-top: 1px solid var(--linha); } tbody th { display: flex; align-items: center; gap: 8px; padding-left: 0; text-transform: none; letter-spacing: 0; font-size: 13.5px; color: var(--texto); span { display: grid; line-height: 1.25; } a { font-size: 12px; } } input { width: 56px; min-height: 28px; } .dps { width: 100px; } .leve { margin-left: 6px; }`,
 })
@@ -86,9 +98,9 @@ export class Igual {
   protected readonly l = computed(() => {
     const r = this.loja.resumo(), p = this.loja.e().perfil, vistas = new Set<string>();
     return (r?.skills ?? []).filter((s) => s.gema && (s.jogo ?? 0) > 0 && !s.estimativa && !vistas.has(s.gema) && vistas.add(s.gema)).map((s) => {
-      const tela = p?.tela?.[s.gema], g = p?.jogo?.skills.find((x) => x.en === s.gema), conta = s.jogo!, bate = tela && Math.abs(conta / tela.dps - 1) < 0.005;
+      const tela = p?.tela?.[s.gema], g = p?.jogo?.skills.find((x) => x.en === s.gema), conta = doPainel(s), bate = tela && Math.abs(conta / tela.dps - 1) < 0.005;
       const [diz, tom] = tela?.longe ? [`Longe: a conta dá ${num(tela.longe)}`, 'perda'] : g?.total ? ['Falta a peça que dá nível', 'alerta'] : bate ? ['Igual ao jogo', 'ganho'] : tela ? [`Mudou desde a leitura: ${num(conta)}`, 'fraco'] : ['Não conferida', 'fraco'];
-      return { en: s.gema, pt: s.pt, nivel: s.nivel, qualidade: s.qualidade, conta, tela, diz, tom, fixo: !!g?.dentro?.length, sup: g && !g.dada ? g.suportes.length : null, certa: !!tela && !tela.longe };
+      return { en: s.gema, pt: s.pt, nivel: s.nivel, qualidade: s.qualidade, conta, uso: s.painelUso, tela, diz, tom, fixo: !!g?.dentro?.length, sup: g && !g.dada ? g.suportes.length : null, certa: !!tela && !tela.longe };
     });
   });
   protected readonly certas = computed(() => this.l().filter((x) => x.certa).length);
@@ -111,12 +123,12 @@ const TIPO: Record<string, string> = { Physical: 'Físico', Fire: 'Fogo', Cold: 
  * lacaios, Rage cheia) fica em "Cálculos extras", e as linhas saem do que a habilidade tem, em qualquer classe.
  */
 @Component({
-  selector: 'f-dano', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Combate, Ambush, Estimativa, NumPipe],
+  selector: 'f-dano', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Ambush, Estimativa, NumPipe],
   template: `@if (loja.conta(); as c) {
     <nav class="abas" role="tablist" aria-label="Dano da habilidade"><button role="tab" [attr.aria-selected]="!extra()" (click)="extra.set(false)">No jogo</button><button role="tab" [attr.aria-selected]="extra()" (click)="extra.set(true)">Cálculos extras</button></nav>
     @if (!extra()) {
       <dl class="par num">@for (x of jogo(); track x[0]) { <dt>{{ x[0] }}</dt><dd>{{ x[1] }}</dd> }</dl>
-      @if (ativos(); as t) { <p class="aux">Contando {{ t }}, como você marcou em Cálculos extras.</p> }
+      @if (ativos(); as t) { <p class="aux">Contando {{ t }}, como você marcou em Variáveis do dano.</p> }
       @if (loja.conta()?.jogo?.golpes) { <p class="aux">Cada uso bate com as duas armas. O painel do jogo mostra a média dos dois golpes, e aqui é igual.</p> }
     } @else {
       <p class="aux">Tudo aqui parte de {{ loja.dps() | num }}, o número da aba No jogo, e não muda ele.</p>
@@ -124,7 +136,6 @@ const TIPO: Record<string, string> = { Physical: 'Físico', Fire: 'Fogo', Cold: 
       @if (vem(); as v) { @if (v.inimigos.length) { <h3>Contra cada inimigo</h3>@if (c.jogo?.golpes) { <p class="aux">Já com os golpes das duas armas.</p> }<dl class="par num">@for (x of v.inimigos; track x.id) { <dt>{{ x.nome }}</dt><dd>{{ x.dps | num }}</dd> }</dl> } }
       @if (linhas().length) { <h3>Desta habilidade</h3><dl class="par num">@for (x of linhas(); track x[0]) { <dt>{{ x[0] }}@if (x[2]) { <small class="aux">{{ x[2] }}</small> }</dt><dd>{{ x[1] }}</dd> }</dl> }
       <f-ambush /><f-estimativa [c]="c" />
-      <f-combate />
     } }`,
   styles: `:host { display: block; } .abas { margin-bottom: 8px; } h3 { margin: 12px 0 4px; font-size: 14px; } p { margin: 6px 0; } dt small { display: block; }`,
 })
@@ -150,7 +161,7 @@ export class Dano {
     const uso = c.modo === 'uso' || !!c.estimativa && c.estimativa.tipo !== 'archon';
     return [
       ['Nível', num(s.nivel)], ...(s.qualidade ? [['Qualidade', num(s.qualidade) + '%'] as [string, string]] : []),
-      [uso ? 'Dano por uso' : 'DPS', num(this.loja.dps())], ...(j?.medio ? [['Dano médio por golpe', num(j.medio)] as [string, string]] : []),
+      [uso ? 'Dano por uso' : 'DPS', num(this.loja.dps())], ...(j?.painel && Math.abs(j.painel / j.dps - 1) > 0.001 ? [['No painel do jogo', num(j.painel) + (j.painelUso ? ' por uso' : '')] as [string, string]] : []), ...(j?.medio ? [['Dano médio por golpe', num(j.medio)] as [string, string]] : []),
       ...(j?.faixa ?? []).map((x): [string, string] => [TIPO[x.t] ?? x.t, `${num(x.min)} a ${num(x.max)}`]),
       ...(j?.velocidade ? [['Usos por segundo', num(j.velocidade, 2)] as [string, string]] : []), ...(j?.critico ? [['Chance de crítico', num(j.critico, 2) + '%'] as [string, string]] : []), ...(j?.multi ? [['Dano do crítico', num(j.multi * 100) + '%'] as [string, string]] : []),
     ];
@@ -221,7 +232,7 @@ export class SeletorConjuntos { protected readonly loja = inject(Loja); protecte
 
 /** Versão curta, para o painel do jogo. */
 @Component({
-  selector: 'f-vista-geral', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Quebrado, ForaConta, NumPipe, Dano, Igual, Prioridades, DanoSkills],
+  selector: 'f-vista-geral', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Quebrado, ForaConta, NumPipe, Dano, Combate, Igual, Prioridades, DanoSkills],
   template: `
     @let r = loja.resumo(); @let c = loja.conta(); @let p = loja.e().perfil;
     <div class="alto">
@@ -231,7 +242,7 @@ export class SeletorConjuntos { protected readonly loja = inject(Loja); protecte
       <select aria-label="Contra quem" (change)="cenario($any($event.target).value)">@for (x of cenarios; track x.id) { <option [value]="x.id" [selected]="p?.cenario === x.id">{{ x.nome }}</option> }</select>
     </div>
     <f-dano />
-    <f-igual [mini]="true" />
+    <f-combate [mini]="true" /><f-igual [mini]="true" />
     <f-quebrado /><f-fora />
     @if (c?.desligada) { <p class="alerta">{{ c!.desligada }}</p> }
     @if (r?.avisoSkill; as a) { <p class="alerta">{{ a }}</p> }
@@ -253,7 +264,7 @@ export class VistaGeral {
 }
 
 @Component({
-  selector: 'f-resumo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Dano, Igual, Quebrado, ForaConta, ComDica, NomePeca, Incompleta, Prioridades, DanoSkills, SeletorConjuntos, SeletorFase, RouterLink, Icone, NumPipe, PctPipe, QuandoPipe],
+  selector: 'f-resumo', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Dano, Combate, Igual, Quebrado, ForaConta, ComDica, NomePeca, Incompleta, Prioridades, DanoSkills, SeletorConjuntos, SeletorFase, RouterLink, Icone, NumPipe, PctPipe, QuandoPipe],
   template: `<div class="pag">
     @if (loja.e().perfil; as p) {
       @let r = loja.resumo(); @let c = loja.conta(); @let ref = loja.e().referencia;
@@ -264,7 +275,7 @@ export class VistaGeral {
       @if (p.avisos?.length) { <details class="faixa"><summary>{{ p.avisos!.length === 1 ? 'Uma coisa do guia ficou' : p.avisos!.length + ' coisas do guia ficaram' }} de fora ou sem certeza</summary><ul>@for (a of p.avisos; track $index) { <li>{{ a }}</li> }</ul></details> }
       @if (r?.avisoSkill; as a) { <p class="faixa">{{ a }}</p> }
       <f-quebrado /><f-fora />
-      <f-igual />
+      <f-combate /><f-igual />
       <div class="col3">
         <div class="pilha">
           <section class="quadro"><header><h2 class="prin">@if (loja.skill(); as s) { <f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="34" /> }{{ loja.skill()?.pt ?? 'Dano' }}</h2>@if (c) { <strong class="num ouro dps">{{ loja.dps() | num }} {{ loja.unidade() }}</strong> }</header>

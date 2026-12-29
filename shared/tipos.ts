@@ -49,7 +49,7 @@ export interface Conta {
   /** Conjunto de armas que a habilidade usa: 1, 2 ou 3 */
   conjunto?: number;
   /** O número da tela do jogo: sem inimigo, com a Rage e as cargas escolhidas */
-  jogo?: { dps: number; medio: number; velocidade: number; critico?: number; multi?: number; /** dano de cada tipo por golpe, sem crítico */ faixa?: { t: string; min: number; max: number }[]; /** cada uso bate com as duas armas, e o painel mostra a média dos dois golpes */ golpes?: number; semRage?: number; comRage?: number; /** com o que veio ligado na build e o painel do jogo não conta */ luta?: number; deLuta?: string[]; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
+  jogo?: { dps: number; /** o que o painel do jogo escreve, quando é outro número: sem Ambush nem estado do inimigo */ painel?: number; /** e quando ele é o dano de um uso, e não por segundo */ painelUso?: boolean; medio: number; velocidade: number; critico?: number; multi?: number; /** dano de cada tipo por golpe, sem crítico */ faixa?: { t: string; min: number; max: number }[]; /** cada uso bate com as duas armas, e o painel mostra a média dos dois golpes */ golpes?: number; semRage?: number; comRage?: number; /** com o que veio ligado na build e o painel do jogo não conta */ luta?: number; deLuta?: string[]; /** quanto a conta foi esticada para partir do DPS que o jogo mostra */ fator?: number };
   /** nesta comparação, o dano julgado é o da tela do jogo, e não o contra o inimigo */
   peloJogo?: boolean;
   /** O que a habilidade tem e o painel do jogo não multiplica */
@@ -73,7 +73,7 @@ export interface Conta {
 /** O que não entrou na conta. `dano`: a linha fala de dano, então pode mudar o DPS de verdade. */
 export interface ForaDaConta { tipo: 'peca' | 'passiva' | 'suporte' | 'maldicao' | 'falha'; onde: string; slot?: string; t: string; pt?: string; dano: boolean }
 export interface SkillCalc {
-  id: string; nome: string; pt: string; gema: string; papel: string; dps: number; jogo?: number; nivel: number; nivelGema: number; qualidade: number; fonte: string; modo: string;
+  id: string; nome: string; pt: string; gema: string; papel: string; dps: number; jogo?: number; painel?: number; painelUso?: boolean; nivel: number; nivelGema: number; qualidade: number; fonte: string; modo: string;
   suportes: string[]; suportesPt: string[]; aplicados: number; tipos: Record<string, boolean>; dano: Record<string, number>; ritmo: number; grupo: number;
   /** dano em parte calculado pela Forja */
   estimativa?: boolean;
@@ -244,7 +244,7 @@ export interface MudouPob { caminho: string; nome: string; quando: number; certa
 
 // ---------- perfis e ajustes ----------
 export interface Mudanca { quando: number; texto: string }
-export interface DpsTela { dps: number; fator: number; quando: number; /** o DPS da conta, quando ela ficou longe demais do jogo: falta ou sobra algo na build, e o fator fica em 1 */ longe?: number; /** entrou uma peça que a pessoa já vestia quando leu: o ajuste é medido de novo */ remede?: boolean }
+export interface DpsTela { dps: number; fator: number; quando: number; /** o DPS da conta, quando ela ficou longe demais do jogo: falta ou sobra algo na build, e o fator fica em 1 */ longe?: number; /** entrou uma peça que a pessoa já vestia quando leu: o ajuste é medido de novo */ remede?: boolean; /** medido contra o número do painel, sem o Ambush */ painel?: true }
 export interface Perfil {
   id: string; nome: string; origem: { tipo: 'ninja' | 'arquivo' | 'codigo' | 'jogo' | 'guia'; ref: string };
   /** só no personagem montado pela própria Forja */

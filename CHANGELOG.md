@@ -2,6 +2,16 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.19.0 (29/12/2026)
+
+- **Variáveis do dano:** quadro no Resumo e no painel do jogo com chamas roxas, Ambush, Darkness, cargas, Rage e as situações que a build usa. Antes ficavam em "Cálculos extras".
+- **O número que deve aparecer no painel do jogo,** quando não é o DPS da Forja.
+- "Você andou 2 m durante a habilidade", do Momentum.
+- Corrigido: "Igual ao jogo" comparava com o Ambush dentro da conta. O que já foi digitado é medido de novo uma vez.
+- Corrigido: Shroud e outras habilidades que o jogo mostra por uso eram comparadas com o DPS.
+- Corrigido: a velocidade do Crescendo não aparece no painel do jogo e saiu da comparação.
+- Corrigido: "increased damage with Shades" não contava no golpe da Shade.
+
 ## 0.18.1 (29/12/2026)
 
 - **O preço vem direto.** Pesquisar traz os anúncios sem abrir a janela do site. Ela só aparece quando o site pede a conta ou uma verificação. "Trazer mais" busca os seguintes do mesmo jeito.
