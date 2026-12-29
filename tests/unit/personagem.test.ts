@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { doRegistro, ponto, segue } from '../../main/src/builds/personagem';
 import { Historia, linhaHistoria } from '../../main/src/client-log/historia';
-import { decodifica, leBuild } from '../../main/src/pob/build-xml';
+import { codifica, decodifica, leBuild, marksDe, semMark } from '../../main/src/pob/build-xml';
 import { extrasDe, pontosDe, xmlDoJogo } from '../../main/src/pob/build-nova';
 import { completude, niveisSomados } from '../../shared/completude';
 import { valida } from '../../shared/validadores';
@@ -101,4 +101,11 @@ test('nível lido com o bônus das peças dentro é percebido quando a gema não
   assert.deepEqual(niveisSomados(j(90, [s('Ice Shot', 20)])), [], 'aqui a gema 20 cabe: sem certeza, a pessoa confere');
   assert.deepEqual(niveisSomados(j(89, [s('Ice Shot', 20, { exato: true })])), []);
   assert.deepEqual(niveisSomados(j(89, [s('Ice Shot', 20)], {} as typeof arco)), []);
+});
+test('a Mark fica na build sem o efeito: a gema continua, e o Eternal Mark e as outras gemas não mudam', () => {
+  const g = (n: string, x = '') => `<Gem nameSpec="${n}" level="1" enabled="true" enableGlobal1="true" enableGlobal2="true" count="1"${x}/>`, xml = `<PathOfBuilding2><Skills>${g('Ice Shot')}${g('Freezing Mark')}${g('Eternal Mark')}<Gem enabled="false" nameSpec="Voltaic Mark"/><Gem level="3" nameSpec="Sniper&apos;s Mark" enabled="true"><StatSetIndex index="1"/></Gem></Skills></PathOfBuilding2>`;
+  assert.deepEqual(marksDe(xml), ['Freezing Mark', "Sniper's Mark"]);
+  const y = decodifica(semMark(xml)); assert.ok(y.includes(g('Ice Shot')) && y.includes(g('Eternal Mark')));
+  assert.match(y, /nameSpec="Freezing Mark" level="1" enabled="true" count="1" enableGlobal1="false" enableGlobal2="false"\/>/); assert.match(y, /nameSpec="Sniper&apos;s Mark" enabled="true" enableGlobal1="false" enableGlobal2="false"><StatSetIndex/);
+  const sem = codifica('<PathOfBuilding2><Skills/></PathOfBuilding2>'); assert.equal(semMark(sem), sem); assert.deepEqual(marksDe('lixo'), []);
 });

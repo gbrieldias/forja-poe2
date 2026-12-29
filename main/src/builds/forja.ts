@@ -7,13 +7,13 @@ import path from 'node:path';
 import { AJUSTES, reserva } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, PERDA, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type { EstadoMapas, Medida, Medidas, Momento, OrdemTroca, PecaOrdem, RunaOrdem, AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, Suportes, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
+import type { Combate, EstadoMapas, Medida, Medidas, Momento, OrdemTroca, PecaOrdem, RunaOrdem, AchadoLog, Alvo, Compras, ExtrasJogo, GemaLista, HabilidadeJogo, MudouPob, OficinaCraft, Personagem, Registrado, FaltaResist, LeituraRage, Ajustes, Api, Conjunto, Comparacao, Conjuntos, Conta, Craft, DadosArvore, Estado, Falta, EstadoBusca, Fase, FiltrosMelhora, ItemLido, Mercado, Objetivo, Peca, PecaRef, Perfil, Preco, PrecosCopiados, PrecosTela, Referencia, Registro, Rende, Runas, Resumo, SkillLida, Suportes, LinhaBusca, LinhaMinha } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
 import { compensa, ESFORCO, lugarDe, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem } from '../../../shared/ordem';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
 import { grava, gravador, le } from '../database/arquivo';
 import { PARADO, type Ajudante } from '../pob/ajudante';
-import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild } from '../pob/build-xml';
+import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild, marksDe, semMark } from '../pob/build-xml';
 import { atributosIncertos, completude, niveisSomados } from '../../../shared/completude';
 import { extrasDe, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
@@ -34,6 +34,8 @@ import { Melhorias } from './melhorias';
 import * as pob from './pasta-pob';
 import * as eu from './personagem';
 
+/** A Mark é decidida aqui, antes do motor: ele não conhece essa opção. */
+const semId = (c?: Combate): Combate | undefined => { if (!c || !('mark' in c)) return c; const { mark: _m, ...r } = c; return r; };
 interface Foto { quando: number; texto: string; codigo: string; pecas: Record<string, string>; nivel: number | null; skills: SkillSalva[]; skill?: string | null; jogo?: Personagem }
 /** A build como estava quando a conta começou: trocar de build ou de habilidade no meio não mistura as duas. */
 interface Vez { p: PerfilSalvo; s: Sessao }
@@ -163,7 +165,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const r: Partial<Estado> = {}, p = this.perfil;
     if (q.includes('perfis')) {
       r.perfis = this.b.perfis.map((x) => ({ id: x.id, nome: x.nome, detalhe: { ninja: 'poe.ninja', arquivo: 'Path of Building', jogo: 'do jogo', codigo: 'código colado', guia: 'guia' }[x.origem.tipo] }));
-      r.perfil = p && { id: p.id, nome: p.nome, origem: p.origem.tipo === 'codigo' ? { tipo: 'codigo', ref: '' } : p.origem, skill: p.skill, cenario: p.cenario, proprio: p.proprio, combate: p.combate, rageLida: p.rageLida, nivel: p.nivel, objetivo: p.objetivo, filtros: p.filtros, jogo: p.jogo, avisos: p.avisos, pecas: p.pecas, mudancas: p.mudancas.map((m) => ({ quando: m.quando, texto: m.texto })), atualizado: p.atualizado };
+      r.perfil = p && { id: p.id, nome: p.nome, origem: p.origem.tipo === 'codigo' ? { tipo: 'codigo', ref: '' } : p.origem, skill: p.skill, cenario: p.cenario, proprio: p.proprio, combate: p.combate, marks: this.vistaMark(p.codigo).marks, rageLida: p.rageLida, nivel: p.nivel, objetivo: p.objetivo, filtros: p.filtros, jogo: p.jogo, avisos: p.avisos, pecas: p.pecas, mudancas: p.mudancas.map((m) => ({ quando: m.quando, texto: m.texto })), atualizado: p.atualizado };
       r.falta = this.falta();
       r.minha = this.minha;
       r.conjuntos = this.sets;
@@ -185,8 +187,12 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
 
   // ---------- conta da minha build ----------
   private sessao(p: PerfilSalvo): Sessao {
-    return { codigo: p.codigo, pecas: { ...p.pecas }, nivel: p.nivel, skills: structuredClone(this.porCima(p)), cenario: p.cenario, proprio: p.proprio, combate: p.combate, manual: p.skill };
+    return { codigo: this.base(p.codigo, p.combate), pecas: { ...p.pecas }, nivel: p.nivel, skills: structuredClone(this.porCima(p)), cenario: p.cenario, proprio: p.proprio, combate: semId(p.combate), manual: p.skill };
   }
+  private semMarks = { de: '', fica: '', marks: [] as string[] };
+  private vistaMark(codigo: string): typeof this.semMarks { if (this.semMarks.de !== codigo) this.semMarks = { de: codigo, fica: semMark(codigo), marks: marksDe(codigo) }; return this.semMarks; }
+  /** Peça se compara pelo dano da habilidade em si. O bônus de uma Mark só existe em luta, e só entra quando a pessoa liga. */
+  private base(codigo: string, c?: Combate): string { return c?.mark ? codigo : this.vistaMark(codigo).fica; }
   /** O que entra depois de a build abrir: habilidades lidas da tela e suportes das que vêm de peça. */
   private porCima(p: PerfilSalvo): SkillSalva[] { return p.jogo ? [...suportesDados(p.jogo).filter((x) => !p.skills.some((y) => y.en === x.en)), ...p.skills] : p.skills; }
   /** A pessoa copiou do jogo uma habilidade que uma peça ou passiva já concede: na conta só existe a concedida, com os suportes da cópia. */
@@ -681,7 +687,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const s = l.filter((x) => x.valores['dps'] > 0).sort((a, b) => b.valores['dps'] - a.valores['dps'])[0], minha = s && this.resumo?.skills.find((x) => x.gema === s.en && (x.jogo ?? 0) > 0);
     if (!minha) return '';
     const N = (x: number): string => Math.round(x).toLocaleString('pt-BR'), jogo = s.valores['dps'], conta = minha.jogo!, d = (conta / jogo - 1) * 100;
-    return Math.abs(d) < 10 ? ` O DPS de ${minha.pt} bate com o do jogo.` : ` Em ${minha.pt}, o jogo mostra ${N(jogo)} de DPS e a conta dá ${N(conta)}. ${d > 0 ? 'Efeitos que só valem em luta, como uma Mark, entram na conta e não no painel. Se você não usa nenhum, confira' : 'Confira'} os suportes, o grau deles e as peças.`;
+    return Math.abs(d) < 10 ? ` O DPS de ${minha.pt} bate com o do jogo.` : ` Em ${minha.pt}, o jogo mostra ${N(jogo)} de DPS e a conta dá ${N(conta)}. ${this.perfil?.combate?.mark && d > 0 ? 'A Mark está contando no dano, e o painel do jogo não a mostra. Se não for isso, confira' : 'Confira'} os suportes, o grau deles e as peças.`;
   }
 
   // ---------- builds de referência ----------
@@ -780,7 +786,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     this.diz('ref');
     try {
       const p = this.perfil;
-      const r = await this.motorRef.conta<Resumo>({ codigo: c, pecas: {}, nivel: null, skills: [], cenario: p?.cenario ?? 'build', proprio: p?.proprio ?? {}, combate: p?.combate, manual: null }, 'abrir');
+      const r = await this.motorRef.conta<Resumo>({ codigo: p?.combate?.mark ? c : semMark(c), pecas: {}, nivel: null, skills: [], cenario: p?.cenario ?? 'build', proprio: p?.proprio ?? {}, combate: semId(p?.combate), manual: null }, 'abrir');
       if (vez === this.vezRef) this.resumoFase = r;
     } finally { if (vez === this.vezRef) { this.calculandoFase = false; this.diz('ref'); } }
   }

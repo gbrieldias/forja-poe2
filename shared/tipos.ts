@@ -73,7 +73,7 @@ export interface SkillCalc {
 }
 /** Rage e cargas: quanto a build pode ter e quanto está valendo na conta */
 /** `s_…` são as situações da luta que a Forja conta (SITUACOES em suplemento.lua): só vêm quando a build tem uma linha que depende delas. */
-export interface EstadoCombate { id: `s_${string}` | 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness' | 'acertos' | 'archon'; nome: string; max: number; atual: number }
+export interface EstadoCombate { id: `s_${string}` | 'rage' | 'power' | 'frenzy' | 'endurance' | 'chamas' | 'ambush' | 'darkness' | 'acertos' | 'archon' | 'mark'; nome: string; max: number; atual: number }
 export type Combate = Partial<Record<EstadoCombate['id'], number>>;
 /** O DPS lido na tela do jogo e a Rage que o explica. Sem `rage`, nenhuma quantidade dá esse número. */
 export interface LeituraRage { en: string; lido: number; sem: number; cheia: number; max: number; rage?: number; conta?: number }
@@ -188,7 +188,7 @@ export interface Perfil {
   id: string; nome: string; origem: { tipo: 'ninja' | 'arquivo' | 'codigo' | 'jogo' | 'guia'; ref: string };
   /** só no personagem montado pela própria Forja */
   jogo?: Personagem;
-  skill: string | null; cenario: Cenario; proprio: Record<string, number | boolean>; combate?: Combate; nivel: number | null; objetivo: Objetivo;
+  skill: string | null; cenario: Cenario; proprio: Record<string, number | boolean>; combate?: Combate; /** Marks da build: só entram no dano com `combate.mark` */ marks?: string[]; nivel: number | null; objetivo: Objetivo;
   /** o que ficou de fora quando a build veio de um guia */
   avisos?: string[];
   /** a última Rage identificada pela tela do jogo */
