@@ -250,7 +250,7 @@ function mostra(porCima: boolean): void { const w = janela; if (!w || w.isDestro
 /** A lista fica pronta para "Trazer mais" por alguns minutos. Depois a página fecha: ninguém está vendo. */
 function deixa(): void { clearTimeout(fecha); fecha = setTimeout(() => { if (janela && !janela.isDestroyed() && !janela.isVisible() && !trazendo) janela.destroy(); }, 5 * 60_000); }
 /** `porCima`: a busca veio do painel, com o jogo aberto atrás. `fora`: abre no navegador comum. `so`: a lista vem sem a janela aparecer. */
-export async function abreMercado(url: string, porCima: boolean, fora: (u: string) => void, mais = false, so = false, porPreco = false): Promise<void> {
+export async function abreMercado(url: string, porCima: boolean, fora: (u: string) => void, mais = false, so = false, porPreco = false, aviso = ''): Promise<void> {
   if (!siteLiberado(url) || !paginaDoMercado(url)) throw new Error('Esse endereço não é do mercado oficial.');
   let w = janela;
   sumida = so; clearTimeout(fecha);
@@ -297,6 +297,7 @@ export async function abreMercado(url: string, porCima: boolean, fora: (u: strin
   if (!so && !w.isVisible() && w.webContents.getURL()) w.show();
   const abriu = pagina()!.loadURL(url).catch(() => undefined);
   await (so ? trazQuandoAbrir(porCima, pontos && !porPreco) : abriu);
+  if (aviso && pedido === url && naLista(pagina()?.getURL() ?? '')) diz(aviso);
 }
 /** Sai da frente sem fechar: a lista continua aberta para trazer mais. */
 export const escondeMercado = (): void => { if (janela && !janela.isDestroyed()) { janela.setAlwaysOnTop(false); janela.hide(); deixa(); } };

@@ -16,6 +16,9 @@ export function idDeBusca(h: string, especial = false): string { const t = tab.t
 /** O mesmo atributo em todos os tipos em que uma peça à venda pode trazê-lo: comum, fraturado, dessecrado ou criado. O comum vem primeiro. */
 export function idsDeBusca(h: string): string[] { const t = tab.tipos[h] ?? 'e'; return [...'efdc'].filter((x) => t.includes(x)).map((x) => `${TIPO[x]}.stat_${h}`); }
 
+/** O mesmo atributo em todos os tipos do site, runa e implícito também: a página copiada não diz de onde cada linha veio. */
+export function idsDaLinha(h: string): string[] { const t = tab.tipos[h] ?? 'e'; return [...'efdcrin'].filter((x) => t.includes(x)).map((x) => `${TIPO[x]}.stat_${h}`); }
+
 const NUM = /-?\d+(?:\.\d+)?/g;
 const molde = (t: string): string => t.replace(NUM, '#').replace(/\+(?=#)/g, '').toLowerCase();
 /** O site só conhece "increased" e "more": o contrário é o mesmo atributo com valor negativo. */

@@ -56,6 +56,20 @@ export function parecidos(liga: string, f: FiltroBusca): string {
   if (f.desde) poe('trade_filters', 'indexed', { option: f.desde });
   return link(liga, { status: { option: f.venda }, ...(f.nome ? { name: f.nome } : {}), ...(f.base ? { type: f.base } : {}), stats: [{ type: 'and', filters: e }, ...ou], filters });
 }
+/** Dois por cento para cada lado: cobre o arredondamento dos números grandes, e um número pequeno continua sendo só ele. */
+const rente = (v: number): Faixa => { const d = Math.max(0.01, Math.abs(v) * 0.02); return { min: Math.round((v - d) * 100) / 100, max: Math.round((v + d) * 100) / 100 }; };
+/**
+ * A pesquisa que acha uma peça só. O site não procura item raro pelo nome nem tem endereço para cada anúncio: a base e os valores exatos é que a separam das outras.
+ * Com quatro linhas ou mais, uma pode não bater: basta o site guardar um atributo de outro jeito para a peça sumir de uma busca que exige todos.
+ */
+export function soEsta(liga: string, p: { nome: string; base: string; rar: string; ilvl: number; corrompido: boolean }, linhas: { ids: string[]; valor: number | null }[]): string {
+  const f: unknown[] = [];
+  let n = 0;
+  for (const l of linhas) { if (!l.ids.length || f.length + l.ids.length > MAX_FILTROS) continue; n++; f.push(...l.ids.map((id) => ({ id, value: l.valor == null ? {} : rente(l.valor), disabled: false }))); }
+  const rar = ({ RARE: 'rare', MAGIC: 'magic', NORMAL: 'normal', UNIQUE: 'unique' } as Record<string, string>)[p.rar], unico = p.rar === 'UNIQUE';
+  return link(liga, { status: { option: 'available' }, ...(unico && p.nome ? { name: p.nome } : {}), type: p.base, stats: [{ type: 'and', filters: [] }, ...(n ? [{ type: 'count', value: { min: n > 3 ? n - 1 : n }, filters: f }] : [])],
+    filters: { type_filters: { filters: { ...(rar ? { rarity: { option: rar } } : {}), ...(n < 3 && !unico && p.ilvl > 0 ? { ilvl: { min: p.ilvl, max: p.ilvl } } : {}) } }, misc_filters: { filters: { corrupted: { option: String(p.corrompido) } } } } });
+}
 /**
  * O teto de preço em qualquer moeda. Pedir "até 2 Divine Orbs" à loja só acha quem anunciou em Divine Orb e esconde o que é mais barato em Chaos Orb;
  * sem a moeda, ela compara pelo valor em Exalted Orb. Sem cotação, resta a moeda pedida.

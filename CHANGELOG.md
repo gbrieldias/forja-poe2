@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.24.2 (29/12/2026)
+
+- **Ver esta peça no mercado** (`mercado.peca`): na comparação de Melhorar equipamento e em cada anúncio da busca de preço. Abre a janela do mercado com uma pesquisa feita da base e dos valores da peça; a compra é da pessoa, no site. Antes só dava para voltar à lista inteira.
+- "Voltar aos anúncios" virou "Todos os anúncios", na linha de baixo do cartão.
+
 ## 0.24.1 (29/12/2026)
 
 - **Guia de farm, só dados:** zona corrompida da Weylin Acropolis em Expedition e Abyss, chefe do mapa primeiro no Rite of the Nameless, e o motivo do Vaal Temple com a medição do Fubgun.

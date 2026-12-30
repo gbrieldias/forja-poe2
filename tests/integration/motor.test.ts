@@ -94,6 +94,15 @@ test('preço lista os atributos que dão para procurar', async () => {
   assert.ok(p.props.some((x) => x.id === 'pdps' && x.valor > 0));
   assert.match((await f.precoLink({ filtro: { props: [], linhas: [{ ids: p.linhas[0].ids, min: 1, max: null }], categoria: null, base: '', raridade: 'any', nome: '', numeros: [], identificado: '', corrupted: '', mirrored: '', sanctified: '', venda: 'securable', moeda: '', desde: '' } })).link, /^https:\/\/pathofexile2\.com\/trade\/search\/poe2\//);
 });
+test('a peça vira uma pesquisa só dela', async () => {
+  const t = await f.atual('Weapon 1'), p = await f.preco(t.raw!), u = await f.linkDaPeca(t.raw!);
+  const q = JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { type: string; stats: { type: string; filters: { id: string; value: { min?: number; max?: number } }[] }[] };
+  assert.equal(q.type, p.item!.base);
+  const g = q.stats.find((x) => x.type === 'count')!;
+  // cada linha que o site conhece está lá, com o valor da peça dentro da faixa
+  const dentro = p.linhas.filter((l) => g.filters.some((x) => x.id.endsWith(`stat_${l.id}`) && (l.valor == null || (x.value.min! <= l.valor && x.value.max! >= l.valor))));
+  assert.ok(p.linhas.length > 0 && dentro.length >= Math.min(4, p.linhas.length));
+});
 test('trocar as runas dá a mesma conta que vestir a peça, e não mexe na build', async () => {
   const r = await f.runas('', null), mede = async () => f.estado().resumo!.conta!.dps, antes = await mede();
   assert.equal(r.slot, r.lugares[0]);
