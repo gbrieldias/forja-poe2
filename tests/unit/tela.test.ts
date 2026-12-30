@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { doPainel, fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../shared/tela';
+import { naLuta, doPainel, fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../shared/tela';
 import { impacto } from '../../shared/impacto';
 import { variacoes } from '../../shared/objetivos';
 import { valida } from '../../shared/validadores';
@@ -39,6 +39,11 @@ test('a porcentagem da troca é a do número que a pessoa vê, e a do inimigo ap
   assert.equal(impacto(peloJogo(a), peloJogo(c(53702, 44000)), {} as never).numeros.some((x) => x.id === 'inimigo'), false);
   assert.equal(julgaPeloJogo(a, [n], 'boss'), false); assert.equal(julgaPeloJogo(c(100, 1000, 900), [n], 'build'), false); assert.equal(julgaPeloJogo(a, [{ ...n, jogo: undefined }], 'build'), false);
   const parada = { ...n, dps: 0, jogo: undefined } as Conta; assert.equal(julgaPeloJogo(a, [parada], 'build'), true); assert.equal(variacoes(peloJogo(a), peloJogo(parada)).dps, -100);
+});
+test('o segundo número só existe quando o painel do jogo escreve outro', () => {
+  const j = { dps: 200, medio: 1, velocidade: 1 };
+  assert.equal(naLuta({ ...j, painel: 100 }), 200); assert.equal(naLuta(j), null); assert.equal(naLuta({ ...j, painel: 200.1 }), null); assert.equal(naLuta(undefined), null);
+  assert.equal(naTela({ dps: 1, jogo: { ...j, painel: 100, noPainel: { medio: 10, velocidade: 2 } } } as unknown as Conta, 1.5).jogo!.noPainel!.medio, 15);
 });
 test('com Ambush, ou em habilidade que o jogo mostra por uso, a comparação é com o número do painel', () => {
   const s = { gema: 'Shadow Assault', jogo: 200, painel: 100 }; assert.equal(doPainel(s), 100); assert.equal(doPainel({ jogo: 200 }), 200);

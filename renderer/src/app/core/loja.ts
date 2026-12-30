@@ -2,6 +2,7 @@ import { CENARIOS } from '../../../../shared/constantes';
 import { OBJETIVO } from '../../../../shared/objetivos';
 import { computed, Injectable, signal } from '@angular/core';
 import { diferencas } from '../../../../shared/diferencas';
+import { naLuta } from '../../../../shared/tela';
 import type { Api, DadosArvore, Estado, ItemCopiado, Nome, Ponte, PrecosCopiados } from '../../../../shared/tipos';
 
 declare global { interface Window { forja: Ponte } }
@@ -20,9 +21,18 @@ export class Loja {
   readonly resumo = computed(() => this.tudo()?.resumo ?? null);
   readonly conta = computed(() => this.tudo()?.resumo?.conta ?? null);
   /** O número que a tela do jogo mostra; sem ele, o da conta contra o inimigo escolhido. */
-  readonly dps = computed(() => { const c = this.conta(); return c ? (c.jogo?.dps ?? c.dps) : 0; });
+  readonly dps = computed(() => { const c = this.conta(); return c ? (c.jogo ? c.jogo.painel ?? c.jogo.dps : c.dps) : 0; });
+  /** O DPS com Ambush e o resto do que a pessoa marcou, que o painel do jogo não conta. null quando é o mesmo número. */
+  readonly naLuta = computed(() => naLuta(this.conta()?.jogo));
+  /** Habilidade de recarga conta por uso também na luta. */
+  readonly unidadeLuta = computed(() => (this.conta()?.modo === 'uso' ? 'por uso' : 'DPS'));
+  readonly porQueLuta = computed(() => 'O número em destaque é o do painel do jogo, que não conta Ambush, estado do inimigo nem a velocidade do Crescendo.' + (this.conta()?.jogo?.painelUso && this.conta()?.modo !== 'uso' ? ' Nesta habilidade ele mostra o dano de um uso, e o da luta é por segundo.' : ''));
+  /** O número de onde partem as comparações e os cálculos extras: com tudo o que a pessoa marcou. */
+  readonly base = computed(() => this.naLuta() ?? this.dps());
+  /** Como chamar o DPS das comparações, que é o da `base`. */
+  readonly nomeBase = computed(() => (this.naLuta() == null ? 'DPS no jogo' : 'DPS na luta'));
   /** A explosão do Herald of Chayula e a do Engulf in Darkness são dano de uma vez, e não podem passar por DPS. */
-  readonly unidade = computed(() => (this.conta()?.estimativa?.tipo === 'herald' || this.skill()?.gema === 'Engulf in Darkness' ? 'por explosão' : 'DPS'));
+  readonly unidade = computed(() => (this.conta()?.estimativa?.tipo === 'herald' || this.skill()?.gema === 'Engulf in Darkness' ? 'por explosão' : this.conta()?.jogo?.painelUso || this.conta()?.modo === 'uso' ? 'por uso' : 'DPS'));
   readonly rage = computed(() => (this.conta()?.dps ? this.resumo()?.estados?.find((x) => x.id === 'rage') : undefined) ?? null);
   /** O DPS que o jogo mostrou para a habilidade da conta, com o que a conta dá, enquanto os dois estão longe demais. */
   readonly naoBate = computed(() => { const g = this.skill()?.gema, t = g ? this.e().perfil?.tela?.[g] : undefined; return t?.longe ? { jogo: t.dps, conta: t.longe } : null; });

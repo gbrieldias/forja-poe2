@@ -6,6 +6,8 @@ const LONGE = 1.5;
 export const fatorTela = (jogo: number, conta: number): number | null => { const f = jogo / conta; return conta > 0 && f >= 1 / LONGE && f <= LONGE ? f : null; };
 /** O número que o painel do jogo escreveria: em geral é o DPS da conta; com Ambush, ou em habilidade que o jogo mostra por uso, é outro. */
 export const doPainel = (s: { jogo?: number | null; painel?: number }): number => s.painel ?? s.jogo ?? 0;
+/** O DPS com tudo o que a pessoa marcou, quando o painel do jogo escreve outro número. Sem diferença, não há segundo número para mostrar. */
+export const naLuta = (j?: Conta['jogo']): number | null => (j?.painel && Math.abs(j.painel / j.dps - 1) > 0.001 ? j.dps : null);
 /**
  * Cada conta nova confere de novo o que o jogo mostrou. Longe demais, o número fica marcado e a tela avisa enquanto durar;
  * quando a peça ou o suporte que faltava entra, a conta passa a partir do número do jogo. `fechou`: habilidades cujo nível lido
@@ -24,8 +26,8 @@ export function revisaTela(tela: Record<string, DpsTela>, skills: { gema: string
 export const gemaDoId = (id: string): string => id.replace(/#\d+$/, '');
 export function naTela(c: Conta, f?: number): Conta {
   if (!f || !c.jogo) return c;
-  const { semRage, comRage, luta, painel } = c.jogo;
-  return { ...c, jogo: { ...c.jogo, dps: c.jogo.dps * f, medio: c.jogo.medio * f, ...(painel != null ? { painel: painel * f } : {}), ...(semRage != null ? { semRage: semRage * f } : {}), ...(comRage != null ? { comRage: comRage * f } : {}), ...(luta != null ? { luta: luta * f } : {}), fator: f } };
+  const { semRage, comRage, luta, painel, noPainel } = c.jogo;
+  return { ...c, jogo: { ...c.jogo, dps: c.jogo.dps * f, medio: c.jogo.medio * f, ...(painel != null ? { painel: painel * f } : {}), ...(noPainel ? { noPainel: { ...noPainel, medio: noPainel.medio * f } } : {}), ...(semRage != null ? { semRage: semRage * f } : {}), ...(comRage != null ? { comRage: comRage * f } : {}), ...(luta != null ? { luta: luta * f } : {}), fator: f } };
 }
 export function resumoNaTela<T extends Resumo>(r: T, tela: Record<string, DpsTela> = {}): T {
   if (!Object.keys(tela).length) return r;

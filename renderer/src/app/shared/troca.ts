@@ -36,7 +36,7 @@ export class Troca {
   readonly comp = input.required<Comparacao>(); readonly op = input.required<Comparacao['op'][number]>();
   readonly preco = input<{ n: string; v: number } | null>(null);
   protected readonly nomeLugar = nomeLugar; protected readonly tom = tom;
-  protected readonly medida = computed(() => principalDe(this.loja.objetivo(), this.comp().antes));
+  protected readonly medida = computed(() => principalDe(this.loja.objetivo(), this.comp().antes, this.loja.naLuta() == null ? 'DPS' : 'DPS na luta'));
   protected readonly objetivo = computed(() => nomeObjetivo(this.loja.objetivo()));
   protected readonly varias = computed(() => Object.values(this.loja.objetivo().pesos).filter(Boolean).length > 1);
   protected readonly quebra = computed(() => this.op().veredito.quebra.filter((q) => !jaDitoNoImpacto(q)));

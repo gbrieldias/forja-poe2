@@ -414,7 +414,7 @@ local function noJogo(gi, modo, slot, novo, vazio, luta)
 end
 
 -- O que o painel do jogo escreve, quando não é o DPS da Forja: ele não conta o Ambush nem o estado do inimigo, e em algumas habilidades
--- mostra o dano de um uso. `l`: { grupo, modo, jogo }. Devolve um { v, uso } por habilidade, ou false quando os dois são o mesmo número.
+-- mostra o dano de um uso. `l`: { grupo, modo, jogo }. Devolve um { v, uso, j } por habilidade, com `j` a conta inteira que o painel mostra, ou false quando os dois são o mesmo número.
 local function noPainel(l)
   local tab, era, sit, muda, volta = build.configTab, { nosso.ambush, nosso.sit }, {}, nosso.ambush, {}
   for k, v in pairs(nosso.sit) do sit[k] = v end
@@ -439,7 +439,7 @@ local function noPainel(l)
       local j = noJogo(x[1], x[2])
       if j then
         local v = j.porUso and j.medio or j.dps
-        if v > 0 and (j.porUso or math.abs(v / x[3].dps - 1) > 0.001) then r[i] = { v = v, uso = j.porUso } end
+        if v > 0 and (j.porUso or math.abs(v / x[3].dps - 1) > 0.001) then r[i] = { v = v, uso = j.porUso, j = j } end
       end
     end end
   end)
@@ -1348,7 +1348,10 @@ function F.conta(a)
   end
   if r.jogo and r.jogo.dps > 0 then
     local x = noPainel({ { gi, r.modo, r.jogo } })[1]
-    if x then r.jogo.painel, r.jogo.painelUso = x.v, x.uso end
+    if x then
+      r.jogo.painel, r.jogo.painelUso = x.v, x.uso
+      r.jogo.noPainel = { medio = x.j.medio, velocidade = x.j.velocidade, critico = x.j.critico, multi = x.j.multi, faixa = x.j.faixa }
+    end
   end
   r.ambush = ambushDe(gi)
   -- quanto a Rage pesa: sem ela e com ela cheia

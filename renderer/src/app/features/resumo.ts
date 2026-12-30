@@ -33,33 +33,31 @@ function numeros(l: Loja): { defesa: Linha[]; res: Linha[] } {
 }
 @Component({
   selector: 'f-dano-skills', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, NumPipe],
-  template: `@for (s of dano(); track s.id) { <button [class.usa]="s.id === loja.resumo()!.usar" [title]="'Calcular com ' + s.pt" (click)="loja.tenta('build.ajusta', { skill: s.id })"><f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="26" /><span class="corta">{{ s.pt }}@if (s.estimativa) { <small class="fraco">&ngsp;{{ s.modo === 'uso' ? 'estimativa, por explosão' : 'estimativa' }}</small> } @else if (s.gema === 'Engulf in Darkness') { <small class="fraco">&ngsp;por explosão</small> }</span><i><b [style.width.%]="(s.v / dano()[0].v) * 100"></b></i><span class="num">{{ s.v | num }}</span></button> } @empty { <p class="fraco">{{ loja.semConta('Nenhuma habilidade desta build causa dano.') }}</p> }`,
+  template: `@for (s of dano(); track s.id) { <button [class.usa]="s.id === loja.resumo()!.usar" [title]="'Calcular com ' + s.pt" (click)="loja.tenta('build.ajusta', { skill: s.id })"><f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="26" /><span class="corta">{{ s.pt }}@if (s.estimativa) { <small class="fraco">&ngsp;{{ s.modo === 'uso' ? 'estimativa, por explosão' : 'estimativa' }}</small> } @else if (s.gema === 'Engulf in Darkness') { <small class="fraco">&ngsp;por explosão</small> } @else if (s.painelUso) { <small class="fraco">&ngsp;por uso</small> }</span><i><b [style.width.%]="(s.v / dano()[0].v) * 100"></b></i><span class="num">{{ s.v | num }}</span></button> } @empty { <p class="fraco">{{ loja.semConta('Nenhuma habilidade desta build causa dano.') }}</p> }`,
   styles: `:host { display: grid; } button { display: grid; grid-template-columns: 26px minmax(0, 1fr) 64px 82px; gap: 10px; align-items: center; min-height: 34px; padding: 0 6px; margin: 0 -6px; background: none; border: 0; border-radius: 4px; text-align: left; &:hover { background: var(--passa); } } i { height: 5px; border-radius: 3px; background: var(--campo); overflow: hidden; } b { display: block; height: 100%; background: var(--ouro-escuro); } .num { text-align: right; } .usa { color: var(--titulo); font-weight: 600; b { background: var(--ouro); } .num { color: var(--ouro-claro); } }`,
 })
 export class DanoSkills {
   protected readonly loja = inject(Loja);
   readonly max = input(8);
-  protected readonly dano = computed(() => (this.loja.resumo()?.skills ?? []).map((s) => ({ ...s, v: s.jogo ?? s.dps })).filter((s) => s.v > 0).sort((a, b) => b.v - a.v).slice(0, this.max()));
+  protected readonly dano = computed(() => (this.loja.resumo()?.skills ?? []).map((s) => ({ ...s, v: s.jogo ? doPainel(s) : s.dps })).filter((s) => s.v > 0).sort((a, b) => b.v - a.v).slice(0, this.max()));
 }
 /** O que a pessoa pode mudar na conta: flames, Ambush, Rage, cargas e situações da luta. O Path of Building começa com tudo em zero. */
 @Component({
   selector: 'f-combate', changeDetection: ChangeDetectionStrategy.OnPush, imports: [NumPipe, QuandoPipe],
-  template: `@if (l().length || escondidas()) { <section [class.quadro]="!mini()"><header><h2>Variáveis do dano</h2>@if (loja.conta()?.dps) { <span class="aux num">{{ loja.skill()?.pt }}: <b>{{ loja.dps() | num }}</b> {{ loja.unidade() }}</span> }</header>
+  template: `@if (l().length || escondidas()) { <section [class.quadro]="!mini()"><header><h2>Variáveis do dano</h2>@if (loja.conta()?.dps) { <span class="aux num">{{ loja.skill()?.pt }}: <b>{{ loja.dps() | num }}</b> {{ loja.unidade() }}@if (loja.naLuta(); as v) {, na luta <b>{{ v | num }}</b> }</span> }</header>
     <p class="aux">Mude aqui o que vale na conta. Todas as habilidades são refeitas na hora.</p>
     <div class="campos">@for (x of l(); track x.id) { @if (x.max === 1) { <label class="liga"><input type="checkbox" [checked]="!!x.atual" [disabled]="!!loja.e().calculando" (change)="vale(x, x.atual ? 0 : 1)"><span>{{ x.nome }}</span></label> } @else { <label [class.zero]="!x.atual"><span>{{ x.nome }}</span><input type="number" min="0" [max]="x.max" [value]="x.atual" [disabled]="!!loja.e().calculando" (change)="poe(x, $any($event.target))">@if (comMax(x)) { <span class="num">de {{ x.max }}</span> }@if (comMax(x) && x.atual < x.max) { <button class="leve" type="button" [disabled]="!!loja.e().calculando" (click)="vale(x, x.max)">Usar o máximo</button> }</label> } }
     @if (escondidas()) { <button class="leve" type="button" [attr.aria-expanded]="todas()" (click)="todas.set(!todas())">{{ todas() ? 'Mostrar menos' : 'Mostrar mais ' + escondidas() }}</button> }</div>
-    @if (painel(); as v) { <p class="aux">O painel do jogo não conta Ambush, estado do inimigo nem a velocidade do Crescendo. Lá deve aparecer <b class="num">{{ v | num }}</b>{{ loja.conta()!.jogo!.painelUso ? ' de dano por uso' : ' de DPS' }}.</p> }
+    @if (loja.naLuta(); as v) { <p class="aux">{{ loja.porQueLuta() }} Na luta, com tudo o que está marcado aqui: <b class="num">{{ v | num }}</b> {{ loja.unidadeLuta() }}.</p> }
     @if (temSituacao()) { <p class="aux">Marque o que vale na sua luta. Só aparece o que alguma linha desta build usa, e o que está em zero ou desmarcado não conta. Parte dessas linhas o Path of Building não lê: a conta delas é da Forja.</p> }
     @if (loja.conta()?.jogo?.deLuta; as l) { <p class="num">O DPS no jogo não conta o que veio ligado na build e só vale em luta ({{ l.join(', ') }}). Com isso, <b>{{ loja.conta()!.jogo!.luta ?? 0 | num }}</b>.@if (cargas().length) { <br><button class="leve rente" type="button" [disabled]="!!loja.e().calculando" (click)="contaCargas()">Contar {{ nomes() }}</button> }</p> }
-    @if (loja.rage(); as g) { @if (loja.conta()?.jogo?.comRage; as cheia) { <p class="num">Sem Rage <b>{{ loja.conta()!.jogo!.semRage ?? 0 | num }}</b>, com ela cheia <b>{{ cheia | num }}</b> de DPS no jogo.</p> }
+    @if (loja.rage(); as g) { @if (loja.conta()?.jogo?.comRage; as cheia) { <p class="num">Sem Rage <b>{{ loja.conta()!.jogo!.semRage ?? 0 | num }}</b>, com ela cheia <b>{{ cheia | num }}</b> de {{ loja.nomeBase() }}.</p> }
       @if (lida(); as x) { <p class="aux">Rage identificada pela tela do jogo {{ x.quando | quando }}.</p> } @else { <p class="aux" [class.alerta]="!g.atual">{{ g.atual ? '' : 'A conta está sem Rage. ' }}Para a Forja identificar a sua, abra a tela de habilidades no jogo e aperte {{ loja.aj().teclas.ler || 'a tecla de ler a tela, que você escolhe em Painéis no jogo' }}.</p> } }</section> }`,
   styles: `:host { display: block; &:empty { display: none; } } section:not(.quadro) > header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; } section:not(.quadro) h2 { font-size: 15px; } .campos { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; margin: 8px 0; } label { display: flex; align-items: center; gap: 7px; font-size: 13px; } label > span:first-child { color: var(--fraco); } input { width: 58px; min-height: 26px; } .liga input { width: 17px; min-height: 0; } p { margin: 4px 0 0; } b { color: var(--titulo); }`,
 })
 export class Combate {
   protected readonly loja = inject(Loja);
   readonly mini = input(false);
-  /** Só quando o número do jogo é outro. */
-  protected readonly painel = computed(() => { const j = this.loja.conta()?.jogo; return j?.painel && Math.abs(j.painel / j.dps - 1) > 0.001 ? j.painel : null; });
   protected readonly todas = signal(false);
   private readonly tudo = computed(() => (this.loja.conta()?.dps ? [...(this.loja.resumo()?.estados ?? [])] : []).sort((a, b) => Number(SEMPRE.includes(b.id)) - Number(SEMPRE.includes(a.id))));
   /** Carga em zero começa escondida no modo simples: a maioria das builds não junta nenhuma. */
@@ -128,10 +126,11 @@ const TIPO: Record<string, string> = { Physical: 'Físico', Fire: 'Fogo', Cold: 
     <nav class="abas" role="tablist" aria-label="Dano da habilidade"><button role="tab" [attr.aria-selected]="!extra()" (click)="extra.set(false)">No jogo</button><button role="tab" [attr.aria-selected]="extra()" (click)="extra.set(true)">Cálculos extras</button></nav>
     @if (!extra()) {
       <dl class="par num">@for (x of jogo(); track x[0]) { <dt>{{ x[0] }}</dt><dd>{{ x[1] }}</dd> }</dl>
-      @if (ativos(); as t) { <p class="aux">Contando {{ t }}, como você marcou em Variáveis do dano.</p> }
+      @if (loja.naLuta()) { <p class="aux">{{ loja.porQueLuta() }}{{ ativos() ? ' Na luta entra o que você marcou em Variáveis do dano: ' + ativos() + '.' : '' }}</p> }
+      @else if (ativos(); as t) { <p class="aux">Contando {{ t }}, como você marcou em Variáveis do dano.</p> }
       @if (loja.conta()?.jogo?.golpes) { <p class="aux">Cada uso bate com as duas armas. O painel do jogo mostra a média dos dois golpes, e aqui é igual.</p> }
     } @else {
-      <p class="aux">Tudo aqui parte de {{ loja.dps() | num }}, o número da aba No jogo, e não muda ele.</p>
+      <p class="aux">Tudo aqui parte de {{ loja.base() | num }}, o {{ loja.naLuta() ? 'DPS na luta' : 'número' }} da aba No jogo, e não muda ele.</p>
       @if (falhou()) { <p class="alerta">{{ falhou() }}</p> } @else if (!vem()) { <p class="fraco">Calculando contra cada inimigo.</p> }
       @if (vem(); as v) { @if (v.inimigos.length) { <h3>Contra cada inimigo</h3>@if (c.jogo?.golpes) { <p class="aux">Já com os golpes das duas armas.</p> }<dl class="par num">@for (x of v.inimigos; track x.id) { <dt>{{ x.nome }}</dt><dd>{{ x.dps | num }}</dd> }</dl> } }
       @if (linhas().length) { <h3>Desta habilidade</h3><dl class="par num">@for (x of linhas(); track x[0]) { <dt>{{ x[0] }}@if (x[2]) { <small class="aux">{{ x[2] }}</small> }</dt><dd>{{ x[1] }}</dd> }</dl> }
@@ -157,12 +156,12 @@ export class Dano {
     });
   }
   protected readonly jogo = computed((): [string, string][] => {
-    const c = this.loja.conta(), s = this.loja.skill(), j = c?.jogo;
+    const c = this.loja.conta(), s = this.loja.skill(), v = this.loja.naLuta(), j = c?.jogo && { ...c.jogo, ...(v != null ? c.jogo.noPainel : {}) };
     if (!c || !s) return [];
     const uso = c.modo === 'uso' || !!c.estimativa && c.estimativa.tipo !== 'archon';
     return [
       ['Nível', num(s.nivel)], ...(s.qualidade ? [['Qualidade', num(s.qualidade) + '%'] as [string, string]] : []),
-      [uso ? 'Dano por uso' : 'DPS', num(this.loja.dps())], ...(j?.painel && Math.abs(j.painel / j.dps - 1) > 0.001 ? [['No painel do jogo', num(j.painel) + (j.painelUso ? ' por uso' : '')] as [string, string]] : []), ...(j?.medio ? [['Dano médio por golpe', num(j.medio)] as [string, string]] : []),
+      [uso || j?.painelUso ? 'Dano por uso' : 'DPS', num(this.loja.dps())], ...(v != null ? [['Na luta', num(v) + ' ' + this.loja.unidadeLuta()] as [string, string]] : []), ...(j?.medio ? [['Dano médio por golpe', num(j.medio)] as [string, string]] : []),
       ...(j?.faixa ?? []).map((x): [string, string] => [TIPO[x.t] ?? x.t, `${num(x.min)} a ${num(x.max)}`]),
       ...(j?.velocidade ? [['Usos por segundo', num(j.velocidade, 2)] as [string, string]] : []), ...(j?.critico ? [['Chance de crítico', num(j.critico, 2) + '%'] as [string, string]] : []), ...(j?.multi ? [['Dano do crítico', num(j.multi * 100) + '%'] as [string, string]] : []),
     ];
@@ -170,7 +169,7 @@ export class Dano {
   protected readonly ativos = computed(() => { const c = this.loja.e().perfil?.combate as Record<string, number> | undefined; return (this.loja.resumo()?.estados ?? []).filter((x) => x.atual > 0 && (c?.[x.id] ?? 0) > 0).map((x) => (x.max === 1 ? x.nome : `${x.nome} ${x.atual}`)).join(', '); });
   /** Cada linha: nome, valor e o que ele quer dizer. Só entra o que esta habilidade tem. */
   protected readonly linhas = computed((): [string, string, string][] => {
-    const c = this.loja.conta(), d = this.loja.dps(), l: [string, string, string][] = [];
+    const c = this.loja.conta(), d = this.loja.base(), l: [string, string, string][] = [];
     if (!c) return l;
     const a = c.alcance ?? {}, j = c.jogo, n = (x: number): string => num(x, Number.isInteger(x) ? 0 : 1), of = c.of;
     // dano contínuo não se soma por projétil
@@ -238,7 +237,7 @@ export class SeletorConjuntos { protected readonly loja = inject(Loja); protecte
     @let r = loja.resumo(); @let c = loja.conta(); @let p = loja.e().perfil;
     <div class="alto">
       @if (c && loja.skill(); as s) { <f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="40" /> }
-      <div class="dano">@if (c) { <strong class="num">{{ loja.dps() | num }}</strong><span class="fraco">{{ loja.unidade() }} com {{ loja.skill()?.pt }}</span> } @else if (r || loja.e().calculando || loja.e().erro) { <span class="fraco">{{ loja.semConta('Nenhuma habilidade que causa dano nesta build.') }}</span> }</div>
+      <div class="dano">@if (c) { <strong class="num">{{ loja.dps() | num }}</strong><span class="fraco">{{ loja.unidade() }} com {{ loja.skill()?.pt }}@if (loja.naLuta(); as v) {, na luta {{ v | num }} {{ loja.unidadeLuta() }} }</span> } @else if (r || loja.e().calculando || loja.e().erro) { <span class="fraco">{{ loja.semConta('Nenhuma habilidade que causa dano nesta build.') }}</span> }</div>
       <select aria-label="Habilidade calculada" [disabled]="!r" (change)="loja.tenta('build.ajusta', { skill: $any($event.target).value || null })"><option value="" [selected]="!p?.skill">Habilidade automática</option>@for (s of r?.skills; track s.id) { <option [value]="s.id" [selected]="p?.skill === s.id">{{ s.pt }}{{ s.estimativa ? ' (estimativa)' : '' }}</option> }</select>
       <select aria-label="Contra quem" (change)="cenario($any($event.target).value)">@for (x of cenarios; track x.id) { <option [value]="x.id" [selected]="p?.cenario === x.id">{{ x.nome }}</option> }</select>
     </div>
@@ -293,7 +292,7 @@ export class VistaGeral {
         <div class="pilha">
           @if (!p.jogo) { <section class="quadro"><header><h2>Conjuntos do Path of Building</h2></header><f-conjuntos /></section> }
           <section class="quadro"><header><h2 class="corta gn">{{ ref ? ref.nome : 'Build de referência' }}</h2>@if (ref) { <a class="leve" routerLink="/diferencas">Diferenças</a> }</header>
-            @if (ref) { <div class="fila fs"><f-fase />@if (loja.e().resumoFase?.conta; as k) { @if (c && k.dps > 0) { @let meu = loja.dps() / (c.jogo?.fator ?? 1); <span class="num fraco">você tem <span [class]="tom(meu - (k.jogo?.dps ?? k.dps))">{{ (meu / (k.jogo?.dps ?? k.dps) - 1) * 100 | pct: 0 }}</span> do DPS dela</span> } }</div><f-prioridades [max]="9" /> }
+            @if (ref) { <div class="fila fs"><f-fase />@if (loja.e().resumoFase?.conta; as k) { @if (c && k.dps > 0) { @let meu = loja.base() / (c.jogo?.fator ?? 1); <span class="num fraco">você tem <span [class]="tom(meu - (k.jogo?.dps ?? k.dps))">{{ (meu / (k.jogo?.dps ?? k.dps) - 1) * 100 | pct: 0 }}</span> do DPS dela</span> } }</div><f-prioridades [max]="9" /> }
             @else { <div class="vazio"><p>Escolha um guia ou a build de outra pessoa. A Forja compara com a sua e mostra o que falta, do mais importante para o menos.</p><a class="bt" routerLink="/referencia">Escolher referência</a></div> }</section>
         </div>
       </div>

@@ -13,15 +13,15 @@ import { Loja } from './loja';
 export interface Cand { id: string; slot: string; media: Media | null; c: Comparacao; ganho: number; dano: number; vida: number; divine: number | null; troca: string; velho: boolean }
 export interface Feita { chave: string; testados: number; quebram: number; resist: number; semPreco: number; erro: string; a: AnaliseSlot | null }
 export type OrdemCand = 'build' | 'preco' | 'dps' | 'pct' | 'vida' | 'equilibrio' | 'barato';
-export const ORDENS: [OrdemCand, string][] = [['build', 'Melhor para a build'], ['preco', 'Vale o preço'], ['dps', 'Maior DPS no jogo'], ['pct', 'Maior ganho de dano (%)'], ['vida', 'Mais sobrevivência'], ['equilibrio', 'Dano e defesa juntos'], ['barato', 'Menor preço']];
+export const ORDENS: [OrdemCand, string][] = [['build', 'Melhor para a build'], ['preco', 'Vale o preço'], ['dps', 'Maior DPS'], ['pct', 'Maior ganho de dano (%)'], ['vida', 'Mais sobrevivência'], ['equilibrio', 'Dano e defesa juntos'], ['barato', 'Menor preço']];
 const VAZIA: EstadoBusca = { etapa: '', achados: 0, feitos: 0, repetidos: 0, velhos: 0, fora: [], itens: [], semOrdem: false };
 export const dpsDe = (c: Conta): number => c.jogo?.dps ?? c.dps;
 /** Nomes curtos, para o alto das colunas. */
 export const CURTO: Partial<Record<Medida, string>> = { dps: 'DPS', medio: 'Dano por uso', rajada: 'Rajada', ambush: 'Ambush', continuo: 'Dano contínuo', outras: 'Outras habilidades', velocidade: 'Usos/s', critico: 'Crítico', multcritico: 'Mult. crítico', ehp: 'EHP', golpe: 'Maior golpe', escudo: 'Escudo', bloqueio: 'Bloqueio', fogo: 'Fogo', frio: 'Frio', raio: 'Raio', caos: 'Caos', sustento: 'Mana/s', regenera: 'Vida/s', movimento: 'Movimento', raridade: 'Raridade' };
 /** O número que resume a build para quem escolheu este objetivo: o DPS que o jogo mostra ou a medida de maior peso. Build sem dano nenhum aparece pelo EHP. */
-export function principalDe(o: Objetivo, c: Conta): { id: Medida; nome: string; valor: (c: Conta) => string; texto: (c: Conta) => string; dif: (a: Conta, d: Conta) => string } {
+export function principalDe(o: Objetivo, c: Conta, dps = 'DPS'): { id: Medida; nome: string; valor: (c: Conta) => string; texto: (c: Conta) => string; dif: (a: Conta, d: Conta) => string } {
   const l = [...medidasDe(o)].sort((a, b) => (o.pesos[b.id] ?? 0) - (o.pesos[a.id] ?? 0)), seca = !(dpsDe(c) > 0), m = l.find((x) => x.id !== 'outras' && !(seca && x.grupo === 'Dano')) ?? medidasDe({ ...o, pesos: { ehp: 1 } })[0];
-  const nome = CURTO[m.id] ?? m.nome, le = m.id === 'dps' ? dpsDe : m.le, valor = (x: Conta) => (m.id === 'dps' ? num(le(x)) : casas(m, le(x)));
+  const nome = m.id === 'dps' ? dps : CURTO[m.id] ?? m.nome, le = m.id === 'dps' ? dpsDe : m.le, valor = (x: Conta) => (m.id === 'dps' ? num(le(x)) : casas(m, le(x)));
   return { id: m.id, nome, valor, texto: (x) => `${valor(x)} ${nome}`, dif: (a, d) => { const v = le(d) - le(a), z = (m.casas ?? 0) as 0 | 1 | 2; return Math.abs(v) < 0.5 / 10 ** z ? `${nome} igual` : `${sinal(v, z)}${m.unidade ?? ''} ${nome}`; } };
 }
 /** Peça do conjunto de armas que a habilidade não usa: o Path of Building conta sempre ligado o que ela concede, e no jogo isso depende de trocar de conjunto. */
@@ -95,7 +95,7 @@ export class Melhoria {
   /** O que uma troca piora daquilo que a pessoa pediu para melhorar. Escolher um pelo outro é com ela, então nunca vira recomendação. */
   troca(c: Comparacao): string {
     const o = c.op[0], v = o.veredito.medidas, x = this.loja.objetivo(), l = sacrifica(v, x), tela = l.some((m) => m.id === 'dps') ? 0 : caiNaTela(dpsDe(c.antes), dpsDe(o.novo), x);
-    return [...l.map((m) => `${m.nome} ${pct(v[m.id] ?? 0)}`), ...(tela ? [`DPS no jogo ${pct(tela)}`] : [])].join(', ');
+    return [...l.map((m) => `${m.nome} ${pct(v[m.id] ?? 0)}`), ...(tela ? [`${this.loja.nomeBase()} ${pct(tela)}`] : [])].join(', ');
   }
   emDivine(p: Comparacao['preco']): number | null { const t = p && this.loja.e().mercado?.porDivine[p[1]]; return !p ? null : p[1] === 'divine' ? p[0] : t ? p[0] / t : null; }
   private cand(id: string, slot: string, c: Comparacao, media: Media | null, velho = false): Cand {
