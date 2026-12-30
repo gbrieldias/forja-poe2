@@ -68,7 +68,7 @@ test('liga: a escolhida enquanto existe; depois, a temporária da vez, nunca Sta
 test('liga sem cotação vira erro, não preço zero', async () => {
   site(vale({ economyLeagues: [{ name: 'Nova', indexed: true }] }), vale({ lines: [] }));
   await assert.rejects(mercado(''), /ainda não tem cotação na liga Nova/);
-  site(vale({ economyLeagues: [] })); await assert.rejects(mercado(''), /não listou nenhuma liga/);
+  site(vale({ economyLeagues: [] })); await assert.rejects(mercado(''), /não trouxe nenhuma liga/);
 });
 test('preço: com uma lista fora do ar, a resposta é o erro e não "sem preço"; e o site não é martelado', async () => {
   site(diz(429));
