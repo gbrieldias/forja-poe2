@@ -1088,8 +1088,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
    */
   async rara(a: { slot: string; nivel: number; ganho: number; exige: string[]; fora: string[] }, o: Objetivo = this.perfil!.objetivo, so?: [number, number]): Promise<Alvo | null> {
     const vz = this.agora(), lisa = (await this.pergunta<{ raw: string }>('lisa', { slot: a.slot }, vz)).raw, vistos = new Set<string>(), mantem = await this.mantidas(a.slot);
-    // o implícito já vem com a base
-    const ficam = mantem.filter((x) => !/^(implicit|enchant)/.test(x.ids[0]));
+    // o implícito já vem com a base, e a habilidade concedida não ocupa lugar de prefixo nem de sufixo
+    const ficam = mantem.filter((x) => !/^(implicit|enchant|skill)/.test(x.ids[0]));
     const testa = async (linhas: string[]) => this.julgada(await this.pergunta<Cru>('comparar', { ...(await this.alvo(1, vz)), raw: [lisa, ...ficam.map((x) => x.t), ...linhas].join('\n'), slots: [a.slot] }, vz), o);
     const todos = await this.rendeTudo(a.slot, a.nivel, undefined, vz), nua = await testa([]), depois = nua.op[0]?.novo.ficha, resist: FaltaResist[] = [], segura: { x: Rende; g: number; min: string }[] = [];
     if (!depois) return null;

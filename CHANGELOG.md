@@ -2,9 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.25.3 (30/12/2026)
+
+- **Filtro para a habilidade que a peça concede** ("Grants Skill: Level # …"): entra na busca de preço com o nível, e pode ser mantida em Melhorar equipamento. São 214 habilidades, em `habilidades` de `dados/comercio.json`.
+
 ## 0.25.2 (30/12/2026)
 
-- Corrigido: a lista de filtros do preço mostra todos os modificadores do item. Os que já entram num total de cima aparecem como "já somada", em vez de ficar em "Ocultos". O que o site não procura, como a habilidade que a peça concede, aparece como "sem filtro".
+- Corrigido: a lista de filtros do preço mostra todos os modificadores do item. Os que já entram num total de cima aparecem como "já somada", em vez de ficar em "Ocultos". O que não tem filtro aparece como "sem filtro".
 - Corrigido: frases sem número, como "Ambushing Hits with this weapon inflict Bleeding", viram filtro do site com o valor que querem dizer (`formas` em `dados/comercio.json`).
 - O dano de caos da peça e "Forged by the Betrayal of Aldur" não contam mais como leitura com dúvida.
 

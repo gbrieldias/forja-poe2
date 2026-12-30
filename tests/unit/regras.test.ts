@@ -167,8 +167,17 @@ test('nenhuma linha do item some dos filtros', () => {
   // a chance cheia é escrita sem número; o site a procura como 100%, e só como implícito
   const sangra = busca.find((x) => x.t.startsWith('Ambushing'));
   assert.deepEqual([sangra?.valor, sangra?.ids], [100, ['implicit.stat_1811733220']]);
+  // a habilidade concedida tem filtro próprio, com o nível
+  assert.deepEqual([busca[0].valor, busca[0].ids], [18, ['skill.triggered_impaling_blade_on_stun']]);
+  const link = parecidos('S', { ...FILTRO, linhas: [{ ids: busca[0].ids, min: 18, max: null }] });
+  assert.ok(JSON.stringify(leLink(link).stats).includes('skill.triggered_impaling_blade_on_stun'));
+  const pede = (id: string) => valida('preco.link', { filtro: { ...FILTRO, linhas: [{ ids: [id], min: 18, max: null }] } });
+  assert.deepEqual((pede(busca[0].ids[0]) as { filtro: { linhas: unknown[] } }).filtro.linhas, [{ ids: busca[0].ids, min: 18, max: null }]);
+  assert.throws(() => pede('skill.<x>'));
+  // normal ou fraturado, os dois juntos
+  assert.deepEqual(busca.find((x) => x.t.startsWith('Trigger'))?.ids, ['explicit.stat_3566888924', 'fractured.stat_3566888924']);
   const falta = ['CHAOS DAMAGE: 144-236', 'FORGED BY THE BETRAYAL OF ALDUR'];
-  assert.deepEqual(semFiltro(linhas, busca, falta, false), ['Grants Skill: Level 18 Impaling Blade', 'FORGED BY THE BETRAYAL OF ALDUR']);
+  assert.deepEqual(semFiltro(linhas, busca, falta, false), ['FORGED BY THE BETRAYAL OF ALDUR']);
   assert.deepEqual(semFiltro([], [], ['Uma história do item', 'Algo com 3 cargas'], true), ['Algo com 3 cargas']);
 });
 test('peça única em outro conjunto de armas não é peça que falta', () => {

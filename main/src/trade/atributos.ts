@@ -5,8 +5,8 @@ import type { LinhaBusca, LinhaPeca, Origem } from '../../../shared/tipos';
 
 const TIPO: Record<string, string> = { e: 'explicit', i: 'implicit', f: 'fractured', n: 'enchant', r: 'rune', d: 'desecrated', c: 'crafted', s: 'sanctum' };
 const DA: Record<Exclude<Origem, ''>, string> = { rune: 'r', implicit: 'i', enchant: 'n', fractured: 'f', desecrated: 'd', crafted: 'c' };
-/** `formas`: frase sem número que o site conhece com ele, com o valor que ela quer dizer. */
-let tab: { tipos: Record<string, string>; textos: Record<string, string[]>; formas: Record<string, [string, number]> } = { tipos: {}, textos: {}, formas: {} };
+/** `formas`: frase sem número que o site conhece com ele, com o valor que ela quer dizer. `habilidades`: "Grants Skill: Level # X", que no site tem um nome no lugar do número. */
+let tab: { tipos: Record<string, string>; textos: Record<string, string[]>; formas: Record<string, [string, number]>; habilidades: Record<string, string[]> } = { tipos: {}, textos: {}, formas: {}, habilidades: {} };
 export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSync(path.join(dados, 'comercio.json'), 'utf8')) as typeof tab; }
 
 /**
@@ -18,7 +18,7 @@ export function idDeBusca(h: string, especial = false): string { const t = tab.t
 export function idsDeBusca(h: string): string[] { const t = tab.tipos[h] ?? 'e'; return [...'efdc'].filter((x) => t.includes(x)).map((x) => `${TIPO[x]}.stat_${h}`); }
 
 /** O mesmo atributo em todos os tipos do site, runa e implícito também: a página copiada não diz de onde cada linha veio. */
-export function idsDaLinha(h: string): string[] { const t = tab.tipos[h] ?? 'e'; return [...'efdcrin'].filter((x) => t.includes(x)).map((x) => `${TIPO[x]}.stat_${h}`); }
+export function idsDaLinha(h: string): string[] { if (h.startsWith('skill.')) return [h]; const t = tab.tipos[h] ?? 'e'; return [...'efdcrin'].filter((x) => t.includes(x)).map((x) => `${TIPO[x]}.stat_${h}`); }
 
 const NUM = /-?\d+(?:\.\d+)?/g;
 const molde = (t: string): string => t.replace(NUM, '#').replace(/\+(?=#)/g, '').toLowerCase();
@@ -35,6 +35,8 @@ function marcas(texto: string): Map<string, Origem> {
 export function linhasDeBusca(linhas: LinhaPeca[], certos: { id: string; t: string }[], texto: string): LinhaBusca[] {
   const r: LinhaBusca[] = [], de = marcas(texto);
   for (const l of linhas) {
+    const concede = tab.habilidades[molde(l.t)];
+    if (concede) { r.push({ id: concede[0], t: l.t, pt: l.pt, valor: valorDe(l.t), origem: '', ids: concede, marca: false }); continue; }
     let origem: Origem = de.get(l.t) ?? (l.k === 'runa' ? 'rune' : l.k === 'implicito' ? 'implicit' : l.k === 'encanto' ? 'enchant' : '');
     const direto = tab.textos[molde(l.t)], outro = direto ? undefined : tab.textos[molde(oposto(l.t))];
     const cabem = direto ?? outro ?? [], certo = certos.find((c) => c.t === l.t)?.id ?? certos.find((c) => molde(c.t) === molde(l.t))?.id;
