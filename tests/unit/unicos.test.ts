@@ -3,11 +3,15 @@ import assert from 'node:assert/strict';
 import { afterEach, before, test } from 'node:test';
 import { esqueceListas, listaUnicos, precosUnicos } from '../../main/src/prices/mercado';
 import { abreAtributos, idsDoModelo } from '../../main/src/trade/atributos';
+import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { valida } from '../../shared/validadores';
 
 const op = (text: string) => ({ text, optional: true }), fixo = (text: string) => ({ text, optional: false });
 const linha = (name: string, baseType: string, primaryValue: number, explicitModifiers?: { text: string; optional: boolean }[], corrupted = false) => ({ name, baseType, primaryValue, listingCount: 10, corrupted, explicitModifiers });
-const LISTA = { core: { primary: 'divine', rates: { exalted: 300 } }, lines: [
+const LISTA = { quando: 5000, core: { primary: 'divine', rates: { exalted: 300 } }, lines: [
   linha('Prism of Belief', 'Diamond', 0.002, [op('+(1-2) to Level of all Electrocution Trap Skills'), op('+1 to Level of all Iron Ward Skills')], true),
   linha('Megalomaniac', 'Diamond', 0.7), linha('Sem preço', 'Diamond', 0),
   linha('From Nothing', 'Diamond', 0.05, [op('Passives in Radius of [Conduit] can be Allocated\nwithout being connected to your tree')]),
@@ -36,7 +40,24 @@ test('todo filtro sai num formato que o pedido aceita, e o atributo da própria 
 });
 test('lista que não veio é dita, e as outras valem; sem nenhuma, é erro', async () => {
   globalThis.fetch = (async (u: URL | string) => (/UniqueArmours/.test(String(u)) ? new Response('', { status: 500 }) : new Response(JSON.stringify(/UniqueJewels/.test(String(u)) ? LISTA : { lines: [] })))) as typeof fetch;
-  const r = await precosUnicos('Liga Nova'); assert.deepEqual(r.faltam, ['UniqueArmours']); assert.equal(r.itens.length, 5); assert.equal(r.exalted, 300);
+  const pedidos: string[] = [], f = globalThis.fetch; globalThis.fetch = (async (u: URL | string) => { pedidos.push(String(u)); return f(u); }) as typeof fetch;
+  const r = await precosUnicos('Liga Nova'); assert.deepEqual(r.faltam, ['UniqueArmours']); assert.equal(r.itens.length, 5); assert.equal(r.exalted, 300); assert.equal(r.quando, 5000);
+  // o programa lê o que a tarefa publicou, e nunca chama o poe.ninja
+  assert.equal(pedidos.length, 7); for (const u of pedidos) assert.match(u, /^https:\/\/raw\.githubusercontent\.com\/gbrieldias\/forja-poe2\/precos\/liga-nova\/Unique\w+\.json$/);
   esqueceListas(); globalThis.fetch = (async () => new Response('', { status: 429 })) as typeof fetch;
   await assert.rejects(precosUnicos('Liga Nova'), /pediu uma pausa/);
+});
+test('a tarefa publica só as ligas em uso, mantém a lista que falhou e para quando o poe.ninja recusa', async () => {
+  const p = mkdtempSync(path.join(tmpdir(), 'forja-p-')), le = (f: string) => JSON.parse(readFileSync(path.join(p, f), 'utf8'));
+  const { publica } = await import(pathToFileURL(path.resolve('ferramentas/baixa-precos.mjs')).href);
+  let cai = false, n = 0;
+  const pega = (async (u: string) => { n++; return cai && u.includes('Abyss') ? new Response('', { status: 500 }) : new Response(JSON.stringify(u.includes('index-state') ? { economyLeagues: [{ name: 'Early Access' }, { name: 'HC Liga Nova', hardcore: true }, { name: 'Liga Nova', indexed: true }, { name: 'Standard' }] } : { ...LISTA, items: [] })); }) as typeof fetch;
+  try {
+    assert.deepEqual(await publica(p, { pega, pausa: 0, agora: () => 1 }), { certas: 63, falhas: [] }); assert.equal(n, 64);
+    assert.deepEqual(le('ligas.json').economyLeagues.map((l: { name: string }) => l.name), ['HC Liga Nova', 'Liga Nova', 'Standard']); assert.ok(!existsSync(path.join(p, 'early-access')));
+    // o que foi publicado dá a mesma conta que a resposta inteira
+    assert.deepEqual(listaUnicos(le('liga-nova/UniqueJewels.json'), 'UniqueJewels'), listaUnicos(LISTA, 'UniqueJewels'));
+    cai = true; assert.equal((await publica(p, { pega, pausa: 0, agora: () => 2 })).falhas.length, 3); assert.equal(le('liga-nova/Abyss.json').quando, 1); assert.equal(le('liga-nova/Runes.json').quando, 2);
+    let r = 0; await assert.rejects(publica(p, { pega: (async () => { r++; return new Response('', { status: 429 }); }) as typeof fetch, pausa: 0 }), /recusou/); assert.equal(r, 1);
+  } finally { rmSync(p, { recursive: true, force: true }); }
 });

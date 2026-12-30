@@ -50,7 +50,7 @@
 
 **O site pede para provar que sou uma pessoa.** Faça você mesmo na janela. A Forja não passa por verificação. Se não abrir, mude em Ajustes para o navegador de sempre.
 
-**Sem preços.** O poe.ninja pode estar fora do ar ou ainda sem dados da liga. A última lista continua valendo e a tela diz de quando é.
+**Sem preços.** Os preços são do poe.ninja e chegam pelo GitHub, uma vez por hora. Um dos dois pode estar fora do ar, ou ainda sem dados da liga. Há preço da liga atual, da hardcore dela e da Standard. A última lista continua valendo e a tela diz de quando é.
 
 **A conta parou.** O motor liga de novo sozinho; clique em "Calcular de novo". Se repetir com a mesma build, abra uma issue.
 

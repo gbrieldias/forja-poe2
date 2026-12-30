@@ -1335,13 +1335,15 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   async mercado(): Promise<void> {
     this.mercadoErro = '';
     const quer = this.aj.liga;
-    try { const m = await mercado(quer); if (quer !== this.aj.liga) return; this.b.mercado = m; this.semRede = 0; this.salva(); } catch (e) { if (quer !== this.aj.liga) return; this.mercadoErro = (e as Error).message; this.semRede = Date.now(); }
+    try { const m = await mercado(quer); if (quer !== this.aj.liga) return; this.b.mercado = m; this.semRede = 0; this.vistoMercado = Date.now(); this.salva(); } catch (e) { if (quer !== this.aj.liga) return; this.mercadoErro = (e as Error).message; this.semRede = Date.now(); }
     this.emit('muda', { mercado: this.b.mercado, mercadoErro: this.mercadoErro });
     if (this.mercadoErro) throw new Error(this.mercadoErro);
   }
   /** quando a última consulta falhou: sem isso, cada tecla esperaria a rede de novo */
   private semRede = 0;
-  async mercadoVelho(): Promise<void> { const m = this.b.mercado; if (Date.now() - this.semRede < 120_000) return; if (!m || Date.now() - m.quando > 3_600_000 || (m.pedida ?? m.liga) !== this.aj.liga) await this.mercado().catch(() => undefined); }
+  /** quando a cotação foi pedida: a publicada pode já ter mais de uma hora, e pedir de novo a cada tecla traria a mesma */
+  private vistoMercado = 0;
+  async mercadoVelho(): Promise<void> { const m = this.b.mercado; if (Date.now() - this.semRede < 120_000) return; if (!m || Date.now() - Math.max(m.quando, this.vistoMercado) > 3_600_000 || (m.pedida ?? m.liga) !== this.aj.liga) await this.mercado().catch(() => undefined); }
 
   // ---------- histórico ----------
   async guarda(raw: string, slot: string, preco: Comparacao['preco'] = null): Promise<void> {

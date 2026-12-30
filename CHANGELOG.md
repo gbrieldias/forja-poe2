@@ -5,6 +5,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ## 0.26.0 (30/12/2026)
 
 - **Únicos, dentro de Currency** (`unicos.lista`): o preço médio de todos os únicos da liga, pelo poe.ninja, em grupos, com as Diamonds à parte. Ao abrir um, a pesquisa no site oficial sai com os modificadores escolhidos.
+- **Os preços do poe.ninja vêm do ramo `precos`**, publicado uma vez por hora por `.github/workflows/precos.yml`. O programa não chama mais o poe.ninja para preço.
 - `opcoes` em `dados/comercio.json`: os atributos que no site são uma opção com código próprio ("Allocates Abasement", "Passives in Radius of…"), tirados do Path of Building.
 
 ## 0.25.5 (30/12/2026)

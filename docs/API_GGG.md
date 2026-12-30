@@ -39,7 +39,11 @@ O Guia do Exilado mostra a lista sozinho porque chama `/api/trade/search` e `/ap
 
 O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido nem que um novo apareceu, e o site não tem endereço para um anúncio. "Ver esta peça no mercado" (0.24.2) contorna isso sem pedir nada a mais: abre a página com a base e os valores da peça, dois por cento para cada lado, e aceita que uma linha não bata. Podem vir junto peças quase iguais, e uma já vendida deixa a lista vazia. Quem compra é a pessoa, no site. "Todos os anúncios" reabre a pesquisa inteira.
 
-Os únicos não dependem disso: o preço médio vem do poe.ninja e a conta é automática. A aba Únicos, em Currency, usa as mesmas listas, cada uma pedida no máximo uma vez por hora; a pesquisa por modificador é a de sempre, uma por clique da pessoa.
+Os únicos não dependem disso: o preço médio vem do poe.ninja e a conta é automática. A aba Únicos, em Currency, usa as mesmas listas; a pesquisa por modificador é a de sempre, uma por clique da pessoa.
+
+### Os preços do poe.ninja
+
+O poe.ninja [pede](https://poe.ninja/docs/api) que programa de computador não chame a API dele direto, e sim por um servidor próprio. Desde a 0.26.0 a tarefa `.github/workflows/precos.yml` baixa as 21 listas da liga atual, da hardcore dela e da Standard, uma vez por hora e com pausa entre os pedidos, e publica no ramo `precos` só os campos que a Forja usa. O programa lê de lá. Se o poe.ninja recusar, a tarefa para e a publicação anterior continua, com a hora dela. O GitHub desliga tarefa agendada de repositório parado há 60 dias.
 
 ## A tela Currency
 
