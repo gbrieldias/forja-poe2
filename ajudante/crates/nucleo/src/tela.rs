@@ -47,6 +47,7 @@ re!(PARTIDO, r"(\d[.,])(\d{1,2}) (\d{1,2})\b");
 re!(DECIMAL, r"\b(\d{1,2})-(\d)\b");
 re!(PELA_METADE, r"^\d+[.,]\d{1,2}$");
 re!(VALOR, r"[+-]?\d[\d.,]*");
+re!(FAIXA_DANO, r"^\d[\d.,]* ?[-–] ?\d[\d.,]*$");
 re!(FICHA_NUM, r"^[+\-–]?[\dOoIlSB|\]][\dOoIlSB|\].,]*(?:%|0/0)?$");
 
 // ---------- correção de texto ----------
@@ -371,6 +372,13 @@ fn parecido<'a>(a: &str, id: &'a Idioma, chaves: &[&str], min: f32) -> Option<&'
         .max_by(|a, b| a.1.total_cmp(&b.1))
         .map(|p| p.0)
 }
+/// Linhas que o jogo escreve na peça e que não estão nas frases dele que a Forja tem. Sem isto elas viram dúvida de leitura.
+const DANO_CAOS: [&str; 2] = ["Chaos Damage", "Dano de Caos"];
+const AVISOS: [&str; 1] = ["Forged by the Betrayal of Aldur"];
+fn igual_a(a: &str, textos: &[&str]) -> bool {
+    let d = dobra(a);
+    textos.iter().any(|t| semelhanca(&d, &dobra(t)) >= 0.9)
+}
 /// Tamanho visual: um ideograma ocupa e diz tanto quanto duas letras latinas.
 fn tamanho(s: &str) -> usize {
     s.chars().filter(|c| c.is_alphanumeric()).map(|c| if c >= '\u{3040}' { 2 } else { 1 }).sum()
@@ -535,6 +543,12 @@ pub fn item(caixa: &[Linha], dic: &Dicionario, idioma: usize) -> ItemLido {
                 i += 1;
                 continue;
             }
+            // o valor já vem do atributo da peça
+            if FAIXA_DANO.is_match(b) && igual_a(a, &DANO_CAOS) {
+                campo(&mut o, i, &format!("{a}: {b}"), 3);
+                i += 1;
+                continue;
+            }
             if let Some(p) = parecido(a, id, &PROPS, 0.8) {
                 let v = VALOR.is_match(b);
                 campo(
@@ -613,7 +627,7 @@ pub fn item(caixa: &[Linha], dic: &Dicionario, idioma: usize) -> ItemLido {
         // antes dos requisitos vem a classe da peça; em item único, a frase de história é laranja
         let tem_numero = t.chars().any(|c| c.is_ascii_digit());
         if (passou || tem_numero) && !(rar == "Unique" && raridade(*cor) == "Unique") && tamanho(t) > 3 {
-            campo(&mut o, i, t, 0);
+            campo(&mut o, i, t, if igual_a(t, &AVISOS) { 3 } else { 0 });
             mods.push(t.clone()); // segue no texto para aparecer como "fora da conta"
         }
         i += 1;
@@ -1179,6 +1193,30 @@ mod t {
         for t in ["+10 to Strength", "87% increased Physical Damage", "7% increased Attack Speed"] {
             assert!(o.campos.iter().any(|c| c.texto == t && c.certeza == 2), "{t}: {:?}", o.campos);
         }
+    }
+    /// As linhas do print de 30/12/2026: o dano de caos da peça e o aviso de origem saíam como dúvida de leitura.
+    #[test]
+    fn linha_conhecida_nao_vira_duvida() {
+        let dic = Dicionario::abre(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../dados")).unwrap();
+        let le = |ls: &[&str]| {
+            let mut c: Vec<Linha> = ls.iter().enumerate().map(|(i, t)| l(t, 300.0, i as f32 * 20.0)).collect();
+            c.iter_mut().skip(6).for_each(|l| l.cor = [136, 136, 255]);
+            item(&c, &dic, EN)
+        };
+        let o = le(&[
+            "HATE BRANCH",
+            "MIDNIGHT DIRK",
+            "PHYSICAL DAMAGE: 36-112",
+            "CHAOS DAMAGE: 144-236",
+            "REQUIRES: LEVEL 74, 92 DEX, 72 INT",
+            "FORGED BY THE BETRAYAL OF ALDUR",
+            "GRANTS SKILL: LEVEL 18 IMPALING BLADE",
+            "AMBUSHING HITS WITH THIS WEAPON INFLICT BLEEDING",
+        ]);
+        assert!(o.campos.iter().all(|c| c.certeza == 3), "{:?}", o.campos);
+        assert!(!o.texto.contains("CHAOS DAMAGE") && o.texto.contains("FORGED BY"));
+        // dano que não se reconhece continua como dúvida
+        assert!(le(&["HATE BRANCH", "MIDNIGHT DIRK", "XQZWV DAMAGE: 14-23"]).campos.iter().any(|c| c.certeza == 0));
     }
     #[test]
     fn parecidos_nao_forcam() {

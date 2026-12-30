@@ -11,7 +11,7 @@ import { abreGemas, nivelDaGema } from '../../main/src/pob/gemas';
 import { gunzipSync } from 'node:zlib';
 import { cotacoes, escolheUnico, precosDaTela } from '../../main/src/prices/mercado';
 import { noPainelDoJogo } from '../../main/src/overlay/arvore';
-import { abreAtributos, linhasDeBusca } from '../../main/src/trade/atributos';
+import { abreAtributos, linhasDeBusca, semFiltro } from '../../main/src/trade/atributos';
 import { leSomas, parecidos, propsDaPeca, soEsta, somaPontos } from '../../main/src/trade/busca';
 import type { FiltroBusca } from '../../shared/tipos';
 import { siteLiberado } from '../../shared/constantes';
@@ -159,6 +159,17 @@ test('linhas do item viram atributos do site, com a origem que o jogo escreve', 
   assert.deepEqual(r.slice(0, 2).map((x) => [x.origem, x.ids[0].split('.')[0], x.valor]), [['rune', 'rune', 36], ['', 'explicit', 46]]);
   assert.equal(r.find((x) => x.t.startsWith('Leeches'))?.ids[0].split('.')[0], 'desecrated');
   assert.ok(!r.some((x) => x.t.startsWith('Frase')));
+});
+test('nenhuma linha do item some dos filtros', () => {
+  const l = (t: string) => ({ t, pt: t, k: 'explicito' as const });
+  const linhas = [l('Grants Skill: Level 18 Impaling Blade'), l('Ambushing Hits with this weapon inflict Bleeding'), l('Trigger Impaling Blade when you Heavy Stun an enemy'), l('90% increased Physical Damage')];
+  const busca = linhasDeBusca(linhas, [], '');
+  // a chance cheia é escrita sem número; o site a procura como 100%, e só como implícito
+  const sangra = busca.find((x) => x.t.startsWith('Ambushing'));
+  assert.deepEqual([sangra?.valor, sangra?.ids], [100, ['implicit.stat_1811733220']]);
+  const falta = ['CHAOS DAMAGE: 144-236', 'FORGED BY THE BETRAYAL OF ALDUR'];
+  assert.deepEqual(semFiltro(linhas, busca, falta, false), ['Grants Skill: Level 18 Impaling Blade', 'FORGED BY THE BETRAYAL OF ALDUR']);
+  assert.deepEqual(semFiltro([], [], ['Uma história do item', 'Algo com 3 cargas'], true), ['Algo com 3 cargas']);
 });
 test('peça única em outro conjunto de armas não é peça que falta', () => {
   const p = (slot: string, nome: string, rar = 'UNIQUE', base = nome) => ({ slot, nome, rar, base, basePt: base, linhas: [], pt: [], runas: 0 });
