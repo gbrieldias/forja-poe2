@@ -29,7 +29,7 @@ import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
 import { baixa } from '../services/rede';
 import { confere, divideAtributos, perto, valor, type Tres } from '../../../shared/atributos-ficha';
-import { idsDaLinha, linhasDeBusca, semFiltro } from '../trade/atributos';
+import { idsDaLinha, junta, linhasDeBusca, semFiltro } from '../trade/atributos';
 import { emDivine, estima, marcaDe, novosDaVigia, soma } from '../../../shared/anuncios';
 import { ligaDoLink, parecidos, propsDaPeca, soEsta } from '../trade/busca';
 import { categoria, marca, propsDeMapa } from '../trade/categorias';
@@ -969,7 +969,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   private async daPeca(slot: string): Promise<LinhaBusca[]> {
     const raw = (await this.atual(slot)).raw;
     if (!raw) return [];
-    const r = await this.motor.solto<{ info: Peca; linhas: { id: string; t: string }[] | object }>('procuraveis', { raw }), l = lista<Peca['linhas'][number]>(r.info.linhas).filter((x) => x.k !== 'runa'), b = linhasDeBusca(l, lista(r.linhas), raw);
+    const r = await this.motor.solto<{ info: Peca; linhas: { id: string; t: string }[] | object }>('procuraveis', { raw }), l = junta(lista<Peca['linhas'][number]>(r.info.linhas).filter((x) => x.k !== 'runa')), b = linhasDeBusca(l, lista(r.linhas), raw);
     return l.map((x) => b.find((y) => y.t === x.t) ?? { id: '', t: x.t, pt: x.pt, valor: null, origem: '', ids: [], marca: false });
   }
   async minhas(slot: string): Promise<LinhaMinha[]> { return (await this.daPeca(slot)).map((x) => ({ id: x.ids[0] ?? '', pt: x.pt || x.t })); }

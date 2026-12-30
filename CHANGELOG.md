@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.25.5 (30/12/2026)
+
+- Corrigido: "Ambushing Hits inflict Corrupted Blood equal to #% of Damage" e a frase de duas linhas das bases de adaga usam no preço o filtro "Ambushing Hits are Corrupting" do site, com o valor da linha. O mesmo vale para outras 53 frases que o site escreve de outro jeito (`formas` em `dados/comercio.json`).
+
 ## 0.25.4 (30/12/2026)
 
 - **O DPS em destaque é o do painel do jogo.** Com Ambush ou outra variável marcada, o destaque mostrava o DPS com ela, e não batia com o jogo. Agora o destaque é o número do painel, e o outro aparece ao lado como "Na luta". Vale na barra do alto, no Resumo, em Habilidades, em Melhorar equipamento e nos painéis por cima do jogo.

@@ -5,8 +5,8 @@ import type { LinhaBusca, LinhaPeca, Origem } from '../../../shared/tipos';
 
 const TIPO: Record<string, string> = { e: 'explicit', i: 'implicit', f: 'fractured', n: 'enchant', r: 'rune', d: 'desecrated', c: 'crafted', s: 'sanctum' };
 const DA: Record<Exclude<Origem, ''>, string> = { rune: 'r', implicit: 'i', enchant: 'n', fractured: 'f', desecrated: 'd', crafted: 'c' };
-/** `formas`: frase sem número que o site conhece com ele, com o valor que ela quer dizer. `habilidades`: "Grants Skill: Level # X", que no site tem um nome no lugar do número. */
-let tab: { tipos: Record<string, string>; textos: Record<string, string[]>; formas: Record<string, [string, number]>; habilidades: Record<string, string[]> } = { tipos: {}, textos: {}, formas: {}, habilidades: {} };
+/** `formas`: outra redação de um atributo que o site conhece por uma só, com o valor que ela quer dizer; sem valor, vale o número da linha. `habilidades`: "Grants Skill: Level # X", que no site tem um nome no lugar do número. */
+let tab: { tipos: Record<string, string>; textos: Record<string, string[]>; formas: Record<string, [string, number | null]>; habilidades: Record<string, string[]> } = { tipos: {}, textos: {}, formas: {}, habilidades: {} };
 export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSync(path.join(dados, 'comercio.json'), 'utf8')) as typeof tab; }
 
 /**
@@ -31,10 +31,19 @@ function marcas(texto: string): Map<string, Origem> {
   for (const l of texto.split(/\r?\n/)) { const x = /^(.*?)\s*\((rune|implicit|enchant|fractured|desecrated|crafted)\)\s*$/.exec(l.trim()); if (x) m.set(x[1].replace(/\(-?[\d.]+(?:-+[\d.]+)?\)/g, ''), x[2] as Origem); }
   return m;
 }
+/** O jogo parte algumas frases em duas linhas, e cada metade sozinha não diz nada. */
+export function junta(linhas: LinhaPeca[]): LinhaPeca[] {
+  const r: LinhaPeca[] = [], tem = (t: string) => !!(tab.textos[molde(t)] ?? tab.formas[molde(t)]);
+  for (let i = 0; i < linhas.length; i++) {
+    const a = linhas[i], b = linhas[i + 1], t = b && `${a.t}\n${b.t}`;
+    if (t && !tem(a.t) && !tem(b.t) && tem(t)) { r.push({ ...a, t, pt: `${a.pt || a.t} ${b.pt || b.t}` }); i++; } else r.push(a);
+  }
+  return r;
+}
 /** `certos` são os que o Path of Building ligou ao atributo da base: resolvem texto igual em atributos diferentes. */
 export function linhasDeBusca(linhas: LinhaPeca[], certos: { id: string; t: string }[], texto: string): LinhaBusca[] {
   const r: LinhaBusca[] = [], de = marcas(texto);
-  for (const l of linhas) {
+  for (const l of junta(linhas)) {
     const concede = tab.habilidades[molde(l.t)];
     if (concede) { r.push({ id: concede[0], t: l.t, pt: l.pt, valor: valorDe(l.t), origem: '', ids: concede, marca: false }); continue; }
     let origem: Origem = de.get(l.t) ?? (l.k === 'runa' ? 'rune' : l.k === 'implicito' ? 'implicit' : l.k === 'encanto' ? 'enchant' : '');
@@ -52,7 +61,7 @@ export function linhasDeBusca(linhas: LinhaPeca[], certos: { id: string; t: stri
     if (!ids.length) continue;
     // na foto, a runa e o atributo do item têm o mesmo texto: o do item vem por último
     if (!origem) for (let i = r.length - 1; i >= 0; i--) if (!r[i].origem && r[i].id === h) r.splice(i, 1);
-    r.push({ id: h, t: l.t, pt: l.pt, valor: forma ? forma[1] : outro ? -(valorDe(l.t) ?? 0) : valorDe(l.t), origem, ...(outro ? { inverte: true } : {}), ids: ids.map((x) => `${TIPO[x]}.stat_${h}`), marca: false, ...(l.faixa ? { faixa: l.faixa } : {}), ...(l.varia ? { varia: l.varia } : {}) });
+    r.push({ id: h, t: l.t, pt: l.pt, valor: forma?.[1] != null ? forma[1] : outro ? -(valorDe(l.t) ?? 0) : valorDe(l.t), origem, ...(outro ? { inverte: true } : {}), ids: ids.map((x) => `${TIPO[x]}.stat_${h}`), marca: false, ...(l.faixa ? { faixa: l.faixa } : {}), ...(l.varia ? { varia: l.varia } : {}) });
   }
   return r;
 }
@@ -61,5 +70,5 @@ export function semFiltro(linhas: LinhaPeca[], busca: LinhaBusca[], falta: strin
   const tem = new Set(busca.map((l) => l.t));
   // "Chaos Damage: 144-236" é o número da peça, que já vem do atributo dela.
   // frase longa com ponto final é explicação de uso; no único, frase sem número é a história dele
-  return [...new Set([...linhas.filter((l) => !tem.has(l.t)).map((l) => l.pt || l.t), ...falta.filter((t) => !/: \d[\d.,]* ?[-–] ?\d[\d.,]*$/.test(t) && !/^.{60,}[.。]$/.test(t) && (!unico || /\d/.test(t)))])];
+  return [...new Set([...junta(linhas).filter((l) => !tem.has(l.t)).map((l) => l.pt || l.t), ...falta.filter((t) => !/: \d[\d.,]* ?[-–] ?\d[\d.,]*$/.test(t) && !/^.{60,}[.。]$/.test(t) && (!unico || /\d/.test(t)))])];
 }

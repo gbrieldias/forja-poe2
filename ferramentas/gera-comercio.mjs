@@ -24,5 +24,8 @@ for (const l of process.argv[2] ? readFileSync(process.argv[2], 'utf8').split('\
 const molde = (t) => t.replace(/-?\d+(?:\.\d+)?/g, '#').replace(/\+(?=#)/g, '').toLowerCase(), mods = JSON.parse(readFileSync('dados/idiomas/en.json', 'utf8')).mods;
 const cheias = new Map(mods.filter((m) => m.length === 2 && m[1].split('#').length === 2 && textos[molde(m[1])]?.length === 1).map((m) => [m[0], textos[molde(m[1])][0]]));
 for (const [n, t, menos, valor] of mods) if (valor != null && !menos && !t.includes('#') && !textos[molde(t)] && cheias.has(n)) formas[molde(t)] = [cheias.get(n), valor];
+// e o contrário: o site só conhece "are Corrupting", e o jogo escreve "inflict Corrupted Blood equal to 40% of Damage". O valor é o da linha
+const secas = new Map(mods.filter((m) => m[3] != null && !m[2] && !m[1].includes('#') && textos[molde(m[1])]?.length === 1).map((m) => [m[0], textos[molde(m[1])][0]]));
+for (const [n, t, menos, valor] of mods) if (valor == null && !menos && t.split('#').length === 2 && !textos[molde(t)] && secas.has(n)) formas[molde(t)] = [secas.get(n), null];
 writeFileSync('dados/comercio.json', JSON.stringify({ tipos, textos, formas, habilidades }));
-console.log(Object.keys(tipos).length, 'atributos,', Object.keys(textos).length, 'textos,', Object.keys(formas).length, 'formas sem número,', Object.keys(habilidades).length, 'habilidades');
+console.log(Object.keys(tipos).length, 'atributos,', Object.keys(textos).length, 'textos,', Object.keys(formas).length, 'outras formas,', Object.keys(habilidades).length, 'habilidades');
