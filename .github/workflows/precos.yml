@@ -1,0 +1,44 @@
+# Baixa os preços do poe.ninja uma vez por hora e publica no ramo "precos", de onde a Forja lê. Sem ela, cada PC teria que chamar o poe.ninja, o que ele pede para não fazer.
+name: Preços
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/precos.yml', 'ferramentas/baixa-precos.mjs', 'shared/precos.ts']
+permissions:
+  contents: write
+concurrency:
+  group: precos
+jobs:
+  baixa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Traz a publicação anterior
+        run: |
+          mkdir -p "$RUNNER_TEMP/precos"
+          if git ls-remote --exit-code --heads origin precos > /dev/null; then
+            git fetch --depth 1 origin precos
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/precos"
+          fi
+      - run: node ferramentas/baixa-precos.mjs "$RUNNER_TEMP/precos"
+      # um commit só, sempre refeito: o histórico de preços não serve para nada e pesaria no repositório
+      - name: Publica no ramo precos
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/precos"
+          rm -rf .git
+          git init -q -b precos
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m 'Preços do poe.ninja'
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" precos

@@ -5,9 +5,9 @@ import type { LinhaBusca, LinhaPeca, Origem } from '../../../shared/tipos';
 
 const TIPO: Record<string, string> = { e: 'explicit', i: 'implicit', f: 'fractured', n: 'enchant', r: 'rune', d: 'desecrated', c: 'crafted', s: 'sanctum' };
 const DA: Record<Exclude<Origem, ''>, string> = { rune: 'r', implicit: 'i', enchant: 'n', fractured: 'f', desecrated: 'd', crafted: 'c' };
-/** `formas`: outra redação de um atributo que o site conhece por uma só, com o valor que ela quer dizer; sem valor, vale o número da linha. `habilidades`: "Grants Skill: Level # X", que no site tem um nome no lugar do número. */
-let tab: { tipos: Record<string, string>; textos: Record<string, string[]>; formas: Record<string, [string, number | null]>; habilidades: Record<string, string[]> } = { tipos: {}, textos: {}, formas: {}, habilidades: {} };
-export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSync(path.join(dados, 'comercio.json'), 'utf8')) as typeof tab; }
+/** `formas`: outra redação de um atributo que o site conhece por uma só, com o valor que ela quer dizer; sem valor, vale o número da linha. `habilidades`: "Grants Skill: Level # X", que no site tem um nome no lugar do número. `opcoes`: "Allocates Abasement", em que cada nome é uma opção com código próprio, e os que têm uma versão geral e uma da peça. */
+let tab: { tipos: Record<string, string>; textos: Record<string, string[]>; formas: Record<string, [string, number | null]>; habilidades: Record<string, string[]>; opcoes: Record<string, [tipos: string, ...ids: string[]]> } = { tipos: {}, textos: {}, formas: {}, habilidades: {}, opcoes: {} };
+export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSync(path.join(dados, 'comercio.json'), 'utf8')) as typeof tab; porModelo = null; }
 
 /**
  * O nome do atributo no site, para uma peça que ainda não existe. O dicionário não traz todos os comuns (faltam "Movement Speed" e "maximum Energy Shield"),
@@ -65,6 +65,19 @@ export function linhasDeBusca(linhas: LinhaPeca[], certos: { id: string; t: stri
   }
   return r;
 }
+/** O texto de um modificador como modelo, com a faixa ou o valor no lugar: "+(1-2) to Level" e "+1 to Level" são o mesmo. */
+const modelo = (t: string): string => t.replace(/\s+/g, ' ').trim().replace(/[+-]?\(-?[\d.]+-+[\d.]+\)|[+-]?\d+(?:\.\d+)?/g, '#').replace(/\+(?=#)/g, '').toLowerCase();
+let porModelo: Map<string, string[]> | null = null;
+/** Como o site conhece um modificador escrito com a faixa dele, como o poe.ninja escreve. Vazio: o site não sabe procurar. */
+export function idsDoModelo(t: string): string[] {
+  if (!porModelo) {
+    porModelo = new Map(Object.entries(tab.textos).filter(([, h]) => h.length === 1).map(([k, h]) => [modelo(k), idsDaLinha(h[0])]));
+    for (const [k, [tipos, ...ids]] of Object.entries(tab.opcoes)) porModelo.set(modelo(k), ids.flatMap((id) => [...'edn'].filter((x) => tipos.includes(x)).map((x) => `${TIPO[x]}.stat_${id}`)));
+  }
+  return porModelo.get(modelo(t)) ?? [];
+}
+/** As opções que um item pode trazer como modificador comum e que começam assim. */
+export const opcoesCom = (inicio: string): string[] => Object.entries(tab.opcoes).filter(([k, [tipos]]) => k.startsWith(inicio) && tipos.includes('e')).map(([k]) => k);
 /** O que a peça tem e o site não sabe procurar, ou a Forja não reconheceu. Aparece na lista mesmo assim: atributo que some parece leitura errada. */
 export function semFiltro(linhas: LinhaPeca[], busca: LinhaBusca[], falta: string[], unico: boolean): string[] {
   const tem = new Set(busca.map((l) => l.t));
