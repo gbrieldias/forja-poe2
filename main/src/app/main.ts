@@ -149,7 +149,7 @@ function inicia(): void {
     const serve = new Map(await Promise.all(so.filter((s) => !s.suporte).map(async (s) => [s.en, new Set(await forja.suportes(s.en).catch(() => []))] as const)));
     return juntaSkills(so, { linhas: [], habilidades, foto: f, recorta: recorte(f), aprendidos: aprendidos.lista(), icones: (icones ??= abreIcones(dados)), serve: (en) => serve.get(en) ?? null, atuais: (en) => forja.suportesDe(en) });
   };
-  const duvidas = (t: TelaLida): Duvida[] => (t.item?.campos ?? []).filter((c) => c.certeza <= 1).map((c) => ({ lido: c.lido, texto: c.texto }));
+  const duvidas = (t: TelaLida): Duvida[] => (t.item?.campos ?? []).filter((c) => c.certeza <= 1).map((c) => ({ lido: c.lido, texto: c.texto || c.lido }));
   /** O item: primeiro o que a pessoa copiou, que é exato; sem cópia nova, uma foto. */
   type Achado = { texto: string; origem: OrigemItem; ms: number };
   const NADA = 'Nenhum item encontrado embaixo do mouse. Deixe a descrição dele aberta, ou aperte Ctrl+C em cima dele antes da tecla.';

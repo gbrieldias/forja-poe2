@@ -16,7 +16,7 @@ import { CabecaLiga, fino, vale } from './preco-partes';
     <section class="quadro">
       <header><div class="cab"><f-arte class="caixinha" [peca]="p.item ?? { nome: p.moeda?.nome ?? p.nome }" [l]="50" [a]="60" /><div><h2 [class]="p.item?.rar ?? ''">{{ p.nome }}</h2>@if (p.item && p.item.basePt !== p.nome) { <span class="fraco">{{ p.item.basePt }}</span> }<span class="aux num">{{ sobre() }}</span></div></div>
 <f-cabeca-liga /></header>
-      @if (origem()?.duvidas?.length) { <p class="alerta">Lido da tela com dúvida em: {{ duvida() }}</p> }
+      @if (origem()?.duvidas?.length) { <p class="alerta">Lido da tela com dúvida em: {{ duvida() }}.@if (noJogo()) { Para vir tudo exato, aperte Ctrl+C em cima do item e depois {{ loja.aj().teclas.preco || 'a tecla de preço' }}. }</p> }
       @if (p.moeda; as m) { @if (m.divine) { @let k = vale(m.divine); <p class="valor num">1 vale <f-moeda [n]="k.n" [v]="k.v" [t]="24" /></p><p class="fraco num">1 Divine Orb compra {{ fino(1 / m.divine) }}. Cotação do poe.ninja.</p> } @else { <p class="fraco">Sem cotação no poe.ninja agora.</p> } }
       @if (p.pedido; as v) { <p class="valor num">Pedem <f-moeda [n]="v[2]" [v]="fino(v[0])" [t]="24" /></p>@if (p.pedidoDivine && v[1] !== 'divine') { <p class="fraco num">cerca de <f-moeda n="divine" [v]="fino(p.pedidoDivine)" /></p> } }
       @if (p.media; as d) {

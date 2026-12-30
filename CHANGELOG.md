@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.25.1 (30/12/2026)
+
+- Corrigido: ao ler um item pela tecla, uma letra lida como número ("1NCREASED") tirava o modificador dos filtros e da conta. Agora a Forja reconhece a palavra.
+- O aviso de leitura com dúvida do preço diz como trazer o item exato, com Ctrl+C, e mostra também a linha que não foi lida.
+
 ## 0.25.0 (29/12/2026)
 
 - **Craft do zero:** escolha uma base em Craft, sem precisar de peça nem de build, e o prefixo ou sufixo.
