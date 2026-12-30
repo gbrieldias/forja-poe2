@@ -93,7 +93,7 @@ export class Resultados {
   protected readonly visto = linkedSignal(() => this.abre()?.id ?? '');
   protected readonly atual = computed((): Cand | null => this.vis().find((k) => k.id === this.visto()) ?? this.vis()[0] ?? null);
   /** a coluna do meio segue o objetivo escolhido; o DPS do jogo é o mais comum */
-  protected readonly principal = computed(() => principalDe(this.loja.objetivo(), this.todas()[0].c.antes));
+  protected readonly principal = computed(() => principalDe(this.loja.objetivo(), this.todas()[0].c.antes, this.loja.naLuta() == null ? 'DPS' : 'DPS na luta'));
   protected readonly razoes = computed(() => { const k = this.atual(); return k ? porques(k.c, this.loja.objetivo(), this.m.analise(k.slot)) : null; });
   protected readonly front = signal(false);
   protected rotuloDe(k: Cand): { nome: string; diz: string; alerta: boolean; ganho: boolean } | null {

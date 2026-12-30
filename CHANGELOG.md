@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.25.4 (30/12/2026)
+
+- **O DPS em destaque é o do painel do jogo.** Com Ambush ou outra variável marcada, o destaque mostrava o DPS com ela, e não batia com o jogo. Agora o destaque é o número do painel, e o outro aparece ao lado como "Na luta". Vale na barra do alto, no Resumo, em Habilidades, em Melhorar equipamento e nos painéis por cima do jogo.
+- Na aba No jogo, o dano por golpe, os usos por segundo e o crítico também são os do painel (`noPainel` na resposta do motor).
+- As comparações de peça seguem com tudo o que foi marcado, agora com o nome "DPS na luta" quando ele é diferente do DPS no jogo.
+
 ## 0.25.3 (30/12/2026)
 
 - **Filtro para a habilidade que a peça concede** ("Grants Skill: Level # …"): entra na busca de preço com o nível, e pode ser mantida em Melhorar equipamento. São 214 habilidades, em `habilidades` de `dados/comercio.json`.

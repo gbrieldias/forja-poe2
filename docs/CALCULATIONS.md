@@ -39,7 +39,7 @@ O painel do jogo só conta o que está ativo na hora. Rage, cargas, banner e con
 
 ### O número do painel, quando não é o DPS da Forja (0.19.0)
 
-O DPS da Forja conta o que a pessoa marcou em "Variáveis do dano". O painel do jogo não tem como contar parte disso. Quando os dois são diferentes, a Forja mostra também o número que deve aparecer lá (`noPainel`, em `motor.lua`), e é com ele que o quadro "Igual ao jogo" compara:
+O DPS da Forja conta o que a pessoa marcou em "Variáveis do dano". O painel do jogo não tem como contar parte disso. Desde a 0.25.4, o número em destaque em todas as telas é o do painel (`noPainel`, em `motor.lua`; `loja.dps()` na tela), com o golpe, a velocidade e o crítico que ele mostra. O DPS com tudo o que foi marcado vem ao lado, com o nome "Na luta" (`naLuta`, em `shared/tela.ts`), e só quando é outro número. As comparações de peça e os cálculos extras partem do DPS na luta, e a tela diz isso. O quadro "Igual ao jogo" compara com o painel. O que o painel não conta:
 
 - **Ambush e estado do inimigo** (High Alert, chão, Undead, Demon, Blood Boil) e o dano por ter andado 2 m (Momentum) ficam de fora.
 - **Dano por uso:** nas habilidades que o jogo marca com `base_skill_show_average_damage_instead_of_dps`, como Shroud, o painel escreve o dano de um uso, e não por segundo.

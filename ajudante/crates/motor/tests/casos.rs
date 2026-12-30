@@ -371,12 +371,19 @@ fn painel(t: &mut T) {
     assert!(sa["painelUso"].is_null() && f(&sa["painel"]) < f(&sa["jogo"]) * 0.95, "{sa}");
     let c = t.c("resumo", json!({ "manual": sh["id"] }))["conta"]["jogo"].clone();
     assert!((f(&c["painel"]) / f(&c["medio"]) - 1.0).abs() < 1e-6, "{c}");
+    // golpe, velocidade e crítico do painel acompanham o número dele, e não o de Ambush
+    let era = t.c("resumo", json!({ "manual": sa["id"] }))["conta"]["jogo"]["noPainel"].clone();
     let a = t.c("cenario", json!({ "nome": "build", "combate": { "ambush": 1 } }));
     for (g, era) in [("Shroud", &sh), ("Shadow Assault", &sa)] {
         let x = acha(&a, g);
         assert!(f(&x["jogo"]) > f(&era["jogo"]) * 1.3, "o Ambush não entrou no DPS da Forja: {x}");
         assert!((f(&x["painel"]) / f(&era["painel"]) - 1.0).abs() < 1e-6, "o Ambush entrou no painel: {x} {era}");
     }
+    let com = t.c("resumo", json!({ "manual": sa["id"] }))["conta"]["jogo"].clone();
+    for k in ["medio", "velocidade", "critico", "multi"] {
+        assert!((f(&com["noPainel"][k]) / f(&era[k]) - 1.0).abs() < 1e-6, "{k} com o Ambush: {com} {era}");
+    }
+    assert!(f(&com["medio"]) > f(&com["noPainel"]["medio"]) * 1.2, "{com}");
     let de_novo = t.c("cenario", json!({ "nome": "build", "combate": {} }));
     assert!((f(&acha(&de_novo, "Shadow Assault")["jogo"]) / f(&sa["jogo"]) - 1.0).abs() < 1e-9);
     // "damage with Shades" vale para o golpe que a Shade dá, e não para o seu

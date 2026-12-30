@@ -75,7 +75,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
                 }
               } @else {
                 <div class="p">
-                  @if (loja.conta(); as k) { <p class="linha dps">@if (loja.skill(); as s) { <f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="32" /> }<span class="fraco">{{ loja.skill()?.pt ?? 'Dano por segundo' }}{{ k.estimativa ? ' (estimativa)' : '' }}</span><strong class="num ouro">{{ loja.dps() | num }}</strong></p><p class="linha num"><span class="fraco">Vida {{ k.ficha['Life'] | num }}</span><span class="fraco">Escudo {{ k.ficha['EnergyShield'] | num }}</span></p>@if (k.ambush; as a) { <p class="linha num"><span class="fraco">Ambush completo</span><b>{{ a.total | num }}</b></p> } }
+                  @if (loja.conta(); as k) { <p class="linha dps">@if (loja.skill(); as s) { <f-arte [gema]="{ nome: s.gema || s.nome, suporte: false }" [t]="32" /> }<span class="fraco">{{ loja.skill()?.pt ?? 'Dano por segundo' }}{{ k.estimativa ? ' (estimativa)' : '' }}</span><strong class="num ouro">{{ loja.dps() | num }}</strong></p>@if (loja.naLuta(); as v) { <p class="linha num"><span class="fraco">Na luta, com o que você marcou</span><b>{{ v | num }}</b></p> }<p class="linha num"><span class="fraco">Vida {{ k.ficha['Life'] | num }}</span><span class="fraco">Escudo {{ k.ficha['EnergyShield'] | num }}</span></p>@if (k.ambush; as a) { <p class="linha num"><span class="fraco">Ambush completo</span><b>{{ a.total | num }}</b></p> } }
                   @if (loja.fase()) { <f-fase /><f-prioridades [max]="4" /> } @else { <p class="aux">{{ sem }}</p> }</div>
               }
             }

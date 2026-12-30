@@ -8,7 +8,7 @@ Your Path of Exile 2 build on top of the game, calculated by Path of Building. I
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Status:** in development, version 0.25.3. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
+> **Status:** in development, version 0.25.4. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
 
 ![Build summary](docs/imagens/resumo.png)
 

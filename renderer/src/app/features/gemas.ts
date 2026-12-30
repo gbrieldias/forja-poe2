@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { rotulo } from '../../../../shared/constantes';
+import { doPainel } from '../../../../shared/tela';
 import type { Gema, Grupo } from '../../../../shared/tipos';
 import { NumPipe, num } from '../core/formato';
 import { Loja } from '../core/loja';
@@ -36,7 +37,7 @@ export class VistaGemas {
     const vistas = new Map<string, number>(), idDe = (g: Grupo, nome: string): string => { if (this.ref() || !g.ligado) return ''; const dada = !!(g.fonte || g.concedida), k = nome + dada, n = vistas.get(k) ?? 0; vistas.set(k, n + 1); return (r?.skills ?? []).filter((s) => s.gema === nome && !!s.fonte === dada)[n]?.id ?? ''; };
     return f.grupos.filter((g) => g.gemas.some((x) => !x.suporte)).map((g): Vista => {
       const skill = g.gemas.find((x) => !x.suporte)!, x = d?.grupos.find((y) => y.skill.nome === skill.nome);
-      const calc = (r?.skills ?? []).filter((s) => s.gema === skill.nome || s.nome === skill.nome), dps = Math.max(0, ...calc.map((s) => s.jogo ?? s.dps)), principal = !!r?.usar && calc.some((s) => s.id === r.usar);
+      const calc = (r?.skills ?? []).filter((s) => s.gema === skill.nome || s.nome === skill.nome), dps = Math.max(0, ...calc.map((s) => (s.jogo ? doPainel(s) : s.dps))), principal = !!r?.usar && calc.some((s) => s.id === r.usar);
       const sup = g.gemas.filter((y) => y !== skill).map((gema) => {
         if (!x) return { gema, nota: '', cor: '' };
         if (!this.ref()) return x.extras.some((e) => e.nome === gema.nome) ? { gema, nota: 'só na sua', cor: 'fraco' } : { gema, nota: '', cor: '' };

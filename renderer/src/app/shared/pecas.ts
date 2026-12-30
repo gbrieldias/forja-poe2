@@ -63,8 +63,8 @@ export class SeloTela { readonly selo = input.required<Selo>(); readonly nome = 
 
 interface LinhaMuda { id: string; nome: string; nota: string; foco: boolean; a: string; d: string; v: number; cor: string; dif: string }
 /** Cada número da build, antes e depois. `todas`: também os que ficam iguais. */
-function linhasDe(a: Conta, d: Conta, o: Objetivo, cenario: string, medidas: readonly DefMedida[], todas = false): LinhaMuda[] {
-  const jogo = a.jogo && d.jogo ? [{ id: 'jogo', nome: 'DPS no jogo', nota: 'O número que a tela do jogo mostra, sem inimigo', foco: !!o.pesos.dps, a: num(a.jogo.dps), d: num(d.jogo.dps), v: d.jogo.dps - a.jogo.dps, cor: tom(d.jogo.dps - a.jogo.dps), dif: a.jogo.dps ? pct((d.jogo.dps / a.jogo.dps - 1) * 100) : 'novo' }] : [];
+function linhasDe(a: Conta, d: Conta, o: Objetivo, cenario: string, medidas: readonly DefMedida[], todas = false, nomeJogo = 'DPS no jogo'): LinhaMuda[] {
+  const jogo = a.jogo && d.jogo ? [{ id: 'jogo', nome: nomeJogo, nota: nomeJogo === 'DPS no jogo' ? 'O número que a tela do jogo mostra, sem inimigo' : 'Com o que você marcou em Variáveis do dano, sem inimigo. O painel do jogo não conta tudo isso', foco: !!o.pesos.dps, a: num(a.jogo.dps), d: num(d.jogo.dps), v: d.jogo.dps - a.jogo.dps, cor: tom(d.jogo.dps - a.jogo.dps), dif: a.jogo.dps ? pct((d.jogo.dps / a.jogo.dps - 1) * 100) : 'novo' }] : [];
   const amb = a.ambush ? ([['ambush', 'Ambush completo', 'total'], ['ambGolpe', 'Golpe em Ambush', 'golpe'], ['ambSangue', 'Corrupted Blood do Ambush', 'sangue'], ['ambEngulf', 'Explosão do Engulf', 'engulf']] as const).map(([id, nome, k]) => {
     const x = a.ambush![k], y = d.ambush?.[k] ?? 0;
     return { id, nome, nota: 'Dano de uma vez, contra o inimigo escolhido', foco: k === 'total' && !!(o.pesos.dps || o.pesos.ambush), a: num(x), d: num(y), v: y - x, cor: tom(y - x), dif: x ? pct((y / x - 1) * 100) : 'novo' };
@@ -86,7 +86,7 @@ const BASICAS: Medida[] = ['dps', 'ehp', 'vida', 'escudo', 'fogo', 'frio', 'raio
 export class Mudancas {
   private readonly loja = inject(Loja);
   readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>(); readonly max = input(40);
-  protected readonly linhas = computed(() => { const o = this.loja.objetivo(), so = this.loja.simples(); return linhasDe(this.antes(), this.depois(), o, this.loja.cenario(), MEDIDAS.filter((m) => !so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null)).slice(0, this.max()); });
+  protected readonly linhas = computed(() => { const o = this.loja.objetivo(), so = this.loja.simples(); return linhasDe(this.antes(), this.depois(), o, this.loja.cenario(), MEDIDAS.filter((m) => !so || BASICAS.includes(m.id) || o.pesos[m.id] || o.minimos[m.id] != null), false, this.loja.nomeBase()).slice(0, this.max()); });
 }
 
 /** Diz que o dano é estimado, e com que suposição. Só aparece quando a Forja completou a conta do Path of Building, ou quando só uma das armas conta. */
@@ -113,7 +113,7 @@ const PRINCIPAIS = ['jogo', 'dps', 'ehp', 'golpe', 'vida', 'escudo', 'armadura',
 export class Saldo {
   private readonly loja = inject(Loja);
   readonly antes = input.required<Conta>(); readonly depois = input.required<Conta>();
-  private readonly linhas = computed(() => linhasDe(this.antes(), this.depois(), this.loja.objetivo(), this.loja.cenario(), MEDIDAS, true));
+  private readonly linhas = computed(() => linhasDe(this.antes(), this.depois(), this.loja.objetivo(), this.loja.cenario(), MEDIDAS, true, this.loja.nomeBase()));
   protected readonly ganha = computed(() => this.linhas().filter((l) => l.a !== l.d && l.v > 0));
   protected readonly perde = computed(() => this.linhas().filter((l) => l.a !== l.d && l.v < 0));
   protected readonly igual = computed(() => this.linhas().filter((l) => l.a === l.d && PRINCIPAIS.includes(l.id) && l.a !== '0').map((l) => `${l.nome} ${l.a}`).join(', '));
