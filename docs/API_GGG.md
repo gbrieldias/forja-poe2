@@ -37,7 +37,7 @@ O Guia do Exilado mostra a lista sozinho porque chama `/api/trade/search` e `/ap
    - Isto não tem aprovação da GGG, e a página é carregada e lida por um programa. Quem preferir ver a janela desliga em Ajustes, Mercado oficial.
 4. Cada anúncio é separado e os repetidos saem. No preço de um item, a lista aparece na Forja, com o valor estimado. Em Melhorar uma peça, todos são simulados na build.
 
-O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido nem que um novo apareceu, e não há link para um anúncio específico. "Voltar aos anúncios" reabre a pesquisa.
+O que se perde em relação à busca direta: os anúncios vêm só da parte da página que já abriu, não há como avisar que um item foi vendido nem que um novo apareceu, e o site não tem endereço para um anúncio. "Ver esta peça no mercado" (0.24.2) contorna isso sem pedir nada a mais: abre a página com a base e os valores da peça, dois por cento para cada lado, e aceita que uma linha não bata. Podem vir junto peças quase iguais, e uma já vendida deixa a lista vazia. Quem compra é a pessoa, no site. "Todos os anúncios" reabre a pesquisa inteira.
 
 Os únicos não dependem disso: o preço médio vem do poe.ninja e a conta é automática.
 

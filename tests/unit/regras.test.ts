@@ -12,7 +12,7 @@ import { gunzipSync } from 'node:zlib';
 import { cotacoes, escolheUnico, precosDaTela } from '../../main/src/prices/mercado';
 import { noPainelDoJogo } from '../../main/src/overlay/arvore';
 import { abreAtributos, linhasDeBusca } from '../../main/src/trade/atributos';
-import { leSomas, parecidos, propsDaPeca, somaPontos } from '../../main/src/trade/busca';
+import { leSomas, parecidos, propsDaPeca, soEsta, somaPontos } from '../../main/src/trade/busca';
 import type { FiltroBusca } from '../../shared/tipos';
 import { siteLiberado } from '../../shared/constantes';
 import { diferencas } from '../../shared/diferencas';
@@ -335,4 +335,21 @@ test('nível da gema copiada: o que as peças somam fica de fora', () => {
   assert.equal(nivelDaGema(pt), 17);
   assert.equal(nivelDaGema(pt.replace('aumentam em 2', 'aumentam em 3')), null, 'as partes não fecham: não adivinha');
   assert.equal(nivelDaGema('Raridade: Gema\nX\n--------\nNível: 19\nReserva: 30Espírito\nQualidade: +20% (augmented)\n--------'), null);
+});
+
+test('a pesquisa de uma peça só pede a base e os valores dela, e aceita uma linha que não bata', () => {
+  const p = { nome: 'Brood Nails', base: 'Stocky Mitts', rar: 'RARE', ilvl: 70, corrompido: false }, l = [24, 16, 9, 120, -30].map((valor, i) => ({ ids: [`explicit.stat_${i}`, `rune.stat_${i}`], valor }));
+  const q = leLink(soEsta('S', p, l)) as ReturnType<typeof leLink> & { type: string; name?: string }, g = q.stats[1] as { type: string; value: { min: number }; filters: { id: string; value: { min: number; max: number } }[] };
+  assert.equal(q.type, 'Stocky Mitts'); assert.equal(q.name, undefined);
+  assert.equal(g.type, 'count'); assert.equal(g.value.min, 4); assert.equal(g.filters.length, 10);
+  // número pequeno só combina com ele mesmo; o negativo continua com o menor primeiro
+  const de = (i: number) => g.filters[i * 2].value;
+  assert.ok(de(0).min > 23 && de(0).min < 24 && de(0).max > 24 && de(0).max < 25);
+  assert.ok(de(4).min < -30 && de(4).max > -30);
+  assert.deepEqual(q.filters.misc_filters.filters.corrupted, { option: 'false' }); assert.equal(q.filters.type_filters.filters.ilvl, undefined);
+  // com poucas linhas todas valem, e o nível do item ajuda; com linhas demais, o site recusaria
+  const poucas = leLink(soEsta('S', p, l.slice(0, 2)));
+  assert.equal(poucas.stats[1].value!.min, 2); assert.deepEqual(poucas.filters.type_filters.filters.ilvl, { min: 70, max: 70 });
+  assert.ok(leLink(soEsta('S', p, Array.from({ length: 20 }, (_, i) => ({ ids: ['a', 'b', 'c'].map((x) => `${x}.stat_${i}`), valor: 5 })))).stats[1].filters.length <= 30);
+  assert.equal(leLink(soEsta('S', p, [])).stats.length, 1);
 });

@@ -672,6 +672,8 @@ export interface Api {
   abre: { a: { url: string }; r: null };
   /** `para`: o que fazer com os anúncios que a pessoa copiar na janela do mercado; `slot` é o lugar da peça procurada */
   'mercado.abre': { a: { url: string; para?: 'melhorar' | 'preco'; slot?: string; /** no navegador de sempre, mesmo com a janela da Forja ligada */ fora?: boolean; /** a mesma pesquisa, sem abrir a página de novo */ mais?: boolean; /** a busca tradicional: a janela do site aparece */ vejo?: boolean; /** deixa as mais baratas primeiro, como o site abre */ porPreco?: boolean }; r: null };
+  /** a janela do mercado só com esta peça, para a pessoa comprar */
+  'mercado.peca': { a: { raw: string; para: 'melhorar' | 'preco'; slot?: string }; r: void };
   'mercado.entra': { a: null; r: void };
   /** a barra da janela do mercado; `traz` seleciona e copia a página uma vez, a cada clique */
   'mercado.barra': { a: null; r: BarraMercado };
