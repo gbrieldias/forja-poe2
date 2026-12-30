@@ -19,7 +19,7 @@ const FALTOU = new Map([...GRUPOS, ['UniqueJewels', 'Jewels']] as [string, strin
 const MAX = 4;
 @Component({
   selector: 'f-unicos', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Abrindo, Anuncios, Arte, CabecaLiga, ColOrdem, Icone, Moeda, PctPipe, QuandoPipe],
-  template: `<div class="pag"><div class="topo"><div><h1>Únicos</h1><p>Preço médio de cada único. Clique em um para pesquisar com o modificador que você quer.</p></div><f-cabeca-liga /></div>
+  template: `<div class="alto"><p class="fraco">Preço médio de cada único. Clique em um para pesquisar com o modificador que você quer.</p><f-cabeca-liga /></div>
     @if (d(); as m) {
       @if (m.faltam.length) { <p class="faixa">O poe.ninja não entregou: {{ faltou() }}.<button class="leve" (click)="traz()">Tentar de novo</button></p> }
       @if (m.itens.length) {
@@ -44,8 +44,9 @@ const MAX = 4;
             <h3>Anúncios</h3><f-anuncios [busca]="pesquisa" [preco]="alvo()!" /></aside> }
         </div>
       } @else { <section class="quadro"><p class="fraco">O poe.ninja ainda não tem preço de únicos na liga {{ m.liga }}.</p></section> }
-    } @else { <section class="quadro"><f-abrindo [erro]="falhou()" (denovo)="traz()">Buscando os preços…</f-abrindo></section> }</div>`,
-  styles: `.grupos { display: flex; flex-wrap: wrap; gap: 6px; .bt { padding-inline: 10px; min-height: 28px; } } header > input { width: 240px; } .alta { max-height: max(360px, calc(100vh - 270px)); } .nb { display: grid; line-height: 1.25; }
+    } @else { <section class="quadro"><f-abrindo [erro]="falhou()" (denovo)="traz()">Buscando os preços…</f-abrindo></section> }`,
+  styles: `:host { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); } .alto { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; p { margin: 0; } }
+    .grupos { display: flex; flex-wrap: wrap; gap: 6px; .bt { padding-inline: 10px; min-height: 28px; } } header > input { width: 240px; } .alta { max-height: max(360px, calc(100vh - 270px)); } .nb { display: grid; line-height: 1.25; }
     .duas { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } .duas > aside { order: -1; } @container (min-width: 860px) { .duas.com { grid-template-columns: minmax(0, 1fr) 400px; } .duas > aside { order: 0; } }
     td { padding-block: 4px; } .clica { cursor: pointer; &.on > td { background: var(--marcado) !important; } } .item { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; text-align: left; }
     aside { display: grid; gap: 8px; min-width: 0; > header { margin-bottom: 0; } } .cabeca { display: flex; gap: 14px; align-items: center; } .valor { font-size: 22px; color: var(--titulo); }

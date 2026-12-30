@@ -1,4 +1,4 @@
-// A tela Únicos: grupos, modificadores que servem para procurar e o que acontece quando falta uma lista. As respostas são inventadas, no formato do poe.ninja.
+// A aba Únicos, em Currency: grupos, modificadores que servem para procurar e o que acontece quando falta uma lista. As respostas são inventadas, no formato do poe.ninja.
 import assert from 'node:assert/strict';
 import { afterEach, before, test } from 'node:test';
 import { esqueceListas, listaUnicos, precosUnicos } from '../../main/src/prices/mercado';
