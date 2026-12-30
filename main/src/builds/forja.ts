@@ -7,7 +7,7 @@ import path from 'node:path';
 import { AJUSTES, CENARIOS, reserva, rotulo } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, PERDA, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type { AchadoLog, Ajustes, Alvo, AnaliseSlot, Anuncio, Api, Combate, Comparacao, Compensa, Compras, Conjunto, Conjuntos, Conta, Craft, DadosArvore, Estado, EstadoBusca, EstadoMapas, ExtrasDano, ExtrasJogo, Falta, FaltaResist, Fase, FiltrosMelhora, GemaLista, HabilidadeJogo, ItemLido, LeituraRage, LinhaBusca, LinhaMinha, Medida, Montado, Veredito, Medidas, Mercado, Momento, MudouPob, Objetivo, OficinaCraft, OrdemTroca, Peca, PecaOrdem, PecaRef, Perfil, Personagem, Preco, PrecosCopiados, PrecosTela, Referencia, Registrado, Registro, Rende, Resumo, RunaOrdem, Runas, SkillLida, Sondado, Suportes, Vigia } from '../../../shared/tipos';
+import type { AchadoLog, Ajustes, Alvo, AnaliseSlot, Anuncio, Api, BaseCraft, Combate, Comparacao, Compensa, Compras, Conjunto, Conjuntos, Conta, Craft, DadosArvore, Estado, EstadoBusca, EstadoMapas, ExtrasDano, ExtrasJogo, Falta, FaltaResist, Fase, FiltrosMelhora, GemaLista, HabilidadeJogo, ItemLido, LeituraRage, LinhaBusca, LinhaMinha, Medida, Montado, Veredito, Medidas, Mercado, Momento, MudouPob, Objetivo, OficinaCraft, OrdemTroca, Peca, PecaOrdem, PecaRef, Perfil, Personagem, Preco, PrecosCopiados, PrecosTela, Referencia, Registrado, Registro, Rende, Resumo, RunaOrdem, Runas, SkillLida, Sondado, Suportes, Vigia } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
 import { compensa, ESFORCO, lugarDe as lugarNaTela, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem } from '../../../shared/ordem';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
@@ -1220,13 +1220,15 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   }
   /** Do atributo desejado aos caminhos até ele, com o preço de agora. Sem internet os caminhos aparecem do mesmo jeito, sem custo. */
   async caminhos(a: Api['craft.caminhos']['a']): Promise<OficinaCraft> {
-    const v = this.agora(), m = this.b.mercado, x = a.raw ? null : await this.alvo(undefined, v), cot = Object.entries(m?.porDivine ?? {}).flatMap(([id, q]) => (m!.nomes[id] && q > 0 ? [[m!.nomes[id], 1 / q] as const] : []));
+    const v = a.base ? null : this.agora(), m = this.b.mercado, x = a.raw || !v ? null : await this.alvo(undefined, v), cot = Object.entries(m?.porDivine ?? {}).flatMap(([id, q]) => (m!.nomes[id] && q > 0 ? [[m!.nomes[id], 1 / q] as const] : []));
     const precos = { ...(await todasAsTrocas(this.ligaAtual())), ...Object.fromEntries(cot) }, f = this.estado().referencia?.fases[this.estado().fase], guia = f?.pecas.find((p) => p.slot === a.slot)?.linhas ?? [];
-    let raw = a.raw;
-    if (raw && !/^Rarity: .+\n.*\n?.*\n(Implicits|Item Level|Unique ID)/m.test(raw)) raw = (await this.motor.solto<{ raw: string }>('procuraveis', { texto: raw })).raw ?? raw;
-    const r = await this.pergunta<{ l: string; nivel?: number; tipo: string }>('oficina', { ...a, raw, skill: x?.skill, precos, exalted: m?.porDivine['exalted'] ?? 0, guia, medir: !raw }, v);
+    let raw = a.base ? `Rarity: NORMAL\n${a.base.replace(/\s+/g, ' ')}\nItem Level: 82` : a.raw;
+    if (raw && !a.base && !/^Rarity: .+\n.*\n?.*\n(Implicits|Item Level|Unique ID)/m.test(raw)) raw = (await this.motor.solto<{ raw: string }>('procuraveis', { texto: raw })).raw ?? raw;
+    const p = { ...a, raw, skill: x?.skill, precos, exalted: m?.porDivine['exalted'] ?? 0, guia: a.base ? [] : guia, medir: !raw }, r = await (v ? this.pergunta<{ l: string; nivel?: number; tipo: string }>('oficina', p, v) : this.motor.solto<{ l: string; nivel?: number; tipo: string }>('oficina', p));
     return { ...leOficina(r.l, r.nivel ?? null), tipo: r.tipo };
   }
+  /** As bases de onde se pode começar do zero, uma para cada conjunto de modificadores que cai. */
+  async basesDeCraft(): Promise<BaseCraft[]> { return lista((await this.motor.solto<{ bases: BaseCraft[] }>('oficina', { listar: true, slot: '', sai: [] })).bases); }
   /** O que melhoraria mais a build num espaço livre da peça. Um atributo do mesmo grupo não entra duas vezes. */
   async cabe(a: Api['item.cabe']['a']): Promise<Rende[]> {
     const tem = new Set((await this.craft(a.raw)).mods.map((m) => m.familia));

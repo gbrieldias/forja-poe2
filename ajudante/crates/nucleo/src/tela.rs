@@ -126,6 +126,43 @@ pub fn numeros(s: &str) -> (String, bool) {
     (c.into_owned(), mexeu)
 }
 
+/// O contrário de `numeros`: algarismo no meio de uma palavra é letra que o leitor trocou ("1NCREASED", "T0"). Sem isto ele conta como
+/// um número a mais, a frase do jogo não fecha e o atributo some da peça.
+pub fn letras(s: &str) -> String {
+    let c: Vec<char> = s.chars().collect();
+    let (mut o, mut i) = (String::with_capacity(s.len()), 0);
+    while i < c.len() {
+        let fim = (i..c.len()).find(|k| !c[*k].is_alphanumeric()).unwrap_or(c.len());
+        let p = &c[i..fim.max(i + 1)];
+        i += p.len();
+        let num = p.iter().filter(|x| x.is_ascii_digit()).count();
+        let let_ = p.iter().filter(|x| x.is_ascii_alphabetic()).count();
+        // número colado na palavra ("12TO"), com dois algarismos ou mais, continua número
+        let de = p.iter().take_while(|x| x.is_ascii_digit()).count();
+        let ate = p.iter().rev().take_while(|x| x.is_ascii_digit()).count();
+        let curta: String = p.iter().collect::<String>().to_uppercase();
+        let palavra = num > 0 && let_ > num && de < 2 && ate < 2 || matches!(curta.as_str(), "T0" | "0F" | "1N" | "0N" | "1F" | "1S" | "A5");
+        let baixa = p.iter().any(|x| x.is_ascii_lowercase());
+        for x in p {
+            let l = match x {
+                '0' => 'O',
+                '1' => 'I',
+                '5' => 'S',
+                '8' => 'B',
+                x => *x,
+            };
+            o.push(if !palavra || l == *x {
+                *x
+            } else if baixa {
+                l.to_ascii_lowercase()
+            } else {
+                l
+            });
+        }
+    }
+    o
+}
+
 fn distancia(a: &[char], b: &[char]) -> usize {
     let mut l: Vec<usize> = (0..=b.len()).collect();
     for (i, x) in a.iter().enumerate() {
@@ -533,18 +570,27 @@ pub fn item(caixa: &[Linha], dic: &Dicionario, idioma: usize) -> ItemLido {
                     Some((preenche(a.nome, c.as_deref().unwrap_or(s))?, a, c.is_some()))
                 })
             };
-            let mut chute = false;
-            let Some((texto, a, sem)) = tenta(&junto).or_else(|| {
-                // "S" no lugar de 5, ou "7-9%" no lugar de "7.9%": só vale se fechar com um texto do jogo, e a pessoa confere
-                let s = letra_sozinha(&junto);
-                let d = DECIMAL.replace_all(&s, "$1.$2").into_owned();
-                chute = true;
-                [s, d].iter().filter(|x| **x != junto).find_map(|x| tenta(x))
-            }) else {
+            let (mut chute, mut trocou) = (false, false);
+            // "1NCREASED": o algarismo dentro da palavra é letra, e os números de verdade não mudam
+            let certa = letras(&junto);
+            let Some((texto, a, sem)) = tenta(&junto)
+                .or_else(|| {
+                    trocou = certa != junto;
+                    tenta(&certa).filter(|_| trocou)
+                })
+                .or_else(|| {
+                    // "S" no lugar de 5, ou "7-9%" no lugar de "7.9%": só vale se fechar com um texto do jogo, e a pessoa confere
+                    let s = letra_sozinha(&certa);
+                    let d = DECIMAL.replace_all(&s, "$1.$2").into_owned();
+                    chute = true;
+                    [s, d].iter().filter(|x| **x != certa).find_map(|x| tenta(x))
+                })
+            else {
                 continue;
             };
-            let mexeu = ls[i..i + n].iter().any(|l| l.1);
-            let fraco = caixa[i..i + n].iter().any(|l| l.conf < 0.6) || (letra_no_numero(&junto) && !letra_no_numero(&a.nome.replace('#', "1")));
+            let mexeu = trocou || ls[i..i + n].iter().any(|l| l.1);
+            let fraco = caixa[i..i + n].iter().any(|l| l.conf < 0.6)
+                || (letra_no_numero(if trocou { &certa } else { &junto }) && !letra_no_numero(&a.nome.replace('#', "1")));
             let c = if fraco || chute || sem || troca_palavra(a.nome, &junto) || a.igual < 0.86 || (a.igual < 0.97 && a.folga < 0.02) {
                 1
             } else if a.igual < 0.995 || mexeu {
@@ -1103,6 +1149,35 @@ mod t {
             ("-12%", true, -12.0),
         ] {
             assert_eq!(valor(s, g), Some(v), "{s}");
+        }
+    }
+    #[test]
+    fn algarismo_no_meio_da_palavra() {
+        for (a, b) in [
+            ("87% 1NCREASED PHYSICAL DAMAGE", "87% INCREASED PHYSICAL DAMAGE"),
+            ("+10 T0 5TRENGTH", "+10 TO STRENGTH"),
+            ("Adds 1 t0 90 L1ghtning Damage", "Adds 1 to 90 Lightning Damage"),
+            ("7%1NCREASED", "7%INCREASED"),
+            ("12TO 15", "12TO 15"),
+            ("+15% to Fire, i12%, 50, 1", "+15% to Fire, i12%, 50, 1"),
+        ] {
+            assert_eq!(letras(a), b);
+        }
+    }
+    /// As linhas do print de 29/12/2026: as duas de 1NCREASED sumiam dos filtros.
+    #[test]
+    fn letra_lida_como_numero_nao_tira_o_atributo() {
+        let dic = Dicionario::abre(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../dados")).unwrap();
+        let mut c: Vec<Linha> =
+            ["Hate Branch", "Gemini Bow", "Requires: Level 78", "+10 T0 STRENGTH", "87% 1NCREASED PHYSICAL DAMAGE", "7% 1NCREASED ATTACK SPÉED"]
+                .iter()
+                .enumerate()
+                .map(|(i, t)| l(t, 300.0, i as f32 * 20.0))
+                .collect();
+        c.iter_mut().skip(3).for_each(|l| l.cor = [136, 136, 255]);
+        let o = item(&c, &dic, EN);
+        for t in ["+10 to Strength", "87% increased Physical Damage", "7% increased Attack Speed"] {
+            assert!(o.campos.iter().any(|c| c.texto == t && c.certeza == 2), "{t}: {:?}", o.campos);
         }
     }
     #[test]

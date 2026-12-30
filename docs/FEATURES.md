@@ -14,6 +14,7 @@
 - **Conselheiro da Forja:** até três trocas juntas dentro do orçamento, com planos, explicação e ordem de vestir (FORJA_ADVISOR.md).
 - **Melhorar uma peça:** diz o que trocar primeiro e por quê, o que a build pede em cada espaço, e monta pesquisas que não dependem do que a peça em uso tem. Únicos à venda e anúncios trazidos do site são calculados inteiros (ITEM_OPTIMIZER.md).
 - **Perigo da Waystone:** quantos golpes a build aguenta a menos com os modificadores dela, e os que você marcou como "nunca faço".
+- **Craft por atributo:** de uma peça sua ou de uma base do zero até o prefixo ou sufixo, com a chance e o custo médio em cada situação da peça.
 - **O craft já saiu?** Escolha o que quer na peça em Craft; Alt+C no jogo diz se ela já tem.
 - **Resistências protegidas:** mínimo próprio para fogo, frio, raio e caos em cada build, nas recomendações e na busca do site.
 - **O que cada atributo rende**, em qualquer espaço, e a rara que valeria procurar.

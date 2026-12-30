@@ -292,7 +292,8 @@ function M.rotas(craft, item, alvo, h)
 	end
 
 	-- 4. Chaos
-	if normal and raro and #soltos(e[T]) > 0 then
+	local unico = #soltos(e[T]) + #soltos(e[O]) == 1 -- com um só mod sem Fractured, o Chaos puro sempre tira esse mod
+	if normal and raro and (#soltos(e[T]) > 0 or unico and livreT > 0) then
 		local s, todos, op = soltos(e[T]), juntar(soltos(e[T]), soltos(e[O])), {}
 		local function menor(l) -- o de menor nível, se for um só
 			local a, emp for _, x in ipairs(l) do if x.m then if not a or x.m.level < a.m.level then a, emp = x, false elseif x.m.level == a.m.level then emp = true end else return end end
@@ -300,9 +301,9 @@ function M.rotas(craft, item, alvo, h)
 		end
 		local jeitos = {}
 		if #todos == #s then jeitos[1] = { c = s, omens = {} } end
-		jeitos[#jeitos + 1] = { c = s, omens = { T == "Prefix" and "omen-sin-erasure" or "omen-dex-erasure" } }
-		local w = menor(todos) if w and w.lado == T then jeitos[#jeitos + 1] = { c = { w }, omens = { "omen-whittling" }, w = true } end
-		w = menor(s) if w then jeitos[#jeitos + 1] = { c = { w }, omens = { "omen-whittling", T == "Prefix" and "omen-sin-erasure" or "omen-dex-erasure" }, w = true } end
+		if #s == 0 then jeitos[1] = { c = todos, omens = {} } elseif not unico then jeitos[#jeitos + 1] = { c = s, omens = { T == "Prefix" and "omen-sin-erasure" or "omen-dex-erasure" } } end
+		local w = not unico and menor(todos) if w and w.lado == T then jeitos[#jeitos + 1] = { c = { w }, omens = { "omen-whittling" }, w = true } end
+		w = not unico and menor(s) if w then jeitos[#jeitos + 1] = { c = { w }, omens = { "omen-whittling", T == "Prefix" and "omen-sin-erasure" or "omen-dex-erasure" }, w = true } end
 		for _, j in ipairs(jeitos) do
 			local pj, risco = saida(j.c)
 			if pj > 0 and not (e.atual and not j.c[1].lixo) then
@@ -319,8 +320,17 @@ function M.rotas(craft, item, alvo, h)
 						local p = chance(item, alvo, h, { lados = lados, nivelMin = min, fam = fam, fora = famSem(e, tirado) })
 						perde(r, risco, #j.c)
 						r.chance = p * pj
-						if #s == 1 and livreO <= 0 and not j.w then r.custoMedio = p > 0 and r.custo / p or nil r.nota = "Pode repetir: o erro ocupa o mesmo lugar e é ele que sai na próxima."
-						elseif j.w then r.nota = "Whittling tira o mod de menor NÍVEL, não o pior tier. Confira o nível de cada mod antes de cada uso." end
+						local bonsMin if j.w then for _, x in ipairs(#j.omens == 1 and todos or s) do if not x.lixo and x.m and (not bonsMin or x.m.level < bonsMin) then bonsMin = x.m.level end end end
+						if unico then r.custoMedio = p > 0 and r.custo / p or nil r.nota = "Pode repetir à vontade: é o único mod sem Fractured, então é sempre ele que sai."
+						elseif #s == 1 and livreO <= 0 and not j.w then r.custoMedio = p > 0 and r.custo / p or nil r.nota = "Pode repetir: o erro ocupa o mesmo lugar e é ele que sai na próxima."
+						elseif j.w then r.nota = "Whittling tira o mod de menor NÍVEL, não o pior tier. Confira o nível de cada mod antes de cada uso."
+							if bonsMin and livreO <= 0 and p > 0 and not h.chance then
+								local l, tot = M.sorteio(item, h, { lados = lados, nivelMin = min, fam = fam, fora = famSem(e, tirado) }) local u = 0
+								for _, x in ipairs(l) do if x.m.level >= bonsMin and not (x.m.group == alvo.grupo and x.m.level >= alvo.nivel) then u = u + x.p end end
+								u = u / tot r.final = p / (p + u)
+								r.nota = r.nota .. (" Dá para repetir enquanto o erro tiver nível menor que %d: assim termina certo em %.0f%% das vezes, com %.1f usos em média."):format(bonsMin, r.final * 100, 1 / (p + u))
+							end
+						end
 						if livreO > 0 then r.riscos[#r.riscos + 1] = "Há espaço no outro lado, então o mod novo pode cair como " .. LADO[O] .. "." end
 						if r.chance > 0 then op[#op + 1] = r end
 					end
@@ -378,9 +388,14 @@ function M.rotas(craft, item, alvo, h)
 			if tiraBom then r.perde = 1 r.riscos[#r.riscos + 1] = "Tira com certeza o mod Desecrated que você já tem: " .. tiraBom end
 			r.chance = p
 			if p > 0 and pj == 1 and not tiraBom then
-				local volta = soma(custo("omen-light"), custo("annulment"))
+				local function resto(l) local k = 0 for _, x in ipairs(soltos(l)) do if x.id ~= item.desecrado and not (cheio and x.lixo and #cand == 1) then k = k + 1 end end return k end
+				local lado = T == "Prefix" and "omen-sin-annulment" or "omen-dex-annulment"
+				local id = "omen-light" if resto(e[T]) == 0 then id = lado if resto(e[O]) == 0 then id = nil end end
+				if id == lado and (custo(lado) or 1e9) >= (custo("omen-light") or 1e9) then id = "omen-light" end
+				local volta = soma(id and custo(id), custo("annulment"))
 				r.custoMedio = r.custo / p + volta * (1 / p - 1)
-				r.notaErro = "Se errar: Omen of Light + Orb of Annulment tira só esse mod, e dá para repetir."
+				r.notaErro = id == nil and "Se errar: um Orb of Annulment puro tira o mod, porque não há outro sem Fractured. Dá para repetir."
+					or ("Se errar: %s + Orb of Annulment tira só esse mod, e dá para repetir."):format(met[id].nome)
 			end
 			r.riscos[#r.riscos + 1] = "Um mod Desecrated não pode virar Fractured, e só cabe um por item."
 			return r
