@@ -29,9 +29,9 @@ import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
 import { baixa } from '../services/rede';
 import { confere, divideAtributos, perto, valor, type Tres } from '../../../shared/atributos-ficha';
-import { linhasDeBusca } from '../trade/atributos';
+import { idsDaLinha, linhasDeBusca } from '../trade/atributos';
 import { emDivine, estima, marcaDe, novosDaVigia, soma } from '../../../shared/anuncios';
-import { ligaDoLink, parecidos, propsDaPeca } from '../trade/busca';
+import { ligaDoLink, parecidos, propsDaPeca, soEsta } from '../trade/busca';
 import { categoria, marca, propsDeMapa } from '../trade/categorias';
 import { codigoNinja, reconhece, type Fonte } from './fontes';
 import { maxroll, type Montagem } from './maxroll';
@@ -1267,6 +1267,13 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       ...marca(p, [...propsDaPeca(p), ...propsDeMapa(extras)], linhasDeBusca(p.linhas, lista(r.linhas), texto), extras, identificado),
       ...(nota && v > 0 ? { pedido: [v, nota[2], this.b.mercado?.nomes[nota[2]] ?? nota[2]] as Preco['pedido'], pedidoDivine: divine(v, nota[2]) } : {}),
     };
+  }
+  /** O endereço da pesquisa que mostra só esta peça à venda. */
+  async linkDaPeca(raw: string): Promise<string> {
+    const p = await this.preco(raw), i = p.item;
+    if (!i?.base) throw new Error('A Forja não reconheceu a base desta peça, e sem ela o site não a acha.');
+    const fixa = (o: string) => (['rune', 'implicit', 'enchant'].includes(o) ? 1 : 0);
+    return soEsta(this.ligaAtual(), i, [...p.linhas].sort((a, b) => fixa(a.origem) - fixa(b.origem)).map((l) => ({ ids: idsDaLinha(l.id), valor: l.valor })));
   }
   async precoLink(a: Api['preco.link']['a']): Promise<{ link: string }> {
     const f = a.filtro;

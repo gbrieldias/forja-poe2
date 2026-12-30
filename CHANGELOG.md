@@ -15,11 +15,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Forgemarks e Bloodvials com preço de referência de 29/12 quando o poe.ninja não os lista.
 - `craft.lua`: Chaos puro quando só um modificador pode sair, Whittling repetido e limpeza mais barata do erro de Desecration.
 
+## 0.24.2 (29/12/2026)
+
+- **Ver esta peça no mercado** (`mercado.peca`): na comparação de Melhorar equipamento e em cada anúncio da busca de preço. Abre a janela do mercado com uma pesquisa feita da base e dos valores da peça; a compra é da pessoa, no site. Antes só dava para voltar à lista inteira.
+- "Voltar aos anúncios" virou "Todos os anúncios", na linha de baixo do cartão.
+
 ## 0.24.1 (29/12/2026)
 
 - **Guia de farm, só dados:** zona corrompida da Weylin Acropolis em Expedition e Abyss, chefe do mapa primeiro no Rite of the Nameless, e o motivo do Vaal Temple com a medição do Fubgun.
 - O teto de 3 Div por Tablet de Expedition vale fora da zona corrompida.
-- `farms.json` na revisão 4 e `farm.json` na 3. As versões desde a 0.17.0 baixam os dois sozinhas.
+- **Delirium:** versão barata, com um modificador por Tablet, e preços do Simulacrum e dos Tablets de 29/12.
+- Ganho por hora de Expedition, Ritual, Breach e Abyss refeito com os preços de 29/12.
+- `farms.json` na revisão 5 e `farm.json` na 3. As versões desde a 0.17.0 baixam os dois sozinhas.
 
 ## 0.24.0 (29/12/2026)
 

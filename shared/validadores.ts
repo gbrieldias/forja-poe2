@@ -181,6 +181,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'motor.para': nada,
   abre: obj({ url: texto(12_000, 8) }),
   'mercado.abre': obj({ url: texto(12_000, 8), para: um(['melhorar', 'preco'] as const), slot: um(['', ...ESP] as const), fora: sim, mais: sim, vejo: sim, porPreco: sim }, ['para', 'slot', 'fora', 'mais', 'vejo', 'porPreco']),
+  'mercado.peca': obj({ raw: item, para: um(['melhorar', 'preco'] as const), slot: um(['', ...ESP] as const) }, ['slot']),
   'mercado.entra': nada,
   'mercado.barra': nada,
   'mercado.traz': nada,
