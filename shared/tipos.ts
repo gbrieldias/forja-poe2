@@ -428,6 +428,8 @@ export interface Preco {
   classe: string; porBase: boolean; baseDeCraft: boolean; identificado: boolean; espelhado: boolean; santificado: boolean;
   /** o Path of Building conhece a peça: dá para comparar com a build e ver o crafting */
   naBuild: boolean;
+  /** o que a peça tem e o site não procura, só para mostrar */
+  semFiltro: string[];
 }
 export interface ArquivoPob { caminho: string; nome: string; quando: number; classe?: string; asc?: string; nivel?: number }
 export interface VistaArvore { painel: boolean; altura: number; largura: number }

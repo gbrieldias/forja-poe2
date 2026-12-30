@@ -95,7 +95,7 @@ export async function analisa(e: Entrada, f: Fonte, ot: Otimizador, antes: Conta
   const exigeEm = (c: Conta) => exigencias(antes, c, regras, e.resist, o, e.mais), exige = exigeEm(minha.c);
   diz('medir');
   const liso = await ot.sonda(e.slot, minha.raw), acha = (h: string) => liso.l.find((m) => m.ids.length === 1 && m.ids[0] === h);
-  const fixos = e.mantem.filter((x) => !/^(implicit|enchant|rune)/.test(x.ids[0] ?? '')).map((x) => { const m = acha(x.id); return { linhas: [x.t], tipo: m?.tipo ?? ('Suffix' as const), familia: m?.familia ?? x.id }; });
+  const fixos = e.mantem.filter((x) => !/^(implicit|enchant|rune|skill)/.test(x.ids[0] ?? '')).map((x) => { const m = acha(x.id); return { linhas: [x.t], tipo: m?.tipo ?? ('Suffix' as const), familia: m?.familia ?? x.id }; });
   const pedido = (b: { raw: string; c: Conta }, ob: Objetivo, mais: Partial<Pedido> = {}): Pedido => ({ slot: e.slot, base: b.raw, antes, o: ob, exige: b === minha ? exige : exigeEm(b.c), quer: lugar.exige, fora: lugar.fora, mantem: fixos, rapido: true, ...mais });
   /** O mesmo atributo do pior tier ao melhor, em cima da peça com o obrigatório coberto. */
   const mede = async (l: Medida1[], hs: string[], de: string): Promise<Curva[]> => {
@@ -227,7 +227,7 @@ export async function analisa(e: Entrada, f: Fonte, ot: Otimizador, antes: Conta
       else deixadas.push({ nome: 'Corrigir o ponto fraco', porque: `${fraco.nome}: ${x.ganho >= 1 ? `uma rara aqui ajudaria nisso, mas perderia ${n1(Math.abs(ganhoDe(antes, x.c, o)))}% no resto.` : 'nenhuma rara deste espaço muda isso.'}` });
     }
     // I: complemento, e nunca a principal
-    const iguais = e.linhas.flatMap((x) => { const t = x.ids[0]; return t && !/^(implicit|enchant|rune)/.test(t) ? [{ id: t }] : []; });
+    const iguais = e.linhas.flatMap((x) => { const t = x.ids[0]; return t && !/^(implicit|enchant|rune|skill)/.test(t) ? [{ id: t }] : []; });
     if (iguais.length >= 3 && util) poe('parecida', 'Parecida com a sua', 'Peças com quase os mesmos atributos da que você usa. Serve de comparação: as outras pesquisas não olham para isso.', o, w, ganhoM, ganhoM, melhor?.v ?? {}, { grupos: [{ min: iguais.length - 1, l: iguais }], textos: [`${iguais.length - 1} dos ${iguais.length} atributos da peça em uso`] });
     if (exige.some((x) => x.falta > 0)) {
       diz('restricoes');
