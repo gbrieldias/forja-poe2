@@ -98,12 +98,12 @@ export function listaUnicos(l: Lista<Unico>, tipo: string): PrecoUnico[] {
     return [{ id: `${x.name}|${x.baseType}|${x.corrupted ? 1 : 0}`, grupo: tipo === 'UniqueJewels' && /\bDiamond$/.test(x.baseType) ? 'Diamonds' : tipo, nome: x.name, base: x.baseType, corrompido: !!x.corrupted, divine, anuncios: x.listingCount ?? null, semana: x.sparkLine?.totalChange ?? null, mods: [...mods.values()].sort((a, b) => a.t.localeCompare(b.t, 'en')) }];
   });
 }
-/** Todos os únicos da liga. Lista que não veio é dita, e as outras valem. */
-export async function precosUnicos(liga: string): Promise<PrecosUnicos> {
+/** Todos os únicos da liga. Lista que não veio é dita, e as outras valem. `porDivine`: a cotação que a tela já mostra; a das listas de únicos difere um pouco. */
+export async function precosUnicos(liga: string, porDivine = 0): Promise<PrecosUnicos> {
   const v = await Promise.allSettled(UNICOS.map((t) => pega<Unico>(liga, t))), veio = v.flatMap((x, i) => (x.status === 'fulfilled' ? [{ l: x.value, tipo: UNICOS[i] }] : [])), itens = veio.flatMap((x) => listaUnicos(x.l, x.tipo));
   if (!veio.length) throw (v[0] as PromiseRejectedResult).reason;
   const c = veio.map((x) => x.l.core).find((x) => x?.rates), p = c?.primary ?? 'divine', r = c?.rates ?? {}, d = p === 'divine' ? 1 : (r['divine'] ?? 0);
-  return { liga, quando: Math.min(...veio.map((x) => x.l.quando ?? Date.now())), exalted: d > 0 ? (p === 'exalted' ? 1 : (r['exalted'] ?? 0)) / d : 0, faltam: UNICOS.filter((_, i) => v[i].status === 'rejected'), itens };
+  return { liga, quando: Math.min(...veio.map((x) => x.l.quando ?? Date.now())), exalted: porDivine > 0 ? porDivine : d > 0 ? (p === 'exalted' ? 1 : (r['exalted'] ?? 0)) / d : 0, faltam: UNICOS.filter((_, i) => v[i].status === 'rejected'), itens };
 }
 /** Runa, essência, gema bruta e o resto que se troca em pilha: procura o nome em inglês nas listas. O nível só separa as gemas brutas. */
 export async function precoTroca(liga: string, ingles: string[], nivel?: number): Promise<{ nome: string; divine: number } | null> {

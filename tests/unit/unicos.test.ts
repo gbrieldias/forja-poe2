@@ -42,6 +42,8 @@ test('lista que não veio é dita, e as outras valem; sem nenhuma, é erro', asy
   globalThis.fetch = (async (u: URL | string) => (/UniqueArmours/.test(String(u)) ? new Response('', { status: 500 }) : new Response(JSON.stringify(/UniqueJewels/.test(String(u)) ? LISTA : { lines: [] })))) as typeof fetch;
   const pedidos: string[] = [], f = globalThis.fetch; globalThis.fetch = (async (u: URL | string) => { pedidos.push(String(u)); return f(u); }) as typeof fetch;
   const r = await precosUnicos('Liga Nova'); assert.deepEqual(r.faltam, ['UniqueArmours']); assert.equal(r.itens.length, 5); assert.equal(r.exalted, 300); assert.equal(r.quando, 5000);
+  // a tela não pode mostrar duas cotações diferentes
+  esqueceListas(); assert.equal((await precosUnicos('Liga Nova', 350)).exalted, 350); pedidos.splice(7);
   // o programa lê o que a tarefa publicou, e nunca chama o poe.ninja
   assert.equal(pedidos.length, 7); for (const u of pedidos) assert.match(u, /^https:\/\/raw\.githubusercontent\.com\/gbrieldias\/forja-poe2\/precos\/liga-nova\/Unique\w+\.json$/);
   esqueceListas(); globalThis.fetch = (async () => new Response('', { status: 429 })) as typeof fetch;
