@@ -7,7 +7,7 @@ import path from 'node:path';
 import { AJUSTES, CENARIOS, reserva, rotulo } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, PERDA, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type { AchadoLog, Ajustes, Alvo, AnaliseSlot, Anuncio, Api, Combate, Comparacao, Compensa, Compras, Conjunto, Conjuntos, Conta, Craft, DadosArvore, Estado, EstadoBusca, EstadoMapas, ExtrasDano, ExtrasJogo, Falta, FaltaResist, Fase, FiltrosMelhora, GemaLista, HabilidadeJogo, ItemLido, LeituraRage, LinhaBusca, LinhaMinha, Medida, Montado, Veredito, Medidas, Mercado, Momento, MudouPob, Objetivo, OficinaCraft, OrdemTroca, Peca, PecaOrdem, PecaRef, Perfil, Personagem, Preco, PrecosCopiados, PrecosTela, Referencia, Registrado, Registro, Rende, Resumo, RunaOrdem, Runas, SkillLida, Sondado, Suportes, Vigia } from '../../../shared/tipos';
+import type { AchadoLog, Ajustes, Alvo, AnaliseSlot, Anuncio, Api, BaseCraft, Combate, Comparacao, Compensa, Compras, Conjunto, Conjuntos, Conta, Craft, DadosArvore, Estado, EstadoBusca, EstadoMapas, ExtrasDano, ExtrasJogo, Falta, FaltaResist, Fase, FiltrosMelhora, GemaLista, HabilidadeJogo, ItemLido, LeituraRage, LinhaBusca, LinhaMinha, Medida, Montado, Veredito, Medidas, Mercado, Momento, MudouPob, Objetivo, OficinaCraft, OrdemTroca, Peca, PecaOrdem, PecaRef, Perfil, Personagem, Preco, PrecosCopiados, PrecosTela, Referencia, Registrado, Registro, Rende, Resumo, RunaOrdem, Runas, SkillLida, Sondado, Suportes, Vigia } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
 import { compensa, ESFORCO, lugarDe as lugarNaTela, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem } from '../../../shared/ordem';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
@@ -29,7 +29,7 @@ import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
 import { baixa } from '../services/rede';
 import { confere, divideAtributos, perto, valor, type Tres } from '../../../shared/atributos-ficha';
-import { idsDaLinha, linhasDeBusca } from '../trade/atributos';
+import { idsDaLinha, linhasDeBusca, semFiltro } from '../trade/atributos';
 import { emDivine, estima, marcaDe, novosDaVigia, soma } from '../../../shared/anuncios';
 import { ligaDoLink, parecidos, propsDaPeca, soEsta } from '../trade/busca';
 import { categoria, marca, propsDeMapa } from '../trade/categorias';
@@ -1088,8 +1088,8 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
    */
   async rara(a: { slot: string; nivel: number; ganho: number; exige: string[]; fora: string[] }, o: Objetivo = this.perfil!.objetivo, so?: [number, number]): Promise<Alvo | null> {
     const vz = this.agora(), lisa = (await this.pergunta<{ raw: string }>('lisa', { slot: a.slot }, vz)).raw, vistos = new Set<string>(), mantem = await this.mantidas(a.slot);
-    // o implícito já vem com a base
-    const ficam = mantem.filter((x) => !/^(implicit|enchant)/.test(x.ids[0]));
+    // o implícito já vem com a base, e a habilidade concedida não ocupa lugar de prefixo nem de sufixo
+    const ficam = mantem.filter((x) => !/^(implicit|enchant|skill)/.test(x.ids[0]));
     const testa = async (linhas: string[]) => this.julgada(await this.pergunta<Cru>('comparar', { ...(await this.alvo(1, vz)), raw: [lisa, ...ficam.map((x) => x.t), ...linhas].join('\n'), slots: [a.slot] }, vz), o);
     const todos = await this.rendeTudo(a.slot, a.nivel, undefined, vz), nua = await testa([]), depois = nua.op[0]?.novo.ficha, resist: FaltaResist[] = [], segura: { x: Rende; g: number; min: string }[] = [];
     if (!depois) return null;
@@ -1220,13 +1220,15 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   }
   /** Do atributo desejado aos caminhos até ele, com o preço de agora. Sem internet os caminhos aparecem do mesmo jeito, sem custo. */
   async caminhos(a: Api['craft.caminhos']['a']): Promise<OficinaCraft> {
-    const v = this.agora(), m = this.b.mercado, x = a.raw ? null : await this.alvo(undefined, v), cot = Object.entries(m?.porDivine ?? {}).flatMap(([id, q]) => (m!.nomes[id] && q > 0 ? [[m!.nomes[id], 1 / q] as const] : []));
+    const v = a.base ? null : this.agora(), m = this.b.mercado, x = a.raw || !v ? null : await this.alvo(undefined, v), cot = Object.entries(m?.porDivine ?? {}).flatMap(([id, q]) => (m!.nomes[id] && q > 0 ? [[m!.nomes[id], 1 / q] as const] : []));
     const precos = { ...(await todasAsTrocas(this.ligaAtual())), ...Object.fromEntries(cot) }, f = this.estado().referencia?.fases[this.estado().fase], guia = f?.pecas.find((p) => p.slot === a.slot)?.linhas ?? [];
-    let raw = a.raw;
-    if (raw && !/^Rarity: .+\n.*\n?.*\n(Implicits|Item Level|Unique ID)/m.test(raw)) raw = (await this.motor.solto<{ raw: string }>('procuraveis', { texto: raw })).raw ?? raw;
-    const r = await this.pergunta<{ l: string; nivel?: number; tipo: string }>('oficina', { ...a, raw, skill: x?.skill, precos, exalted: m?.porDivine['exalted'] ?? 0, guia, medir: !raw }, v);
+    let raw = a.base ? `Rarity: NORMAL\n${a.base.replace(/\s+/g, ' ')}\nItem Level: 82` : a.raw;
+    if (raw && !a.base && !/^Rarity: .+\n.*\n?.*\n(Implicits|Item Level|Unique ID)/m.test(raw)) raw = (await this.motor.solto<{ raw: string }>('procuraveis', { texto: raw })).raw ?? raw;
+    const p = { ...a, raw, skill: x?.skill, precos, exalted: m?.porDivine['exalted'] ?? 0, guia: a.base ? [] : guia, medir: !raw }, r = await (v ? this.pergunta<{ l: string; nivel?: number; tipo: string }>('oficina', p, v) : this.motor.solto<{ l: string; nivel?: number; tipo: string }>('oficina', p));
     return { ...leOficina(r.l, r.nivel ?? null), tipo: r.tipo };
   }
+  /** As bases de onde se pode começar do zero, uma para cada conjunto de modificadores que cai. */
+  async basesDeCraft(): Promise<BaseCraft[]> { return lista((await this.motor.solto<{ bases: BaseCraft[] }>('oficina', { listar: true, slot: '', sai: [] })).bases); }
   /** O que melhoraria mais a build num espaço livre da peça. Um atributo do mesmo grupo não entra duas vezes. */
   async cabe(a: Api['item.cabe']['a']): Promise<Rende[]> {
     const tem = new Set((await this.craft(a.raw)).mods.map((m) => m.familia));
@@ -1239,13 +1241,13 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   /** Preço e filtros de qualquer item. Não olha para a build: o valor de mercado é o mesmo para todo mundo. */
   async preco(texto: string): Promise<Preco> {
     const divine = (v: number, m: string) => { const t = this.b.mercado?.porDivine[m]; return m === 'divine' ? v : t ? v / t : null; };
-    const base: Preco = { item: null, nome: '', pedido: null, pedidoDivine: null, moeda: null, media: null, mediaErro: '', props: [], linhas: [], numeros: [], raw: texto, classe: '', porBase: false, baseDeCraft: false, identificado: true, espelhado: false, santificado: false, naBuild: false };
+    const base: Preco = { item: null, nome: '', pedido: null, pedidoDivine: null, moeda: null, media: null, mediaErro: '', props: [], linhas: [], numeros: [], raw: texto, classe: '', porBase: false, baseDeCraft: false, identificado: true, espelhado: false, santificado: false, naBuild: false, semFiltro: [] };
     const nomes = Object.entries(this.b.mercado?.nomes ?? {}), ls = texto.split(/\r?\n/).map((l) => l.trim());
     const cotada = (l: string[]) => { const m = nomes.find(([, n]) => l.includes(n)); return m ? { nome: m[1], divine: divine(1, m[0]) ?? 0 } : null; };
     // moeda que o poe.ninja cota não precisa do Path of Building
     const m = cotada(ls.slice(0, 5));
     if (m) return { ...base, nome: m.nome, moeda: m, classe: 'Moeda' };
-    type Lido = { info: Peca; linhas: { id: string; t: string }[] | object; raw: string | null; foraDoPob?: boolean; lido?: { extras: Partial<Record<string, number>>; identificado: boolean; espelhado: boolean; santificado: boolean } };
+    type Lido = { info: Peca; linhas: { id: string; t: string }[] | object; raw: string | null; foraDoPob?: boolean; lido?: { extras: Partial<Record<string, number>>; identificado: boolean; espelhado: boolean; santificado: boolean; falta?: unknown } };
     const r = await this.motor.solto<Lido>('procuraveis', /^-{8}/m.test(texto) ? { texto } : { raw: texto }).catch((e: Error) => e);
     // coisa nova que o catálogo ainda não tem, mas o poe.ninja já lista
     if (r instanceof Error) { const t = await precoTroca(this.ligaAtual(), ls.slice(0, 5)).catch((e: Error) => { throw new Error(`${r.message} Também não foi possível procurar o nome nos preços: ${e.message}`); }); if (!t) throw r; return { ...base, nome: t.nome, moeda: t, classe: 'Troca' }; }
@@ -1260,9 +1262,10 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     if (p.rar === 'UNIQUE' && identificado) { try { base.media = await precoUnico(this.ligaAtual(), p.categoria, p.nome, p.base, p.corrompido); } catch (e) { base.mediaErro = (e as Error).message; } }
     const nota = /(?:~(?:price|b\/o)|:)\s*([\d.,/]+)\s*(?:x\s*)?([a-z][a-z-]{2,40})\s*$/im.exec(ls.find((l) => l.includes('~')) ?? '');
     const v = nota ? Number(nota[1].replace(',', '.')) : NaN;
+    const busca = linhasDeBusca(p.linhas, lista(r.linhas), texto);
     return {
-      ...base, item: p, nome: p.nomePt, moeda, raw: r.raw ?? texto, classe: c.nome, porBase: !!c.base, naBuild: !r.foraDoPob, identificado, espelhado: !!r.lido?.espelhado, santificado: !!r.lido?.santificado,
-      ...marca(p, [...propsDaPeca(p), ...propsDeMapa(extras)], linhasDeBusca(p.linhas, lista(r.linhas), texto), extras, identificado),
+      ...base, item: p, semFiltro: semFiltro(p.linhas, busca, lista<string>(r.lido?.falta), p.rar === 'UNIQUE'), nome: p.nomePt, moeda, raw: r.raw ?? texto, classe: c.nome, porBase: !!c.base, naBuild: !r.foraDoPob, identificado, espelhado: !!r.lido?.espelhado, santificado: !!r.lido?.santificado,
+      ...marca(p, [...propsDaPeca(p), ...propsDeMapa(extras)], busca, extras, identificado),
       ...(nota && v > 0 ? { pedido: [v, nota[2], this.b.mercado?.nomes[nota[2]] ?? nota[2]] as Preco['pedido'], pedidoDivine: divine(v, nota[2]) } : {}),
     };
   }

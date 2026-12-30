@@ -315,6 +315,23 @@ test('craft: mostra o que a peça tem, o que ela aceita, e um caminho até o atr
     const fraco = await f.caminhos({ slot, sai: [], nova: true, alvo: quer.id, passo: 1 }); assert.ok(fraco.alvo!.tier >= c.alvo!.tier);
   } finally { globalThis.fetch = antes; }
 });
+test('craft do zero: todo tipo de base abre, e um atributo comum tem caminho com chance que fecha', async () => {
+  const antes = globalThis.fetch;
+  globalThis.fetch = (async () => { throw new Error('sem internet'); }) as typeof fetch;
+  try {
+    const bases = await f.basesDeCraft();
+    assert.ok(bases.length > 60, `${bases.length} bases`); assert.equal(new Set(bases.map((x) => x.nome)).size, bases.length);
+    for (const tipo of new Set(bases.map((x) => x.tipo))) {
+      const base = bases.find((x) => x.tipo === tipo)!.nome, p = { slot: '', base, sai: [], nova: false }, o = await f.caminhos(p), l = o.grupos.flatMap((g) => g.l), quer = l.find((x) => !x.so);
+      assert.ok(l.length > 10 && quer, `${tipo}: ${l.length}`);
+      const c = await f.caminhos({ ...p, alvo: quer.id }), nova = c.situacoes.find((s) => s.nome.startsWith('Peça nova'));
+      assert.ok(nova?.l.length && c.pesos, `${tipo}: ${quer.nome}`);
+      for (const s of c.situacoes) for (const x of s.l) assert.ok(x.chance && x.passos.every(Boolean) && !/nan|inf|nil/i.test(`${x.chance} ${x.custo} ${x.medio}`), `${tipo}: ${JSON.stringify(x)}`);
+      const fraco = await f.caminhos({ ...p, alvo: quer.id, passo: 1 }); assert.ok(fraco.alvo!.tier >= c.alvo!.tier);
+    }
+    await assert.rejects(f.caminhos({ slot: '', base: 'Base que não existe', sai: [], nova: false }));
+  } finally { globalThis.fetch = antes; }
+});
 test('um guia do Maxroll vira a build: peças, runa, gemas, árvore e o que ficou de fora', { skip: !!process.env['FORJA_BUILD'] }, async () => {
   const antes = globalThis.fetch;
   globalThis.fetch = (async () => new Response(JSON.stringify(guiaInventado()))) as typeof fetch;

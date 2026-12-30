@@ -47,6 +47,7 @@ re!(PARTIDO, r"(\d[.,])(\d{1,2}) (\d{1,2})\b");
 re!(DECIMAL, r"\b(\d{1,2})-(\d)\b");
 re!(PELA_METADE, r"^\d+[.,]\d{1,2}$");
 re!(VALOR, r"[+-]?\d[\d.,]*");
+re!(FAIXA_DANO, r"^\d[\d.,]* ?[-–] ?\d[\d.,]*$");
 re!(FICHA_NUM, r"^[+\-–]?[\dOoIlSB|\]][\dOoIlSB|\].,]*(?:%|0/0)?$");
 
 // ---------- correção de texto ----------
@@ -124,6 +125,43 @@ pub fn numeros(s: &str) -> (String, bool) {
     let c = PARTIDO.replace_all(&s, |c: &regex::Captures| if c[2].len() + c[3].len() == 3 { format!("{}{}{}", &c[1], &c[2], &c[3]) } else { c[0].to_string() });
     mexeu |= c != s;
     (c.into_owned(), mexeu)
+}
+
+/// O contrário de `numeros`: algarismo no meio de uma palavra é letra que o leitor trocou ("1NCREASED", "T0"). Sem isto ele conta como
+/// um número a mais, a frase do jogo não fecha e o atributo some da peça.
+pub fn letras(s: &str) -> String {
+    let c: Vec<char> = s.chars().collect();
+    let (mut o, mut i) = (String::with_capacity(s.len()), 0);
+    while i < c.len() {
+        let fim = (i..c.len()).find(|k| !c[*k].is_alphanumeric()).unwrap_or(c.len());
+        let p = &c[i..fim.max(i + 1)];
+        i += p.len();
+        let num = p.iter().filter(|x| x.is_ascii_digit()).count();
+        let let_ = p.iter().filter(|x| x.is_ascii_alphabetic()).count();
+        // número colado na palavra ("12TO"), com dois algarismos ou mais, continua número
+        let de = p.iter().take_while(|x| x.is_ascii_digit()).count();
+        let ate = p.iter().rev().take_while(|x| x.is_ascii_digit()).count();
+        let curta: String = p.iter().collect::<String>().to_uppercase();
+        let palavra = num > 0 && let_ > num && de < 2 && ate < 2 || matches!(curta.as_str(), "T0" | "0F" | "1N" | "0N" | "1F" | "1S" | "A5");
+        let baixa = p.iter().any(|x| x.is_ascii_lowercase());
+        for x in p {
+            let l = match x {
+                '0' => 'O',
+                '1' => 'I',
+                '5' => 'S',
+                '8' => 'B',
+                x => *x,
+            };
+            o.push(if !palavra || l == *x {
+                *x
+            } else if baixa {
+                l.to_ascii_lowercase()
+            } else {
+                l
+            });
+        }
+    }
+    o
 }
 
 fn distancia(a: &[char], b: &[char]) -> usize {
@@ -334,6 +372,13 @@ fn parecido<'a>(a: &str, id: &'a Idioma, chaves: &[&str], min: f32) -> Option<&'
         .max_by(|a, b| a.1.total_cmp(&b.1))
         .map(|p| p.0)
 }
+/// Linhas que o jogo escreve na peça e que não estão nas frases dele que a Forja tem. Sem isto elas viram dúvida de leitura.
+const DANO_CAOS: [&str; 2] = ["Chaos Damage", "Dano de Caos"];
+const AVISOS: [&str; 1] = ["Forged by the Betrayal of Aldur"];
+fn igual_a(a: &str, textos: &[&str]) -> bool {
+    let d = dobra(a);
+    textos.iter().any(|t| semelhanca(&d, &dobra(t)) >= 0.9)
+}
 /// Tamanho visual: um ideograma ocupa e diz tanto quanto duas letras latinas.
 fn tamanho(s: &str) -> usize {
     s.chars().filter(|c| c.is_alphanumeric()).map(|c| if c >= '\u{3040}' { 2 } else { 1 }).sum()
@@ -498,6 +543,12 @@ pub fn item(caixa: &[Linha], dic: &Dicionario, idioma: usize) -> ItemLido {
                 i += 1;
                 continue;
             }
+            // o valor já vem do atributo da peça
+            if FAIXA_DANO.is_match(b) && igual_a(a, &DANO_CAOS) {
+                campo(&mut o, i, &format!("{a}: {b}"), 3);
+                i += 1;
+                continue;
+            }
             if let Some(p) = parecido(a, id, &PROPS, 0.8) {
                 let v = VALOR.is_match(b);
                 campo(
@@ -533,18 +584,27 @@ pub fn item(caixa: &[Linha], dic: &Dicionario, idioma: usize) -> ItemLido {
                     Some((preenche(a.nome, c.as_deref().unwrap_or(s))?, a, c.is_some()))
                 })
             };
-            let mut chute = false;
-            let Some((texto, a, sem)) = tenta(&junto).or_else(|| {
-                // "S" no lugar de 5, ou "7-9%" no lugar de "7.9%": só vale se fechar com um texto do jogo, e a pessoa confere
-                let s = letra_sozinha(&junto);
-                let d = DECIMAL.replace_all(&s, "$1.$2").into_owned();
-                chute = true;
-                [s, d].iter().filter(|x| **x != junto).find_map(|x| tenta(x))
-            }) else {
+            let (mut chute, mut trocou) = (false, false);
+            // "1NCREASED": o algarismo dentro da palavra é letra, e os números de verdade não mudam
+            let certa = letras(&junto);
+            let Some((texto, a, sem)) = tenta(&junto)
+                .or_else(|| {
+                    trocou = certa != junto;
+                    tenta(&certa).filter(|_| trocou)
+                })
+                .or_else(|| {
+                    // "S" no lugar de 5, ou "7-9%" no lugar de "7.9%": só vale se fechar com um texto do jogo, e a pessoa confere
+                    let s = letra_sozinha(&certa);
+                    let d = DECIMAL.replace_all(&s, "$1.$2").into_owned();
+                    chute = true;
+                    [s, d].iter().filter(|x| **x != certa).find_map(|x| tenta(x))
+                })
+            else {
                 continue;
             };
-            let mexeu = ls[i..i + n].iter().any(|l| l.1);
-            let fraco = caixa[i..i + n].iter().any(|l| l.conf < 0.6) || (letra_no_numero(&junto) && !letra_no_numero(&a.nome.replace('#', "1")));
+            let mexeu = trocou || ls[i..i + n].iter().any(|l| l.1);
+            let fraco = caixa[i..i + n].iter().any(|l| l.conf < 0.6)
+                || (letra_no_numero(if trocou { &certa } else { &junto }) && !letra_no_numero(&a.nome.replace('#', "1")));
             let c = if fraco || chute || sem || troca_palavra(a.nome, &junto) || a.igual < 0.86 || (a.igual < 0.97 && a.folga < 0.02) {
                 1
             } else if a.igual < 0.995 || mexeu {
@@ -567,7 +627,7 @@ pub fn item(caixa: &[Linha], dic: &Dicionario, idioma: usize) -> ItemLido {
         // antes dos requisitos vem a classe da peça; em item único, a frase de história é laranja
         let tem_numero = t.chars().any(|c| c.is_ascii_digit());
         if (passou || tem_numero) && !(rar == "Unique" && raridade(*cor) == "Unique") && tamanho(t) > 3 {
-            campo(&mut o, i, t, 0);
+            campo(&mut o, i, t, if igual_a(t, &AVISOS) { 3 } else { 0 });
             mods.push(t.clone()); // segue no texto para aparecer como "fora da conta"
         }
         i += 1;
@@ -1104,6 +1164,59 @@ mod t {
         ] {
             assert_eq!(valor(s, g), Some(v), "{s}");
         }
+    }
+    #[test]
+    fn algarismo_no_meio_da_palavra() {
+        for (a, b) in [
+            ("87% 1NCREASED PHYSICAL DAMAGE", "87% INCREASED PHYSICAL DAMAGE"),
+            ("+10 T0 5TRENGTH", "+10 TO STRENGTH"),
+            ("Adds 1 t0 90 L1ghtning Damage", "Adds 1 to 90 Lightning Damage"),
+            ("7%1NCREASED", "7%INCREASED"),
+            ("12TO 15", "12TO 15"),
+            ("+15% to Fire, i12%, 50, 1", "+15% to Fire, i12%, 50, 1"),
+        ] {
+            assert_eq!(letras(a), b);
+        }
+    }
+    /// As linhas do print de 29/12/2026: as duas de 1NCREASED sumiam dos filtros.
+    #[test]
+    fn letra_lida_como_numero_nao_tira_o_atributo() {
+        let dic = Dicionario::abre(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../dados")).unwrap();
+        let mut c: Vec<Linha> =
+            ["Hate Branch", "Gemini Bow", "Requires: Level 78", "+10 T0 STRENGTH", "87% 1NCREASED PHYSICAL DAMAGE", "7% 1NCREASED ATTACK SPÉED"]
+                .iter()
+                .enumerate()
+                .map(|(i, t)| l(t, 300.0, i as f32 * 20.0))
+                .collect();
+        c.iter_mut().skip(3).for_each(|l| l.cor = [136, 136, 255]);
+        let o = item(&c, &dic, EN);
+        for t in ["+10 to Strength", "87% increased Physical Damage", "7% increased Attack Speed"] {
+            assert!(o.campos.iter().any(|c| c.texto == t && c.certeza == 2), "{t}: {:?}", o.campos);
+        }
+    }
+    /// As linhas do print de 30/12/2026: o dano de caos da peça e o aviso de origem saíam como dúvida de leitura.
+    #[test]
+    fn linha_conhecida_nao_vira_duvida() {
+        let dic = Dicionario::abre(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../dados")).unwrap();
+        let le = |ls: &[&str]| {
+            let mut c: Vec<Linha> = ls.iter().enumerate().map(|(i, t)| l(t, 300.0, i as f32 * 20.0)).collect();
+            c.iter_mut().skip(6).for_each(|l| l.cor = [136, 136, 255]);
+            item(&c, &dic, EN)
+        };
+        let o = le(&[
+            "HATE BRANCH",
+            "MIDNIGHT DIRK",
+            "PHYSICAL DAMAGE: 36-112",
+            "CHAOS DAMAGE: 144-236",
+            "REQUIRES: LEVEL 74, 92 DEX, 72 INT",
+            "FORGED BY THE BETRAYAL OF ALDUR",
+            "GRANTS SKILL: LEVEL 18 IMPALING BLADE",
+            "AMBUSHING HITS WITH THIS WEAPON INFLICT BLEEDING",
+        ]);
+        assert!(o.campos.iter().all(|c| c.certeza == 3), "{:?}", o.campos);
+        assert!(!o.texto.contains("CHAOS DAMAGE") && o.texto.contains("FORGED BY"));
+        // dano que não se reconhece continua como dúvida
+        assert!(le(&["HATE BRANCH", "MIDNIGHT DIRK", "XQZWV DAMAGE: 14-23"]).campos.iter().any(|c| c.certeza == 0));
     }
     #[test]
     fn parecidos_nao_forcam() {

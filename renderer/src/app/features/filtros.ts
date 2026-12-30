@@ -37,7 +37,7 @@ const FOLGAS = [0, 5, 10, 15, 20];
         <div class="cab aux"><span></span><span></span><span>mín</span><span>máx</span></div>
         @for (l of props(); track l.id; let i = $index) {
           @let m = mp()[i];
-          @if (tudo() || m.liga) { <div class="linha" [class.ligada]="m.liga"><input type="checkbox" [id]="'fp' + i" [checked]="m.liga" (change)="mexe(mp, i, { liga: !m.liga })"><label class="txt" [for]="'fp' + i">{{ ingles() ? l.en : l.pt }}@if (l.id.startsWith('pseudo_')) { <small class="marca pseudo" title="O site soma todas as linhas deste tipo. As que entram na soma ficam em Ocultos.">Pseudo</small> }</label>
+          @if (tudo() || m.liga) { <div class="linha" [class.ligada]="m.liga"><input type="checkbox" [id]="'fp' + i" [checked]="m.liga" (change)="mexe(mp, i, { liga: !m.liga })"><label class="txt" [for]="'fp' + i">{{ ingles() ? l.en : l.pt }}@if (l.id.startsWith('pseudo_')) { <small class="marca pseudo" title="O site soma todas as linhas deste tipo. As que entram na soma aparecem como já somada.">Pseudo</small> }</label>
             <input class="num" type="text" inputmode="decimal" [attr.aria-label]="'Mínimo de ' + l.pt" [value]="escrito(m.min, m.tmin)" (input)="numero(mp, i, 'min', $any($event.target).value)"><input class="num" type="text" inputmode="decimal" placeholder="máx" [attr.aria-label]="'Máximo de ' + l.pt" [value]="escrito(m.max, m.tmax)" (input)="numero(mp, i, 'max', $any($event.target).value)"></div> }
         }
         @for (l of preco().linhas; track $index; let i = $index) {
@@ -49,6 +49,7 @@ const FOLGAS = [0, 5, 10, 15, 20];
                 @if (temTipo(l)) { <span class="tipo"><button [attr.aria-pressed]="m.so" (click)="mexe(ml, i, { so: true })">só este tipo</button><button [attr.aria-pressed]="!m.so" (click)="mexe(ml, i, { so: false })">qualquer</button></span> }</span></div>
             @if (l.valor != null) { <input class="num" type="text" inputmode="decimal" [attr.aria-label]="'Mínimo de ' + (l.pt || l.t)" [value]="escrito(m.min, m.tmin)" (input)="numero(ml, i, 'min', $any($event.target).value)"><input class="num" type="text" inputmode="decimal" placeholder="máx" [attr.aria-label]="'Máximo de ' + (l.pt || l.t)" [value]="escrito(m.max, m.tmax)" (input)="numero(ml, i, 'max', $any($event.target).value)"> }</div> }
         }
+        @if (tudo()) { @for (t of preco().semFiltro; track t) { <div class="linha sem"><span></span><div class="txt">{{ t }} <small class="marca" title="A Forja não tem um filtro do site para esta linha. Ela não entra na pesquisa.">sem filtro</small></div></div> } }
       </div>
     }
     @if (tudo()) { <div class="fila pe">
@@ -71,6 +72,7 @@ const FOLGAS = [0, 5, 10, 15, 20];
     .dobra { display: flex; align-items: center; gap: 7px; padding: 5px 0; border: 0; border-top: 1px solid var(--linha); background: none; color: var(--fraco); text-align: left; strong { color: var(--titulo); } .aux { margin-left: auto; } }
     .cab, .linha { display: grid; grid-template-columns: 16px minmax(0, 1fr) 62px 62px; gap: 0 8px; align-items: center; } .cab { text-align: right; }
     .linha { padding: 4px 0; border-top: 1px solid var(--linha); color: var(--texto-2); > input[type='text'] { min-height: 26px; width: 100%; padding: 1px 7px; text-align: right; } &.ligada { color: var(--titulo); > input[type='text'] { border-color: var(--borda-ouro); } } &:not(.ligada) > input[type='text']:not(:focus) { color: var(--fraco); } }
+    .sem > .txt { grid-column: 2 / -1; color: var(--fraco); cursor: default; }
     .txt { min-width: 0; cursor: pointer; label { cursor: pointer; } } .sob { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; small { font-size: 11px; line-height: 16px; padding: 0 5px; } }
     .o-rune { color: var(--runa); } .o-implicit { color: var(--implicito); } .o-enchant { color: var(--encanto); } .o-fractured { color: var(--alerta); } .o-desecrated { color: var(--ganho); } .o-crafted { color: var(--info); }
     .rolo { width: 74px; height: 4px; border-radius: 2px; background: var(--elevado); overflow: hidden; i { display: block; height: 100%; background: var(--ouro); } }
@@ -93,7 +95,7 @@ export class Filtros {
   private readonly aberto = linkedSignal((): boolean | null => { this.loja.simples(); return null; });
   protected readonly tudo = computed(() => this.aberto() ?? !this.loja.simples());
   protected readonly folgas = FOLGAS;
-  protected readonly ocultos = signal(false);
+  protected readonly ocultos = signal(true);
   protected readonly escondidas = computed(() => this.preco().linhas.filter((l, i) => l.somada && !this.ml()[i].liga).length);
   /** a pesquisa que os filtros de agora fazem */
   readonly link = signal('');

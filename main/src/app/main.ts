@@ -149,7 +149,7 @@ function inicia(): void {
     const serve = new Map(await Promise.all(so.filter((s) => !s.suporte).map(async (s) => [s.en, new Set(await forja.suportes(s.en).catch(() => []))] as const)));
     return juntaSkills(so, { linhas: [], habilidades, foto: f, recorta: recorte(f), aprendidos: aprendidos.lista(), icones: (icones ??= abreIcones(dados)), serve: (en) => serve.get(en) ?? null, atuais: (en) => forja.suportesDe(en) });
   };
-  const duvidas = (t: TelaLida): Duvida[] => (t.item?.campos ?? []).filter((c) => c.certeza <= 1).map((c) => ({ lido: c.lido, texto: c.texto }));
+  const duvidas = (t: TelaLida): Duvida[] => (t.item?.campos ?? []).filter((c) => c.certeza <= 1).map((c) => ({ lido: c.lido, texto: c.texto || c.lido }));
   /** O item: primeiro o que a pessoa copiou, que é exato; sem cópia nova, uma foto. */
   type Achado = { texto: string; origem: OrigemItem; ms: number };
   const NADA = 'Nenhum item encontrado embaixo do mouse. Deixe a descrição dele aberta, ou aperte Ctrl+C em cima dele antes da tecla.';
@@ -573,6 +573,7 @@ function inicia(): void {
     'novidades.vista': () => { forja.viuNovidades(); return novas(); },
     'janela.faz': ({ o }) => { if (o === 'fecha') { motivo = 'X da janela'; janela?.close(); } else if (o === 'minimiza') janela?.minimize(); else if (janela?.isMaximized()) janela.unmaximize(); else janela?.maximize(); },
     'janela.abre': ({ rota }) => { volta(); manda(janela, 'rota', rota); },
+    'craft.bases': () => forja.basesDeCraft(),
     'craft.caminhos': async (a) => { await forja.mercadoVelho(); return forja.caminhos(a); },
     'mapas.estado': async () => { await olhaMapas(); return estadoMapas(); },
     'mapas.arvore': () => mapas.arvore(),

@@ -156,6 +156,19 @@ Cada linha tem um teste em `casos.rs`: ou dá o mesmo resultado de uma linha equ
 
 O Engulf pede que o alvo morra, fique imobilizado ou que o efeito seja consumido: o total supõe que ele explode. Sozinho, ele aparece como dano de uma explosão, e não por segundo: o Path of Building o multiplicaria pelos ataques por segundo. Conferido com a tela do jogo em 28/12/2026: fogo, frio, raio, chance e dano de crítico batem; o caos segue o número de Flames of Chayula ativas. Com duas armas, a tela do jogo mostra a média das mãos. A Forja, por escolha do usuário (28/12/2026), conta só a mão da arma que traz "Trigger Engulf In Darkness on Hit with Chaos Skills", e a tela diz isso; se as duas trazem, vale a média. O Engulf que vem de uma gema, como Blade of Night, continua com as duas.
 
+### Craft: a chance e o custo de cada forma
+
+O Path of Building não calcula craft. Estas contas são da Forja, em `dados/craft/craft.lua` (a partir de uma peça) e `dados/craft/melhores.lua` (por situação da peça), e a tela diz que são estimativas.
+
+- **O que pode cair** vem das tabelas do Path of Building: modificadores da base, nível, família e Desecrated. O peso real não é público: todos valem igual.
+- **Chance de um sorteio:** os tiers que servem, divididos por tudo o que pode cair com aquele nível de item e aquele mínimo da currency. Modificadores da mesma família não convivem.
+- **Custo médio:** custo de uma tentativa dividido pela chance, mais a limpeza de cada erro. Não inclui a base.
+- **Travar:** a Fracturing Orb escolhe um entre 4 modificadores, 1 em 4. Cada erro recomeça.
+- **Chaos repetido:** a peça tem 4 modificadores; sai um ao acaso e entra outro em qualquer lado com vaga. A conta segue quantos há em cada lado até a chance parar de mudar.
+- **Essences** vêm da tabela do Path of Building. As que dão um atributo sorteado ficam de fora.
+
+As fórmulas de `melhores.lua` foram conferidas em 29/12/2026 contra sorteios simulados com as mesmas regras, em daggers, anéis e focus: diferença além do acaso de até 1,1%. Isso confere a conta, não os pesos do jogo.
+
 ## Exemplo conferido
 
 Build de teste com Eviscerar (duas espadas grandes), trocando só a arma da mão principal:

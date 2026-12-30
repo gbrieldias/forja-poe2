@@ -8,6 +8,29 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Na aba No jogo, o dano por golpe, os usos por segundo e o crítico também são os do painel (`noPainel` na resposta do motor).
 - As comparações de peça seguem com tudo o que foi marcado, agora com o nome "DPS na luta" quando ele é diferente do DPS no jogo.
 
+## 0.25.3 (30/12/2026)
+
+- **Filtro para a habilidade que a peça concede** ("Grants Skill: Level # …"): entra na busca de preço com o nível, e pode ser mantida em Melhorar equipamento. São 214 habilidades, em `habilidades` de `dados/comercio.json`.
+
+## 0.25.2 (30/12/2026)
+
+- Corrigido: a lista de filtros do preço mostra todos os modificadores do item. Os que já entram num total de cima aparecem como "já somada", em vez de ficar em "Ocultos". O que não tem filtro aparece como "sem filtro".
+- Corrigido: frases sem número, como "Ambushing Hits with this weapon inflict Bleeding", viram filtro do site com o valor que querem dizer (`formas` em `dados/comercio.json`).
+- O dano de caos da peça e "Forged by the Betrayal of Aldur" não contam mais como leitura com dúvida.
+
+## 0.25.1 (30/12/2026)
+
+- Corrigido: ao ler um item pela tecla, uma letra lida como número ("1NCREASED") tirava o modificador dos filtros e da conta. Agora a Forja reconhece a palavra.
+- O aviso de leitura com dúvida do preço diz como trazer o item exato, com Ctrl+C, e mostra também a linha que não foi lida.
+
+## 0.25.0 (29/12/2026)
+
+- **Craft do zero:** escolha uma base em Craft, sem precisar de peça nem de build, e o prefixo ou sufixo.
+- **Melhor caminho em cada situação:** peça nova, travar com Fracturing Orb, apostar com Chaos (com ou sem outro modificador travado), lado livre, último modificador e Reforge. Cada uma com a maior chance, a mais barata e a lista de todas as formas (`dados/craft/melhores.lua`, docs/CALCULATIONS.md).
+- **Essences** entram nos caminhos, tiradas da tabela do Path of Building.
+- Forgemarks e Bloodvials com preço de referência de 29/12 quando o poe.ninja não os lista.
+- `craft.lua`: Chaos puro quando só um modificador pode sair, Whittling repetido e limpeza mais barata do erro de Desecration.
+
 ## 0.24.2 (29/12/2026)
 
 - **Ver esta peça no mercado** (`mercado.peca`): na comparação de Melhorar equipamento e em cada anúncio da busca de preço. Abre a janela do mercado com uma pesquisa feita da base e dos valores da peça; a compra é da pessoa, no site. Antes só dava para voltar à lista inteira.

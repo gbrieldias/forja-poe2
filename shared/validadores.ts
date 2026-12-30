@@ -64,9 +64,9 @@ const preco: V<[number, string, string] | null> = (x) => {
 };
 const acao = um(ACOES.map((a) => a.id));
 const tecla: V<string> = (x) => (x === '' ? '' : (arrumaTecla(texto(30)(x)) ?? erro('tecla')));
-const idBusca = (x: unknown) => (/^[a-z]{2,12}\.stat_\d{1,12}$/.test(texto(40, 1)(x)) ? (x as string) : erro('atributo'));
+const idBusca = (x: unknown) => (/^(?:[a-z]{2,12}\.stat_\d{1,12}|skill\.[a-z\d_]{1,70})$/.test(texto(80, 1)(x)) ? (x as string) : erro('atributo'));
 const stat = (x: unknown) => (/^\d{1,12}$/.test(texto(12, 1)(x)) ? (x as string) : erro('atributo'));
-const statTipo = (x: unknown) => (/^(explicit|implicit|fractured|enchant|rune|desecrated|crafted|sanctum)\.stat_\d{1,12}$/.test(texto(40, 1)(x)) ? (x as string) : erro('atributo'));
+const statTipo = (x: unknown) => (/^(?:(explicit|implicit|fractured|enchant|rune|desecrated|crafted|sanctum)\.stat_\d{1,12}|skill\.[a-z\d_]{1,70})$/.test(texto(80, 1)(x)) ? (x as string) : erro('atributo'));
 const carta = (x: unknown) => (/^([a-z]{1,20}|path([1-9]|1[0-5]))$/.test(texto(20, 1)(x)) ? (x as string) : erro('carta'));
 const sala = (x: unknown) => (/^[a-z]{1,20}$/.test(texto(20, 1)(x)) ? (x as string) : erro('sala'));
 const rota = (x: unknown) => (/^[a-z/-]{1,40}$/.test(texto(40, 1)(x)) ? (x as string) : erro('tela'));
@@ -210,7 +210,8 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'novidades.vista': nada,
   'janela.faz': obj({ o: um(['minimiza', 'maximiza', 'fecha'] as const) }),
   'janela.abre': obj({ rota }),
-  'craft.caminhos': obj({ slot: texto(40), raw: item, alvo: texto(120, 1), nivel: inteiro(0, 100), passo: um([-1, 1] as const), sai: lista(texto(200, 1), 8), nova: sim }, ['raw', 'alvo', 'nivel', 'passo']),
+  'craft.bases': nada,
+  'craft.caminhos': obj({ slot: texto(40), raw: item, base: texto(80, 1), alvo: texto(120, 1), nivel: inteiro(0, 100), passo: um([-1, 1] as const), sai: lista(texto(200, 1), 8), nova: sim }, ['raw', 'base', 'alvo', 'nivel', 'passo']),
   'mapas.estado': nada,
   'mapas.arvore': nada,
   'mapas.farms': nada,
