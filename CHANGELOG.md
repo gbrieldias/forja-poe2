@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.26.0 (30/12/2026)
+
+- **Tela Únicos**, em Itens (`unicos.lista`): o preço médio de todos os únicos da liga, pelo poe.ninja, em grupos, com as Diamonds à parte. Ao abrir um, a pesquisa no site oficial sai com os modificadores escolhidos.
+- `opcoes` em `dados/comercio.json`: os atributos que no site são uma opção com código próprio ("Allocates Abasement", "Passives in Radius of…"), tirados do Path of Building.
+
 ## 0.25.5 (30/12/2026)
 
 - Corrigido: "Ambushing Hits inflict Corrupted Blood equal to #% of Damage" e a frase de duas linhas das bases de adaga usam no preço o filtro "Ambushing Hits are Corrupting" do site, com o valor da linha. O mesmo vale para outras 53 frases que o site escreve de outro jeito (`formas` em `dados/comercio.json`).

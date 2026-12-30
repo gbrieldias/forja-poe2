@@ -8,7 +8,7 @@ A sua build de Path of Exile 2 por cima do jogo, com as contas do Path of Buildi
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Estado:** em desenvolvimento, versão 0.25.5. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
+> **Estado:** em desenvolvimento, versão 0.26.0. [Baixar](https://github.com/gbrieldias/forja-poe2/releases/latest).
 
 ![Resumo da build](docs/imagens/resumo.png)
 
@@ -21,6 +21,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 - **Comparar:** a peça nova ao lado da que está em uso, com cada mudança de dano e defesa.
 - **Preço de um item:** com um clique, os anúncios do site oficial viram uma lista na Forja, com valor estimado e a comparação com o que você usa.
 - **Currency:** o preço de tudo o que se troca em pilha, direto das trocas publicadas pela GGG.
+- **Únicos:** o preço de todos os únicos da liga, por grupo, e a pesquisa pelo modificador que você quer, como a passiva do Megalomaniac.
 - **Preços:** moedas, únicos, runas, essências e gemas pelo poe.ninja, e a busca do site oficial já preenchida para qualquer item.
 - **No jogo:** painéis e a árvore passiva por cima da tela, com atalhos.
 - **O que fazer agora:** um quadro pequeno no canto do jogo diz o próximo passo e avisa quando algo está errado, como resistência baixa ou peça desligada. Dá para tirar no X.

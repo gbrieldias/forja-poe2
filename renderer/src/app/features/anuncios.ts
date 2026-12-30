@@ -2,7 +2,7 @@
 // Os anúncios vêm da página do site oficial, quando a pessoa clica em "Pesquisar" ou em "Trazer para a Forja". A GGG não tem consulta de anúncios para programas (docs/API_GGG.md).
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
 import { agrupa, cotacaoVelha, DATAS, emDivine, estima, haQuanto, mostra, naMoeda, SEM_FILTRO } from '../../../../shared/anuncios';
-import type { Anuncio, Comparacao, FiltroAnuncios, MoedaRef, Preco, PrecosCopiados } from '../../../../shared/tipos';
+import type { Anuncio, Comparacao, FiltroAnuncios, MoedaRef, Peca, Preco, PrecosCopiados } from '../../../../shared/tipos';
 import { PctPipe, QuandoPipe, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { EscolheMoeda, Moeda } from '../shared/arte';
@@ -74,8 +74,8 @@ const PAG = 20, BUSCANDO = 'Buscando os preços no site oficial';
 })
 export class Anuncios {
   protected readonly loja = inject(Loja);
-  readonly busca = input.required<Filtros>();
-  readonly preco = input.required<Preco>();
+  readonly busca = input.required<Pick<Filtros, 'link' | 'monta'>>();
+  readonly preco = input.required<Pick<Preco, 'raw' | 'nome' | 'naBuild'> & { item: Pick<Peca, 'nomePt' | 'basePt'> | null }>();
   readonly noJogo = input(false);
   protected readonly fino = fino; protected readonly num = (n: number): string => n.toLocaleString('pt-BR'); protected readonly min = Math.min; protected readonly tom = tom; protected readonly pag = PAG; protected readonly sem = SEM_FILTRO;
   protected readonly refs = MOEDAS_REF; protected readonly datas = DATAS;

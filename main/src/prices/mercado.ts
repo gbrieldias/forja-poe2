@@ -1,5 +1,6 @@
-import type { Media, MediaBase, Mercado, PrecosTela } from '../../../shared/tipos';
+import type { Media, MediaBase, Mercado, PrecosTela, PrecosUnicos, PrecoUnico } from '../../../shared/tipos';
 import { baixaJson, ErroSite } from '../services/rede';
+import { idsDoModelo, opcoesCom } from '../trade/atributos';
 
 interface Ligas { economyLeagues?: { name?: string; indexed?: boolean; hardcore?: boolean }[] }
 interface Moedas { core?: { items?: { id: string; name: string }[]; primary?: string; rates?: Record<string, number> }; items?: { id: string; name: string }[]; lines?: { id: string; primaryValue: number }[] }
@@ -35,12 +36,14 @@ export async function mercado(liga: string): Promise<Mercado> {
 }
 
 // ---------- preço médio de um item ----------
-interface Unico { name: string; baseType: string; primaryValue: number; listingCount?: number; corrupted?: boolean; sparkLine?: { totalChange?: number } }
+interface Unico { name: string; baseType: string; primaryValue: number; listingCount?: number; corrupted?: boolean; sparkLine?: { totalChange?: number }; explicitModifiers?: { text?: string; optional?: boolean }[] }
 interface Lista<T> { core?: { primary?: string; rates?: Record<string, number> }; items?: { id: string; name: string }[]; lines?: T[] }
 const UNICOS = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueJewels', 'UniqueFlasks', 'UniqueCharms', 'UniqueTablets'];
 const TROCAS = ['Fragments', 'Runes', 'Essences', 'SoulCores', 'Idols', 'UncutGems', 'LineageSupportGems', 'Breach', 'Delirium', 'Ritual', 'Expedition', 'Abyss', 'Verisium'];
 const HORA = 3_600_000;
 const guardadas = new Map<string, { ate: number; d: Promise<Lista<unknown>> }>();
+/** a hora em que cada lista chegou */
+const veioEm = new WeakMap<object, number>();
 export const esqueceListas = (): void => guardadas.clear();
 /** Cada lista é pedida no máximo uma vez por hora, que é o ritmo em que o poe.ninja muda. */
 function pega<T>(liga: string, tipo: string, troca: boolean): Promise<Lista<T>> {
@@ -48,6 +51,7 @@ function pega<T>(liga: string, tipo: string, troca: boolean): Promise<Lista<T>> 
   if (g && Date.now() < g.ate) return g.d as Promise<Lista<T>>;
   const d = baixaJson<Lista<T>>(u, 'esse preço'), x = { ate: Date.now() + HORA, d };
   guardadas.set(u, x);
+  void d.then((v) => veioEm.set(v, Date.now()), () => undefined);
   // o erro também fica guardado um pouco: insistir a cada tecla só prolonga a recusa do site
   d.catch((e: Error) => { x.ate = Date.now() + (e instanceof ErroSite && [403, 429].includes(e.codigo) ? 600_000 : 60_000); });
   return d;
@@ -78,6 +82,29 @@ export async function unicosDaLiga(liga: string): Promise<{ nomes: string[]; pre
     nomes: [...new Set(l.flatMap((x) => (x.lines ?? []).map((y) => y.name)))],
     preco: (nome, base) => { for (const x of l) { const p = escolheUnico(x, nome, base, false); if (p) return p; } return null; },
   };
+}
+/** O poe.ninja não lista os modificadores destes; o site oficial, sim. Megalomaniac traz passivas Notable, e no site cada uma é "Allocates" e o nome. */
+const SEM_LISTA: Record<string, string> = { Megalomaniac: 'Allocates ' };
+const FAIXA = /\d-+\d/;
+/** "[Resistances|Fire Resistance]" é a palavra com a explicação do jogo: fica só o que se lê. */
+const semMarca = (t: string): string => t.replace(/\[(?:[^\]|]*\|)?([^\]]*)\]/g, '$1').replace(/\s+/g, ' ').trim();
+/** Uma lista do poe.ninja, com os modificadores que servem para procurar cada único: os sorteados e os que têm faixa. O que é igual em todas as cópias não separa uma da outra. */
+export function listaUnicos(l: Lista<Unico>, tipo: string): PrecoUnico[] {
+  return (l.lines ?? []).flatMap((x) => {
+    const divine = emDivine(l, x.primaryValue);
+    if (!divine) return [];
+    const crus = (x.explicitModifiers ?? []).filter((m) => m.optional || FAIXA.test(m.text ?? '')).map((m) => semMarca(m.text ?? ''));
+    const mods = new Map<string, PrecoUnico['mods'][number]>();
+    for (const t of crus.length ? crus : Object.hasOwn(SEM_LISTA, x.name) ? opcoesCom(SEM_LISTA[x.name]) : []) { const ids = idsDoModelo(t); if (ids.length && !mods.has(ids[0])) mods.set(ids[0], { t, pt: t, ids, valor: FAIXA.test(t) }); }
+    return [{ id: `${x.name}|${x.baseType}|${x.corrupted ? 1 : 0}`, grupo: tipo === 'UniqueJewels' && /\bDiamond$/.test(x.baseType) ? 'Diamonds' : tipo, nome: x.name, base: x.baseType, corrompido: !!x.corrupted, divine, anuncios: x.listingCount ?? null, semana: x.sparkLine?.totalChange ?? null, mods: [...mods.values()].sort((a, b) => a.t.localeCompare(b.t, 'en')) }];
+  });
+}
+/** Todos os únicos da liga. Lista que não veio é dita, e as outras valem. */
+export async function precosUnicos(liga: string): Promise<PrecosUnicos> {
+  const v = await Promise.allSettled(UNICOS.map((t) => pega<Unico>(liga, t, false))), veio = v.flatMap((x, i) => (x.status === 'fulfilled' ? [{ l: x.value, tipo: UNICOS[i] }] : [])), itens = veio.flatMap((x) => listaUnicos(x.l, x.tipo));
+  if (!veio.length) throw (v[0] as PromiseRejectedResult).reason;
+  const c = veio.map((x) => x.l.core).find((x) => x?.rates), p = c?.primary ?? 'divine', r = c?.rates ?? {}, d = p === 'divine' ? 1 : (r['divine'] ?? 0);
+  return { liga, quando: Math.min(...veio.map((x) => veioEm.get(x.l) ?? Date.now())), exalted: d > 0 ? (p === 'exalted' ? 1 : (r['exalted'] ?? 0)) / d : 0, faltam: UNICOS.filter((_, i) => v[i].status === 'rejected'), itens };
 }
 /** Runa, essência, gema bruta e o resto que se troca em pilha: procura o nome em inglês nas listas. O nível só separa as gemas brutas. */
 export async function precoTroca(liga: string, ingles: string[], nivel?: number): Promise<{ nome: string; divine: number } | null> {

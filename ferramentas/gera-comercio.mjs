@@ -27,5 +27,11 @@ for (const [n, t, menos, valor] of mods) if (valor != null && !menos && !t.inclu
 // e o contrário: o site só conhece "are Corrupting", e o jogo escreve "inflict Corrupted Blood equal to 40% of Damage". O valor é o da linha
 const secas = new Map(mods.filter((m) => m[3] != null && !m[2] && !m[1].includes('#') && textos[molde(m[1])]?.length === 1).map((m) => [m[0], textos[molde(m[1])][0]]));
 for (const [n, t, menos, valor] of mods) if (valor == null && !menos && t.split('#').length === 2 && !textos[molde(t)] && secas.has(n)) formas[molde(t)] = [secas.get(n), null];
-writeFileSync('dados/comercio.json', JSON.stringify({ tipos, textos, formas, habilidades }));
-console.log(Object.keys(tipos).length, 'atributos,', Object.keys(textos).length, 'textos,', Object.keys(formas).length, 'outras formas,', Object.keys(habilidades).length, 'habilidades');
+// o atributo que no site é uma opção ("Allocates Abasement"): cada opção tem o seu código, e a lista vem com o Path of Building
+const opcoes = {};
+for (const [, tipo, id, texto] of readFileSync('dados/pob/src/Data/TradeSiteStats.lua', 'utf8').matchAll(/\["id"\] = "(\w+)\.stat_(\d+\|\d+)",\s*\["text"\] = "((?:[^"\\]|\\.)*)"/g)) if (LETRA[tipo]) { const t = texto.replace(/\\n/g, ' ').replace(/\s+/g, ' '), x = (opcoes[t] ??= ['', id]); if (x[1] === id) x[0] += LETRA[tipo]; }
+// arma e armadura têm um atributo próprio com o mesmo texto do geral ("(Local)" no site). Só com o texto não se sabe qual é, então vão os dois, e vale o que a peça tiver
+const comuns = new Map([...readFileSync('dados/pob/src/Data/TradeSiteStats.lua', 'utf8').matchAll(/\["id"\] = "explicit\.stat_(\d+)",\s*\["text"\] = "((?:[^"\\]|\\.)*)"/g)].map(([, id, t]) => [t, id]));
+for (const [t, id] of comuns) { const geral = t.replace(/ \(Local\)$/, ''); if (geral !== t && !textos[geral.replace(/\+(?=#)/g, '').toLowerCase()]) opcoes[geral] = ['e', id, ...(comuns.has(geral) ? [comuns.get(geral)] : [])]; }
+writeFileSync('dados/comercio.json', JSON.stringify({ tipos, textos, formas, habilidades, opcoes }));
+console.log(Object.keys(tipos).length, 'atributos,', Object.keys(textos).length, 'textos,', Object.keys(formas).length, 'outras formas,', Object.keys(habilidades).length, 'habilidades,', Object.keys(opcoes).length, 'opções');

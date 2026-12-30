@@ -7,7 +7,7 @@ import path from 'node:path';
 import { AJUSTES, CENARIOS, reserva, rotulo } from '../../../shared/constantes';
 import { faseDoNivel, tituloFase } from '../../../shared/fases';
 import { nomeObjetivo, OBJETIVO, PERDA, pontos, sacrifica, variacoes } from '../../../shared/objetivos';
-import type { AchadoLog, Ajustes, Alvo, AnaliseSlot, Anuncio, Api, BaseCraft, Combate, Comparacao, Compensa, Compras, Conjunto, Conjuntos, Conta, Craft, DadosArvore, Estado, EstadoBusca, EstadoMapas, ExtrasDano, ExtrasJogo, Falta, FaltaResist, Fase, FiltrosMelhora, GemaLista, HabilidadeJogo, ItemLido, LeituraRage, LinhaBusca, LinhaMinha, Medida, Montado, Veredito, Medidas, Mercado, Momento, MudouPob, Objetivo, OficinaCraft, OrdemTroca, Peca, PecaOrdem, PecaRef, Perfil, Personagem, Preco, PrecosCopiados, PrecosTela, Referencia, Registrado, Registro, Rende, Resumo, RunaOrdem, Runas, SkillLida, Sondado, Suportes, Vigia } from '../../../shared/tipos';
+import type { AchadoLog, Ajustes, Alvo, AnaliseSlot, Anuncio, Api, BaseCraft, Combate, Comparacao, Compensa, Compras, Conjunto, Conjuntos, Conta, Craft, DadosArvore, Estado, EstadoBusca, EstadoMapas, ExtrasDano, ExtrasJogo, Falta, FaltaResist, Fase, FiltrosMelhora, GemaLista, HabilidadeJogo, ItemLido, LeituraRage, LinhaBusca, LinhaMinha, Medida, Montado, Veredito, Medidas, Mercado, Momento, MudouPob, Objetivo, OficinaCraft, OrdemTroca, Peca, PecaOrdem, PecaRef, Perfil, Personagem, Preco, PrecosCopiados, PrecosUnicos, PrecosTela, Referencia, Registrado, Registro, Rende, Resumo, RunaOrdem, Runas, SkillLida, Sondado, Suportes, Vigia } from '../../../shared/tipos';
 import { limpaAjustes } from '../../../shared/validadores';
 import { compensa, ESFORCO, lugarDe as lugarNaTela, momento, NIVEL_ATRIBUTO, perdas, poeEmOrdem, runasEmOrdem } from '../../../shared/ordem';
 import { julga, minimosResist, RESISTENCIAS } from '../../../shared/veredito';
@@ -23,7 +23,7 @@ import { acertaNiveis, atributosIncertos, completude, maiorGema } from '../../..
 import { extrasDe, mexeNosPontos, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
 import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
 import { Motor, type ResumoBruto, type Sessao, type SkillSalva } from '../pob/motor';
-import { mercado, precosDaTela, precoTroca, precoUnico, todasAsTrocas, unicosDaLiga } from '../prices/mercado';
+import { mercado, precosDaTela, precosUnicos, precoTroca, precoUnico, todasAsTrocas, unicosDaLiga } from '../prices/mercado';
 import { leOficina } from './oficina';
 import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
@@ -1268,6 +1268,13 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
       ...marca(p, [...propsDaPeca(p), ...propsDeMapa(extras)], busca, extras, identificado),
       ...(nota && v > 0 ? { pedido: [v, nota[2], this.b.mercado?.nomes[nota[2]] ?? nota[2]] as Preco['pedido'], pedidoDivine: divine(v, nota[2]) } : {}),
     };
+  }
+  /** Todos os únicos com o preço da liga. O nome do modificador sai no idioma escolhido para os itens; sem o motor, fica em inglês. */
+  async unicos(): Promise<PrecosUnicos> {
+    const r = await precosUnicos(this.ligaAtual()), l = [...new Set(r.itens.flatMap((x) => x.mods.map((m) => m.t)))];
+    if (this.aj.itensEm === 'en' || !l.length) return r;
+    const t = await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: l }).catch(() => null), pt = new Map(l.map((x, i) => [x, t?.linhas[i] || x]));
+    return { ...r, itens: r.itens.map((x) => ({ ...x, mods: x.mods.map((m) => ({ ...m, pt: pt.get(m.t) ?? m.t })) })) };
   }
   /** O endereço da pesquisa que mostra só esta peça à venda. */
   async linkDaPeca(raw: string): Promise<string> {
