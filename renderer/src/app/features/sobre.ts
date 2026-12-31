@@ -17,7 +17,8 @@ export class Sobre {
   protected readonly creditos = [
     ['Path of Building Community (PoE2)', 'Motor de cálculo e dados, licença MIT, e imagens da árvore passiva', 'https://pathofbuilding.community/'],
     ['Guia do Exilado', 'Referência técnica e partes de código, licença MIT', 'https://github.com/zahduk/guia-do-exilado'],
-    ['poe.ninja', 'Cotações e personagens públicos', 'https://poe.ninja/poe2/economy'],
+    ['Grinding Gear Games', 'Trocas de moedas do jogo, a API pública de onde saem as cotações', 'https://www.pathofexile.com/developer/docs/reference#currencyexchange'],
+    ['poe.ninja', 'Preços de únicos e personagens públicos', 'https://poe.ninja/poe2/economy'],
     ['RePoE', 'Lista e imagens dos itens e gemas', 'https://repoe-fork.github.io/poe2/'],
     ['poe2db', 'Imagens das passivas e das classes', 'https://poe2db.tw/'],
     ['Lucide', 'Ícones da interface, licença ISC', 'https://github.com/lucide-icons/lucide'],

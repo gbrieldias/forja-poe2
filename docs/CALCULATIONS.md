@@ -114,7 +114,7 @@ As 29 medidas de `shared/objetivos.ts` são números do Path of Building, sem co
 
 Não é conta do Path of Building nem olha para a build. Sai dos anúncios que a pessoa trouxe (`estima`, em `shared/anuncios.ts`), pela regra do Guia do Exilado 0.12 (MIT):
 
-- **Um preço por vendedor**, o mais baixo dele, em Divine Orb pela cotação do poe.ninja. Moeda sem cotação não entra; se for a maioria, não há estimativa.
+- **Um preço por vendedor**, o mais baixo dele, em Divine Orb pela cotação em uso (API_GGG.md). Moeda sem cotação não entra; se for a maioria, não há estimativa.
 - **Isca:** com mais de 3 vendedores, o preço abaixo da metade do seguinte sai. No máximo dois.
 - **Valor:** o do meio entre os dez mais baratos que sobram. **Faixa:** do mais barato até três quartos deles.
 - **Confiança:** alta com 8 vendedores ou mais, 20 anúncios no site e a faixa até o dobro; média até quatro vezes; baixa acima disso; com menos de 4 vendedores, dados insuficientes.

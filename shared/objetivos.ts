@@ -16,7 +16,7 @@ const o = (k: string) => (c: Numeros): number => c.of[k] ?? 0;
 export const MEDIDAS: DefMedida[] = [
   { id: 'dps', nome: 'Dano por segundo', grupo: 'Dano', le: (c) => (c.peloJogo && c.jogo ? c.jogo.dps : c.dps), escala: 'rel' },
   { id: 'medio', nome: 'Dano médio por uso', grupo: 'Dano', le: o('AverageDamage'), escala: 'rel' },
-  { id: 'rajada', nome: 'Dano da rajada', grupo: 'Dano', le: o('AverageBurstDamage'), escala: 'rel', nota: 'Só existe em habilidades que o Path of Building calcula em rajada.' },
+  { id: 'rajada', nome: 'Dano da rajada', grupo: 'Dano', le: o('AverageBurstDamage'), escala: 'rel', nota: 'Só existe em habilidades calculadas em rajada.' },
   { id: 'ambush', nome: 'Ambush completo', grupo: 'Dano', le: (c) => c.ambush?.total ?? 0, escala: 'rel', nota: 'O golpe em Ambush, o Corrupted Blood que ele deixa e a explosão do Engulf, somados. Só existe com o Ambush ligado na conta.' },
   { id: 'continuo', nome: 'Dano ao longo do tempo', grupo: 'Dano', le: o('TotalDotDPS'), escala: 'rel', nota: 'Sangramento, veneno, ignição e áreas de dano.' },
   { id: 'outras', nome: 'Dano das outras habilidades', grupo: 'Dano', le: (c) => Object.values(c.outras ?? {}).reduce((a, b) => a + b, 0), escala: 'rel', nota: 'Média da variação nas outras habilidades de dano da build.' },
@@ -24,7 +24,7 @@ export const MEDIDAS: DefMedida[] = [
   { id: 'critico', nome: 'Chance de crítico', grupo: 'Dano', le: o('CritChance'), escala: 'pontos', casas: 1, unidade: '%' },
   { id: 'multcritico', nome: 'Multiplicador de crítico', grupo: 'Dano', le: o('CritMultiplier'), escala: 'rel', casas: 2, unidade: 'x' },
   { id: 'ehp', nome: 'Vida efetiva (EHP)', grupo: 'Defesa', le: f('TotalEHP'), escala: 'rel', nota: 'Quanto dano o personagem aguenta com todas as defesas somadas.' },
-  { id: 'golpe', nome: 'Maior golpe suportado', grupo: 'Defesa', le: f('SecondMinimalMaximumHitTaken'), escala: 'rel', nota: 'O maior golpe que não mata, como o Path of Building resume os tipos de dano.' },
+  { id: 'golpe', nome: 'Maior golpe suportado', grupo: 'Defesa', le: f('SecondMinimalMaximumHitTaken'), escala: 'rel', nota: 'O maior golpe que não mata, juntando os tipos de dano.' },
   { id: 'vida', nome: 'Vida', grupo: 'Defesa', le: f('Life'), escala: 'rel', piso: 100 },
   { id: 'escudo', nome: 'Escudo de energia', grupo: 'Defesa', le: f('EnergyShield'), escala: 'rel', piso: 100 },
   { id: 'armadura', nome: 'Armadura', grupo: 'Defesa', le: f('Armour'), escala: 'rel', piso: 100 },

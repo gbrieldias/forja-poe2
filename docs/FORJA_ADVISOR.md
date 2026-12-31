@@ -1,13 +1,22 @@
-# Conselheiro da Forja
+# Conselheiro
 
-A tela Melhorar equipamento responde a quatro perguntas, uma por aba.
+A tela Melhorar equipamento tem cinco abas. A primeira, Upgrader, está em POB_TRADE_PARITY.md; as outras respondem a uma pergunta cada.
 
 | Aba | Pergunta |
 |---|---|
-| Conselheiro da Forja | O que troco primeiro, com o dinheiro que tenho, e por quê? |
+| Conselheiro | O que troco primeiro, com o dinheiro que tenho, e por quê? |
 | Melhorar uma peça | O que esta peça precisa ter, e o que há à venda? |
 | Corrigir minha build | O que está fraco, faltando ou sobrando? |
 | Pesquisa avançada | Quero exigir atributos, mudar pesos, base e restrições, e ver todas as contas |
+
+## As três indicações
+
+`indica`, em `shared/recomenda.ts`, escolhe o que aparece no alto da aba:
+
+1. As peças do plano de compra recomendado: já calculadas juntas, com preço e dentro do orçamento.
+2. Os espaços em que uma rara comum já daria o ganho mínimo pedido. O ganho é estimado e o preço só vem com a busca.
+
+Espaço que só melhora com uma rara quase perfeita não entra. Sem nada que passe, a tela diz que não encontrou, e não preenche. O resto do Conselheiro (planos, compras, peças presas, ordem, diagnóstico, profundidade e "Não trocar") fica em "Ver a análise completa".
 
 ## O caminho
 

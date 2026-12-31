@@ -48,7 +48,7 @@ export class Ajudante {
     if (this.sono) clearTimeout(this.sono);
     const p = (this.agora = this.fila.shift()!);
     const novo = !this.filho;
-    if (novo && !this.liga()) return this.falha('Não foi possível ligar o motor de cálculo. O antivírus pode ter bloqueado o forja-ajudante.exe.');
+    if (novo && !this.liga()) return this.falha('Não foi possível iniciar os cálculos. O antivírus pode ter bloqueado o forja-ajudante.exe.');
     // a primeira conta espera o Path of Building carregar
     this.relogio = setTimeout(() => this.falha('A conta demorou demais e foi interrompida.', true), p.prazo + (novo ? 60_000 : 0));
     this.filho!.stdin.write(JSON.stringify({ op: p.op, a: p.a, n: ++this.n }) + '\n');
@@ -60,7 +60,7 @@ export class Ajudante {
     try { f = spawn(this.exe, [this.modo, this.dados], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { this.anota(Buffer.from(`não liguei o ajudante: ${(e as Error).message}\n`)); return false; }
     this.filho = f;
     this.geracao++;
-    const caiu = () => { if (this.filho === f) { this.filho = null; this.falha('O motor de cálculo parou. Tente de novo: ele liga sozinho.'); } };
+    const caiu = () => { if (this.filho === f) { this.filho = null; this.falha('Os cálculos pararam no meio. Tente de novo.'); } };
     f.on('error', caiu);
     f.on('exit', caiu);
     f.stdin.on('error', () => undefined);
@@ -72,7 +72,7 @@ export class Ajudante {
     const p = this.agora;
     if (!p) return;
     let r: { ok?: unknown; erro?: string; n?: number };
-    try { r = JSON.parse(l); } catch { return this.falha('O motor de cálculo deu uma resposta inválida.', true); }
+    try { r = JSON.parse(l); } catch { return this.falha('Não foi possível ler o resultado do cálculo. Tente de novo.', true); }
     if (r.n !== this.n) return;
     this.solta();
     this.agora = null;

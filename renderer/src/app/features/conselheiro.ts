@@ -1,4 +1,4 @@
-// Os quadros do Conselheiro da Forja: os planos de compra, onde o dinheiro para de render, como corrigir a build e o que foi calculado.
+// Os quadros do Conselheiro: os planos de compra, onde o dinheiro para de render, como corrigir a build e o que foi calculado.
 // Nenhum calcula nada: os números chegam prontos do processo principal, e as frases de shared/explica.ts.
 import { Abrindo } from '../shared/abrindo';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';

@@ -20,7 +20,7 @@ node ferramentas/fotos.mjs <pasta> <build.xml> 1100 640
 node ferramentas/testa-painel.mjs <pasta> <PathOfExileTeste.exe> <python com Pillow> [exe]     # usa a tela: PC parado
 node ferramentas/mede.mjs <pasta de usuário> <exe>
 node ferramentas/mede-melhorar.mjs motor|combina <build> <espaços>   # o otimizador contra a força bruta, até 1 minuto por cena
-node ferramentas/paridade.mjs <Path of Building oficial> 1/16 [saida.json]       # a aba Mercado contra o original; 16 partes (POB_TRADE_PARITY.md)
+node ferramentas/paridade.mjs <Path of Building oficial> 1/16 [saida.json]       # a aba Upgrader contra o original; 16 partes (POB_TRADE_PARITY.md)
 node ferramentas/percorre.mjs <pasta> <build.xml> <item.txt>        # usa o programa como uma pessoa
 node ferramentas/tamanhos.mjs <pasta>                               # todas as telas em 23 tamanhos; em partes: 1/3, 2/3 e 3/3, cada uma com a sua pasta
 node ferramentas/fotos-vidro.mjs <pasta> <item.txt> [fundo.png] [níveis]  # o vidro de verdade sobre fundo claro, escuro e cheio; mostra as janelas por alguns segundos

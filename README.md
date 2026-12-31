@@ -16,14 +16,14 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 - **Dois jeitos de começar:** com os seus itens, um a um (classe, ascendência, nível e passivas vêm do registro que o jogo grava no seu PC; peças e habilidades entram com Ctrl+C no jogo e Ctrl+V na Forja), ou importando uma build pronta de uma vez: poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in, pastebin e poe2db. Se a build muda no Path of Building, a Forja avisa.
 - **Guia que você segue:** Mobalytics, Maxroll e as fontes acima, com as fases do autor, ao lado da sua build. Mostra o que falta e em que ordem.
-- **Conselheiro da Forja:** até três peças para trocar juntas, dentro do seu orçamento, com o papel de cada uma.
-- **Mercado:** o "Find best" do Path of Building, com as mesmas opções, os mesmos pesos e a mesma ordem, sem instalar nada. Um clique por espaço, e os anúncios aparecem na Forja com o ganho de cada um.
+- **Conselheiro:** diga quanto quer gastar e veja até três trocas para fazer agora, com o ganho, o preço e o porquê.
+- **Upgrader:** o "Find best" do Path of Building, com as mesmas opções, os mesmos pesos e a mesma ordem, sem instalar nada. Um clique por espaço, e os anúncios aparecem na Forja com o ganho de cada um.
 - **Conselhos de troca:** diz qual peça trocar primeiro e o que procurar, mesmo que a melhor não tenha nada da sua. Calcula inteiros os únicos à venda e os anúncios que você trouxer do site.
 - **Comparar:** a peça nova ao lado da que está em uso, com cada mudança de dano e defesa.
 - **Preço de um item:** com um clique, os anúncios do site oficial viram uma lista na Forja, com valor estimado e a comparação com o que você usa.
 - **Currency:** o preço de tudo o que se troca em pilha, direto das trocas publicadas pela GGG.
 - **Únicos, em Currency:** o preço de todos os únicos da liga, por grupo, e a pesquisa pelo modificador que você quer, como a passiva do Megalomaniac.
-- **Preços:** moedas, únicos, runas, essências e gemas pelo poe.ninja, e a busca do site oficial já preenchida para qualquer item.
+- **Preços:** moedas, runas, essências e gemas pelas trocas que a GGG publica de hora em hora, únicos pelo poe.ninja, e a busca do site oficial já preenchida para qualquer item.
 - **No jogo:** painéis e a árvore passiva por cima da tela, com atalhos.
 - **O que fazer agora:** um quadro pequeno no canto do jogo diz o próximo passo e avisa quando algo está errado, como resistência baixa ou peça desligada. Dá para tirar no X.
 - **Vaal Temple:** abra o console, aperte Alt+V, e a Forja põe o número de cada carta em cima da casa certa. Também lê um print colado.
@@ -54,7 +54,7 @@ As imagens são do programa com um personagem público do poe.ninja. O personage
 Baixe em [Releases](https://github.com/gbrieldias/forja-poe2/releases/latest) um dos dois pacotes:
 
 - **Instalador:** não pede administrador. Os dados ficam em `%APPDATA%\Forja PoE2`.
-- **Portátil:** extraia o zip inteiro e abra `Forja PoE2.exe`. Os dados ficam na pasta `usuario`, ao lado.
+- **Portátil:** extraia o zip inteiro e abra `Forja PoE2.exe`. Seus personagens ficam em `%APPDATA%\Forja PoE2`: trocar a pasta do programa não mexe neles.
 
 O programa não tem assinatura digital, então o Windows avisa que ele é desconhecido. Confira o arquivo pelo SHA-256 que acompanha cada versão. Quando sai uma versão nova, a Forja avisa e atualiza com um clique.
 
@@ -65,7 +65,7 @@ Para montar o programa a partir do código, veja [docs/BUILD.md](docs/BUILD.md).
 1. **Usar os meus itens, um a um:** escolha o personagem que a Forja achou no registro do jogo. Depois copie as peças e as habilidades no jogo (Ctrl+C) e cole na Forja (Ctrl+V), e escolha os suportes na lista. Tudo é salvo na hora. Detalhes em [docs/PERSONAGEM.md](docs/PERSONAGEM.md).
    Ou **Importar uma build pronta:** cole o link ou o código e escolha a fase, se for um guia. De um guia vêm as peças do autor, não as suas.
 2. **Build de referência** (opcional): cole o link do guia que você segue. A sua build não muda.
-3. **Melhorar equipamento:** na aba Mercado, clique em **Buscar melhor** ao lado de um espaço, confira as opções e pesquise. Na aba Conselheiro, escolha o objetivo e quanto quer gastar. O Conselheiro diz que peças trocar juntas e por quê. Os únicos são calculados sozinhos.
+3. **Melhorar equipamento:** na aba Upgrader, clique em **Buscar melhor** ao lado de um espaço, confira as opções e pesquise. Na aba Conselheiro, escolha o objetivo e quanto quer gastar. O Conselheiro indica até três trocas e diz por quê.
 4. Para raras, clique em **Buscar**. Os anúncios vêm do site oficial para a Forja, já com os de mais pontos primeiro, e cada um é calculado na sua build. Entre na sua conta se o site pedir. Para ver a lista você mesmo, use **Ver no mercado**. Para não perder algo da peça que você usa, marque a linha em **Manter na peça nova** antes de buscar.
 5. No jogo, ponha o mouse num item e aperte **Ctrl+Shift+C** para comparar ou **Ctrl+D** para o preço.
 

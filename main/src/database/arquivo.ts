@@ -18,8 +18,8 @@ export function grava(arquivo: string, v: unknown): void {
   renameSync(novo, arquivo);
 }
 /** Junta gravações seguidas numa só. `avisa`: true quando várias tentativas seguidas não entram no disco, e false quando voltam a entrar. */
-export function gravador(arquivo: string, v: () => unknown, ms = 300, avisa?: (ruim: boolean) => void): { marca(): void; agora(): void } {
-  let t: NodeJS.Timeout | null = null, sujo = false, falhas = 0;
+export function gravador(arquivo: string, v: () => unknown, ms = 300, avisa?: (ruim: boolean) => void): { marca(): void; agora(): void; /** nada mais é gravado: o arquivo foi trocado por outro */ para(): void } {
+  let t: NodeJS.Timeout | null = null, sujo = false, falhas = 0, parado = false;
   const tenta = (): boolean => {
     if (t) clearTimeout(t);
     t = null;
@@ -28,7 +28,8 @@ export function gravador(arquivo: string, v: () => unknown, ms = 300, avisa?: (r
   // antivírus ou cópia de segurança pode segurar o arquivo por um instante: a mudança fica marcada até entrar no disco
   const espera = (q: number): void => { t ??= setTimeout(() => { if (!tenta()) { if (++falhas === 3) avisa?.(true); espera(Math.min(60_000, 1000 * 2 ** (falhas - 1))); } }, q); };
   return {
-    marca() { sujo = true; espera(ms); },
+    para() { parado = true; sujo = false; if (t) clearTimeout(t); t = null; },
+    marca() { if (parado) return; sujo = true; espera(ms); },
     agora() { for (let i = 0; sujo && i < 5; i++) if (!tenta()) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 120); },
   };
 }

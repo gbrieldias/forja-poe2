@@ -4,7 +4,7 @@ O que o programa guarda e envia está em [PRIVACY.md](PRIVACY.md).
 
 ## Relatar uma falha
 
-Não abra uma issue pública. Use "Report a vulnerability", na aba Security do repositório. Conte a versão, o que fazer para acontecer e o que dá para alcançar com ela. Não envie senha, cookie nem a pasta `usuario`. Só a versão mais nova recebe correção.
+Não abra uma issue pública. Use "Report a vulnerability", na aba Security do repositório. Conte a versão, o que fazer para acontecer e o que dá para alcançar com ela. Não envie senha, cookie nem a pasta de dados da Forja (`%APPDATA%\Forja PoE2` ou `usuario`). Só a versão mais nova recebe correção.
 
 ## Como o programa se protege
 

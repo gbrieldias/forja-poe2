@@ -26,7 +26,7 @@
 Windows 10 ou 11, 64 bits.
 
 - **Instalador:** dois cliques, não pede administrador.
-- **Portátil:** extraia o zip inteiro e abra `Forja PoE2.exe`. Para manter suas builds, copie a pasta `usuario` da versão anterior.
+- **Portátil:** extraia o zip inteiro e abra `Forja PoE2.exe`. Suas builds continuam: elas ficam fora da pasta do programa.
 
 O programa não tem assinatura digital, e o Windows avisa por isso. Confira o arquivo com o `SHA256.txt`.
 

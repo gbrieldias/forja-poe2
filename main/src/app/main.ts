@@ -1,8 +1,8 @@
-import { app, BrowserWindow, dialog, Menu, screen, nativeTheme } from 'electron';
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { app, BrowserWindow, dialog, Menu, powerMonitor, screen, nativeTheme, shell } from 'electron';
+import { existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { poeCopia, resumeCopia } from '../../../shared/decisao';
-import type { Acao, Cena, Comparacao, Duvida, ItemCopiado, OrigemItem, Preco, SkillLida } from '../../../shared/tipos';
+import type { Acao, Cena, Comparacao, Duvida, InfoDados, ItemCopiado, OrigemItem, Preco, SkillLida } from '../../../shared/tipos';
 import { Forja } from '../builds/forja';
 import { pagina } from '../builds/mobalytics';
 import * as pob from '../builds/pasta-pob';
@@ -16,7 +16,9 @@ import { IconesAprendidos } from '../game/icones-aprendidos';
 import { abreIcones, type Icones } from '../game/icones-tela';
 import { abreIconesTemplo, leTemplo, tapado, type IconeSala } from '../game/templo-tela';
 import { apertada, jogo, mouse } from '../game/janela-jogo';
-import { abreDiario, anota } from '../database/registro';
+import { gravaBytes } from '../database/copias';
+import { lugares, muda, separa } from '../database/lugares';
+import { abreDiario, anota, semNome } from '../database/registro';
 import { Imagens } from '../imagens/servico';
 import { liga } from '../ipc/ipc';
 import { AgoraNoJogo } from '../overlay/agora';
@@ -26,7 +28,6 @@ import { devolve, pega } from '../overlay/foco';
 import { Painel } from '../overlay/painel';
 import { buscaRegras } from '../mapas/regras';
 import { Mapas } from '../mapas/mapas';
-import { Moedas } from '../prices/moedas';
 import { RegistroMapas } from '../mapas/registro';
 import { TemploSalvo } from '../mapas/templo';
 import { Ajudante } from '../pob/ajudante';
@@ -55,7 +56,14 @@ const SAI_MS = 20_000;
 const raiz = app.isPackaged ? process.resourcesPath : app.getAppPath();
 const exeDir = path.dirname(app.getPath('exe'));
 const portatil = app.isPackaged && existsSync(path.join(exeDir, 'portatil.txt'));
-const usuario = process.env['FORJA_USUARIO'] ?? (portatil ? path.join(exeDir, 'usuario') : path.join(app.getPath('appData'), 'Forja PoE2'));
+const locais = lugares({ env: process.env['FORJA_USUARIO'], portatil, exeDir, roaming: process.env['FORJA_APPDATA'] ?? app.getPath('appData'), local: process.env['LOCALAPPDATA'] ?? app.getPath('appData') });
+// duas Forjas abertas ao mesmo tempo gravariam uma por cima da outra: a trava vem antes de mexer nos dados
+app.setPath('userData', path.join(locais.cache, 'navegador'));
+const unica = app.requestSingleInstanceLock();
+const mudou = unica ? muda(locais) : null;
+if (unica) separa(locais);
+// a mudança que falha não esconde os personagens: a Forja continua na pasta de antes e tenta de novo na próxima vez
+const fica = !!mudou?.erro, usuario = fica ? locais.antiga : locais.usuario, cache = fica ? locais.antiga : locais.cache;
 try {
   mkdirSync(usuario, { recursive: true });
   const prova = path.join(usuario, '.prova');
@@ -65,14 +73,17 @@ try {
   dialog.showErrorBox('Forja PoE2', `O Windows não deixa a Forja gravar em:\n${usuario}\n\nMova a pasta do programa para um lugar seu, como Documentos ou a Área de Trabalho, e abra de novo.`);
   app.exit(1);
 }
-abreDiario(path.join(usuario, 'forja.log'));
-app.setPath('userData', path.join(usuario, 'navegador'));
+mkdirSync(cache, { recursive: true });
+abreDiario(path.join(cache, 'forja.log'));
+if (mudou?.erro) anota(`mudança dos dados: ${mudou.erro}`);
+if (mudou?.mudou) anota(`dados trazidos da pasta do programa, ${mudou.vieram} personagens`);
+app.setPath('userData', path.join(cache, 'navegador'));
 app.setAppUserModelId('forja.poe2');
 app.commandLine.appendSwitch('process-per-site');
 app.commandLine.appendSwitch('disable-features', 'SpareRendererForSitePerProcess,CalculateNativeWinOcclusion');
 registraEsquema();
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!unica) app.quit();
 else void app.whenReady().then(inicia).catch((e: Error) => {
   // sem isto o programa ficaria rodando sem janela, e abrir de novo não faria nada
   anota(`não abriu: ${e.message}`);
@@ -87,15 +98,15 @@ function inicia(): void {
   abreGemas(dados);
   abreAtributos(dados);
   abreCategorias(dados);
-  const reg = path.join(usuario, 'ajudante.log'), novo = (m: '--motor' | '--olho' | '--mercado', ms: number) => new Ajudante(exe, m, dados, reg, ms);
+  const reg = path.join(cache, 'ajudante.log'), novo = (m: '--motor' | '--olho' | '--mercado', ms: number) => new Ajudante(exe, m, dados, reg, ms);
   const motor = novo('--motor', 600_000), motorRef = novo('--motor', 90_000), olho = novo('--olho', 120_000), mercadoPob = novo('--mercado', 600_000);
-  const forja = new Forja({ dados, usuario, documentos: app.getPath('documents'), versao: app.getVersion() }, motor, motorRef);
+  const forja = new Forja({ dados, usuario, cache, documentos: app.getPath('documents'), versao: app.getVersion() }, motor, motorRef);
   forja.copiado = () => copia.pagina();
   forja.arquivoLog = async () => (nomeValido(forja.aj.registroArquivo) && existsSync(forja.aj.registroArquivo) ? forja.aj.registroArquivo : acha(jogo.pasta));
   quandoSouber((dentro) => forja.contaMercado(dentro));
   // a entrada guardada pode ter vencido desde a última vez
   if (forja.b.contaMercado) void aindaDentro().then((sim) => forja.contaMercado(sim));
-  const imagens = new Imagens({ dados, usuario, ligada: () => forja.aj.imagens });
+  const imagens = new Imagens({ dados, usuario: cache, ligada: () => forja.aj.imagens });
   serveTelas(path.join(app.getAppPath(), 'dist', 'tela', 'browser'), (u) => imagens.responde(u));
   const ociosa = () => { motor.ociosoMs = forja.aj.ociosoMin * 60_000; };
   ociosa();
@@ -117,7 +128,7 @@ function inicia(): void {
   const novas = () => novidades(leGuardadas(path.join(__dirname, 'novidades.json')), app.getVersion(), forja.novidadesVistas);
   const versao = new Versao({
     atual: app.getVersion(), repo: projeto((JSON.parse(readFileSync(path.join(app.getAppPath(), 'package.json'), 'utf8')) as { repository?: { url?: string } }).repository?.url),
-    tipo: !app.isPackaged ? 'dev' : portatil ? 'portatil' : 'instalada', dir: exeDir, exe: path.basename(app.getPath('exe')), ajudante: exe, usuario, args: process.argv.slice(1),
+    tipo: !app.isPackaged ? 'dev' : portatil ? 'portatil' : 'instalada', dir: exeDir, exe: path.basename(app.getPath('exe')), ajudante: exe, usuario: cache, args: process.argv.slice(1),
     avisa: (e) => manda(janela, 'versao', e), anota, sai: () => sai('atualização'),
   });
   const aviso = (titulo: string, texto: string, tom: 'alerta' | 'ganho' | 'perda' | '' = ''): Cena => ({ tipo: 'aviso', titulo, texto, tom });
@@ -329,7 +340,13 @@ function inicia(): void {
     const a = nomeValido(forja.aj.registroArquivo) ? forja.aj.registroArquivo : await acha(jogo.pasta);
     if (a && jogo.naFrente && forja.aj.registro) registro.liga(a);
   };
-  const moedas = new Moedas(dados, usuario, () => forja.aj.liga || forja.b.mercado?.liga || '', (feitas, total) => espalha('moedas', { feitas, total }));
+  const moedas = forja.moedas;
+  const infoDados = (): InfoDados => ({ pasta: semNome(usuario), junto: usuario === cache && !process.env['FORJA_USUARIO'], aviso: mudou?.erro ?? '', copias: forja.copias() });
+  void mudou?.depois();
+  setTimeout(() => forja.copiaSozinha(), 8000);
+  forja.on('moedas', (p) => espalha('moedas', p));
+  // a troca oficial publica uma lista por hora: a Forja busca a nova quando a hora fecha, ao abrir e quando o PC volta de dormir
+  if (!process.env['FORJA_SEM_PRECOS']) { void forja.mercadoVelho().then(() => moedas.comeca()); powerMonitor.on('resume', () => moedas.comeca()); }
   // ---------- mapas ----------
   const mapas = new Mapas(dados, usuario), regMapas = new RegistroMapas(), templo = new TemploSalvo(dados, usuario);
   let lendoMapas: Promise<void> | null = null, textoMapas = '';
@@ -619,6 +636,23 @@ function inicia(): void {
     },
     'templo.marcas': () => temploJogo.marcas,
     'unicos.lista': ({ novo }) => forja.unicos(novo),
+    'dados.info': () => infoDados(),
+    'dados.abre': async () => { const e = await shell.openPath(usuario); if (e) throw new Error('O Windows não abriu a pasta dos dados.'); },
+    'dados.copia': () => { forja.copia(); return infoDados(); },
+    'dados.restaura': ({ arquivo }) => { forja.restaura(arquivo); anota('cópia de segurança restaurada'); app.relaunch({ args: process.argv.slice(1).filter((x) => x !== '--oculta') }); setTimeout(() => sai('cópia restaurada'), 300); },
+    'dados.exporta': async ({ ids }) => {
+      const { dados: d, quantos } = forja.exporta(ids), nome = quantos === 1 ? forja.b.perfis.find((x) => !ids.length || ids.includes(x.id))!.nome.replace(/[<>:"/\\|?*\x00-\x1f]/g, ' ').trim() || 'Personagem' : 'Personagens da Forja';
+      const r = await dialog.showSaveDialog(janela!, { title: 'Exportar personagens', defaultPath: path.join(app.getPath('documents'), `${nome}.forja`), filters: [{ name: 'Personagens da Forja', extensions: ['forja'] }] });
+      if (r.canceled || !r.filePath) return { salvo: false, quantos };
+      gravaBytes(r.filePath, d);
+      return { salvo: true, quantos };
+    },
+    'dados.importa': async () => {
+      const r = await dialog.showOpenDialog(janela!, { title: 'Importar personagens', properties: ['openFile'], filters: [{ name: 'Personagens da Forja', extensions: ['forja'] }] }), a = r.filePaths[0];
+      if (!a) return { nomes: [], tinha: 0, desistiu: true };
+      if (statSync(a).size > 30_000_000) throw new Error('Este arquivo é grande demais para ser da Forja.');
+      return { ...forja.importaArquivo(readFileSync(a)), desistiu: false };
+    },
     'moedas.estado': () => moedas.estado(),
     'moedas.atualiza': () => moedas.atualiza(),
     'moedas.favorita': ({ nome, sim }) => moedas.favorita(nome, sim),
@@ -656,7 +690,7 @@ function inicia(): void {
   app.on('before-quit', () => { saindo = true; });
   app.on('second-instance', volta);
   v = pob.vigia(forja.pastaPob, (a) => void forja.arquivoMudou(a));
-  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); clearInterval(relogioCopia); clearInterval(relogioRegras); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho, mercadoPob].forEach((x) => x.desliga()); });
+  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); clearInterval(relogioCopia); clearInterval(relogioRegras); moedas.desliga(); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho, mercadoPob].forEach((x) => x.desliga()); });
   escuta();
   versao.limpa();
   const ve = () => { if (forja.aj.versaoNova) void versao.procura(true); };

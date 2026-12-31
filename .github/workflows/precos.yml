@@ -2,7 +2,8 @@
 name: Preços
 on:
   schedule:
-    - cron: '23 * * * *'
+    # o GitHub pula muitos horários (em 31/12/2026 rodou 2 vezes em 13 horas): quatro chances por hora, e quem chega cedo demais sai sem chamar o poe.ninja
+    - cron: '8,23,38,53 * * * *'
   workflow_dispatch:
   push:
     paths: ['.github/workflows/precos.yml', 'ferramentas/baixa-precos.mjs', 'shared/precos.ts']
@@ -28,9 +29,18 @@ jobs:
             git fetch --depth 1 origin precos
             git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/precos"
           fi
-      - run: node ferramentas/baixa-precos.mjs "$RUNNER_TEMP/precos"
+      - name: Vê se já passou quase uma hora
+        id: hora
+        run: |
+          quando=$(jq -r '.quando // 0' "$RUNNER_TEMP/precos/ligas.json" 2> /dev/null || echo 0)
+          minutos=$(( ($(date +%s) - ${quando:-0} / 1000) / 60 ))
+          echo "Publicado há $minutos minutos."
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$minutos" -lt 50 ]; then echo 'cedo=sim' >> "$GITHUB_OUTPUT"; fi
+      - if: steps.hora.outputs.cedo != 'sim'
+        run: node ferramentas/baixa-precos.mjs "$RUNNER_TEMP/precos"
       # um commit só, sempre refeito: o histórico de preços não serve para nada e pesaria no repositório
       - name: Publica no ramo precos
+        if: steps.hora.outputs.cedo != 'sim'
         env:
           TOKEN: ${{ github.token }}
         run: |

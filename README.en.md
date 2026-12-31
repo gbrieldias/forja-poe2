@@ -16,11 +16,11 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 - **Two ways to start:** with your own items, one by one (class, ascendancy, level and passives come from the log the game writes on your PC; items and skills go in with Ctrl+C in game and Ctrl+V in Forja), or by importing a ready build at once: poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in, pastebin and poe2db. Forja lets you know when the build changes in Path of Building.
 - **The guide you follow:** Mobalytics, Maxroll and the sources above, with the author's stages, next to your own build.
-- **Advisor:** picks up to three items to replace together within your budget, and explains what each one is for.
-- **Market:** Path of Building's "Find best", with the same options, weights and sorting, and nothing extra to install. One click per slot, and the listings show up in Forja with the gain for each one.
+- **Advisor:** set your budget and get up to three swaps to make now, with the gain, the price and the reason.
+- **Upgrader:** Path of Building's "Find best", with the same options, weights and sorting, and nothing extra to install. One click per slot, and the listings show up in Forja with the gain for each one.
 - **Upgrade advice:** tells you which item to replace first and what to look for. Uniques on sale and listings from the trade site are calculated in full on your build and ranked by your own goal.
 - **Compare:** the new item next to the equipped one, with every damage and defence change.
-- **Prices:** currency, uniques, runes, essences and gems from poe.ninja, plus a prefilled search on the official trade site for any item.
+- **Prices:** currency, runes, essences and gems from the hourly trades GGG publishes, uniques from poe.ninja, plus a prefilled search on the official trade site for any item.
 - **In game:** overlay panels and passive tree with hotkeys.
 - **Goals:** damage, survival, resistances, speed, item rarity and more, or your own weights and minimums.
 - **Protected resistances:** fire, cold and lightning stay at 75% or more, and chaos can have its own minimum. Applies to recommendations and to the trade search.

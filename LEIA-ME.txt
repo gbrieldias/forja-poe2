@@ -28,13 +28,15 @@ Cada tecla tira no máximo uma foto, só da janela do jogo, lida neste PC e desc
 Leitura com aviso é dúvida: confira. O item copiado com Ctrl+C é sempre exato.
 
 CURRENCY
-O preço de tudo o que se troca em pilha. "Atualizar agora" baixa as trocas das últimas horas, publicadas pela GGG. A estrela guarda as favoritas.
+O preço de tudo o que se troca em pilha. Os preços vêm das trocas publicadas pela GGG e se atualizam sozinhos, de hora em hora. A estrela guarda as favoritas.
 
 MERCADO
 A Forja pesquisa no site oficial e traz a lista de anúncios para a própria tela. Se o site pedir para entrar na conta ou confirmar que você é uma pessoa, a janela dele aparece: responda você mesmo. A Forja não vê a senha nem compra nada. Para usar o navegador de sempre, mude em Ajustes.
 
 MELHORAR EQUIPAMENTO
-Escolha a peça e clique em "Buscar melhorias". A Forja calcula cada anúncio na sua build e mostra os melhores primeiro. No navegador de sempre, aperte Ctrl+A e depois Ctrl+C na lista.
+Upgrader: clique em "Buscar melhor" ao lado de uma peça, confira as opções e pesquise. Os anúncios aparecem na Forja, os melhores primeiro.
+Conselheiro: diga quanto quer gastar e veja até três trocas para fazer agora.
+Melhorar uma peça, Corrigir minha build e Pesquisa avançada ficam à direita.
 Em "Não diminuir as resistências abaixo de", marque as resistências que a troca não pode derrubar, cada uma com o seu mínimo.
 
 VERSÃO E ATUALIZAÇÃO
@@ -44,6 +46,9 @@ IMAGENS
 São da Grinding Gear Games e não vêm no programa. Cada uma é baixada quando aparece pela primeira vez e fica guardada neste PC. Em Ajustes você pode desligar, apagar e atualizar a lista.
 
 ONDE FICAM OS SEUS DADOS
-Portátil: pasta "usuario", ao lado do programa. Se uma atualização for interrompida e o programa não abrir, extraia o zip por cima da mesma pasta: "usuario" não vem no zip e continua como está. Instalado: %APPDATA%\Forja PoE2.
+Personagens, builds e ajustes: %APPDATA%\Forja PoE2. Imagens e o resto que pode ser baixado de novo: %LOCALAPPDATA%\Forja PoE2. Atualizar, mover ou apagar a pasta do programa não mexe neles.
+Vinha da versão portátil antiga? Na primeira vez que abrir, a Forja copia sozinha o que está na pasta "usuario" ao lado do programa. A pasta antiga fica como está.
+Em Ajustes, Seus dados: exportar e importar personagens, criar e restaurar backup.
+Para levar tudo num pendrive, crie um arquivo vazio chamado dados-aqui.txt ao lado do programa.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

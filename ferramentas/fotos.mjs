@@ -2,7 +2,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { abre, espera } from './dirige.mjs';
 const [pasta, xml, l = '1440', a = '940', ref = '', rotas = 'resumo,equipamento,gemas,numeros,builds,referencia,progressao,diferencas,arvore,comparar,melhorar,runas,precos,historico,overlay,ajustes,sobre'] = process.argv.slice(2);
-const app = await abre({ usuario: pasta + '/usuario', porta: +(process.env.PORTA || 9333) });
+const app = await abre({ usuario: pasta + '/usuario', porta: +(process.env.PORTA || 9333), ...(process.env.FORJA_EXE ? { exe: process.env.FORJA_EXE, args: [] } : {}) });
 try {
   const j = await app.liga('index.html');
   await j.tamanho(+l, +a);

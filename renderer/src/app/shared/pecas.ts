@@ -36,7 +36,7 @@ export const tipoPeca = (p: Pick<Peca, 'tipo'>): string => TIPO[p.tipo] ?? p.tip
     <ul>@for (x of linhas(); track $index) { @let l = x.l; <li [class]="l.k + ' ' + x.p" [title]="diz(x.p)"><span>{{ l.pt || l.t }}</span>@if (l.faixa; as f) { <small class="marca" [title]="'Faixa ' + f.tier + ' de ' + f.de + (f.tipo === 'Prefix' ? ', prefixo' : ', sufixo')">T{{ f.tier }}</small> }</li> }</ul>
     @if (p.concede.length) { <p class="aux">Concede a habilidade {{ p.concede.join(', ') }}</p> }
     <p class="aux num">Pede nível {{ p.nivelReq | num }}@if (p.ilvl) {, nível do item {{ p.ilvl | num }}}@if (p.q) {, qualidade {{ p.q | num }}%}@if (p.corrompido) {, <span class="perda">corrompido</span>}</p>
-    @if (p.naoLidas.length) { <p class="alerta aux">O Path of Building não calcula: {{ p.naoLidas.join('; ') }}</p> }`,
+    @if (p.naoLidas.length) { <p class="alerta aux">Fora da conta: {{ p.naoLidas.join('; ') }}</p> }`,
   styles: `
     :host { display: grid; gap: 6px; }
     header { display: flex; align-items: center; gap: 14px; > div { display: grid; min-width: 0; } strong { font-size: 15px; line-height: 1.25; } }

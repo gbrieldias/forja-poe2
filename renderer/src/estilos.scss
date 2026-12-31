@@ -149,7 +149,8 @@ table { width: 100%; border-collapse: collapse; line-height: 1.35;
   td { padding: 6px 8px; border-top: 1px solid var(--linha); } tbody tr:first-child td { border-top: 0; } tbody tr:hover > td { background: rgb(255 255 255 / .05); } .n { text-align: right; } td.fino, th.fino { width: 1%; white-space: nowrap; } }
 .zebra tbody tr:nth-child(even) > td { background: var(--zebra); } .zebra tbody tr:hover > td { background: rgb(255 255 255 / .05); }
 .abas { display: flex; gap: 2px; flex-wrap: wrap; border-bottom: 1px solid var(--linha-2); button { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; margin-bottom: -1px; padding: 7px 12px; color: var(--fraco); &:hover { color: var(--texto); background: rgb(255 255 255 / .04); } &[aria-selected='true'] { color: var(--ouro-claro); border-color: var(--ouro); background: linear-gradient(0deg, rgb(227 189 118 / .12), transparent); } } }
-.quadro.vazio { padding: 12px 14px; max-width: none; > p { max-width: 72ch; } }
+// nada para mostrar ainda: sempre no meio do quadro, com o que fazer a seguir
+.quadro.vazio, .quadro > .vazio { justify-items: center; justify-content: center; text-align: center; max-width: none; padding: 32px 16px; > p { max-width: 60ch; text-wrap: balance; } }
 // botão de texto no começo de uma linha: a letra, e não a caixa, fica na margem
 .leve.rente { margin-left: -8px; }
 .vazio { display: grid; justify-items: start; gap: 10px; padding: 8px 0; max-width: 60ch; color: var(--fraco); }
@@ -160,4 +161,13 @@ html.fosco .solto { background: linear-gradient(145deg, #2a2d35f7, #17191ef7); }
 html.anima { button, a, .bt, .leve, td, input, select, .linha { transition: color .12s, background-color .12s, border-color .12s, transform .1s; }
   .surge { animation: surge .15s ease-out; } }
 @keyframes surge { from { opacity: 0; transform: translateY(4px); } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition: none !important; } }
+// ---------- andamento ----------
+// a linha que corre: há trabalho em curso e não dá para contar quanto falta
+.correndo { display: block; position: relative; height: 3px; border-radius: 2px; background: var(--campo); overflow: hidden; &::after { content: ''; position: absolute; inset: 0; width: 34%; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--ouro), var(--ouro-claro)); animation: correndo 1.3s ease-in-out infinite; } }
+@keyframes correndo { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+.gira { display: inline-block; width: 13px; height: 13px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: gira .9s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
+// o que termina num instante não pisca: o aviso só aparece se o trabalho passar disso
+.espera { animation: espera .15s .25s both; } @keyframes espera { from { opacity: 0; visibility: hidden; } }
+// o lugar do que ainda vem, para a tela não pular quando chegar
+.vulto { display: block; border-radius: 5px; background: var(--passa); animation: vulto 1.6s ease-in-out infinite alternate; } @keyframes vulto { from { opacity: .45; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .correndo::after { width: 100%; opacity: .6; } *, *::before, *::after { animation-duration: .01s !important; transition: none !important; } }

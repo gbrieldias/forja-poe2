@@ -98,3 +98,30 @@ export function porques(c: Comparacao, o: Objetivo, a: AnaliseSlot | null): { bo
   ruim.push(...v.quebra.map((x) => `${x}.`), ...v.alertas.map((x) => `${x}.`));
   return { bom, ruim };
 }
+
+// ---------- as três do Conselheiro ----------
+/** Uma troca que vale fazer agora. `id` nulo: ainda não há peça escolhida, só espaço para uma rara melhor. `de` e `ate`: a faixa estimada dela. */
+export interface Indicacao { slot: string; id: string | null; bem: string; mais: string; porque: string; aviso: string }
+const LADOS = 0.5;
+/** O que a peça mais aumenta, e o segundo lado quando ele também conta. */
+function bens(k: Oferta): [string, string] {
+  const l = [{ v: k.dano, t: 'de dano' }, { v: k.vida, t: 'de vida efetiva' }].filter((x) => x.v >= LADOS).sort((a, b) => b.v - a.v).map((x) => `${pct(x.v)} ${x.t}`);
+  return [l[0] ?? `${pct(k.ganho)} no seu objetivo`, l[1] ?? ''];
+}
+const senao = (k: Oferta): string => k.quebra[0] ?? (k.perde.length ? `Desliga ${k.perde.join(', ')}` : k.troca ? `Piora ${k.troca}` : '');
+/**
+ * Até três trocas, nesta ordem: as do plano de compra recomendado, que já foram calculadas juntas e cabem no orçamento; depois, os espaços em que uma rara comum já daria o ganho pedido.
+ * Espaço que só melhora com uma rara quase perfeita fica de fora, e lista vazia é resposta: nada é recomendado só para preencher.
+ */
+export function indica(plano: { oferta: Oferta; aviso: string }[], ordem: Prioridade[], ganho: number): Indicacao[] {
+  const por = new Map(ordem.map((p) => [p.slot, p.porque])), l: Indicacao[] = [];
+  const poe = (k: Oferta, aviso = '') => { const [bem, mais] = bens(k); l.push({ slot: k.slot, id: k.id, bem, mais, porque: por.get(k.slot) ?? '', aviso: aviso || senao(k) }); };
+  for (const x of plano) poe(x.oferta, x.aviso);
+  for (const p of ordem) {
+    if (l.length >= 3) break;
+    if (!p.vale || l.some((x) => x.slot === p.slot)) continue;
+    if (!plano.length && p.confirmado) poe(p.confirmado);
+    else if (p.de >= ganho) l.push({ slot: p.slot, id: null, bem: p.ate > p.de + LADOS ? `${pct(p.de)} a ${pct(p.ate)}` : pct(p.de), mais: 'ganho estimado com uma rara', porque: p.porque, aviso: '' });
+  }
+  return l.slice(0, 3);
+}

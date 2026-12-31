@@ -101,7 +101,7 @@ export class Trader {
     try {
       const p = await this.emFila(async (): Promise<Pesquisa> => {
         parou();
-        this.f.diz({ texto: 'Abrindo a build no Path of Building.', de: 0, ate: 0.12 });
+        this.f.diz({ texto: 'Carregando o seu personagem.', de: 0, ate: 0.12 });
         const a = await this.abreMotor(), l = this.linha(a, linha);
         parou();
         const { exige, bloqueia, ...comum } = valores, g = this.f.guarda(), onde = l.unico ? l.nome : l.slot;
