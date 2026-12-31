@@ -7,6 +7,8 @@ import { BASE, caiu, manda, pref, tranca } from '../windows/comum';
 import { poeVidro, SOLIDO } from '../windows/vidro';
 
 const COMPACTO = 380;
+/** A avaliação de um item é comprida. O painel para nesta parte da altura do jogo, e o resto aparece rolando. */
+const PARTE_ITEM = 0.7;
 /** Cenas pequenas ficam do tamanho do que mostram; a build usa o tamanho que a pessoa escolheu. O tabuleiro do templo não cabe no compacto. */
 const grande = (c: Cena, a: Ajustes) => c.tipo === 'build' && (a.modoPainel === 'completo' || c.aba === 'templo');
 
@@ -89,7 +91,7 @@ export class Painel {
     if (!this.w || !this.cena) return;
     const { lugar: g, modoPainel } = this.aj(), t = this.area(), cheio = grande(this.cena, this.aj());
     const l = Math.round(Math.min(cheio ? g.l : modoPainel === 'compacto' && this.cena.tipo === 'build' ? COMPACTO : this.cena.tipo === 'preco' ? 520 : 460, t.l - 16));
-    const a = Math.round(Math.min(cheio ? g.a : Math.max(80, this.altura), t.a - 16));
+    const a = Math.round(Math.min(cheio ? g.a : Math.max(80, this.altura), ['preco', 'comparar'].includes(this.cena.tipo) ? Math.max(420, t.a * PARTE_ITEM) : t.a, t.a - 16));
     let x = Math.round(Math.min(t.x + t.l - l - 8, Math.max(t.x + 8, t.x + g.x * t.l)));
     // preso, o painel abre sempre no mesmo lugar
     const m = this.aj().preso ? null : this.rato, folga = 0.22 * t.l;

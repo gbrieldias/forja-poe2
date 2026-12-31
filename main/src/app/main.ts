@@ -39,7 +39,7 @@ import { projeto, Versao } from '../services/versao';
 import { Teclas } from '../shortcuts/teclas';
 import { abreSite, manda, registraEsquema, serveTelas } from '../windows/comum';
 import { avisaBandeja, bandeja } from '../windows/bandeja';
-import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoLer, quandoSouber, traz, escondeMercado, pesquisaAberta, quandoAndar, quandoTrazer } from '../windows/mercado';
+import { abreMercado, aindaDentro, andaMercado, barraMercado, esqueceMercado, fechaMercado, quandoCopiar, quandoLer, quandoSouber, traz, escondeMercado, paraMercado, pesquisaAberta, quandoAndar, quandoTrazer } from '../windows/mercado';
 import { criaPrincipal } from '../windows/principal';
 import { poeVidro, temVidro } from '../windows/vidro';
 
@@ -87,8 +87,8 @@ function inicia(): void {
   abreGemas(dados);
   abreAtributos(dados);
   abreCategorias(dados);
-  const reg = path.join(usuario, 'ajudante.log'), novo = (m: '--motor' | '--olho', ms: number) => new Ajudante(exe, m, dados, reg, ms);
-  const motor = novo('--motor', 600_000), motorRef = novo('--motor', 90_000), olho = novo('--olho', 120_000);
+  const reg = path.join(usuario, 'ajudante.log'), novo = (m: '--motor' | '--olho' | '--mercado', ms: number) => new Ajudante(exe, m, dados, reg, ms);
+  const motor = novo('--motor', 600_000), motorRef = novo('--motor', 90_000), olho = novo('--olho', 120_000), mercadoPob = novo('--mercado', 600_000);
   const forja = new Forja({ dados, usuario, documentos: app.getPath('documents'), versao: app.getVersion() }, motor, motorRef);
   forja.copiado = () => copia.pagina();
   forja.arquivoLog = async () => (nomeValido(forja.aj.registroArquivo) && existsSync(forja.aj.registroArquivo) ? forja.aj.registroArquivo : acha(jogo.pasta));
@@ -414,18 +414,19 @@ function inicia(): void {
   // ---------- pedidos das telas ----------
   const mercado = (url: string, mais = false, so = false, porPreco = false): Promise<void> => (forja.aj.mercadoEm === 'navegador' ? abreSite(url) : abreMercado(url, jogo.naFrente || (painel.aberto && !painel.teste), (u) => void abreSite(u).catch(() => undefined), mais, so, porPreco));
   /** O que fazer com os anúncios copiados na janela do mercado: depende de onde a pesquisa saiu. */
-  let destino: { para: 'melhorar' | 'preco'; slot: string; url: string; painel: boolean; so: boolean } = { para: 'melhorar', slot: '', url: '', painel: false, so: false };
+  let destino: { para: 'melhorar' | 'preco' | 'trader'; slot: string; url: string; painel: boolean; so: boolean } = { para: 'melhorar', slot: '', url: '', painel: false, so: false };
   /** Do site de volta para onde a pesquisa começou: o painel no jogo ou a janela da Forja. */
   const mostraResultado = (): void => { if (destino.painel) { escondeMercado(); jogo.volta(); return; } if (destino.para === 'preco' || destino.so) escondeMercado(); volta(); if (destino.para !== 'preco') manda(janela, 'rota', 'melhorar'); };
   quandoTrazer(() => { if (destino.para === 'preco' || destino.so) mostraResultado(); });
   const leva = async (t: string): Promise<string> => {
+    if (destino.para === 'trader') { const { novos, r } = await forja.trader!.recebe(t); return r.total === 0 ? 'Nenhum anúncio com estas opções' : `${novos === 1 ? '1 anúncio novo levado' : `${novos} anúncios novos levados`} para a Forja`; }
     if (destino.para === 'preco') { const r = await forja.precosCopiados(t, pesquisaAberta() || destino.url); espalha('anuncios', r); return r.itens.length ? `${r.entraram === 1 ? '1 anúncio novo levado' : `${r.entraram} anúncios novos levados`} para a Forja` : r.total === 0 ? 'Nenhum anúncio com estes filtros' : 'Nenhum destes anúncios tem preço'; }
     if (semNenhum(t)) throw new Error('Nenhum anúncio com estes filtros. Tire um atributo obrigatório, baixe o valor mínimo ou aumente o preço.');
     const r = await forja.melhorias.avalia(t, destino.slot);
     return `${r.novos === 1 ? '1 peça nova' : `${r.novos} peças novas`} na Forja${r.achados > r.novos ? `, ${r.achados - r.novos} já estavam lá` : ''}${r.semOrdem ? '. Para as melhores, clique em "Sum" num anúncio e traga de novo' : ''}`;
   };
   quandoLer(leva);
-  quandoAndar((m) => { if (destino.para === 'melhorar') manda(janela, 'busca', m); });
+  quandoAndar((m) => { if (destino.para === 'trader') forja.trader?.marca(m); else if (destino.para === 'melhorar') manda(janela, 'busca', m); else espalha('busca', m); });
   quandoCopiar(async () => {
     // o navegador põe o texto na área de transferência depois da tecla, e uma página grande demora
     const era = copia.vezAgora();
@@ -437,6 +438,11 @@ function inicia(): void {
     if (!t) return '';
     return leva(t);
   });
+  forja.ligaTrader(mercadoPob, async (url, mais) => {
+    destino = { para: 'trader', slot: '', url, painel: false, so: forja.aj.trazSo };
+    await mercado(url, mais, forja.aj.trazSo);
+  }, (m) => manda(janela, 'trader', m));
+  const trader = () => forja.trader!;
   liga({
     estado: () => forja.estado(),
     'build.importa': ({ texto }) => forja.importa(texto, (u) => pagina(u, janela)),
@@ -506,6 +512,17 @@ function inicia(): void {
     'melhora.cancela': () => forja.paraAnalise(),
     'melhora.para': () => { forja.paraAnalise(); forja.melhorias.para(); },
     'melhora.tira': ({ id }) => forja.melhorias.tira(id),
+    'trader.abre': async () => { await forja.mercadoVelho(); return trader().abre(); },
+    'trader.opcoes': ({ linha, tipoJoia }) => trader().opcoes(linha, tipoJoia),
+    'trader.ajusta': (a) => trader().ajusta(a),
+    'trader.busca': ({ linha, valores }) => trader().busca(linha, valores),
+    'trader.mais': ({ linha }) => trader().mais(linha),
+    'trader.refina': ({ linha }) => trader().refina(linha),
+    'trader.cola': async ({ linha }) => (await trader().recebe(await copia.pagina(), linha)).r,
+    'trader.site': ({ linha }) => { const url = trader().url(linha); destino = { para: 'trader', slot: '', url, painel: false, so: false }; return mercado(url); },
+    'trader.peca': ({ linha, id }) => forja.pecaDoTrader(linha, id),
+    'trader.tira': ({ linha }) => trader().tira(linha),
+    'trader.para': () => { trader().para(); paraMercado(); return null; },
     'preco.anuncios': ({ texto, link }) => forja.precosCopiados(texto, link),
     'jogo.contexto': async () => { if (forja.aj.registro) await olhaMapas(); return veContexto(); },
     'preco.guardados': ({ link }) => forja.guardados(link),
@@ -638,7 +655,7 @@ function inicia(): void {
   app.on('before-quit', () => { saindo = true; });
   app.on('second-instance', volta);
   v = pob.vigia(forja.pastaPob, (a) => void forja.arquivoMudou(a));
-  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); clearInterval(relogioCopia); clearInterval(relogioRegras); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho].forEach((x) => x.desliga()); });
+  app.on('will-quit', () => { anota('encerrou'); clearInterval(relogioMapas); clearInterval(relogioCopia); clearInterval(relogioRegras); teclas.desliga(); registro.desliga(); jogo.desliga(); v.close(); forja.fecha(); [motor, motorRef, olho, mercadoPob].forEach((x) => x.desliga()); });
   escuta();
   versao.limpa();
   const ve = () => { if (forja.aj.versaoNova) void versao.procura(true); };

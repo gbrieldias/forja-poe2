@@ -86,6 +86,14 @@ const AJ: Record<string, V<unknown>> = {
   regua: obj({ excelente: num(0, 1000), significativo: num(0, 1000), upgrade: num(0, 1000), marginal: num(0, 1000), res_min: num(-60, 90) }),
 };
 
+// ---------- a janela Mercado ----------
+const linhaT = inteiro(1, 120);
+const metrica = (x: unknown) => (/^[A-Za-z]{1,60}$/.test(texto(60, 1)(x)) ? (x as string) : erro('métrica'));
+/** o nome de um atributo no site, com o número da opção quando ele tem */
+const modT = obj({ id: (x: unknown) => (/^[a-z]{2,12}\.[a-z_\d]{1,80}(?:\|\d{1,9})?$/.test(texto(110, 1)(x)) ? (x as string) : erro('modificador')), t: texto(400), pt: texto(400), min: num(-1e6, 1e6) }, ['pt', 'min']);
+const CAMPOS_T = { corrompidos: sim, espelhados: sim, runas: inteiro(1, 9), anoint: inteiro(1, 9), joia: inteiro(1, 60), tipoJoia: inteiro(1, 9), moeda: inteiro(1, 30), preco: inteiro(0, 1e7), nivel: inteiro(0, 100), ward: inteiro(0, 1e5), encaixes: inteiro(0, 99), exige: lista(modT, 5), bloqueia: lista(modT, 5) };
+const valoresT = obj(CAMPOS_T, Object.keys(CAMPOS_T));
+
 const REGRAS: Record<Nome, V<unknown>> = {
   estado: nada,
   'build.importa': obj({ texto: texto(12_000_000, 1) }),
@@ -154,6 +162,12 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'melhora.para': nada,
   'melhora.cancela': nada,
   'melhora.tira': obj({ id: ou(id) }),
+  'trader.abre': nada, 'trader.para': nada,
+  'trader.opcoes': obj({ linha: linhaT, tipoJoia: inteiro(1, 9) }, ['tipoJoia']),
+  'trader.ajusta': obj({ resist: sim, pesos: lista(obj({ stat: metrica, peso: num(0, 1) }), 200), venda: inteiro(1, 5), paginas: inteiro(1, 10), ordem: um(['StatValue', 'StatValuePrice', 'Price', 'Weight'] as const) }, ['resist', 'pesos', 'venda', 'paginas', 'ordem']),
+  'trader.busca': obj({ linha: linhaT, valores: valoresT }),
+  'trader.mais': obj({ linha: linhaT }), 'trader.refina': obj({ linha: linhaT }), 'trader.cola': obj({ linha: linhaT }), 'trader.site': obj({ linha: linhaT }), 'trader.tira': obj({ linha: linhaT }),
+  'trader.peca': obj({ linha: linhaT, id }),
   'preco.anuncios': obj({ texto: pagina, link }),
   'jogo.contexto': nada,
   'preco.guardados': obj({ link }),

@@ -76,6 +76,14 @@ export function mostra(l: Anuncio[], f: FiltroAnuncios, agora = Date.now()): Anu
   };
   return v.sort(por[f.ordem]);
 }
+const NUMERO = /\d+(?:[.,]\d+)?/g;
+const frase = (t: string): string => t.replace(/\s*\([a-z]+\)\s*$/i, '').replace(NUMERO, '#').replace(/[^\p{L}#%]+/gu, ' ').trim().toLowerCase();
+const media = (t: string): number | null => { const n = (t.match(NUMERO) ?? []).map((x) => Number(x.replace(',', '.'))); return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null; };
+/** A linha que o site não sabe procurar é conferida aqui: a peça precisa ter a mesma frase, com número igual ou maior. */
+export function temLinhas(x: Pick<Anuncio, 'raw' | 'pt'>, pedidas: string[]): boolean {
+  const l = [...x.raw.split('\n'), ...x.pt];
+  return pedidas.every((p) => { const f = frase(p), v = media(p); return l.some((y) => frase(y) === f && (v == null || (media(y) ?? -Infinity) >= v)); });
+}
 /** O mesmo vendedor com a mesma peça e o mesmo preço é uma linha só. */
 export function agrupa(l: Anuncio[]): (Anuncio & { vezes: number })[] {
   const m = new Map<string, Anuncio & { vezes: number }>();

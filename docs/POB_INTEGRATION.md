@@ -14,6 +14,10 @@ Versão 0.28.1, árvore 1_0, sem modificação, em `dados/pob`. A versão aparec
 - Guia do Maxroll e do Mobalytics: a operação `montar` escreve a fase como uma build do Path of Building. O Maxroll traz base, valores, runas, nível das gemas, joias e atributos; o Mobalytics, menos: níveis e valores que faltam são estimados e avisados. A fase do Maxroll só é montada quando alguém pede. O que não é reconhecido vira aviso, nunca some calado. Conferido com 8 guias públicos do Maxroll, 63 fases.
 - Passiva que não se liga à árvore de agora fica de fora, com aviso: acontece com guia de versão anterior do jogo.
 
+## A aba Mercado
+
+Roda o Trader original num segundo processo, com o Path of Building sem nenhum acréscimo da Forja. O que é usado de cada arquivo, os testes e as diferenças estão em POB_TRADE_PARITY.md.
+
 ## O que Melhorar uma peça pede a ele
 
 | Operação de `motor.lua` | O que devolve |

@@ -25,6 +25,19 @@ local lixo=collectgarbage lixo("setpause",110)
 function collectgarbage(o,v) if o=="setpause" or o=="setstepmul" then return 0 end return lixo(o,v) end
 dofile("HeadlessWrapper.lua") collectgarbage=lixo ConPrintf=function() end"##;
 
+/// O Path of Building como ele é, sem nenhum acréscimo da Forja: é o que a busca de equipamentos usa, para dar o mesmo que o programa original.
+const PURO: &str = r##"arg={} package.path=package.path..";../runtime/lua/?.lua;../runtime/lua/?/init.lua;./?.lua"
+local u={} for k,v in pairs(string) do u[k]=v end
+u.next=function(s,i,n) i=i+(n or 1) if i<1 or i>#s+1 then return nil end return i end
+package.preload["lua-utf8"]=function() return u end
+local function rd(f) local h=io.open(f,"rb") if not h then return nil end local s=h:read("*a") h:close() if s:sub(1,1)=="#" then s="--"..s end return s end
+function loadfile(f) local s=rd(f) if not s then return nil,"cannot open "..f end return loadstring(s,"@"..f) end
+function dofile(f) return assert(loadfile(f))() end
+print=function() end
+local lixo=collectgarbage
+function collectgarbage(o,v) if o=="setpause" or o=="setstepmul" then return 0 end return lixo(o,v) end
+dofile("HeadlessWrapper.lua") collectgarbage=lixo ConPrintf=function() end"##;
+
 pub struct Motor {
     lua: Lua,
 }
@@ -40,6 +53,17 @@ impl Motor {
         lua.load(BASE).exec().map_err(|e| e.to_string())?;
         lua.load(include_str!("motor.lua")).set_name("motor.lua").exec().map_err(|e| e.to_string())?;
         // o Path of Building deixa o lixo crescer 4x; aqui a memória importa mais. O passo 400 poupa 100 MB em contas seguidas (BENCHMARKS.md)
+        lua.load("collectgarbage('collect') collectgarbage('setpause',130) collectgarbage('setstepmul',400)").exec().map_err(|e| e.to_string())?;
+        Ok(Self { lua })
+    }
+
+    /// O motor sem os acréscimos da Forja, com as janelas "Trader" e "Query Options" do Path of Building (mercado.lua).
+    pub fn abre_puro(pob: &Path) -> Result<Self, String> {
+        std::env::set_current_dir(pob.join("src")).map_err(|e| format!("Não achei os dados do Path of Building: {e}"))?;
+        // SAFETY: o mesmo de `abre`.
+        let lua = unsafe { Lua::unsafe_new() };
+        lua.load(PURO).exec().map_err(|e| e.to_string())?;
+        lua.load(include_str!("mercado.lua")).set_name("mercado.lua").exec().map_err(|e| e.to_string())?;
         lua.load("collectgarbage('collect') collectgarbage('setpause',130) collectgarbage('setstepmul',400)").exec().map_err(|e| e.to_string())?;
         Ok(Self { lua })
     }

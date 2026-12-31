@@ -1,5 +1,7 @@
 # Avaliar e melhorar peças
 
+Desde a 0.27.0, o padrão de Melhorar equipamento é a aba Mercado, igual ao Path of Building (POB_TRADE_PARITY.md). O que está aqui vale para Melhorar uma peça, Pesquisa avançada, Comparar peça e o preço: modos da Forja, à parte.
+
 Serve para qualquer build que o Path of Building calcule. Nada aqui supõe classe, habilidade ou tipo de arma.
 
 ## Três respostas

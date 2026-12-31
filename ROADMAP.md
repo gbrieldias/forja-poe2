@@ -4,6 +4,7 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 
 ## A conferir
 
+- [ ] Aba Mercado com o site de verdade e a conta conectada: a lista inteira lida, a ordem por "Sum" e o texto de runas, encantamentos e corrupção igual ao que o Path of Building recebe. As contas já foram comparadas com o original.
 - [ ] Personagem refeito no modelo da Forja: 38 de 40 iguais com o Path of Building 0.28.1 (eram 40 com o 0.27.0). b14 perde 1 de força, b03 fica 0,6% abaixo. Achar a causa.
 - [ ] Vidro fosco dos painéis por cima do jogo de verdade, e o efeito no FPS nos três níveis. Até aqui foi visto sobre fundos de teste.
 - [ ] Vidro no Windows 10 e no 11 anterior ao 22H2. Só o modo sem desfoque foi simulado.

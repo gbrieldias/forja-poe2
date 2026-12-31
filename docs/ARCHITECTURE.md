@@ -4,6 +4,7 @@
 janela principal ─┐                       ┌─ forja-ajudante --motor   Lua: minha build
 painel no jogo   ─┼─ ponte ─ processo ────┼─ forja-ajudante --motor   Lua: fase da referência (sob demanda)
 árvore no jogo   ─┘  (IPC)   principal    └─ forja-ajudante --olho    leitor de tela (sob demanda)
+                                           └─ forja-ajudante --mercado  Lua: Path of Building puro, para a aba Mercado (sob demanda)
                                            └─ forja-ajudante --teclas  segura os atalhos (só com o jogo na frente)
                                            └─ cópia do ajudante --troca  troca os arquivos depois que a Forja fecha
 ```
@@ -18,6 +19,7 @@ painel no jogo   ─┼─ ponte ─ processo ────┼─ forja-ajudante 
 | `main/src/prices`, `trade`, `clipboard`, `client-log`, `services` | cotações, busca, item copiado, registro do jogo, rede |
 | `main/src/imagens` | lista de imagens, quem acha a de cada item, busca e guarda (IMAGENS.md) |
 | `main/src/builds/conselheiro.ts`, `shared/combina.ts`, `shared/explica.ts` | que peças trocar juntas, os planos e as frases (FORJA_ADVISOR.md) |
+| `main/src/builds/trader.ts`, `shared/trader.ts` | a aba Mercado: o Trader do Path of Building (POB_TRADE_PARITY.md) |
 | `main/src/windows/mercado.ts` | janela do mercado: a barra da Forja em cima, o site isolado embaixo |
 | `main/src/services/versao.ts` | procura, confere e instala a versão nova (BUILD.md) |
 | `main/src/overlay/foco.ts` | passa o teclado do jogo para o painel e de volta |

@@ -2156,6 +2156,16 @@ function F.vestir(a)
   return { versao = versao }
 end
 
+-- A build como o Path of Building a gravaria, com as trocas da pessoa, para o "Trader" abrir sem os acréscimos da Forja (mercado.lua).
+function F.exporta(a)
+  local era = build.mainSocketGroup
+  if a.skill then build.mainSocketGroup = grupoDe(a.skill) or era end
+  local xml = build:SaveDB("forja")
+  build.mainSocketGroup = era
+  if not xml then error("Não consegui gravar a build para a busca.", 0) end
+  return { xml = xml }
+end
+
 function F.versao() return { pob = launch.versionNumber, arvore = latestTreeVersion, mem = collectgarbage("count") / 1024 } end
 
 -- ---------- guia do Mobalytics -> build do Path of Building ----------

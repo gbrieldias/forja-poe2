@@ -9,6 +9,8 @@ export interface SkillSalva { en: string; nivel: number | null; base: number | n
   id?: string }
 export interface Sessao {
   codigo: string; pecas: Record<string, string>; nivel: number | null; skills: SkillSalva[]; cenario: string; proprio: Record<string, unknown>; combate?: Combate; manual: string | null;
+  /** sem o que a Forja acrescenta às contas: a build vai para o Path of Building puro */
+  cru?: boolean;
 }
 export type ResumoBruto = Resumo & { bases?: Record<string, number> | null };
 const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -71,7 +73,7 @@ export class Motor {
     this.geracao = this.aj.geracao;
     const velhas = t.pecas ?? {};
     let r: unknown = null;
-    if (t.codigo !== s.codigo || !igual(t.skills, s.skills) || t.nivel !== s.nivel || Object.keys(velhas).some((k) => !(k in s.pecas)) || (s.skills.some((x) => x.nivel) && !igual(velhas, s.pecas))) {
+    if (t.codigo !== s.codigo || !!t.cru !== !!s.cru || !igual(t.skills, s.skills) || t.nivel !== s.nivel || Object.keys(velhas).some((k) => !(k in s.pecas)) || (s.skills.some((x) => x.nivel) && !igual(velhas, s.pecas))) {
       this.tem = {}; // se falhar no meio, a próxima tentativa recarrega
       this.bases = undefined;
       r = await this.aj.pede('abrir', s, 90_000);

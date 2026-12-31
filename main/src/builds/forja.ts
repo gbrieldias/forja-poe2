@@ -39,6 +39,8 @@ import { PASSOS } from './passos';
 import { analisa } from './analise';
 import { monta, type Trocada } from './conselheiro';
 import { Melhorias } from './melhorias';
+import { Trader } from './trader';
+import type { Marco } from '../../../shared/andamento';
 import { Otimizador, type Sonda } from './otimizador';
 import * as pob from './pasta-pob';
 import * as eu from './personagem';
@@ -378,6 +380,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   private troca(id: string | null): void {
     this.b.ativo = id;
     this.melhorias.tira(null);
+    this.trader?.esquece();
     this.resumo = null;
     this.semFase();
     this.registro = { ...this.registro, nivel: null, personagem: '' };
@@ -1395,7 +1398,28 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     this.registro = { ...this.registro, nivel: s.nivel, personagem: s.personagem };
     this.emit('muda', { registro: this.registro, faseSugerida: this.sugerida() });
   }
-  para(): void { this.paraAnalise(); this.paraConselho(); this.melhorias.para(); this.motor.para(); this.motorRef.para(); }
+  /** Só existe com o programa aberto: quem abre a página oficial é a janela. */
+  trader: Trader | null = null;
+  ligaTrader(aj: Ajudante, site: (url: string, mais: boolean) => Promise<void>, diz: (m: Marco | null) => void): void {
+    this.trader = new Trader(aj, {
+      build: () => {
+        const { p } = this.agora(), s: Sessao = { ...this.sessao(p), codigo: p.codigo, cru: true };
+        // sem nenhuma troca feita na Forja, vai o texto da própria build: é o mesmo que a pessoa abriria no Path of Building
+        const igual = !Object.keys(s.pecas).length && !s.skills.length && s.nivel == null && s.cenario === 'build' && !Object.keys(s.combate ?? {}).length && !s.manual;
+        return { chave: createHash('sha1').update(JSON.stringify([p.id, s])).digest('base64'), nome: p.nome, xml: async () => (igual ? decodifica(p.codigo) : (await this.motorRef.conta<{ xml: string }>(s, 'exporta', { skill: s.manual })).xml) };
+      },
+      liga: () => this.ligaAtual(), cotacao: () => this.b.mercado?.porDivine ?? {},
+      separa: async (texto) => { const r = await this.motor.solto<{ l: unknown; total?: number | null }>('anuncios', { texto }); return { l: lista<ItemLido>(r.l), total: r.total ?? null }; },
+      crus: async (textos) => lista<string | null>(await this.motor.solto('crus', { textos })),
+      traduz: (nomes, frases) => this.motor.solto('traduz', { nomes, frases }),
+      minimos: () => minimosResist(this.aj.regua, this.perfil?.filtros?.resist),
+      guarda: () => this.perfil?.trader ?? {}, salva: (g) => { const p = this.perfil; if (p) { p.trader = g; this.salva(); } },
+      site, diz,
+    });
+  }
+  /** A peça de um anúncio com tudo o que a tela mostra dela. */
+  async pecaDoTrader(linha: number, id: string): Promise<Peca> { return (await this.motor.solto<{ info: Peca }>('procuraveis', { raw: this.trader!.item(linha, id).raw })).info; }
+  para(): void { this.trader?.para(); this.paraAnalise(); this.paraConselho(); this.melhorias.para(); this.motor.para(); this.motorRef.para(); }
 }
 
 /** O motor devolve a conta inteira uma vez e, para cada troca, só os números que mudaram. */

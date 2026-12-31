@@ -374,6 +374,15 @@ impl Dicionario {
         CERQ.replace_all(&p, |_: &Captures| v.next().map_or("#".into(), |m| m.as_str().to_string())).trim().into()
     }
 
+    /// A frase do site para um atributo sem valor: "#% increased Armour (Local)". Um número que não existe nas frases marca o lugar do "#".
+    pub fn frase_pt(&self, t: &str) -> String {
+        const M: &str = "77777";
+        let (base, local) = t.strip_suffix(" (Local)").map_or((t, false), |b| (b, true));
+        let r = self.linha_pt(&base.replace('#', M));
+        if r == base.replace('#', M) { return t.into(); }
+        format!("{}{}", r.replace(M, "#"), if local { " (da peça)" } else { "" })
+    }
+
     /// Como o jogo em inglês escreve o mesmo atributo, com o mesmo sentido.
     fn ingles(&self, x: &Casa) -> &str {
         let (st, en) = (&self.stats[x.stat], self.lingua(EN));
@@ -762,6 +771,15 @@ mod t {
         let l: Vec<_> = v.iter().map(|x| crate::tela::solto(&x.texto, &D).unwrap()).map(|(t, nao)| (D.ler(&t), nao)).collect();
         assert_eq!(l.iter().map(|(i, _)| i.preco.clone().unwrap()).collect::<Vec<_>>(), [(1.0, "exalted".into()), (2.0, "divine".into())]);
         assert!(l.iter().all(|(i, nao)| nao.is_empty() && i.falta.is_empty() && i.mods.len() == 1), "{l:#?}");
+    }
+    /// Peça mágica: o nome e a base ficam na mesma linha e a classe vem logo embaixo. Nomes inventados.
+    #[test]
+    fn peca_magica_com_a_classe_embaixo_do_nome() {
+        let um = |vida: u32, quem: &str| format!("Vampiric Greatsword of Testing\nTwo Hand Swords\nPhysical Damage: 97-150\nCritical Hit Chance: 7.50%\nAttacks per Second: 1.10\nItem Level: {vida}\nRequires: Level 65, 120 Str\n25% increased Melee Strike Range with this weapon\nAdds 41 to 71 Physical Damage\nAsking Price: \n1×exaltedExalted Orb\nFee:  6.811\n{quem} listed 2 weeks ago\n\n");
+        let pagina = format!("Showing 50 results (120 matched)\n\n{}{}", um(80, "Pessoa#1234"), um(81, "Outra#5678"));
+        let l: Vec<_> = crate::tela::anuncios(&pagina, &D).iter().map(|t| crate::tela::solto(t, &D).unwrap()).map(|(t, nao)| (D.ler(&t), nao)).collect();
+        assert_eq!(l.len(), 2, "{l:#?}");
+        assert!(l.iter().all(|(i, nao)| nao.is_empty() && i.base.as_deref() == Some("Greatsword") && i.mods.len() == 2 && i.preco == Some((1.0, "exalted".into()))), "{l:#?}");
     }
     #[test]
     fn varias_copias_do_jogo_de_uma_vez() {

@@ -1,5 +1,7 @@
 # Motor de otimização
 
+Vale para o Conselheiro da Forja, que é opcional. A aba Mercado, o padrão, não usa nada daqui: ela segue o Path of Building (POB_TRADE_PARITY.md).
+
 Como a Forja decide que peças trocar juntas. O que é de um espaço só está em ITEM_OPTIMIZER.md; os textos e a tela, em RECOMMENDATION_ENGINE.md e FORJA_ADVISOR.md.
 
 ## O que estava errado

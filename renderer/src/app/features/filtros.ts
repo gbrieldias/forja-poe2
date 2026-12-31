@@ -49,7 +49,7 @@ const FOLGAS = [0, 5, 10, 15, 20];
                 @if (temTipo(l)) { <span class="tipo"><button [attr.aria-pressed]="m.so" (click)="mexe(ml, i, { so: true })">só este tipo</button><button [attr.aria-pressed]="!m.so" (click)="mexe(ml, i, { so: false })">qualquer</button></span> }</span></div>
             @if (l.valor != null) { <input class="num" type="text" inputmode="decimal" [attr.aria-label]="'Mínimo de ' + (l.pt || l.t)" [value]="escrito(m.min, m.tmin)" (input)="numero(ml, i, 'min', $any($event.target).value)"><input class="num" type="text" inputmode="decimal" placeholder="máx" [attr.aria-label]="'Máximo de ' + (l.pt || l.t)" [value]="escrito(m.max, m.tmax)" (input)="numero(ml, i, 'max', $any($event.target).value)"> }</div> }
         }
-        @if (tudo()) { @for (t of preco().semFiltro; track t) { <div class="linha sem"><span></span><div class="txt">{{ t }} <small class="marca" title="A Forja não tem um filtro do site para esta linha. Ela não entra na pesquisa.">sem filtro</small></div></div> } }
+        @if (tudo()) { @for (t of preco().semFiltro; track t; let i = $index) { <div class="linha sem" [class.ligada]="conferidas().includes(t)"><input type="checkbox" [id]="'fs' + i" [checked]="conferidas().includes(t)" (change)="confere(t)"><label class="txt" [for]="'fs' + i">{{ t }} <small class="marca" title="O site não tem um filtro para esta linha. Marcada, a Forja mostra só os anúncios trazidos que têm esta linha, com valor igual ou maior.">conferida na lista</small></label></div> } }
       </div>
     }
     @if (tudo()) { <div class="fila pe">
@@ -72,7 +72,7 @@ const FOLGAS = [0, 5, 10, 15, 20];
     .dobra { display: flex; align-items: center; gap: 7px; padding: 5px 0; border: 0; border-top: 1px solid var(--linha); background: none; color: var(--fraco); text-align: left; strong { color: var(--titulo); } .aux { margin-left: auto; } }
     .cab, .linha { display: grid; grid-template-columns: 16px minmax(0, 1fr) 62px 62px; gap: 0 8px; align-items: center; } .cab { text-align: right; }
     .linha { padding: 4px 0; border-top: 1px solid var(--linha); color: var(--texto-2); > input[type='text'] { min-height: 26px; width: 100%; padding: 1px 7px; text-align: right; } &.ligada { color: var(--titulo); > input[type='text'] { border-color: var(--borda-ouro); } } &:not(.ligada) > input[type='text']:not(:focus) { color: var(--fraco); } }
-    .sem > .txt { grid-column: 2 / -1; color: var(--fraco); cursor: default; }
+    .sem > .txt { grid-column: 2 / -1; }
     .txt { min-width: 0; cursor: pointer; label { cursor: pointer; } } .sob { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; small { font-size: 11px; line-height: 16px; padding: 0 5px; } }
     .o-rune { color: var(--runa); } .o-implicit { color: var(--implicito); } .o-enchant { color: var(--encanto); } .o-fractured { color: var(--alerta); } .o-desecrated { color: var(--ganho); } .o-crafted { color: var(--info); }
     .rolo { width: 74px; height: 4px; border-radius: 2px; background: var(--elevado); overflow: hidden; i { display: block; height: 100%; background: var(--ouro); } }
@@ -121,8 +121,11 @@ export class Filtros {
   private marcaDe(x: LinhaBusca, n: number): Marca { const v = x.valor == null ? null : comFolga(x.valor, n, { teto: x.inverte, inteiro: true }); return { liga: x.marca, min: x.inverte ? null : v, max: x.inverte ? v : null, so: false }; }
   private pisoProp(v: number, n: number): number { return comFolga(v, n); }
   protected readonly nums = computed(() => this.preco().numeros.map((n, i) => ({ ...n, i })).filter((n) => this.tudo() || this.mn()[n.i].liga));
-  protected readonly total = computed(() => this.props().length + this.preco().linhas.length);
-  protected readonly ligados = computed(() => [...this.mp(), ...this.ml()].filter((m) => m.liga).length);
+  /** Linhas que o site não sabe procurar: marcadas, escolhem entre os anúncios que vieram. Não mudam a pesquisa. */
+  readonly conferidas = linkedSignal((): string[] => { this.preco(); return []; });
+  protected confere(t: string): void { this.conferidas.update((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t])); }
+  protected readonly total = computed(() => this.props().length + this.preco().linhas.length + this.preco().semFiltro.length);
+  protected readonly ligados = computed(() => [...this.mp(), ...this.ml()].filter((m) => m.liga).length + this.conferidas().length);
   /** Procurar a base para craft larga os atributos comuns, que vão ser trocados, e guarda o que não sai: nível, fratura, qualidade e sockets acima do normal. */
   protected mira(a: Alvo): void {
     const p = this.preco(), craft = a === 'craft';
@@ -139,8 +142,8 @@ export class Filtros {
     this.mp.update((m) => m.map((x, i) => ({ ...x, min: this.pisoProp(this.props()[i].valor, n) }))); this.ml.update((m) => m.map((x, i) => { const y = this.marcaDe(this.preco().linhas[i], n); return { ...x, min: y.min, max: y.max }; }));
   }
   protected folgaLivre(c: HTMLInputElement): void { const n = leNumero(c.value); if (n != null && n >= 0 && n <= 90) this.folgaDe(n); else c.value = FOLGAS.includes(this.folga()) ? '' : String(this.folga()); }
-  protected limpa(): void { for (const s of [this.mp, this.ml]) s.update((m) => m.map((x) => ({ ...x, liga: false }))); }
-  protected restaura(): void { this.mira(this.alvo()); const n = this.folga(); this.mp.update((m) => m.map((x, i) => ({ ...x, min: this.pisoProp(this.props()[i].valor, n), max: null }))); this.ml.update((m) => m.map((x, i) => ({ ...this.marcaDe(this.preco().linhas[i], n), liga: x.liga }))); }
+  protected limpa(): void { this.conferidas.set([]); for (const s of [this.mp, this.ml]) s.update((m) => m.map((x) => ({ ...x, liga: false }))); }
+  protected restaura(): void { this.conferidas.set([]); this.mira(this.alvo()); const n = this.folga(); this.mp.update((m) => m.map((x, i) => ({ ...x, min: this.pisoProp(this.props()[i].valor, n), max: null }))); this.ml.update((m) => m.map((x, i) => ({ ...this.marcaDe(this.preco().linhas[i], n), liga: x.liga }))); }
   protected mexe(s: { update: (f: (m: Marca[]) => Marca[]) => void }, i: number, a: Partial<Marca>): void { s.update((m) => m.map((x, k) => (k === i ? { ...x, ...a } : x))); }
   /** Mexer no número já marca a linha. */
   protected numero(s: { update: (f: (m: Marca[]) => Marca[]) => void }, i: number, k: 'min' | 'max', v: string): void { const n = leNumero(v); if (n !== undefined) this.mexe(s, i, { [k]: n, ['t' + k]: v, liga: true }); }

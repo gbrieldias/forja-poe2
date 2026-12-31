@@ -50,6 +50,8 @@ const diz = (texto: string, tom: '' | 'ganho' | 'perda' = ''): void => { recado 
 const CONTA = `(() => { const n = document.querySelectorAll('.resultset [data-id]').length || (document.body?.innerText.match(/^(?:Asking Price|Exact Price|Fixed Price|Fee)\\b/gm) ?? []).length; return n || (/\\b0 (?:results|matched)|\\bno (?:results|items)\\b/i.test(document.querySelector('.row-total')?.innerText ?? '') ? -1 : 0); })()`;
 /** A linha do total e os anúncios, como aparecem na página. */
 const TEXTO = `(() => { const l = [...document.querySelectorAll('.resultset [data-id]')], h = document.querySelector('.row-total'); return h ? [h, ...l].map((x) => x.innerText).join('\\n\\n') : document.body?.innerText ?? ''; })()`;
+/** O site abriu, mas não aceitou a pesquisa do endereço. Sem isto a espera iria até o fim, e a pessoa ficaria com a lista da pesquisa anterior. */
+const RECUSOU = `/search is no longer valid|failed to load search state/i.test(document.body?.innerText ?? '')`;
 const DESCE = 'window.scrollTo(0, document.documentElement.scrollHeight); 0';
 /** Os anúncios à mostra, a soma de pontos de cada um e quantos a pesquisa achou. */
 const LISTA = `(() => { const l = [...document.querySelectorAll('.resultset [data-id]')], t = /\\(([\\d.,]+)\\+? matched/i.exec(document.querySelector('.row-total')?.innerText ?? ''); return { ids: l.map((x) => x.dataset.id), somas: l.map((x) => Number((/^[ \\t]*(?:Sum|Soma)[ \\t]*:?\\s*(-?[\\d.,]+)/im.exec(x.innerText)?.[1] ?? '').replace(/,/g, '') || NaN)), total: t ? Number(t[1].replace(/[.,]/g, '')) : 0 }; })()`;
@@ -95,6 +97,7 @@ function trazQuandoAbrir(porCima: boolean, porPontos: boolean): Promise<void> {
         if (u !== pedido) virou = u;
         const q = await contados(c);
         if (n !== espreita) return;
+        if (!q && (await naPagina(c, RECUSOU).catch(() => false))) { const texto = 'O site não aceitou esta pesquisa. Desmarque algum filtro e pesquise de novo.'; if (vista) { diz(texto, 'perda'); return; } throw new Error(texto); }
         // a lista cresce enquanto abre: só vale quando para de crescer
         if (q && q === era) {
           if (q > 0 && porPontos) { marca('Pondo as melhores peças primeiro.', 0.6, 0.9); await desenhando(() => ordena(c, n)).catch((e: Error) => anota(`mercado: a ordem não mudou: ${e.message}`)); if (n !== espreita || c.isDestroyed()) return; virou = c.getURL(); }
@@ -299,6 +302,8 @@ export async function abreMercado(url: string, porCima: boolean, fora: (u: strin
   await (so ? trazQuandoAbrir(porCima, pontos && !porPreco) : abriu);
   if (aviso && pedido === url && naLista(pagina()?.getURL() ?? '')) diz(aviso);
 }
+/** A pessoa cancelou: a página para de ser esperada. */
+export const paraMercado = (): void => { espreita++; if (sumida) deixa(); };
 /** Sai da frente sem fechar: a lista continua aberta para trazer mais. */
 export const escondeMercado = (): void => { if (janela && !janela.isDestroyed()) { janela.setAlwaysOnTop(false); janela.hide(); deixa(); } };
 export const fechaMercado = (): void => { if (janela && !janela.isDestroyed()) janela.destroy(); };
