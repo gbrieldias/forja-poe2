@@ -6,6 +6,7 @@ import { Arte, Moeda } from '../shared/arte';
 import { Icone } from '../shared/icone';
 import { ColOrdem, Ordem } from '../shared/tabela';
 import { fino } from './preco-partes';
+import { Unicos } from './unicos';
 
 const GRUPOS: [string, string][] = [['Currency', 'Orbs e moedas'], ['Runes', 'Runas'], ['Essences', 'Essências'], ['Ritual', 'Omens e Ritual'], ['Breach', 'Breach e catalysts'], ['Abyss', 'Abyss'], ['Delirium', 'Delirium'], ['Verisium', 'Verisium e alloys'], ['Expedition', 'Expedition'], ['SoulCores', 'Soul cores'], ['Idols', 'Idols'], ['Fragments', 'Fragmentos e chaves'], ['UncutGems', 'Gemas não lapidadas'], ['LineageSupportGems', 'Suportes de linhagem']];
 const NOME_GRUPO = new Map(GRUPOS);
@@ -15,11 +16,12 @@ const ONDE: Record<string, string> = { helmet: 'Capacete', gloves: 'Luvas', boot
 const POUCO = 1;
 
 @Component({
-  selector: 'f-currency', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Moeda, Icone, ColOrdem, PctPipe, QuandoPipe],
-  template: `<div class="pag"><div class="topo"><div><h1>Currency</h1>@if (e()?.liga) { <p>Liga {{ e()!.liga }}</p> }</div>
-      @if (e()?.exalted) { <span class="chip num" title="Quanto vale 1 Divine Orb"><f-moeda n="divine" [v]="1" [so]="true" /> = <f-moeda n="exalted" [v]="fino(e()!.exalted)" [so]="true" /> = <f-moeda n="chaos" [v]="fino(e()!.chaos)" [so]="true" /></span> }
-      <button class="bt prim" [disabled]="indo()" (click)="atualiza()"><f-icone n="renova" [t]="14" />{{ indo() ? 'Baixando' + (passo() ? ' ' + (passo()!.feitas + 1) + ' de ' + passo()!.total : '') : 'Atualizar agora' }}</button></div>
-    @if (e(); as m) {
+  selector: 'f-currency', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Moeda, Icone, ColOrdem, PctPipe, QuandoPipe, Unicos],
+  template: `<div class="pag"><div class="topo"><div><h1>Currency</h1>@if (aba() === 'moedas' && e()?.liga) { <p>Liga {{ e()!.liga }}</p> }</div>
+      @if (aba() === 'moedas') { @if (e()?.exalted) { <span class="chip num" title="Quanto vale 1 Divine Orb"><f-moeda n="divine" [v]="1" [so]="true" /> = <f-moeda n="exalted" [v]="fino(e()!.exalted)" [so]="true" /> = <f-moeda n="chaos" [v]="fino(e()!.chaos)" [so]="true" /></span> }
+      <button class="bt prim" [disabled]="indo()" (click)="atualiza()"><f-icone n="renova" [t]="14" />{{ indo() ? 'Baixando' + (passo() ? ' ' + (passo()!.feitas + 1) + ' de ' + passo()!.total : '') : 'Atualizar agora' }}</button> }</div>
+    <nav class="abas" role="tablist" aria-label="O que ver">@for (a of abas; track a[0]) { <button role="tab" [attr.aria-selected]="aba() === a[0]" (click)="aba.set(a[0])">{{ a[1] }}</button> }</nav>
+    @if (aba() === 'unicos') { <f-unicos /> } @else if (e(); as m) {
       @if (m.itens.length) {
         <div class="grupos" role="group" aria-label="Grupo">@for (g of grupos(); track g.id) { <button class="bt" [attr.aria-pressed]="!busca() && grupo() === g.id" (click)="abre(g.id, q)">{{ g.nome }} <span class="aux num">{{ g.n }}</span></button> }</div>
         <div class="duas" [class.com]="item()">
@@ -52,6 +54,7 @@ export class Currency {
   protected readonly fino = fino; protected readonly tom = tom; protected readonly pouco = POUCO;
   protected readonly e = signal<EstadoMoedas | null>(null);
   protected readonly passo = signal<{ feitas: number; total: number } | null>(null); protected readonly indo = signal(false);
+  protected readonly abas: ['moedas' | 'unicos', string][] = [['moedas', 'Moedas e itens de troca'], ['unicos', 'Únicos']]; protected readonly aba = signal<'moedas' | 'unicos'>('moedas');
   protected readonly grupo = signal('todos'); protected readonly busca = signal(''); protected readonly ver = signal('');
   protected readonly efeito = signal<[string, string[]][]>([]);
   protected readonly ordem = new Ordem<PrecoMoeda>({ nome: (p) => p.nome, valor: (p) => p.divine, chaos: (p) => p.divine, divine: (p) => p.divine, semana: (p) => p.semana, volume: (p) => p.volume }, 'valor');

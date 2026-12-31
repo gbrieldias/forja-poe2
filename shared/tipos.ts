@@ -566,6 +566,10 @@ export interface EstadoMapas {
 /** Um item trocado em pilha. `volume`: quanto girou, em Divine Orb; `semana`: mudança em 7 dias, em %; `oficial`: veio da troca da GGG, e não com o programa. */
 export interface PrecoMoeda { nome: string; grupo: string; divine: number; volume: number; semana: number | null; quando: number; oficial: boolean }
 /** `exalted` e `chaos`: quantos valem 1 Divine Orb. Sem preço da liga, `itens` vem vazio. */
+/** Um único com o preço médio dele. `mods`: os modificadores que mudam de uma cópia para outra e o site sabe procurar; `valor`: o número varia. */
+export interface PrecoUnico { id: string; grupo: string; nome: string; base: string; corrompido: boolean; divine: number; anuncios: number | null; semana: number | null; mods: { t: string; pt: string; ids: string[]; valor: boolean }[] }
+/** `exalted`: quantos valem um Divine Orb; zero sem cotação. `faltam`: os grupos que o poe.ninja não entregou */
+export interface PrecosUnicos { liga: string; quando: number; exalted: number; faltam: string[]; itens: PrecoUnico[] }
 export interface EstadoMoedas { liga: string; quando: number; exalted: number; chaos: number; itens: PrecoMoeda[]; favoritas: string[] }
 
 /** Pedidos que as telas fazem ao programa. Cada um é validado em shared/validadores.ts. */
@@ -753,6 +757,7 @@ export interface Api {
   /** lê o print do console que a pessoa copiou (a imagem na área de transferência) */
   'templo.print': { a: null; r: LeituraTemplo };
   'templo.marcas': { a: null; r: MarcasTemplo | null };
+  'unicos.lista': { a: null; r: PrecosUnicos };
   'moedas.estado': { a: null; r: EstadoMoedas };
   'moedas.atualiza': { a: null; r: { texto: string } };
   'moedas.favorita': { a: { nome: string; sim: boolean }; r: null };

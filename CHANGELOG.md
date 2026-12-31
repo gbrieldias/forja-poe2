@@ -18,6 +18,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Quando o site não aceita a pesquisa, a Forja diz na hora, em vez de esperar 20 segundos com a lista antiga na tela. "Pesquisar de novo" aparece no aviso de que os filtros mudaram.
 - **Painel do jogo:** a lista de anúncios cabe na largura (a lupa da 0.24.2 a tinha alargado), e Avaliar item e Comparar itens param em 70% da altura do jogo e rolam.
 
+## 0.26.0 (30/12/2026)
+
+- **Únicos, dentro de Currency** (`unicos.lista`): o preço médio de todos os únicos da liga, pelo poe.ninja, em grupos, com as Diamonds à parte. Ao abrir um, a pesquisa no site oficial sai com os modificadores escolhidos.
+- **Os preços do poe.ninja vêm do ramo `precos`**, publicado uma vez por hora por `.github/workflows/precos.yml`. O programa não chama mais o poe.ninja para preço.
+- `opcoes` em `dados/comercio.json`: os atributos que no site são uma opção com código próprio ("Allocates Abasement", "Passives in Radius of…"), tirados do Path of Building.
+
+## 0.25.5 (30/12/2026)
+
+- Corrigido: "Ambushing Hits inflict Corrupted Blood equal to #% of Damage" e a frase de duas linhas das bases de adaga usam no preço o filtro "Ambushing Hits are Corrupting" do site, com o valor da linha. O mesmo vale para outras 53 frases que o site escreve de outro jeito (`formas` em `dados/comercio.json`).
+
 ## 0.25.4 (30/12/2026)
 
 - **O DPS em destaque é o do painel do jogo.** Com Ambush ou outra variável marcada, o destaque mostrava o DPS com ela, e não batia com o jogo. Agora o destaque é o número do painel, e o outro aparece ao lado como "Na luta". Vale na barra do alto, no Resumo, em Habilidades, em Melhorar equipamento e nos painéis por cima do jogo.

@@ -27,10 +27,11 @@ Na versão portátil, tudo fica na pasta `usuario`. Na instalada, em `%APPDATA%\
 | Para onde | O que vai | Quando |
 |---|---|---|
 | web.poecdn.com (GGG) | a hora pedida, nada seu | ao apertar Atualizar agora em Currency |
-| poe.ninja | nome da liga; o endereço do personagem, se a build veio de lá | ao ver preços com cotação de mais de uma hora; ao atualizar a build e, com a atualização automática ligada, quando o jogo vem para a frente, no máximo a cada 10 minutos |
+| poe.ninja | o endereço do personagem, se a build veio de lá | ao atualizar a build e, com a atualização automática ligada, quando o jogo vem para a frente, no máximo a cada 10 minutos |
 | Mobalytics, Maxroll, pobb.in, pastebin, poe2db | o endereço que você colou | ao importar |
 | RePoE e poe2db | o endereço da imagem | quando um item aparece na tela; desliga em Ajustes |
 | GitHub, repositório do Path of Building | o endereço das imagens da árvore | na primeira vez que a árvore passiva abre; desliga em Ajustes |
+| GitHub, repositório da Forja | o endereço da lista de preços, que diz a liga | ao ver preços, no máximo a cada meia hora por lista, e ao apertar Atualizar |
 | GitHub, repositório da Forja | o endereço dos arquivos de regras de mapa | 15 segundos depois de abrir e a cada 6 horas |
 | GitHub | nada além do pedido da versão mais nova e, se você mandar atualizar, do arquivo | ao abrir e a cada 10 minutos; desliga em Ajustes |
 | pathofexile.com, pathofexile2.com, Steam | a pesquisa que você mandou fazer e o que você fizer na janela do mercado | quando você clica para pesquisar ou entra na conta |

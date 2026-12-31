@@ -189,6 +189,14 @@ test('nenhuma linha do item some dos filtros', () => {
   assert.deepEqual(semFiltro(linhas, busca, falta, false), ['FORGED BY THE BETRAYAL OF ALDUR']);
   assert.deepEqual(semFiltro([], [], ['Uma história do item', 'Algo com 3 cargas'], true), ['Algo com 3 cargas']);
 });
+test('Corrupted Blood dos golpes de emboscada usa o filtro "are Corrupting" do site, com o valor da linha', () => {
+  const l = (t: string) => ({ t, pt: t, k: 'explicito' as const });
+  const linhas = [l('Ambushing Hits with this Weapon inflict Corrupted Blood on'), l('Hit equal to 30% of Damage dealt'), l('Ambushing Hits inflict Corrupted Blood equal to 40% of Damage'), l('Ambushing Hits are Corrupting')];
+  const busca = linhasDeBusca(linhas.slice(0, 3), [], '');
+  assert.deepEqual(busca.map((x) => [x.ids, x.valor]), [[['implicit.stat_435806025'], 30], [['explicit.stat_2530234429', 'fractured.stat_2530234429'], 40]]);
+  assert.deepEqual(semFiltro(linhas.slice(0, 3), busca, [], false), []);
+  assert.deepEqual(linhasDeBusca([linhas[3]], [], '')[0].ids, ['explicit.stat_2530234429', 'fractured.stat_2530234429']);
+});
 test('peça única em outro conjunto de armas não é peça que falta', () => {
   const p = (slot: string, nome: string, rar = 'UNIQUE', base = nome) => ({ slot, nome, rar, base, basePt: base, linhas: [], pt: [], runas: 0 });
   const f = (...pecas: ReturnType<typeof p>[]) => ({ ...leBuild(XML).ativa, pecas });

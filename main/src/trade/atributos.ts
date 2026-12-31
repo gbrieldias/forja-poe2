@@ -5,9 +5,9 @@ import type { LinhaBusca, LinhaPeca, Origem } from '../../../shared/tipos';
 
 const TIPO: Record<string, string> = { e: 'explicit', i: 'implicit', f: 'fractured', n: 'enchant', r: 'rune', d: 'desecrated', c: 'crafted', s: 'sanctum' };
 const DA: Record<Exclude<Origem, ''>, string> = { rune: 'r', implicit: 'i', enchant: 'n', fractured: 'f', desecrated: 'd', crafted: 'c' };
-/** `formas`: frase sem número que o site conhece com ele, com o valor que ela quer dizer. `habilidades`: "Grants Skill: Level # X", que no site tem um nome no lugar do número. */
-let tab: { tipos: Record<string, string>; textos: Record<string, string[]>; formas: Record<string, [string, number]>; habilidades: Record<string, string[]> } = { tipos: {}, textos: {}, formas: {}, habilidades: {} };
-export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSync(path.join(dados, 'comercio.json'), 'utf8')) as typeof tab; }
+/** `formas`: outra redação de um atributo que o site conhece por uma só, com o valor que ela quer dizer; sem valor, vale o número da linha. `habilidades`: "Grants Skill: Level # X", que no site tem um nome no lugar do número. `opcoes`: "Allocates Abasement", em que cada nome é uma opção com código próprio, e os que têm uma versão geral e uma da peça. */
+let tab: { tipos: Record<string, string>; textos: Record<string, string[]>; formas: Record<string, [string, number | null]>; habilidades: Record<string, string[]>; opcoes: Record<string, [tipos: string, ...ids: string[]]> } = { tipos: {}, textos: {}, formas: {}, habilidades: {}, opcoes: {} };
+export function abreAtributos(dados: string): void { tab = JSON.parse(readFileSync(path.join(dados, 'comercio.json'), 'utf8')) as typeof tab; porModelo = null; }
 
 /**
  * O nome do atributo no site, para uma peça que ainda não existe. O dicionário não traz todos os comuns (faltam "Movement Speed" e "maximum Energy Shield"),
@@ -31,10 +31,19 @@ function marcas(texto: string): Map<string, Origem> {
   for (const l of texto.split(/\r?\n/)) { const x = /^(.*?)\s*\((rune|implicit|enchant|fractured|desecrated|crafted)\)\s*$/.exec(l.trim()); if (x) m.set(x[1].replace(/\(-?[\d.]+(?:-+[\d.]+)?\)/g, ''), x[2] as Origem); }
   return m;
 }
+/** O jogo parte algumas frases em duas linhas, e cada metade sozinha não diz nada. */
+export function junta(linhas: LinhaPeca[]): LinhaPeca[] {
+  const r: LinhaPeca[] = [], tem = (t: string) => !!(tab.textos[molde(t)] ?? tab.formas[molde(t)]);
+  for (let i = 0; i < linhas.length; i++) {
+    const a = linhas[i], b = linhas[i + 1], t = b && `${a.t}\n${b.t}`;
+    if (t && !tem(a.t) && !tem(b.t) && tem(t)) { r.push({ ...a, t, pt: `${a.pt || a.t} ${b.pt || b.t}` }); i++; } else r.push(a);
+  }
+  return r;
+}
 /** `certos` são os que o Path of Building ligou ao atributo da base: resolvem texto igual em atributos diferentes. */
 export function linhasDeBusca(linhas: LinhaPeca[], certos: { id: string; t: string }[], texto: string): LinhaBusca[] {
   const r: LinhaBusca[] = [], de = marcas(texto);
-  for (const l of linhas) {
+  for (const l of junta(linhas)) {
     const concede = tab.habilidades[molde(l.t)];
     if (concede) { r.push({ id: concede[0], t: l.t, pt: l.pt, valor: valorDe(l.t), origem: '', ids: concede, marca: false }); continue; }
     let origem: Origem = de.get(l.t) ?? (l.k === 'runa' ? 'rune' : l.k === 'implicito' ? 'implicit' : l.k === 'encanto' ? 'enchant' : '');
@@ -52,14 +61,27 @@ export function linhasDeBusca(linhas: LinhaPeca[], certos: { id: string; t: stri
     if (!ids.length) continue;
     // na foto, a runa e o atributo do item têm o mesmo texto: o do item vem por último
     if (!origem) for (let i = r.length - 1; i >= 0; i--) if (!r[i].origem && r[i].id === h) r.splice(i, 1);
-    r.push({ id: h, t: l.t, pt: l.pt, valor: forma ? forma[1] : outro ? -(valorDe(l.t) ?? 0) : valorDe(l.t), origem, ...(outro ? { inverte: true } : {}), ids: ids.map((x) => `${TIPO[x]}.stat_${h}`), marca: false, ...(l.faixa ? { faixa: l.faixa } : {}), ...(l.varia ? { varia: l.varia } : {}) });
+    r.push({ id: h, t: l.t, pt: l.pt, valor: forma?.[1] != null ? forma[1] : outro ? -(valorDe(l.t) ?? 0) : valorDe(l.t), origem, ...(outro ? { inverte: true } : {}), ids: ids.map((x) => `${TIPO[x]}.stat_${h}`), marca: false, ...(l.faixa ? { faixa: l.faixa } : {}), ...(l.varia ? { varia: l.varia } : {}) });
   }
   return r;
 }
+/** O texto de um modificador como modelo, com a faixa ou o valor no lugar: "+(1-2) to Level" e "+1 to Level" são o mesmo. */
+const modelo = (t: string): string => t.replace(/\s+/g, ' ').trim().replace(/[+-]?\(-?[\d.]+-+[\d.]+\)|[+-]?\d+(?:\.\d+)?/g, '#').replace(/\+(?=#)/g, '').toLowerCase();
+let porModelo: Map<string, string[]> | null = null;
+/** Como o site conhece um modificador escrito com a faixa dele, como o poe.ninja escreve. Vazio: o site não sabe procurar. */
+export function idsDoModelo(t: string): string[] {
+  if (!porModelo) {
+    porModelo = new Map(Object.entries(tab.textos).filter(([, h]) => h.length === 1).map(([k, h]) => [modelo(k), idsDaLinha(h[0])]));
+    for (const [k, [tipos, ...ids]] of Object.entries(tab.opcoes)) porModelo.set(modelo(k), ids.flatMap((id) => [...'edn'].filter((x) => tipos.includes(x)).map((x) => `${TIPO[x]}.stat_${id}`)));
+  }
+  return porModelo.get(modelo(t)) ?? [];
+}
+/** As opções que um item pode trazer como modificador comum e que começam assim. */
+export const opcoesCom = (inicio: string): string[] => Object.entries(tab.opcoes).filter(([k, [tipos]]) => k.startsWith(inicio) && tipos.includes('e')).map(([k]) => k);
 /** O que a peça tem e o site não sabe procurar, ou a Forja não reconheceu. Aparece na lista mesmo assim: atributo que some parece leitura errada. */
 export function semFiltro(linhas: LinhaPeca[], busca: LinhaBusca[], falta: string[], unico: boolean): string[] {
   const tem = new Set(busca.map((l) => l.t));
   // "Chaos Damage: 144-236" é o número da peça, que já vem do atributo dela.
   // frase longa com ponto final é explicação de uso; no único, frase sem número é a história dele
-  return [...new Set([...linhas.filter((l) => !tem.has(l.t)).map((l) => l.pt || l.t), ...falta.filter((t) => !/: \d[\d.,]* ?[-–] ?\d[\d.,]*$/.test(t) && !/^.{60,}[.。]$/.test(t) && (!unico || /\d/.test(t)))])];
+  return [...new Set([...junta(linhas).filter((l) => !tem.has(l.t)).map((l) => l.pt || l.t), ...falta.filter((t) => !/: \d[\d.,]* ?[-–] ?\d[\d.,]*$/.test(t) && !/^.{60,}[.。]$/.test(t) && (!unico || /\d/.test(t)))])];
 }
