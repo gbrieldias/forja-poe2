@@ -757,7 +757,7 @@ export interface Api {
   /** lê o print do console que a pessoa copiou (a imagem na área de transferência) */
   'templo.print': { a: null; r: LeituraTemplo };
   'templo.marcas': { a: null; r: MarcasTemplo | null };
-  'unicos.lista': { a: null; r: PrecosUnicos };
+  'unicos.lista': { a: { novo: boolean }; r: PrecosUnicos };
   'moedas.estado': { a: null; r: EstadoMoedas };
   'moedas.atualiza': { a: null; r: { texto: string } };
   'moedas.favorita': { a: { nome: string; sim: boolean }; r: null };

@@ -19,9 +19,9 @@ const FALTOU = new Map([...GRUPOS, ['UniqueJewels', 'Jewels']] as [string, strin
 const MAX = 4;
 @Component({
   selector: 'f-unicos', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Abrindo, Anuncios, Arte, CabecaLiga, ColOrdem, Icone, Moeda, PctPipe, QuandoPipe],
-  template: `<div class="alto"><p class="fraco">Preço médio de cada único. Clique em um para pesquisar com o modificador que você quer.</p><f-cabeca-liga /></div>
+  template: `<div class="alto"><p class="fraco">Preço médio de cada único. Clique em um para pesquisar com o modificador que você quer.</p><div class="vai"><f-cabeca-liga />@if (d(); as m) { @if (m.itens.length) { <span class="aux num">Preços de {{ m.quando | quando }}</span> } }<button class="bt prim" [disabled]="indo() || (!d() && !falhou())" (click)="atualiza()"><f-icone n="renova" [t]="14" />{{ indo() ? 'Atualizando…' : 'Atualizar agora' }}</button></div></div>
     @if (d(); as m) {
-      @if (m.faltam.length) { <p class="faixa">O poe.ninja não entregou: {{ faltou() }}.<button class="leve" (click)="traz()">Tentar de novo</button></p> }
+      @if (m.faltam.length) { <p class="faixa">O poe.ninja não entregou: {{ faltou() }}.<button class="leve" [disabled]="indo()" (click)="atualiza()">Tentar de novo</button></p> }
       @if (m.itens.length) {
         <div class="grupos" role="group" aria-label="Grupo">@for (g of grupos(); track g.id) { <button class="bt" [attr.aria-pressed]="!nome() && grupo() === g.id" (click)="abre(g.id, q)">{{ g.nome }} <span class="aux num">{{ g.n }}</span></button> }</div>
         <div class="duas" [class.com]="item()">
@@ -29,7 +29,7 @@ const MAX = 4;
             @if (vista().length) { <div class="rolagem alta"><table class="num zebra"><thead><tr><th fOrd="nome" [ordem]="ordem">Item</th><th fOrd="valor" [ordem]="ordem" [numero]="true">Preço</th><th fOrd="exalted" [ordem]="ordem" [numero]="true">Exalted</th><th fOrd="semana" [ordem]="ordem" [numero]="true">7 dias</th><th fOrd="anuncios" [ordem]="ordem" [numero]="true">À venda</th></tr></thead>
             <tbody>@for (x of vista(); track x.id) { @let k = vale(x.divine, m.exalted); <tr class="clica" [class.on]="ver() === x.id" (click)="escolhe(x.id)"><td><button class="item" [attr.aria-expanded]="ver() === x.id" (click)="$event.stopPropagation(); escolhe(x.id)"><f-arte [peca]="{ nome: x.nome, base: x.base, rar: 'UNIQUE' }" [t]="32" /><span class="nb"><span class="UNIQUE">{{ x.nome }}</span><span class="aux">{{ x.base }}{{ x.corrompido ? ', corrompido' : '' }}</span></span></button></td>
               <td class="n"><b><f-moeda [n]="k.n" [v]="k.v" [so]="true" /></b></td><td class="n">{{ m.exalted ? fino(x.divine * m.exalted) : '-' }}</td><td [class]="'n ' + tom(x.semana)">{{ x.semana == null ? '-' : (x.semana | pct) }}</td><td class="n">{{ x.anuncios == null ? '-' : fino(x.anuncios) }}</td></tr> }</tbody></table></div> } @else { <p class="fraco">Nenhum único com esse nome.</p> }
-            <p class="aux num">poe.ninja, {{ m.liga }}, {{ m.quando | quando }}</p></section>
+            <p class="aux num">poe.ninja, {{ m.liga }}. Os preços mudam uma vez por hora.</p></section>
           @if (item(); as x) { <aside class="quadro"><header><h2 class="UNIQUE">{{ x.nome }}</h2><button class="leve so" title="Fechar" aria-label="Fechar" (click)="ver.set('')"><f-icone n="fecha" [t]="15" /></button></header>
             @let k = vale(x.divine, m.exalted);
             <div class="cabeca"><f-arte [peca]="{ nome: x.nome, base: x.base, rar: 'UNIQUE' }" [t]="64" /><div><span class="fraco">{{ x.base }}{{ x.corrompido ? ', corrompido' : '' }}</span><p class="valor num"><f-moeda [n]="k.n" [v]="k.v" [t]="24" /></p></div></div>
@@ -45,7 +45,7 @@ const MAX = 4;
         </div>
       } @else { <section class="quadro"><p class="fraco">O poe.ninja ainda não tem preço de únicos na liga {{ m.liga }}.</p></section> }
     } @else { <section class="quadro"><f-abrindo [erro]="falhou()" (denovo)="traz()">Buscando os preços…</f-abrindo></section> }`,
-  styles: `:host { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); } .alto { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; p { margin: 0; } }
+  styles: `:host { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); } .alto { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; p { margin: 0; } } .vai { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     .grupos { display: flex; flex-wrap: wrap; gap: 6px; .bt { padding-inline: 10px; min-height: 28px; } } header > input { width: 240px; } .alta { max-height: max(360px, calc(100vh - 270px)); } .nb { display: grid; line-height: 1.25; }
     .duas { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } .duas > aside { order: -1; } @container (min-width: 860px) { .duas.com { grid-template-columns: minmax(0, 1fr) 400px; } .duas > aside { order: 0; } }
     td { padding-block: 4px; } .clica { cursor: pointer; &.on > td { background: var(--marcado) !important; } } .item { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; text-align: left; }
@@ -56,7 +56,7 @@ const MAX = 4;
 export class Unicos {
   private readonly loja = inject(Loja);
   protected readonly fino = fino; protected readonly vale = vale; protected readonly tom = tom; protected readonly max = MAX;
-  protected readonly d = signal<PrecosUnicos | null>(null); protected readonly falhou = signal('');
+  protected readonly d = signal<PrecosUnicos | null>(null); protected readonly falhou = signal(''); protected readonly indo = signal(false);
   protected readonly ver = signal('');
   protected readonly ordem = new Ordem<PrecoUnico>({ nome: (x) => x.nome, valor: (x) => x.divine, exalted: (x) => x.divine, semana: (x) => x.semana, anuncios: (x) => x.anuncios }, 'valor');
   protected readonly grupo = signal('todos'); protected readonly nome = signal('');
@@ -105,7 +105,22 @@ export class Unicos {
   protected async traz(): Promise<void> {
     const n = ++this.pedida;
     this.d.set(null); this.falhou.set('');
-    try { const r = await this.loja.pede('unicos.lista', null); if (n === this.pedida) this.d.set(r); } catch (e) { if (n === this.pedida) this.falhou.set((e as Error).message); }
+    try { const r = await this.loja.pede('unicos.lista', { novo: false }); if (n === this.pedida) this.d.set(r); } catch (e) { if (n === this.pedida) this.falhou.set((e as Error).message); }
+  }
+  /** Busca de novo o que está publicado. A lista de antes fica na tela até a nova chegar, e continua se a nova não vier inteira. */
+  protected async atualiza(): Promise<void> {
+    if (this.indo()) return;
+    const antes = this.d();
+    if (!antes) return this.traz();
+    const n = ++this.pedida;
+    this.indo.set(true);
+    const r = await this.loja.tenta('unicos.lista', { novo: true });
+    this.indo.set(false);
+    // trocou de liga no meio: a resposta não é mais desta tela
+    if (!r || n !== this.pedida) return;
+    if (r.faltam.length > antes.faltam.length) return this.loja.diz('A lista nova não veio inteira, e os preços de antes continuam. Tente de novo daqui a pouco.', 'perda');
+    this.d.set(r);
+    this.loja.diz(r.quando > antes.quando ? 'Preços atualizados.' : 'Estes já são os preços mais novos.', 'ganho');
   }
   protected abre(g: string, q: HTMLInputElement): void { this.grupo.set(g); this.nome.set(''); q.value = ''; }
   protected escolhe(id: string): void { this.ver.set(this.ver() === id ? '' : id); }

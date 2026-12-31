@@ -238,7 +238,7 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'templo.guarda': obj({ casas: mapa(obj({ s: sala, n: inteiro(1, 4), p: inteiro(0, 15) }, ['n', 'p']), 81, /^[A-I][1-9]$/), cartas: lista(carta, 12), objetivo: id, nivel4: sim, nao: lista((x) => (/^[a-z]{1,20}\d{0,2}@[A-I][1-9]$/.test(texto(23, 1)(x)) ? (x as string) : erro('casa')), 200) }),
   'templo.print': nada,
   'templo.marcas': nada,
-  'unicos.lista': nada,
+  'unicos.lista': obj({ novo: sim }),
   'moedas.estado': nada,
   'moedas.atualiza': nada,
   'moedas.favorita': obj({ nome: texto(80, 1), sim }),
