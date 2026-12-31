@@ -1273,8 +1273,10 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     };
   }
   /** Todos os únicos com o preço da liga. O nome do modificador sai no idioma escolhido para os itens; sem o motor, fica em inglês. */
-  async unicos(): Promise<PrecosUnicos> {
-    const r = await precosUnicos(this.ligaAtual(), this.b.mercado?.porDivine['exalted']), l = [...new Set(r.itens.flatMap((x) => x.mods.map((m) => m.t)))];
+  async unicos(novo = false): Promise<PrecosUnicos> {
+    // a cotação de Divine Orb vem junto, para a tela não misturar horas
+    if (novo && Date.now() - this.vistoMercado > 60_000) await this.mercado().catch(() => undefined); else await this.mercadoVelho();
+    const r = await precosUnicos(this.ligaAtual(), this.b.mercado?.porDivine['exalted'], novo), l = [...new Set(r.itens.flatMap((x) => x.mods.map((m) => m.t)))];
     if (this.aj.itensEm === 'en' || !l.length) return r;
     const t = await this.motor.solto<{ linhas: string[] }>('traduz', { nomes: [], linhas: l }).catch(() => null), pt = new Map(l.map((x, i) => [x, t?.linhas[i] || x]));
     return { ...r, itens: r.itens.map((x) => ({ ...x, mods: x.mods.map((m) => ({ ...m, pt: pt.get(m.t) ?? m.t })) })) };

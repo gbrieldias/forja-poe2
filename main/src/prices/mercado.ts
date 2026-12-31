@@ -43,16 +43,18 @@ export async function mercado(liga: string): Promise<Mercado> {
 interface Unico { name: string; baseType: string; primaryValue: number; listingCount?: number; corrupted?: boolean; sparkLine?: { totalChange?: number }; explicitModifiers?: { text?: string; optional?: boolean }[] }
 interface Lista<T> { quando?: number; core?: { primary?: string; rates?: Record<string, number> }; items?: { id: string; name: string }[]; lines?: T[] }
 const MEIA_HORA = 1_800_000;
-const guardadas = new Map<string, { ate: number; d: Promise<Lista<unknown>> }>();
+/** Quem aperta Atualizar várias vezes seguidas recebe a mesma lista: o GitHub também guarda cada arquivo por alguns minutos. */
+const UM_MINUTO = 60_000;
+const guardadas = new Map<string, { em: number; ate: number; recusou?: boolean; d: Promise<Lista<unknown>> }>();
 export const esqueceListas = (): void => guardadas.clear();
-/** Cada lista é pedida no máximo a cada meia hora: ela é publicada uma vez por hora. */
-function pega<T>(liga: string, tipo: string): Promise<Lista<T>> {
+/** Cada lista é pedida no máximo a cada meia hora: ela é publicada uma vez por hora. `novo`: a pessoa mandou atualizar, e só vale o que veio há menos de um minuto. Recusa do site continua valendo. */
+function pega<T>(liga: string, tipo: string, novo = false): Promise<Lista<T>> {
   const u = lista(liga, tipo), g = guardadas.get(u);
-  if (g && Date.now() < g.ate) return g.d as Promise<Lista<T>>;
-  const d = baixaJson<Lista<T>>(u, 'esse preço'), x = { ate: Date.now() + MEIA_HORA, d };
+  if (g && Date.now() < g.ate && (!novo || g.recusou || Date.now() - g.em < UM_MINUTO)) return g.d as Promise<Lista<T>>;
+  const d = baixaJson<Lista<T>>(u, 'esse preço'), x: { em: number; ate: number; recusou?: boolean; d: typeof d } = { em: Date.now(), ate: Date.now() + MEIA_HORA, d };
   guardadas.set(u, x);
   // o erro também fica guardado um pouco: insistir a cada tecla só prolonga a recusa do site
-  d.catch((e: Error) => { x.ate = Date.now() + (e instanceof ErroSite && [403, 429].includes(e.codigo) ? 600_000 : 60_000); });
+  d.catch((e: Error) => { x.recusou = e instanceof ErroSite && [403, 429].includes(e.codigo); x.ate = Date.now() + (x.recusou ? 600_000 : UM_MINUTO); });
   return d;
 }
 /** O valor da lista vem na moeda de base dela; aqui sai sempre em Divine Orb. */
@@ -99,8 +101,8 @@ export function listaUnicos(l: Lista<Unico>, tipo: string): PrecoUnico[] {
   });
 }
 /** Todos os únicos da liga. Lista que não veio é dita, e as outras valem. `porDivine`: a cotação que a tela já mostra; a das listas de únicos difere um pouco. */
-export async function precosUnicos(liga: string, porDivine = 0): Promise<PrecosUnicos> {
-  const v = await Promise.allSettled(UNICOS.map((t) => pega<Unico>(liga, t))), veio = v.flatMap((x, i) => (x.status === 'fulfilled' ? [{ l: x.value, tipo: UNICOS[i] }] : [])), itens = veio.flatMap((x) => listaUnicos(x.l, x.tipo));
+export async function precosUnicos(liga: string, porDivine = 0, novo = false): Promise<PrecosUnicos> {
+  const v = await Promise.allSettled(UNICOS.map((t) => pega<Unico>(liga, t, novo))), veio = v.flatMap((x, i) => (x.status === 'fulfilled' ? [{ l: x.value, tipo: UNICOS[i] }] : [])), itens = veio.flatMap((x) => listaUnicos(x.l, x.tipo));
   if (!veio.length) throw (v[0] as PromiseRejectedResult).reason;
   const c = veio.map((x) => x.l.core).find((x) => x?.rates), p = c?.primary ?? 'divine', r = c?.rates ?? {}, d = p === 'divine' ? 1 : (r['divine'] ?? 0);
   return { liga, quando: Math.min(...veio.map((x) => x.l.quando ?? Date.now())), exalted: porDivine > 0 ? porDivine : d > 0 ? (p === 'exalted' ? 1 : (r['exalted'] ?? 0)) / d : 0, faltam: UNICOS.filter((_, i) => v[i].status === 'rejected'), itens };

@@ -618,7 +618,7 @@ function inicia(): void {
       return { salas: Object.keys(e.casas).length, cartas: e.cartas.length, duvidas: lido.duvidas };
     },
     'templo.marcas': () => temploJogo.marcas,
-    'unicos.lista': async () => { await forja.mercadoVelho(); return forja.unicos(); },
+    'unicos.lista': ({ novo }) => forja.unicos(novo),
     'moedas.estado': () => moedas.estado(),
     'moedas.atualiza': () => moedas.atualiza(),
     'moedas.favorita': ({ nome, sim }) => moedas.favorita(nome, sim),

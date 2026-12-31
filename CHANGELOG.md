@@ -2,6 +2,10 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.28.0 (31/12/2026)
+
+- **Únicos, em Currency:** "Atualizar agora" pede de novo as listas publicadas e a cotação de Divine Orb (`unicos.lista` com `novo`), com a hora dos preços ao lado. A lista de antes fica na tela até a nova chegar.
+
 ## 0.27.0 (30/12/2026)
 
 - **Aba Mercado, o novo padrão de Melhorar equipamento:** o "Trade for these items" e o "Find best" do Path of Building 0.28.1, executados pelos arquivos originais num processo com o Path of Building puro (`forja-ajudante --mercado`, `mercado.lua`). Comparado com a cópia oficial em 40 builds: docs/POB_TRADE_PARITY.md.

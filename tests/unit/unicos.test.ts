@@ -42,12 +42,18 @@ test('lista que não veio é dita, e as outras valem; sem nenhuma, é erro', asy
   globalThis.fetch = (async (u: URL | string) => (/UniqueArmours/.test(String(u)) ? new Response('', { status: 500 }) : new Response(JSON.stringify(/UniqueJewels/.test(String(u)) ? LISTA : { lines: [] })))) as typeof fetch;
   const pedidos: string[] = [], f = globalThis.fetch; globalThis.fetch = (async (u: URL | string) => { pedidos.push(String(u)); return f(u); }) as typeof fetch;
   const r = await precosUnicos('Liga Nova'); assert.deepEqual(r.faltam, ['UniqueArmours']); assert.equal(r.itens.length, 5); assert.equal(r.exalted, 300); assert.equal(r.quando, 5000);
+  // Atualizar só pede de novo depois de um minuto, e a recusa do site é respeitada
+  await precosUnicos('Liga Nova', 0, true); assert.equal(pedidos.length, 7);
+  const agora = Date.now; Date.now = () => agora() + 61_000;
+  try { await precosUnicos('Liga Nova'); assert.equal(pedidos.length, 8, 'só a lista que falhou'); await precosUnicos('Liga Nova', 0, true); assert.equal(pedidos.length, 14); } finally { Date.now = agora; }
+  pedidos.splice(7);
   // a tela não pode mostrar duas cotações diferentes
   esqueceListas(); assert.equal((await precosUnicos('Liga Nova', 350)).exalted, 350); pedidos.splice(7);
   // o programa lê o que a tarefa publicou, e nunca chama o poe.ninja
   assert.equal(pedidos.length, 7); for (const u of pedidos) assert.match(u, /^https:\/\/raw\.githubusercontent\.com\/gbrieldias\/forja-poe2\/precos\/liga-nova\/Unique\w+\.json$/);
   esqueceListas(); globalThis.fetch = (async () => new Response('', { status: 429 })) as typeof fetch;
   await assert.rejects(precosUnicos('Liga Nova'), /pediu uma pausa/);
+  { const agora = Date.now; Date.now = () => agora() + 61_000; let n = 0; globalThis.fetch = (async () => { n++; return new Response('{}'); }) as typeof fetch; try { await assert.rejects(precosUnicos('Liga Nova', 0, true), /pediu uma pausa/); assert.equal(n, 0); } finally { Date.now = agora; } }
 });
 test('a tarefa publica só as ligas em uso, mantém a lista que falhou e para quando o poe.ninja recusa', async () => {
   const p = mkdtempSync(path.join(tmpdir(), 'forja-p-')), le = (f: string) => JSON.parse(readFileSync(path.join(p, f), 'utf8'));
