@@ -334,6 +334,8 @@ export interface Ajustes {
   aparencia: Aparencia; preso: boolean; lugar: { x: number; y: number; l: number; a: number }; modoPainel: 'completo' | 'compacto';
   /** o farm escolhido; `id` vazio: nenhum */
   farm: { id: string; nivel: NivelFarm };
+  /** o que a pessoa quer de cada árvore do Atlas: a árvore e o foco. Sem a árvore: a ordem da Forja, ou a do farm */
+  quer: Record<string, string>;
   arvore: AjustesArvore; agora: AjustesAgora; regua: Regua; animar: boolean; zoom: number; menuCurto: boolean; atualiza: boolean;
   /** procurar versão nova da Forja ao abrir */
   versaoNova: boolean;
@@ -552,7 +554,11 @@ export interface GuiaFarm { id: string; nome: string; liga: string; alvo: string
 /** Os farms que dá para escolher: dados/mapas/farms.json, ou uma revisão mais nova baixada do repositório */
 /** `grupo`: o que muda em grupo, seja qual for o farm */
 export interface GuiasFarm { patch: string; data: string; grupo?: NotaFarm[]; fontes: Record<string, { nome: string; sobre: string; url: string }>; farms: GuiaFarm[] }
+/** O que dá para querer de uma árvore do Atlas. `primeiro`: os pontos que vêm antes; `opcoes`: a escolha de cada ponto, como o jogo escreve */
+export interface FocoAtlas { id: string; nome: string; diz: string; primeiro: string[]; opcoes: Record<string, string>; /** por que cada ponto serve a este foco */ motivos?: Record<string, string>; cuidado?: string; /** o ganho que alguém mediu e publicou */ medido?: string; /** o maior ganho medido desta árvore */ maior?: boolean }
 export interface EstadoMapas {
+  /** as opções de cada árvore, de dados/mapas/atlas-focos.json, e a que a pessoa escolheu */
+  focos: Record<string, FocoAtlas[]>; quer: Record<string, FocoAtlas>;
   farm: RegrasFarm;
   /** o farm que a pessoa escolheu, com a versão; nulo: a Forja segue pelos pontos do Atlas */
   escolha: { guia: GuiaFarm; versao: VersaoFarm } | null;

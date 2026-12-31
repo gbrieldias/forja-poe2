@@ -5,7 +5,7 @@ import path from 'node:path';
 import { siteLiberado } from '../../../shared/constantes';
 import { baixa } from '../services/rede';
 
-export const PASTA = 'baixados', ARQUIVOS = ['farm.json', 'atlas-ligas.json', 'rota.json', 'atlas.json', 'farms.json'] as const;
+export const PASTA = 'baixados', ARQUIVOS = ['farm.json', 'atlas-ligas.json', 'rota.json', 'atlas.json', 'farms.json', 'atlas-focos.json'] as const;
 export type ArquivoRegra = (typeof ARQUIVOS)[number];
 const ORIGEM = 'https://raw.githubusercontent.com/gbrieldias/forja-poe2/main/dados/mapas/', FORMATO = 1, MAX = 200_000;
 type O = Record<string, unknown>;
@@ -24,11 +24,13 @@ const guia = (fontes: O) => (f: unknown): boolean => {
     && nosOuNada(f['atlas']) && nosOuNada(f['ligaAtlas']) && ['passos', 'evite', 'discordam'].every((k) => l(f[k], (x) => t(x))) && cita(f['fontes']) && notas(f['antes']) && notas(f['emGrupo']) && (f['vende'] === undefined || l(f['vende'], (x) => t(x, 200), 1))
     && l(f['niveis'], (v) => o(v) && ['barato', 'eficiente', 'melhor'].includes(v['id'] as string) && ['nome', 'custo', 'rende', 'waystone', 'onde', 'porque'].every((k) => t(v[k])) && l(v['tablets'], tablet, 1, 8) && cita(v['fontes']), 1, 3);
 };
+const foco = (f: unknown): boolean => o(f) && /^[a-z]{2,30}$/.test(String(f['id'])) && t(f['nome'], 60) && t(f['diz'], 200) && l(f['primeiro'], (x) => t(x, 100)) && o(f['opcoes']) && Object.values(f['opcoes']).every((x) => t(x)) && [f['cuidado'], f['medido']].every((x) => x === undefined || t(x, 200)) && (f['maior'] === undefined || f['maior'] === true) && (f['motivos'] === undefined || (o(f['motivos']) && Object.values(f['motivos']).every((x) => t(x, 200))));
 const FORMA: Record<ArquivoRegra, (j: O) => boolean> = {
   'farms.json': (j) => t(j['patch'], 20) && /^\d{4}-\d\d-\d\d$/.test(String(j['pesquisado_em'])) && o(j['fontes']) && Object.values(j['fontes']).every((x) => o(x) && t(x['nome'], 80) && t(x['sobre'], 120) && siteLiberado(String(x['url']))) && l(j['farms'], guia(j['fontes']), 1) && notas(j['grupo']),
   'farm.json': (j) => t(j['patch'], 20) && /^\d{4}-\d\d-\d\d$/.test(String(j['pesquisado_em'])) && typeof j['raridade'] === 'number' && t(j['comeco'], 40) && o(j['rende']) && Object.values(j['rende']).every((x) => t(x, 60))
     && o(j['outros']) && t(j['outros']['nome'], 120) && t(j['outros']['porque']) && o(j['ligas']) && Object.keys(j['ligas']).length > 0 && Object.values(j['ligas']).every((x) => o(x) && ['faz', 'caminho', 'passa'].includes(x['solto'] as string) && t(x['porque'])),
   'atlas-ligas.json': (j) => o(j['ligas']) && Object.keys(j['ligas']).length > 0 && Object.values(j['ligas']).every(nos),
+  'atlas-focos.json': (j) => o(j['arvores']) && Object.keys(j['arvores']).length > 0 && Object.values(j['arvores']).every((x) => l(x, foco, 1, 12)),
   'rota.json': (j) => Array.isArray(j['paradas']) && j['paradas'].length > 0 && j['paradas'].every((p) => o(p) && t(p['id'], 20) && t(p['nome'], 100) && t(p['texto']) && typeof p['ordem'] === 'number' && Array.isArray(p['areas'])),
   'atlas.json': (j) => Array.isArray(j['fases']) && j['fases'].length > 0 && j['fases'].every((f) => o(f) && nos(f['nos'])),
 };

@@ -103,6 +103,31 @@ test('o farm escolhido manda no Atlas, no que vale parar e no que fazer agora', 
   assert.match(op(cheio('Abyss'), 'Balance of Power')!, /^Amanamu \(sem raridade na build\), ou Ulaman \(com raridade na build\)$/); assert.equal(op(cheio(''), 'Balance of Power'), 'Ulaman');
   assert.equal(m.escolha({ id: 'Chefes', nivel: 'melhor' })!.versao.id, 'barato', 'versão que não existe'); assert.equal(m.escolha({ id: 'sumiu', nivel: 'barato' }), null);
 });
+// a árvore exportada não traz o texto da terceira opção de The Journey Ahead, que o jogo mostra como Rarity
+test('o que a pessoa quer de cada árvore: passiva e opção existem, a escolha muda a ordem, e nada fechado passa na frente', () => {
+  const m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), a = m.arvore(), base = m.estado(null, ''), nada = { id: '', nivel: 'barato' as const };
+  assert.deepEqual(Object.keys(base.focos).sort(), ['Abyss', 'Breach', 'Delirium', 'Expedition', 'Main', 'Ritual', 'Temple']); assert.deepEqual(base.quer, {});
+  for (const l of Object.values(base.focos)) { assert.equal(new Set(l.map((f) => f.id)).size, l.length); assert.ok(l.filter((f) => f.maior).length <= 1 && l.every((f) => !f.maior || f.medido)); }
+  for (const [g, l] of Object.entries(base.focos)) for (const f of l) {
+    const nos = a.nos.filter((n) => n.grupo === (g === 'Temple' ? 'Incursion' : g)), no = (x: string) => nos.find((n) => n.nome === x), e = m.estado(null, '', true, nada, { [g]: f.id }), liga = g === 'Main' ? '' : g, r = e.atlas.rumo.filter((x) => x.liga === liga), era = base.atlas.rumo.filter((x) => x.liga === liga);
+    for (const x of Object.keys(f.motivos ?? {})) assert.ok(f.primeiro.includes(x) || f.opcoes[x], `${g}, ${f.id}: motivo solto, ${x}`);
+    for (const x of f.primeiro) assert.ok(no(x), `${g}, ${f.id}: ${x}`);
+    for (const [x, o] of Object.entries(f.opcoes)) { assert.ok(no(x)?.op.includes(o) || (x === 'The Journey Ahead' && o === 'Rarity'), `${g}, ${f.id}: ${x}, ${o}`); const y = r.find((z) => z.nome === x); if (y) assert.equal(y.opcao, o); else assert.match(e.atlas.dicas[no(x)!.i], /^Escolha: /); }
+    assert.deepEqual(era.map((x) => x.nome).filter((x) => !r.some((y) => y.nome === x)), [], `${g}, ${f.id}: a árvore continua inteira`);
+    assert.equal(new Set(r.flatMap((x) => x.nos)).size, r.flatMap((x) => x.nos).length, 'nenhum ponto duas vezes');
+    const fim = (l: typeof r): number => Math.max(...l.map((x, k) => (f.primeiro.includes(x.nome) ? k : -1)));
+    assert.ok(fim(era) < 0 || fim(r) <= fim(era), `${g}, ${f.id}: o que a pessoa quer fica pronto antes`); if (f.id === 'amuletos') assert.ok(r.findIndex((x) => x.nome === 'Exquisite Design') < era.findIndex((x) => x.nome === 'Exquisite Design'));
+    const veio = new Set<number>();
+    for (const x of r) { for (const i of x.nos) { const q = r.find((y) => y.no === i); if (i !== x.no && q && !veio.has(i)) assert.ok(!q.requisito, `${g}, ${f.id}: ${x.nome} passa por ${q.nome}`); } veio.add(x.no); }
+    assert.deepEqual(e.atlas.rumo.filter((x) => x.liga !== liga), base.atlas.rumo.filter((x) => x.liga !== liga), 'só a árvore escolhida muda');
+  }
+});
+test('a escolha da pessoa vale mais que o farm, e quem quer algo de uma liga não passa reto por ela', () => {
+  const m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), farm = { id: 'Abyss', nivel: 'barato' as const }, op = (q: Record<string, string>) => m.estado(null, '', true, farm, q).atlas.rumo.find((x) => x.nome === 'Balance of Power')!.opcao;
+  assert.match(op({}), /, ou /); assert.equal(op({ Abyss: 'kulemak' }), 'Amanamu'); assert.match(op({ Abyss: 'sumiu' }), /, ou /, 'foco que saiu da lista vale como nenhum');
+  const e = jogador({ missao: true, pontos: 35 }); assert.equal(v(e)['Ritual'], 'passa');
+  e.quer = { Ritual: e.focos['Ritual'][0] }; assert.equal(v(e)['Ritual'], 'caminho'); assert.match(decisoes(e).find((d) => d.id === 'Ritual')!.porque, /^Você quer Omens\. /);
+});
 test('busca de Tablet na loja: base, atributos, um destes e teto', () => {
   const abre = (u: string) => JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { type: string; name?: string; stats: { type: string; value?: { min: number }; filters: { id: string; value: { min?: number; max?: number } }[] }[]; filters: { trade_filters?: { filters: { price: unknown } } } };
   const t = (id: string, n: string, i: number, cot?: Record<string, number>) => abre(tabletNaLoja('Standard', GUIAS.farms.find((f) => f.id === id)!.niveis.find((y) => y.id === n)!.tablets[i], cot)), COT = { divine: 1, exalted: 360, chaos: 18 };

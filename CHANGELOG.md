@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.30.0 (31/12/2026)
+
+- **O que você quer de cada árvore do Atlas:** 32 opções em `dados/mapas/atlas-focos.json`, na árvore principal e nas seis de liga. A escolha (`ajustes.quer`) muda a ordem dos pontos e a opção de cada um, e vale mais que o farm e que a ordem da Forja. O arquivo se atualiza sozinho, como os outros do Atlas.
+- **Escolhas revistas** com 21 páginas lidas em 31/12/2026: opção, motivo e ganho medido de cada foco, com as fontes no arquivo. Ganhos por hora de `farm.json` atualizados para os preços do dia.
+- Da escolha, vêm primeiro os pontos que já abrem, depois os que esperam algo no jogo. Ponto recomendado no meio do caminho entra na lista por conta própria.
+- **O que vale parar** (`shared/farm.ts`): liga em que a pessoa quer algo deixa de ser "passa reto" e vira "se estiver no caminho".
+
 ## 0.29.0 (31/12/2026)
 
 - **Dados fora da pasta do programa** (`database/lugares.ts`, `copias.ts`): `%APPDATA%` para o que não se recupera, `%LOCALAPPDATA%` para o resto. Mudança automática da `usuario` do portátil, conferida por SHA-256, que recomeça se for interrompida e nunca apaga a origem. Cópias de segurança rotativas, exportar e importar personagens. `dados-aqui.txt` mantém tudo ao lado do programa.

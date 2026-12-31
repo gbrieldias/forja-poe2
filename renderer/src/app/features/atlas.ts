@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, signal, untracked, viewChild, type OnDestroy } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { ArvoreAtlas, NoAtlas, RumoAtlas } from '../../../../shared/tipos';
 import { Loja } from '../core/loja';
 import { LojaMapas } from '../core/mapas';
@@ -14,7 +15,7 @@ const RAIO = [52, 70, 104], PEGO = '#e3bd76', LIVRE = '#454954', RUMO = ['#75eda
 const NOMES: Record<string, string> = { Main: 'Árvore principal', Incursion: 'Temple' };
 /** A árvore do Atlas desenhada como a do jogo, com o que já está pego e o caminho recomendado numerado. */
 @Component({
-  selector: 'f-atlas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Abrindo, Icone, SemRegistro],
+  selector: 'f-atlas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Abrindo, Icone, RouterLink, SemRegistro],
   template: `<div class="pag"><div class="topo"><div><h1>Atlas</h1><p>{{ frase() }}</p></div></div>
     <f-sem-registro />
     <div class="ferro"><input placeholder="Procurar no Atlas" aria-label="Procurar no Atlas" [value]="busca()" (input)="busca.set($any($event.target).value)">@if (busca().length > 1) { <span class="aux num">{{ plural(acha().size, 'encontrada', 'encontradas') }}</span> }
@@ -35,6 +36,15 @@ const NOMES: Record<string, string> = { Main: 'Árvore principal', Incursion: 'T
             @if (r.porque) { <p class="fraco">{{ r.porque }}.</p> }@if (r.requisito) { <p class="alerta">Abre com: {{ r.requisito }}</p> }
             <div class="fila"><button class="bt" (click)="foca(r.agora)">Ver na árvore</button><button class="bt" (click)="marca([r.agora], true)">Já tenho</button></div></div> }
           @else { <p class="ganho">Tudo o que foi recomendado já está pego.</p> }</section>
+        @if (focos().length) { <section class="quadro quer"><header><h2>O que você quer daqui</h2>@if (foco() && !troca()) { <button class="leve" (click)="troca.set(true)">Trocar</button> }</header>
+          @if (foco() && !troca()) { <p><strong>{{ foco()!.nome }}</strong></p><p class="fraco">{{ foco()!.diz }}</p><p class="aux">{{ foco()!.medido ? 'Medido: ' + foco()!.medido + '.' : 'Ninguém publicou quanto rende.' }}</p>@if (foco()!.cuidado) { <p class="alerta">{{ foco()!.cuidado }}</p> }
+            <h3>Pontos que fazem isso</h3><ul class="linhas">@for (n of doFoco(); track n.i) { <li><button (click)="foca(n.i)"><span><strong>{{ n.nome }}</strong>@if (n.opcao) { <small>Escolha: {{ n.opcao }}</small> }@if (n.porque) { <small class="fraco">{{ n.porque }}.</small> }<small [class]="n.tem ? 'ganho' : 'fraco'">{{ n.tem ? (n.opcao ? 'Você já tem. Confira no jogo se esta é a opção marcada.' : 'Você já tem.') : 'Ainda falta.' }}</small></span></button></li> }</ul>
+            <p class="aux">Trocar a opção de um ponto que você já tem não custa nada.</p> }
+          @else { <p class="aux">A ordem dos pontos e as opções deles seguem a sua escolha.</p>
+            <div role="radiogroup" [attr.aria-label]="'O que você quer ' + (liga() ? 'de ' + liga() : 'dos seus mapas')">
+              <button role="radio" [attr.aria-checked]="!foco()" (click)="quero('')"><strong>Sem preferência</strong><small class="fraco">{{ doFarm() ? 'Segue o seu farm, ' + doFarm() + '.' : 'Segue a ordem da Forja.' }}</small></button>
+              @for (f of focos(); track f.id) { <button role="radio" [attr.aria-checked]="f.id === foco()?.id" (click)="quero(f.id)"><strong>{{ f.nome }}</strong>@if (f.maior) { <span class="marca ouro">Maior ganho medido</span> }<small class="fraco">{{ f.diz }}</small>@if (f.medido) { <small>{{ f.medido }}.</small> }@if (f.cuidado) { <small class="alerta">{{ f.cuidado }}</small> }</button> }</div> }
+          @if (liga()) { @if (meuFarm()) { <p class="aux">{{ liga() }} é o seu farm.</p> }@else { <button class="bt" (click)="farma()">Farmar {{ liga() }}</button> } }@else { <a class="bt" routerLink="/farm">Escolher o farm</a> }</section> }
         @if (parte()) { <section class="quadro"><details><summary>Você já tem {{ conta().tem }} {{ conta().tem === 1 ? 'ponto' : 'pontos' }}</summary>
           @if (tenho(); as t) { @if (!t.nomes.length && !t.pequenos) { <p class="fraco">Nenhum ponto desta árvore no registro do jogo. Se você já pegou algum, marque com Já tenho.</p> }
             <ul class="linhas tem">@for (n of t.nomes; track n.i) { <li><button (click)="foca(n.i)"><span>{{ n.nome }}</span></button><button class="leve so" title="Não tenho este ponto" [attr.aria-label]="'Não tenho ' + n.nome" (click)="marca([n.i], false)"><f-icone n="fecha" [t]="12" /></button></li> }</ul>
@@ -43,7 +53,7 @@ const NOMES: Record<string, string> = { Main: 'Árvore principal', Incursion: 'T
           @if (liga()) { <p class="aux">Se um ponto ainda estiver fechado no jogo, siga para o próximo.</p> }
           <ol class="linhas">@for (r of lista().slice(1); track r.no) { <li><button (click)="foca(r.no)"><b class="num" [style.background]="cores[r.lado]">{{ $index + 2 }}</b><span><strong>{{ r.nome }}</strong>@if (r.pt && r.pt !== r.nome) { <small>{{ r.pt }}</small> }@if (r.opcao) { <small>Escolha: {{ r.opcao }}</small> }<small class="fraco">{{ r.nos.length > 1 ? r.nos.length + ' pontos até ela. ' : '' }}{{ r.porque }}</small>@if (r.requisito) { <small class="alerta">Abre com: {{ r.requisito }}</small> }</span></button><button class="leve so" title="Já tenho este ponto e o caminho até ele" [attr.aria-label]="'Já tenho ' + r.nome" (click)="marca(r.nos, true)"><f-icone n="certo" [t]="14" /></button></li> }</ol></section> }
         @if (liga()) { @if (onde(); as o) { <section class="quadro"><header><h2>Onde ganhar pontos</h2></header><p>{{ o }}</p></section> } }
-        @else { <section class="quadro"><header><h2>Árvores das ligas</h2></header><ul class="linhas">@for (l of ligas(); track l.grupo) { <li><button (click)="vai(l.grupo)"><span class="todo"><strong>{{ l.nome }}</strong><small class="fraco">{{ l.prox ? 'Pegue agora: ' + l.prox : 'Tudo pego' }}</small></span><span class="aux num">{{ l.tem }} de {{ l.de }}</span></button></li> }</ul></section> }
+        @else { <section class="quadro"><header><h2>Árvores das ligas</h2></header><ul class="linhas">@for (l of ligas(); track l.grupo) { <li><button (click)="vai(l.grupo)"><span class="todo"><strong>{{ l.nome }}</strong>@if (l.quer) { <small class="ouro">Você quer {{ l.quer }}</small> }<small class="fraco">{{ l.prox ? 'Pegue agora: ' + l.prox : 'Tudo pego' }}</small></span><span class="aux num">{{ l.tem }} de {{ l.de }}</span></button></li> }</ul></section> }
         @if (!liga() && a.mestre; as s) { <section class="quadro"><header><h2>Mestre: {{ s.nome }}</h2></header><p>{{ s.texto }}.</p></section> }
         @if (a.soltos.length) { <p class="aux">{{ a.soltos.length === 1 ? '1 ponto não aparece no registro, mas precisa estar pego' : a.soltos.length + ' pontos não aparecem no registro, mas precisam estar pegos' }} para os outros ligarem.</p> }
         <p class="aux">Pesquisado em {{ a.data }}, patch {{ a.patch }}.</p></aside> }
@@ -51,6 +61,7 @@ const NOMES: Record<string, string> = { Main: 'Árvore principal', Incursion: 'T
   styles: `:host { display: block; height: 100%; } .pag { height: 100%; padding-bottom: 14px; } .ferro { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; font-size: 13px; color: var(--fraco); li { display: flex; gap: 6px; align-items: center; } i { width: 10px; height: 10px; border-radius: 50%; } }
     .corpo { flex: 1; min-height: 0; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 300px; } aside { .todo { flex: 1; } overflow: auto; display: grid; gap: 12px; align-content: start; button { display: flex; gap: 10px; width: 100%; padding: 4px; border: 0; border-radius: 4px; background: none; text-align: left; &:hover { background: var(--passa); } > b { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #121418; display: grid; place-items: center; font-size: 12px; } } small { display: block; } }
     .agora { display: grid; gap: 5px; > strong { font-size: 17px; color: var(--titulo); } .etq { color: var(--ouro); font-size: 13px; font-weight: 600; } .fila { margin-top: 4px; } .bt { width: auto; padding: 0 12px; border: 1px solid var(--ouro-escuro); border-radius: 6px; } } li .leve { width: auto; flex: none; padding: 4px 6px; } .tem li { padding: 2px 0; }
+    .quer { h3 { margin-top: 10px; } [role=radiogroup] { display: grid; gap: 6px; margin: 8px 0; } .marca { display: inline-block; margin: 2px 0; } [role=radio] { display: block; padding: 7px 10px; border: 1px solid var(--linha-2); border-radius: var(--raio-2); &:hover { border-color: var(--borda-ouro); } &[aria-checked='true'] { border-color: var(--ouro); background: var(--marcado); strong { color: var(--ouro-claro); } } } header .leve { width: auto; padding: 4px 6px; } > .bt { display: inline-flex; width: auto; margin-top: 8px; padding: 0 12px; border: 1px solid var(--borda-ouro); border-radius: 6px; } }
     .tela { position: relative; min-height: 260px; border: 1px solid var(--linha); border-radius: var(--raio); background: radial-gradient(ellipse at 50% 45%, #101a26, #080c11 70%); overflow: hidden; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; &:active { cursor: grabbing; } } .meio { position: absolute; inset: 45% 0 auto; text-align: center; }
     .dica { position: absolute; width: 320px; pointer-events: none; padding: 8px 12px; background: var(--elevado); border: 1px solid var(--linha-2); border-radius: var(--raio); display: grid; gap: 3px; }`,
 })
@@ -92,7 +103,19 @@ export class Atlas implements OnDestroy {
   protected readonly tenho = computed(() => { const p = this.pegos(), l = (this.arv()?.nos ?? []).filter((n) => !n.inicio && n.grupo === this.parte() && p.has(n.i)), meus = this.e()?.meus ?? [], nomes = l.filter((n) => n.t > 0 || meus.includes(n.i)).sort((a, b) => a.nome.localeCompare(b.nome)); return { nomes, pequenos: l.length - nomes.length }; });
   protected readonly conta = computed(() => { const a = this.e(); return (this.liga() ? a?.grupos[this.parte()] : a?.principal) ?? { tem: 0, de: 0 }; });
   protected readonly onde = computed(() => this.m.e()?.rota.ligas.find((x) => x.nome === this.liga())?.texto ?? '');
-  protected readonly ligas = computed(() => this.partes().filter(([g]) => g && g !== 'Main').map(([grupo, nome]) => ({ grupo, nome, ...(this.e()?.grupos[grupo] ?? { tem: 0, de: 0 }), prox: this.e()?.rumo.find((x) => x.liga === nome)?.clica ?? '' })));
+  protected readonly ligas = computed(() => this.partes().filter(([g]) => g && g !== 'Main').map(([grupo, nome]) => ({ grupo, nome, ...(this.e()?.grupos[grupo] ?? { tem: 0, de: 0 }), quer: this.m.e()?.quer[nome]?.nome ?? '', prox: this.e()?.rumo.find((x) => x.liga === nome)?.clica ?? '' })));
+  /** o que dá para querer da árvore aberta, e o que a pessoa escolheu */
+  private readonly chave = computed(() => this.liga() || (this.parte() ? 'Main' : ''));
+  protected readonly focos = computed(() => this.m.e()?.focos[this.chave()] ?? []);
+  protected readonly foco = computed(() => this.m.e()?.quer[this.chave()] ?? null);
+  protected readonly troca = signal(false);
+  /** os pontos do foco, também os já pegos: neles a pessoa só troca a opção */
+  protected readonly doFoco = computed(() => { const f = this.foco(), p = this.pegos(), l = (this.arv()?.nos ?? []).filter((n) => !n.inicio && n.grupo === this.parte()); return f ? [...new Set([...f.primeiro, ...Object.keys(f.opcoes)])].flatMap((nome) => { const n = l.find((x) => x.nome === nome); return n ? [{ i: n.i, nome, opcao: f.opcoes[nome] ?? '', porque: f.motivos?.[nome] ?? '', tem: p.has(n.i) }] : []; }) : []; });
+  protected readonly meuFarm = computed(() => { const g = this.m.e()?.escolha?.guia; return !!g && !!this.liga() && g.liga === this.liga(); });
+  /** o farm escolhido, quando ele manda na árvore aberta */
+  protected readonly doFarm = computed(() => (this.parte() === 'Main' || this.meuFarm() ? (this.m.e()?.escolha?.guia.nome ?? '') : ''));
+  protected quero(id: string): void { const { [this.chave()]: _, ...q } = this.loja.aj().quer; this.troca.set(false); void this.loja.tenta('ajustes.muda', { quer: id ? { ...q, [this.chave()]: id } : q }); }
+  protected farma(): void { void this.loja.tenta('ajustes.muda', { farm: { id: this.liga(), nivel: this.loja.aj().farm.nivel } }); }
   protected readonly falhou = signal('');
   protected traz(): void { this.falhou.set(''); void this.loja.pede('mapas.arvore', null).then((a) => this.arv.set(a), (e: Error) => this.falhou.set(e.message)); }
   constructor() {
@@ -152,7 +175,7 @@ export class Atlas implements OnDestroy {
   }
   protected marca(nos: number[], tem: boolean): void { void this.loja.tenta('mapas.ponto', { nos, tem }); }
   protected vai(g: string): void {
-    this.parte.set(g); this.caixa().nativeElement.nextElementSibling?.scrollTo(0, 0);
+    this.parte.set(g); this.troca.set(false); this.caixa().nativeElement.nextElementSibling?.scrollTo(0, 0);
     const l = (this.arv()?.nos ?? []).filter((n) => !g || n.grupo === g), t = this.tam();
     if (!l.length || !t.l) return;
     const xs = l.map((n) => n.x), ys = l.map((n) => n.y), x0 = Math.min(...xs) - 200, x1 = Math.max(...xs) + 200, y0 = Math.min(...ys) - 200, y1 = Math.max(...ys) + 240, u = Math.min(t.l / (x1 - x0), t.a / (y1 - y0));
