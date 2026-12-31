@@ -772,6 +772,14 @@ mod t {
         assert_eq!(l.iter().map(|(i, _)| i.preco.clone().unwrap()).collect::<Vec<_>>(), [(1.0, "exalted".into()), (2.0, "divine".into())]);
         assert!(l.iter().all(|(i, nao)| nao.is_empty() && i.falta.is_empty() && i.mods.len() == 1), "{l:#?}");
     }
+    /// Quando a pesquisa pede um total, o site escreve a soma no fim da peça. Ela não é um atributo a mais.
+    #[test]
+    fn soma_que_o_site_escreve_nao_e_atributo() {
+        let t = "Doom Fist\nStocky Mitts\nArmour: 116\nItem Level: 54\n+59 to maximum Life\n+45% to Cold Resistance\n+45% total to Cold Resistance\n+59 total maximum Life\n+45% total Elemental Resistance\nAsking Price\n5 × Divine Orb\n";
+        let (t, nao) = crate::tela::solto(t, &D).unwrap();
+        assert!(nao.is_empty(), "{nao:?}");
+        assert_eq!(D.ler(&t).mods.iter().map(|m| m.en.as_str()).collect::<Vec<_>>(), ["+59 to maximum Life", "+45% to Cold Resistance"]);
+    }
     /// Peça mágica: o nome e a base ficam na mesma linha e a classe vem logo embaixo. Nomes inventados.
     #[test]
     fn peca_magica_com_a_classe_embaixo_do_nome() {

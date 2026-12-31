@@ -2,6 +2,13 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.28.1 (31/12/2026)
+
+- **"Ver no mercado" recusado pelo site** ("The search is no longer valid"): a pesquisa de uma peça mandava até 30 atributos com mínimo e máximo, e passava do tamanho que o site aceita. Agora são no máximo seis linhas, só nos tipos em que elas podem estar, com o valor exato e o nível do item. O alto da janela diz o nome da peça.
+- **Código certo do atributo da peça** (`procuraveis`): "# to Armour" e "#% increased Armour" têm dois códigos no site, o da peça e o geral, e a Forja ficava com um deles ao acaso. Agora vale o que cai na base. Afetava também a busca de preço.
+- A busca de preço conta o máximo pedido no tamanho da pesquisa, pelo mesmo motivo.
+- As somas que o site escreve no fim da peça ("+45% total to Cold Resistance") não entram mais como atributos dela.
+
 ## 0.28.0 (31/12/2026)
 
 - **Únicos, em Currency:** "Atualizar agora" pede de novo as listas publicadas e a cotação de Divine Orb (`unicos.lista` com `novo`), com a hora dos preços ao lado. A lista de antes fica na tela até a nova chegar.

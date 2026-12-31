@@ -95,7 +95,7 @@ test('preço lista os atributos que dão para procurar', async () => {
   assert.match((await f.precoLink({ filtro: { props: [], linhas: [{ ids: p.linhas[0].ids, min: 1, max: null }], categoria: null, base: '', raridade: 'any', nome: '', numeros: [], identificado: '', corrupted: '', mirrored: '', sanctified: '', venda: 'securable', moeda: '', desde: '' } })).link, /^https:\/\/pathofexile2\.com\/trade\/search\/poe2\//);
 });
 test('a peça vira uma pesquisa só dela', async () => {
-  const t = await f.atual('Weapon 1'), p = await f.preco(t.raw!), u = await f.linkDaPeca(t.raw!);
+  const t = await f.atual('Weapon 1'), p = await f.preco(t.raw!), u = (await f.linkDaPeca(t.raw!)).url;
   const q = JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { type: string; stats: { type: string; filters: { id: string; value: { min?: number; max?: number } }[] }[] };
   assert.equal(q.type, p.item!.base);
   const g = q.stats.find((x) => x.type === 'count')!;
@@ -394,4 +394,18 @@ test('o que trocar primeiro: todos os espaços em uso, a mesma conta para quem p
   assert.deepEqual((await f.ordemTroca(null))!.pecas, r.pecas);
   const w = (await f.atual('Weapon 1')).raw!; assert.ok(Math.abs((await f.compara({ raw: w, slots: ['Weapon 1'] })).op[0].novo.dps - antes) < 1);
   console.log(k.map((p) => `${p.lugar} ${p.ganho.toFixed(1)}`).join(', '), '| runas', r.runas.length);
+});
+test('o atributo da peça e o geral têm o mesmo texto, e vale o que cai na base', async () => {
+  // o site tem dois códigos para cada frase; com o errado, a pesquisa não acha a peça
+  const ids = async (classe: string, base: string) => { const raw = `Item Class: ${classe}\nRarity: Rare\nPeca Teste\n${base}\n--------\nItem Level: 82\n--------\n+256 to Armour\n34% increased Armour`; return (await f.preco(raw)).linhas.map((l) => l.ids[0]); };
+  assert.deepEqual(await ids('Body Armours', 'Utzaal Cuirass'), ['explicit.stat_3484657501', 'explicit.stat_1062208444']);
+  assert.deepEqual(await ids('Amulets', 'Gold Amulet'), ['explicit.stat_809229260', 'explicit.stat_2866361420']);
+});
+test('a pesquisa de uma peça do site não gasta lugar com as runas dela', async () => {
+  const raw = 'Item Class: Boots\nRarity: Rare\nPeca Teste\nTasalian Greaves\n--------\nItem Level: 83\n--------\n18% increased Armour, Evasion and Energy Shield\nBonded: +20 to maximum Life\nBonded: +20 to maximum Mana\n30% increased Movement Speed\n39% increased Armour\n15% increased Rarity of Items found\n+39% to Fire Resistance\n+42% to Lightning Resistance\n+114 to Stun Threshold';
+  const { url, nome } = await f.linkDaPeca(raw), q = JSON.parse(gunzipSync(Buffer.from(url.split('/').pop()!, 'base64url')).toString()), g = q.stats[1];
+  assert.equal(nome, 'Peca Teste');
+  assert.deepEqual([...new Set(g.filters.map((x: { value: { min: number; max: number } }) => Math.round((x.value.min + x.value.max) / 2)))], [30, 39, 15, 42, 114]);
+  assert.equal(g.value.min, 5); assert.ok(g.filters.length <= 18);
+  assert.deepEqual(q.filters.type_filters.filters.ilvl, { min: 83, max: 83 });
 });

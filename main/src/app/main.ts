@@ -557,10 +557,10 @@ function inicia(): void {
     abre: ({ url }) => abreSite(url),
     'mercado.abre': ({ url, para, slot, fora, mais, vejo, porPreco }) => { if (fora) return abreSite(url); const so = forja.aj.trazSo && !vejo; destino = { para: para ?? 'preco', slot: slot ?? '', url, painel: painel.aberto && !painel.teste, so }; return mercado(url, mais, so, porPreco); },
     'mercado.peca': async ({ raw, slot, para }) => {
-      const url = await forja.linkDaPeca(raw), cima = jogo.naFrente || (painel.aberto && !painel.teste);
+      const { url, nome } = await forja.linkDaPeca(raw), cima = jogo.naFrente || (painel.aberto && !painel.teste);
       if (forja.aj.mercadoEm === 'navegador') return abreSite(url);
       destino = { para, slot: slot ?? '', url, painel: painel.aberto && !painel.teste, so: false };
-      return abreMercado(url, cima, (u) => void abreSite(u).catch(() => undefined), false, false, false, 'Só a peça escolhida. Se a lista vier vazia, ela já foi vendida ou saiu do mercado.');
+      return abreMercado(url, cima, (u) => void abreSite(u).catch(() => undefined), false, false, false, `${nome ? `Procure por ${nome}` : 'Só a peça escolhida'}. Se ela não estiver na lista, já foi vendida ou saiu do mercado.`);
     },
     'mercado.entra': () => { destino = { ...destino, slot: '', so: false }; return mercado(`https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(forja.ligaAtual())}`); },
     'mercado.barra': () => barraMercado(),
