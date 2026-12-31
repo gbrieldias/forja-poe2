@@ -11,7 +11,8 @@
 - **Pôr na build** a peça que está embaixo do mouse, com uma tecla.
 - **Avaliar um item em três partes:** valor de mercado, compatibilidade com a build e potencial de crafting (ITEM_OPTIMIZER.md).
 - **Objetivos por build:** 21 prontos ou próprios, com pesos e mínimos. Valem para comparar, melhorar e buscar.
-- **Conselheiro da Forja:** até três trocas juntas dentro do orçamento, com planos, explicação e ordem de vestir (FORJA_ADVISOR.md).
+- **Upgrader:** o "Find best" para cada espaço, com as mesmas opções, pesos e ordem do Path of Building (POB_TRADE_PARITY.md).
+- **Conselheiro:** até três trocas para fazer agora, com a imagem, o ganho, o preço e o porquê. Planos, contas e ordem de vestir em "Ver a análise completa" (FORJA_ADVISOR.md).
 - **Melhorar uma peça:** diz o que trocar primeiro e por quê, o que a build pede em cada espaço, e monta pesquisas que não dependem do que a peça em uso tem. Únicos à venda e anúncios trazidos do site são calculados inteiros (ITEM_OPTIMIZER.md).
 - **Perigo da Waystone:** quantos golpes a build aguenta a menos com os modificadores dela, e os que você marcou como "nunca faço".
 - **Craft por atributo:** de uma peça sua ou de uma base do zero até o prefixo ou sufixo, com a chance e o custo médio em cada situação da peça.
@@ -21,16 +22,18 @@
 - **Runas:** troca as runas de uma peça em uso só para ver a conta, com o ganho de cada uma por encaixe, e o que se ganha, se perde e fica igual em dano, defesas e resistências. As runas que já estão na peça copiada são reconhecidas pelas linhas dela, só quando os números fecham. As linhas Bonded só aparecem quando valem na build. O que cabe, o efeito e os limites vêm do Path of Building; a build só muda quando a pessoa manda.
 - **Testar suportes:** em Habilidades, troca os suportes de qualquer habilidade, também das que vêm de peça ou passiva, só para ver a conta. O que combina, as famílias e o limite dos suportes de linhagem vêm do Path of Building. Quantos encaixes a gema tem no jogo a Forja não sabe: aceita até cinco e diz quando o teste usa mais do que a pessoa tem.
 - **Modo simples e avançado**, no alto das telas de itens e em Ajustes.
-- **Currency:** o preço de tudo o que se troca em pilha, por grupo, em Exalted, Chaos e Divine, com a mudança em 7 dias, o que cada item faz e favoritas. Atualizar agora usa as trocas publicadas pela GGG.
+- **Currency:** o preço de tudo o que se troca em pilha, por grupo, em Exalted, Chaos e Divine, com a mudança em 7 dias, o que cada item faz e favoritas. Usa as trocas publicadas pela GGG e se atualiza sozinho, de hora em hora.
 - **Únicos, em Currency:** o preço médio de todos os únicos da liga, pelo poe.ninja, em grupos (Diamonds, armas, armaduras, acessórios, outras jewels, frascos, charms, tablets). Ao abrir um, a pessoa escolhe até quatro modificadores, com valor mínimo, e pesquisa os anúncios no site oficial. "Atualizar agora" busca a publicação mais nova, com a hora dos preços ao lado.
 - **Genesis Tree:** a árvore da Breach desenhada como no jogo, em Mapas. A pessoa escolhe o que buscar (Exalted Orb, Catalysts, anéis, amuletos, cintos), e a tela numera os pontos e diz aonde ir para ganhar o próximo. O registro do jogo marca sozinho; um clique corrige.
 - **O que fazer agora no jogo:** um quadro pequeno no canto, que abre sozinho, com o passo do momento e, na outra aba, os avisos importantes: resistência, o que está desligado, mortes e experiência. Alt+N mostra ou tira ([OVERLAY.md](OVERLAY.md)).
 - **Vaal Temple:** com o console aberto, Alt+V tira uma foto da janela do jogo, reconhece as cartas e as salas pelo ícone e põe, por cima dele, o número de cada carta na casa em que ela vai. A mesma leitura aceita um print colado na tela, em Mapas. Explica o que sobe e guarda o templo entre as visitas. Os números deixam o clique passar, e a Forja nunca clica no jogo.
-- **Preços:** moedas, únicos, runas, essências e gemas brutas pelo poe.ninja; raros pela média dos preços da tela do mercado do jogo ou pelos anúncios copiados do site, com o mais barato e o valor do meio; busca no site oficial para qualquer categoria: armas, armaduras, joias, frascos, amuletos, gemas, waystones, tablets, relíquias, fragmentos, bases para craft.
+- **Preços:** moedas, runas, essências e gemas brutas pelas trocas do jogo, únicos pelo poe.ninja; raros pela média dos preços da tela do mercado do jogo ou pelos anúncios copiados do site, com o mais barato e o valor do meio; busca no site oficial para qualquer categoria: armas, armaduras, joias, frascos, amuletos, gemas, waystones, tablets, relíquias, fragmentos, bases para craft.
 - **Preço de um item até o fim, dentro da Forja:** filtros marcados sozinhos, com as somas de vida e resistência no lugar das linhas; tolerância; pesquisa no site oficial; um clique traz a página, e a Forja mostra a lista convertida, o valor estimado com a confiança, filtros locais, a peça inteira e a comparação com a build. Repetir a pesquisa mostra o que já veio.
 - **Pesquisas acompanhadas:** guardadas até 40, com preço máximo. A cada vez que a pessoa traz os anúncios, os que ela ainda não tinha visto vêm marcados.
 - **O que a Forja sabe do jogo agora:** jogo, personagem, nível, área, ato, liga e build, cada um com a origem: janela, registro, build, escolha da pessoa ou dedução.
 - **Mercado oficial numa janela da Forja**, usada pela pessoa, com um botão que traz os anúncios da página; ou no navegador, em Ajustes.
+- **Seus dados, em Ajustes:** exportar e importar personagens, criar e restaurar backup, e abrir a pasta. Uma cópia de segurança por dia sai sozinha.
+- **De quando é o preço:** toda tela com valor mostra a hora da cotação; a dica diz a liga e a fonte.
 - **Versão e atualização** no pé do menu e em Ajustes. Procura no GitHub do projeto (BUILD.md).
 - **O que há de novo?** Abre uma vez depois de cada atualização, com as versões que a pessoa pulou, e fica em Ajustes. As notas vêm no pacote, de `docs/lancamentos`. Quem acabou de instalar não vê.
 - **Imagens do jogo** em peças, habilidades, moedas, passivas e classes (IMAGENS.md).
@@ -62,7 +65,7 @@
 - Regras de grupo (itens a mais por pessoa, vida dos monstros, raridade de quem mata, divisão e mortes): [Partying, da poe2wiki](https://www.poe2wiki.net/wiki/Partying), lida em 29/12/2026. A própria página marca os itens a mais como não confirmados na 1.0. Papéis para três pessoas são sugestão da Forja, e a tela diz isso.
 - Ganho por hora: o que a fonte mediu, com o número de mapas. Sem medição, a tela diz que não há. A Forja não calcula nem promete ganho.
 - Preço: os que têm data foram vistos na loja oficial naquele dia. O botão abre a busca com o preço de agora; a Forja não consulta a loja.
-- Limite de preço na busca: em Exalted Orb equivalente, pela cotação do poe.ninja. Com a moeda escolhida, a loja só mostra quem anunciou naquela moeda. Sem limite, ela corta a lista em 10 mil anúncios e o primeiro deixa de ser o mais barato: conferido em 29/12/2026, com Abyss Tablet a 20 Chaos Orbs sem limite e a 1 com limite.
+- Limite de preço na busca: em Exalted Orb equivalente, pela cotação em uso. Com a moeda escolhida, a loja só mostra quem anunciou naquela moeda. Sem limite, ela corta a lista em 10 mil anúncios e o primeiro deixa de ser o mais barato: conferido em 29/12/2026, com Abyss Tablet a 20 Chaos Orbs sem limite e a 1 com limite.
 
 ## Atlas das ligas: de onde vem a ordem
 
@@ -71,7 +74,7 @@
 - Guias lidos em 28/12/2026, da 1.0 e da 1.0.1: Conquest Capped ([Atlas](https://conquestcapped.com/guides/path-of-exile-2/atlas-tree/), [Abyss](https://conquestcapped.com/guides/path-of-exile-2/abyss-farming/), [Breach](https://conquestcapped.com/guides/path-of-exile-2/breach-farming/), [Delirium](https://conquestcapped.com/guides/path-of-exile-2/delirium-farming/), [Expedition](https://conquestcapped.com/guides/path-of-exile-2/expedition-farming-atlas/), [Temple](https://conquestcapped.com/guides/path-of-exile-2/temple-farming/), [Ritual](https://conquestcapped.com/guides/path-of-exile-2/ritual-farming/)), [MetaBot](https://metabot.gg/en/path-of-exile-2/atlas-tree/choices) (opções, e em [cada mecânica](https://metabot.gg/en/path-of-exile-2/mechanics/ritual) a ordem e o que abre cada ponto), [All Things How](https://allthings.how/path-of-exile-2-ritual-atlas-tree-farming/) (Ritual) e [Guides Factory](https://guides-factory.com/guides/poe2-temple-guide) (Temple).
 - **Os guias discordam** em I know your childhood fears... (um manda pular, outro põe entre os primeiros: aqui é o último), em Lord of the Pit e na ordem do Temple. O que abre cada ponto preso vem só do MetaBot, menos Invigorated Sacrifices, que dois guias confirmam.
 - Secrets of the Ancients: parte do efeito [desligada pela GGG](https://pathofexile.gg/1-0-1-hotfix-5) na 1.0.1 Hotfix 5. Quando voltar, rever o lugar dela.
-- O que está pego vem do registro do jogo. O que a pessoa marca em "Já tenho" fica em `usuario/mapas/atlas-marcado.json`; o que o jogo escrever depois do clique vale mais.
+- O que está pego vem do registro do jogo. O que a pessoa marca em "Já tenho" fica em `mapas/atlas-marcado.json`, na pasta de dados; o que o jogo escrever depois do clique vale mais.
 - Um `atlas.json` na pasta da pessoa troca a árvore principal; a liga de `liga_arvore` usa a opção e o motivo dele, na ordem daqui.
 
 ## Genesis Tree: de onde vem cada parte

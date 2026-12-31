@@ -50,9 +50,11 @@
 
 **O site pede para provar que sou uma pessoa.** Faça você mesmo na janela. A Forja não passa por verificação. Se não abrir, mude em Ajustes para o navegador de sempre.
 
-**Sem preços.** Os preços são do poe.ninja e chegam pelo GitHub, uma vez por hora. Um dos dois pode estar fora do ar, ou ainda sem dados da liga. Há preço da liga atual, da hardcore dela e da Standard. A última lista continua valendo e a tela diz de quando é.
+**Sem preços.** As moedas vêm das trocas que a GGG publica, uma lista por hora; os únicos, do poe.ninja, pelo GitHub. Passe o mouse na hora da cotação para ver a liga, a fonte e o que deu errado. A última lista continua valendo.
 
-**A conta parou.** O motor liga de novo sozinho; clique em "Calcular de novo". Se repetir com a mesma build, abra uma issue.
+**Onde estão os meus personagens?** Em Ajustes, Seus dados, "Abrir a pasta". Para levar a outro PC, use "Exportar personagens" aqui e "Importar personagens" lá.
+
+**A conta parou.** Ela recomeça sozinha; clique em "Calcular de novo". Se repetir com a mesma build, abra uma issue.
 
 **O antivírus reclamou.** O programa não tem assinatura digital e usa um filtro de teclado do Windows para o atalho não chegar ao jogo. Ele se desliga em Painéis no jogo. Confira o SHA-256 do arquivo.
 

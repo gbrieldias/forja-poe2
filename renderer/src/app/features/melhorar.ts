@@ -1,20 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { dentroDe, parteDe } from '../../../../shared/andamento';
 import { reserva, rotulo } from '../../../../shared/constantes';
 import { diagnostica } from '../../../../shared/diagnostico';
 import { medida, medidasDe, pontos } from '../../../../shared/objetivos';
-import { aconselha, primeiro, type Conselho, type Oferta } from '../../../../shared/recomenda';
+import { aconselha, indica, primeiro, type Conselho, type Indicacao, type Oferta } from '../../../../shared/recomenda';
 import type { AnaliseSlot, Efeito, Medida, Medidas, Peca, PlanoBusca, LinhaMinha } from '../../../../shared/tipos';
 import { entre, num, NumPipe, pct, PctPipe, sinal, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { CURTO, Melhoria, principalDe } from '../core/melhoria';
 import { Arte, EscolheMoeda } from '../shared/arte';
 import { Barra } from '../shared/barra';
+import { CotacaoTela } from '../shared/cotacao';
 import { Icone } from '../shared/icone';
 import { EscolheObjetivo, Modo } from '../shared/objetivo';
 import { Incompleta, Falta, Item } from '../shared/pecas';
 import { DetalhesAnalise, Diagnostico, Planos, Precisa, Primeiro, QuadroConselho, Restricoes } from './melhorar-partes';
 import { LojaOrdem } from '../core/ordem';
+import { Indicacoes } from './indicacoes';
 import { OrdemTrocaTela } from './ordem-troca';
 import { PedeAtributos } from './melhorar-pede';
 import { Resist } from './resist';
@@ -31,25 +34,25 @@ type ModoTela = 'pob' | 'forja' | 'peca' | 'corrigir' | 'avancada';
 /** Os modos que olham a build inteira. */
 const INTEIRA: ModoTela[] = ['forja', 'corrigir'];
 @Component({
-  selector: 'f-melhorar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [NumPipe, Barra, Corrige, Degraus, DetalhesConselho, PlanosCompra, Presas, DetalhesAnalise, Diagnostico, Planos, Precisa, Primeiro, QuadroConselho, Resist, Restricoes, Incompleta, Arte, EscolheMoeda, Falta, Icone, EscolheObjetivo, Item, Modo, OrdemTrocaTela, PctPipe, PedeAtributos, Resultados, TraderTela],
+  selector: 'f-melhorar', changeDetection: ChangeDetectionStrategy.OnPush, imports: [NgTemplateOutlet, CotacaoTela, Indicacoes, NumPipe, Barra, Corrige, Degraus, DetalhesConselho, PlanosCompra, Presas, DetalhesAnalise, Diagnostico, Planos, Precisa, Primeiro, QuadroConselho, Resist, Restricoes, Incompleta, Arte, EscolheMoeda, Falta, Icone, EscolheObjetivo, Item, Modo, OrdemTrocaTela, PctPipe, PedeAtributos, Resultados, TraderTela],
   template: `<div class="pag">
-    <div class="topo"><div><h1>Melhorar equipamento</h1><p>@if (loja.conta(); as c) { @if (c.dps > 0) { Os ganhos são contra {{ loja.cenario() }}. } @else { Esta build não tem habilidade de dano, então só as defesas e os atributos entram na conta. } } @else { {{ loja.e().calculando || 'Sem conta nesta build.' }} }</p></div>@if (modo() !== 'pob') { <f-modo /> }</div><f-incompleta />
-    @if (loja.e().perfil) { <nav class="abas" role="tablist" aria-label="O que fazer">@for (x of modos; track x[0]) { <button role="tab" [attr.aria-selected]="modo() === x[0]" [title]="x[2]" (click)="vaiPara(x[0])">{{ x[1] }}</button> }</nav> }
+    <div class="topo"><div><h1>Melhorar equipamento</h1><p>@if (loja.conta(); as c) { @if (c.dps > 0) { Os ganhos são contra {{ loja.cenario() }}. } @else { Esta build não tem habilidade de dano, então só as defesas e os atributos entram na conta. } } @else { {{ loja.e().calculando || 'Sem conta nesta build.' }} }</p></div><f-cotacao />@if (modo() !== 'pob' && modo() !== 'forja') { <f-modo /> }</div><f-incompleta />
+    @if (loja.e().perfil) { <nav class="abas" role="tablist" aria-label="O que fazer">@for (x of modos; track x[0]) { <button role="tab" [attr.aria-selected]="modo() === x[0]" [class.menor]="$index > 1" [title]="x[2]" (click)="vaiPara(x[0])">{{ x[1] }}</button> }</nav> }
     @if (loja.e().perfil && modo() === 'pob') { <f-trader [slot]="slot()" /> }
     @else if (loja.e().perfil) {
-      <section class="quadro alvo">
+      @if (modo() === 'forja') { <div class="pergunta"><h2>O que melhorar agora</h2><p class="fraco">Até três trocas que dão um bom resultado pelo menor preço.</p></div> } @else { <section class="quadro alvo">
         @if (todas()) { <f-arte class="caixinha" [gema]="gema()" [t]="92" /><div class="diz"><h2>Todas as peças</h2><p>O que mais compensa trocar nesta build</p></div> }
         @else { <f-arte class="caixinha" [peca]="atual()" [t]="92" /><div class="diz"><h2 [class]="atual()?.rar ?? ''">{{ atual()?.nomePt ?? 'Nada equipado' }}</h2><p>{{ ficha() }}</p></div> }
         @if (loja.conta(); as c) { @let p = principal()!; <div class="dps num"><span class="sob">{{ p.id === 'dps' ? 'DPS no jogo' : p.nome }}</span><strong>{{ p.id === 'dps' ? (loja.dps() | num) : p.valor(c) }}</strong>@if (p.id === 'dps' && loja.naLuta(); as v) { <span class="aux" title="Com o que você marcou em Variáveis do dano. É o número que as comparações usam.">Na luta, {{ v | num }}</span> }@if (loja.skill(); as s) { <span class="aux">{{ $any(s).pt }}{{ loja.rage() ? ', Rage ' + loja.rageNoJogo() + ' de ' + loja.rage()!.max : '' }}</span> } @else if (c.dps > 0) { <span class="aux">Ataque básico</span> }</div> }
-      </section>
+      </section> }
       <section class="compra">
-        <div class="pede">
-          <div class="rot peca1">Peça<button type="button" class="escolhe" popovertarget="quais" aria-haspopup="true"><span class="corta">{{ todas() ? 'Todas as peças' : rotulo(aberto()) }}</span></button>
+        <div class="pede" [class.curto]="modo() === 'forja'">
+          @if (modo() !== 'forja') { <div class="rot peca1">Peça<button type="button" class="escolhe" popovertarget="quais" aria-haspopup="true"><span class="corta">{{ todas() ? 'Todas as peças' : rotulo(aberto()) }}</span></button>
             <div popover id="quais" class="solto surge espacos" role="group" aria-label="Peça para melhorar" #quais><button [attr.aria-pressed]="todas()" (click)="todas.set(true); inteira() || modo.set('forja'); quais.hidePopover()"><span class="tudo"><f-icone n="melhorar" [t]="18" /></span><span><b>Todas as peças</b><small>o que mais compensa</small></span></button>
-              @for (e of usados(); track e.slot) { <button [attr.aria-pressed]="!todas() && e.slot === aberto()" (click)="abre(e.slot); quais.hidePopover()"><f-arte class="caixinha" [peca]="e.p" [t]="36" /><span><small>{{ rotulo(e.slot) }}</small><b class="corta" [class]="e.rar">{{ e.nome }}</b></span></button> }</div></div>
+              @for (e of usados(); track e.slot) { <button [attr.aria-pressed]="!todas() && e.slot === aberto()" (click)="abre(e.slot); quais.hidePopover()"><f-arte class="caixinha" [peca]="e.p" [t]="36" /><span><small>{{ rotulo(e.slot) }}</small><b class="corta" [class]="e.rar">{{ e.nome }}</b></span></button> }</div></div> }
           <f-objetivo parte="lista" (monta)="pesos.set(true); filtra.set(true)" />
           <div class="rot teto">Orçamento<span class="fila"><input type="number" min="0" placeholder="sem limite" aria-label="Preço máximo" [value]="f().teto || ''" (change)="m.muda({ teto: entre($any($event.target).value, 0, 1000000, 0) }); $any($event.target).value = f().teto || ''"><f-escolhe-moeda [opcoes]="moedas" [valor]="f().moeda" (muda)="m.muda({ moeda: $any($event) })" /></span></div>
-          @if (todas()) { @let melhor = primeira(); <button class="bt prim busca" [disabled]="!!loja.ocupado() || !melhor" [title]="melhor ? 'Abre a peça que mais vale trocar, com a pesquisa pronta' : ordem1.fazendo() ? 'Descobrindo qual peça mais vale trocar' : 'Nenhuma rara vale a pena agora'" (click)="abre(melhor!.slot)"><f-icone n="lupa" [t]="17" /><span class="corta">Melhorar{{ melhor ? ': ' + melhor!.lugar.toLowerCase() : ' a primeira da lista' }}</span></button> }
+          @if (modo() === 'forja') {} @else if (todas()) { @let melhor = primeira(); <button class="bt prim busca" [disabled]="!!loja.ocupado() || !melhor" [title]="melhor ? 'Abre a peça que mais vale trocar, com a pesquisa pronta' : ordem1()?.fazendo() ? 'Descobrindo qual peça mais vale trocar' : 'Nenhuma rara vale a pena agora'" (click)="abre(melhor!.slot)"><f-icone n="lupa" [t]="17" /><span class="corta">Melhorar{{ melhor ? ': ' + melhor!.lugar.toLowerCase() : ' a primeira da lista' }}</span></button> }
           @else if (principalBusca(); as p) { <div class="duas"><button class="bt prim busca" [disabled]="!!loja.ocupado()" [title]="p.plano.porque" (click)="abrePlano(p.slot, p.plano)"><f-icone n="lupa" [t]="17" /><span class="corta">Buscar melhorias</span></button>@if (m.direto()) { <button class="bt site" [disabled]="!!loja.ocupado()" title="Abre a lista de anúncios numa janela" (click)="abrePlano(p.slot, p.plano, true)"><f-icone n="abre" [t]="15" /><span class="corta">Ver no mercado</span></button> }</div> }
           @else { <button class="bt prim busca" disabled [title]="fazendo() ? 'A Forja ainda está calculando o que procurar' : 'Nenhuma rara possível melhora a build com estas escolhas'"><f-icone n="lupa" [t]="17" /><span class="corta">Buscar melhorias</span></button> }
         </div>
@@ -67,10 +70,10 @@ const INTEIRA: ModoTela[] = ['forja', 'corrigir'];
           </div></details>
         @if (modo() === 'avancada') { @if (!todas()) { <f-pede-atributos [slot]="aberto()" [agora]="analise()" /> } }
         @else if (exigidos(); as x) { <p class="aux">Você exige atributos em: {{ x.texto }}. Peça sem eles não aparece aqui. <button class="leve entra" (click)="mudaExigidos(x.slot)">Mudar na Pesquisa avançada</button></p> }
-        <p class="aux" role="status">{{ situacao() }}@if (errou() && !fazendo()) { <button class="leve entra" (click)="denovo()">Tentar de novo</button> }</p>
+        <p class="aux" role="status">{{ modo() === 'forja' && !errou() && loja.conta() ? '' : situacao() }}@if (errou() && !fazendo()) { <button class="leve entra" (click)="denovo()">Tentar de novo</button> }</p>
         @let ba = barraAnalise(); @let bb = barraBusca();
-        <f-barra [ativo]="!!ba" [texto]="ba?.texto ?? ''" [de]="ba?.de ?? 0" [ate]="ba?.ate ?? 1" [chave]="ba?.chave ?? ''" [parou]="errou() || !loja.conta() || !!loja.e().calculando || !!falta().length" />
-        <div class="buscando"><f-barra [ativo]="!!bb" [texto]="bb?.texto ?? ''" [de]="bb?.de ?? 0" [ate]="bb?.ate ?? 1" [chave]="'busca' + m.vezes()" [parou]="m.parou() || m.busca().etapa === 'parada'">@if (bb?.calcula && ajudam(); as n) { <b class="ganho"> {{ n === 1 ? '1 melhora' : n + ' melhoram' }}</b> }</f-barra>@if (bb?.calcula) { <button class="bt" (click)="loja.tenta('melhora.para', null)">Parar</button> }</div>
+        <f-barra [ativo]="!!ba" [texto]="ba?.texto ?? ''" [feito]="ba?.feito ?? null" [de]="ba?.de ?? 0" [ate]="ba?.ate ?? 1" [chave]="ba?.chave ?? ''" [parou]="errou() || !loja.conta() || !!loja.e().calculando || !!falta().length" />
+        <div class="buscando"><f-barra [ativo]="!!bb" [texto]="bb?.texto ?? ''" [feito]="bb?.feito ?? null" [de]="bb?.de ?? 0" [ate]="bb?.ate ?? 1" [chave]="'busca' + m.vezes() + !!bb?.calcula" [parou]="m.parou() || m.busca().etapa === 'parada'">@if (bb?.calcula && ajudam(); as n) { <b class="ganho"> {{ n === 1 ? '1 melhora' : n + ' melhoram' }}</b> }</f-barra>@if (bb?.calcula) { <button class="bt" (click)="loja.tenta('melhora.para', null)">Parar</button> }</div>
         @if (m.busca(); as b) {
           @if (!bb && (b.achados || b.velhos)) { <p class="aux" role="status">{{ balanco() }}</p>@if (temMais(); as p) { <div class="fila"><button class="bt" [disabled]="!!loja.ocupado()" title="Os próximos anúncios da mesma pesquisa" (click)="m.abre(p, 'mais')">Trazer mais</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="m.abre(p, 'site')">Ver no mercado</button></div> }
             @if (b.semOrdem && b.achados && !m.pesquisa()?.porPreco) { <p class="aux alerta">Estes anúncios vieram dos mais baratos, e não das melhores peças. @if (m.direto()) { Clique em <b>Ver no mercado</b> e, na janela, } @else { No site, } clique em <b>Sum</b> em qualquer anúncio, role a lista e traga de novo.</p> } }
@@ -78,14 +81,20 @@ const INTEIRA: ModoTela[] = ['forja', 'corrigir'];
             }
             @if (esperando() && m.direto()) { @if (!loja.ocupado()) { <div class="faixa passo"><span class="cresce"><b>Nenhum anúncio veio desta pesquisa.</b> Tire um atributo obrigatório ou aumente o preço máximo. Se preferir olhar a lista você mesmo, abra a busca no mercado e clique em <b>Trazer para a Forja</b>.</span><button class="bt" (click)="m.abre(m.pesquisa()!, 'site')">Ver no mercado</button></div> } }
             @else if (esperando()) { <div class="faixa passo"><span class="cresce"><b>Falta trazer os anúncios.</b> @if (loja.aj().mercadoEm === 'navegador') { No navegador, espere a lista abrir, clique em <b>Sum</b> em qualquer anúncio para as melhores virem primeiro, role até onde quiser, aperte <b>Ctrl+A</b> e depois <b>Ctrl+C</b>. } @else { Na janela do mercado, espere a lista abrir, clique em <b>Sum</b> em qualquer anúncio para as melhores virem primeiro, role até onde quiser e clique em <b>Trazer para a Forja</b>. } Todos são calculados de uma vez e aparecem aqui.</span>@if (loja.aj().mercadoEm === 'navegador') { <button class="bt" (click)="copiado()">Já copiei</button> }</div> }
-        @if (todas() && guardadas().length) { <p class="aux">As armas do conjunto que {{ loja.skill() ? 'esta habilidade' : 'o seu ataque' }} não usa ficam de fora. Para vê-las, escolha a arma em Peça.</p> }
+        @if (todas() && modo() !== 'forja' && guardadas().length) { <p class="aux">As armas do conjunto que {{ loja.skill() ? 'esta habilidade' : 'o seu ataque' }} não usa ficam de fora. Para vê-las, escolha a arma em Peça.</p> }
         @if (!todas() && analise() && !analise()!.usada) { <p class="faixa">Esta arma é do conjunto que {{ loja.skill() ? 'a habilidade escolhida' : 'o seu ataque' }} não usa, então quase nada nela muda a conta. Para melhorar esta arma, escolha no Resumo uma habilidade que a use.</p> }
+        @if (modo() === 'forja') {
+          @if (c.fazendo() === 'monta') { <div class="anda"><f-barra [ativo]="true" [texto]="'Comparando compras' + (c.anda()?.de ? ': ' + c.anda()!.feitas + ' de ' + c.anda()!.de + ' combinações' : '') + '.'" [feito]="c.anda()?.de ? c.anda()!.feitas / c.anda()!.de : null" /><button class="bt" title="Fica com a melhor combinação encontrada até agora" (click)="c.para()">Parar</button></div> }
+          @if (c.teto() == null) { <p class="faixa">Sem cotação não dá para comparar o seu orçamento com os preços. Escolha Divine Orb no orçamento ou tente mais tarde.</p> }
+          @if (indicadas().length || analisando()) { @if (indicadas().length && analisando()) { <p class="aux">Resultado parcial: a ordem pode mudar até a análise terminar.</p> }<f-indicacoes [l]="indicadas()" [esperando]="analisando()" (abre)="verIndicada($event)" /> }
+          @else if (loja.conta() && !errou()) { <section class="quadro vazio"><h2>Nenhuma melhoria relevante encontrada{{ f().teto ? ' dentro do seu orçamento' : '' }}.</h2><p>As suas peças já estão boas para o que você pediu. Dá para aumentar o orçamento, mudar o objetivo ou procurar uma peça específica no Upgrader.</p><button class="bt" (click)="vaiPara('pob')">Abrir o Upgrader</button></section> }
+          @if (exigidos() == null && indicadas().length && !analisando()) { <p class="aux">Só entram peças que mantêm as suas resistências marcadas, os atributos que as gemas pedem e o Espírito.</p> }
+        }
+        <ng-template #resto>
         @if (todas() && inteira() && modo() !== 'corrigir') {
           <div class="ajuste"><div class="fila" role="radiogroup" aria-label="Quanto a Forja procura"><b>Análise</b>@for (x of fundos; track x[0]) { <button class="bt" role="radio" [attr.aria-checked]="c.fundo() === x[0]" [title]="x[1].diz" (click)="c.fundo.set(x[0])">{{ x[1].nome }}</button> }</div>
             <div class="fila trava" role="group" aria-label="Peças em que a Forja não mexe"><b>Não trocar</b>@for (s of lugaresTodos(); track s) { <button class="chip" [attr.aria-pressed]="c.travadas().includes(s)" (click)="c.trava(s)">{{ rotulo(s) }}</button> }</div></div>
-          @if (c.fazendo() === 'monta') { <div class="anda"><f-barra [ativo]="true" [texto]="'Calculando as peças juntas na sua build' + (c.anda()?.de ? ': ' + c.anda()!.feitas + ' de ' + c.anda()!.de + ' conjuntos' : '') + '.'" [de]="c.anda()?.de ? c.anda()!.feitas / c.anda()!.de : 0" [ate]="c.anda()?.de ? (c.anda()!.feitas + 1) / c.anda()!.de : 0.05" /><button class="bt" (click)="c.para()">Parar e ver o melhor até aqui</button></div> }
-          @else if (montado()?.parado) { <p class="aux">Você parou antes do fim: {{ montado()!.calculados === 1 ? 'só um conjunto foi calculado' : 'estes são os melhores entre os ' + (montado()!.calculados | num) + ' conjuntos já calculados' }}. <button class="leve entra" (click)="c.montado.set(null)">Calcular tudo</button></p> }
-          @if (c.teto() == null) { <p class="aux alerta">Sem a cotação do dia não dá para converter o seu limite para Divine Orb, então os planos ficam parados. Escolha Divine Orb no preço ou tente mais tarde.</p> }
+          @if (montado()?.parado) { <p class="aux">Você parou antes do fim: {{ montado()!.calculados === 1 ? 'só um conjunto foi calculado' : 'estes são os melhores entre os ' + (montado()!.calculados | num) + ' conjuntos já calculados' }}. <button class="leve entra" (click)="c.montado.set(null)">Calcular tudo</button></p> }
         }
         @if (c.fazendo() === 'compensa') { <p class="aux" role="status">{{ c.anda()?.texto || 'Calculando o que falta repor.' }} <button class="leve entra" (click)="c.para()">Parar</button></p> }
         @if (modo() !== 'corrigir' && conselho(); as c) { <f-conselho [conselho]="c" [peca]="pecaDe(c)" /> }
@@ -103,9 +112,11 @@ const INTEIRA: ModoTela[] = ['forja', 'corrigir'];
         @if (!todas() && analise(); as a) { <f-precisa [a]="a" /> }
         @if (modo() !== 'corrigir') { <div #lista><f-resultados [lugares]="lugares()" [doPlano]="doPlano()" [mais]="nosPlanos()" [abre]="pecaVista()" /></div> }
         @if (todas() && inteira() && montado(); as r) { <details class="mao tecnico"><summary>Detalhes técnicos do conselho</summary><f-detalhes-conselho [r]="r" [lugares]="lugaresTodos()" /></details> }
-        <details class="mao"><summary>Trazer uma peça à mão</summary>
+        </ng-template>
+        @if (modo() === 'forja') { <details class="mao tudo-junto" [open]="completa()" (toggle)="completa.set($any($event.target).open)"><summary>Ver a análise completa</summary>@if (completa()) { <div class="dentro2"><ng-container [ngTemplateOutlet]="resto" /></div> }</details> } @else { <ng-container [ngTemplateOutlet]="resto" /> }
+        @if (modo() !== 'forja') { <details class="mao"><summary>Trazer uma peça à mão</summary>
           <div class="fila cola"><textarea #t rows="2" spellcheck="false" placeholder="Cole aqui a página de anúncios, um anúncio ou uma peça copiada no jogo" aria-label="Texto da peça ou dos anúncios" (paste)="cola(t)"></textarea><button class="bt" (click)="copiado()">Usar o que copiei</button></div>
-          <p class="aux">No jogo, na loja do vendedor ou no baú: ponha o mouse em cima da peça e aperte <b>{{ loja.aj().teclas.comparar || 'a tecla de comparar' }}</b>.</p></details>
+          <p class="aux">No jogo, na loja do vendedor ou no baú: ponha o mouse em cima da peça e aperte <b>{{ loja.aj().teclas.comparar || 'a tecla de comparar' }}</b>.</p></details> }
         <details class="mao"><summary>De onde vêm as peças e os preços</summary><p class="aux prosa">Peça que derruba uma resistência marcada abaixo do mínimo nunca é recomendada. Únicos: preço médio do poe.ninja{{ loja.e().mercado ? ' na liga ' + loja.e().mercado!.liga : '' }}, calculados com o valor do meio de cada atributo que varia. Raras: a GGG não libera a lista de anúncios para outros programas, então ela só vem quando você manda, um clique por vez.</p></details>
       </section>
       <div class="obra">
@@ -122,13 +133,13 @@ const INTEIRA: ModoTela[] = ['forja', 'corrigir'];
             @if (proximos(); as l) { <table class="num zebra"><thead><tr><th>Aumento</th><th class="n">Ganho</th>@for (m of colunas(); track m.id) { <th class="n">{{ curtoDe(m.id) }}</th> }</tr></thead><tbody>@for (x of l; track $index) { <tr><td>{{ x.pt || x.t }}</td><td class="n" [class]="tom(ganho(x.v))"><b>{{ ganho(x.v) | pct }}</b></td>@for (m of colunas(); track m.id) { <td class="n" [class]="tom(x.v[m.id] ?? 0)">{{ mostra(m.id, x.v) }}</td> }</tr> } @empty { <tr><td class="fraco">Nenhum destes aumentos melhora o objetivo escolhido.</td></tr> }</tbody></table> } @else { <p class="fraco">Quanto renderia um pouco mais de cada coisa: nível de habilidade, tipos de dano, velocidade, vida, defesas e atributos.</p> }</section> }
       </div>
     } @else { <f-falta /> }</div>`,
-  styles: `.ajuste { display: flex; flex-wrap: wrap; gap: 8px 26px; b { font-weight: 500; color: var(--texto-2); } [role='radio'][aria-checked='true'] { background: var(--marcado); border-color: var(--borda-ouro); color: var(--destaque); } .fila { gap: 6px; flex-wrap: wrap; } } .chip { padding: 3px 10px; min-height: 28px; border: 1px solid var(--linha-2); border-radius: 6px; background: none; color: var(--fraco); font-size: 13px; &:hover { border-color: var(--linha-3); color: var(--texto); } &[aria-pressed='true'] { background: var(--marcado); border-color: var(--borda-ouro); color: var(--destaque); text-decoration: line-through; } }
+  styles: `.pergunta { display: grid; gap: 2px; h2 { font-size: 18px; } } .abas .menor { font-size: 13px; color: var(--apagado); } .abas .menor:nth-child(3) { margin-left: auto; } .ajuste { display: flex; flex-wrap: wrap; gap: 8px 26px; b { font-weight: 500; color: var(--texto-2); } [role='radio'][aria-checked='true'] { background: var(--marcado); border-color: var(--borda-ouro); color: var(--destaque); } .fila { gap: 6px; flex-wrap: wrap; } } .chip { padding: 3px 10px; min-height: 28px; border: 1px solid var(--linha-2); border-radius: 6px; background: none; color: var(--fraco); font-size: 13px; &:hover { border-color: var(--linha-3); color: var(--texto); } &[aria-pressed='true'] { background: var(--marcado); border-color: var(--borda-ouro); color: var(--destaque); text-decoration: line-through; } }
     .dentro2 { display: grid; gap: 12px; margin-top: 10px; }
     .mantem { display: grid; gap: 4px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha); b { color: var(--titulo); font-weight: 600; } .lin { align-items: flex-start; } } .obra { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; } .largo { grid-column: 1 / -1; } .lado { display: grid; gap: 12px; min-width: 0; } .uso { order: 1; } @container (min-width: 1000px) { .obra { grid-template-columns: 340px minmax(0, 1fr); } .uso { order: 0; } }
     .alvo { display: flex; align-items: center; gap: 20px; padding: 10px 24px 10px 12px; h2 { font-size: 20px; font-weight: 700; line-height: 1.25; &.UNIQUE { color: var(--unico); } &.RARE { color: var(--raro); } &.MAGIC { color: var(--magico); } } } .diz { flex: 1; min-width: 0; p { color: var(--texto-2); font-size: 15px; } }
     .dps { display: grid; padding-left: 28px; border-left: 1px solid var(--linha-3); min-width: 190px; strong { font-size: 30px; font-weight: 700; line-height: 1.15; color: var(--titulo); } } @container (max-width: 640px) { .alvo { gap: 12px; padding-right: 12px; } .dps { min-width: 0; padding-left: 12px; strong { font-size: 22px; } } }
     .compra { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); } .pede { display: grid; gap: 10px 12px; align-items: end; grid-template-columns: repeat(2, minmax(0, 1fr)); > * { min-width: 0; } .escolhe, .busca, input, ::ng-deep select, ::ng-deep .abre { min-height: 38px; } .teto .fila { flex-wrap: nowrap; input { width: 96px; flex: none; } f-escolhe-moeda { flex: 1; } } }
-    @container (min-width: 900px) { .pede { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(250px, 1.1fr) minmax(200px, 1.45fr); } } .busca { font-size: 15px; } .duas { display: flex; flex-wrap: wrap; gap: 8px; .bt { min-height: 38px; } .busca { flex: 1 1 160px; } .site { flex: 1 1 130px; } }
+    .pede.curto { max-width: 760px; } @container (min-width: 900px) { .pede:not(.curto) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(250px, 1.1fr) minmax(200px, 1.45fr); } } .busca { font-size: 15px; } .duas { display: flex; flex-wrap: wrap; gap: 8px; .bt { min-height: 38px; } .busca { flex: 1 1 160px; } .site { flex: 1 1 130px; } }
     .escolhe { display: flex; align-items: center; width: 100%; padding: 3px 28px 3px 11px; border: 1px solid var(--linha-2); border-radius: var(--raio); background: var(--campo) var(--seta) right 9px center no-repeat; color: var(--texto); font-size: 14px; text-align: left; &:hover { border-color: var(--linha-3); } }
     .espacos { margin: 4px 0; padding: 5px; color: var(--texto); position-area: bottom span-right; position-try-fallbacks: flip-block; width: max(anchor-size(width), 290px); max-height: min(560px, 60vh); overflow: auto; &:popover-open { display: grid; gap: 1px; } button { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 4px 10px 4px 5px; border: 0; border-radius: 6px; background: none; text-align: left; color: var(--fraco); &:hover { background: var(--passa); } &[aria-pressed='true'] { background: var(--marcado); box-shadow: inset 0 0 0 1px var(--borda-ouro); } > span { display: grid; min-width: 0; line-height: 1.25; } small { font-size: 11.5px; } b { font-weight: 500; font-size: 14px; &:not([class*='U'], [class*='R'], [class*='M']) { color: var(--titulo); } } } } .tudo { width: 36px; height: 36px; display: grid !important; place-items: center; flex: none; color: var(--ouro); }
     .filtros { border: 1px solid var(--linha); border-radius: var(--raio); background: var(--fundo-2); > summary { display: flex; align-items: center; gap: 12px; padding: 7px 12px; list-style: none; cursor: pointer; border-radius: var(--raio); b { font-weight: 500; color: var(--destaque); white-space: nowrap; } .aux { min-width: 0; } &::before { content: ''; width: 7px; height: 7px; margin: 0 2px; border: solid var(--ouro); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); flex: none; } &:hover { background: rgb(255 255 255 / .03); } } &[open] > summary::before { transform: rotate(45deg); } }
@@ -141,7 +152,7 @@ export class Melhorar {
   protected readonly loja = inject(Loja);
   readonly slot = input('');
   protected readonly rotulo = rotulo; protected readonly tom = tom; protected readonly entre = entre;
-  protected readonly modos: [ModoTela, string, string][] = [['pob', 'Mercado', 'Busca igual à do Path of Building: "Trade for these items" e "Find best"'], ['forja', 'Conselheiro da Forja', 'O que trocar primeiro nesta build, com o dinheiro que você tem, e por quê'], ['peca', 'Melhorar uma peça', 'O que uma peça precisa ter e o que há para comprar'], ['corrigir', 'Corrigir minha build', 'O que está fraco, faltando ou sobrando, e onde resolver'], ['avancada', 'Pesquisa avançada', 'Escolha os atributos que a peça precisa ter, e veja pesos, restrições e contas']];
+  protected readonly modos: [ModoTela, string, string][] = [['pob', 'Upgrader', 'Escolha uma peça e veja as melhores à venda para a sua build'], ['forja', 'Conselheiro', 'O que trocar primeiro, gastando menos'], ['peca', 'Melhorar uma peça', 'O que uma peça precisa ter e o que há para comprar'], ['corrigir', 'Corrigir minha build', 'O que está fraco, faltando ou sobrando, e onde resolver'], ['avancada', 'Pesquisa avançada', 'Escolha os atributos que a peça precisa ter, e veja pesos, restrições e contas']];
   protected readonly modo = linkedSignal<ModoTela>(() => { this.slot(); return 'pob'; });
   protected vaiPara(x: ModoTela): void { this.modo.set(x); if (x === 'pob') return; this.todas.set(INTEIRA.includes(x)); if (!INTEIRA.includes(x) && !this.escolheu) { const p = this.ordem()[0]; if (p?.vale) this.aberto.set(p.slot); } }
   /** a pessoa já escolheu uma peça: trocar de aba não muda a escolha */
@@ -210,8 +221,10 @@ export class Melhorar {
   private readonly medidos = signal<{ de: string; l: Efeito[] } | null>(null);
   /** de que conta são os ganhos fora das peças */
   private readonly deConta = computed(() => { const c = this.loja.conta(); return JSON.stringify([this.loja.e().perfil?.id, c?.skill, c?.dps, c?.ficha['Life'], c?.ficha['TotalEHP'], this.loja.objetivo().pesos.ambush ? c?.ambush?.total ?? 0 : null]); });
-  protected readonly ordem1 = inject(LojaOrdem);
-  private readonly primeiraDe = computed(() => (this.ordem1.fixo() ? this.ordem1.fixa() : this.ordem1.o()));
+  private readonly inj = inject(Injector);
+  /** A ordem pelo momento nos mapas custa uma conta à parte: só é pedida onde aparece. Nas três indicações do Conselheiro ela não entra. */
+  protected readonly ordem1 = signal<LojaOrdem | null>(null);
+  private readonly primeiraDe = computed(() => { const o = this.ordem1(); return o?.fixo() ? o.fixa() : o?.o(); });
   /** a da análise completa; enquanto ela não chega, a da ordem rápida */
   protected readonly primeira = computed((): { slot: string; lugar: string } | null => { const p = this.ordem()[0]; return p?.vale ? { slot: p.slot, lugar: rotulo(p.slot) } : this.faltam() ? (this.primeiraDe()?.pecas.find((x) => x.vale) ?? null) : null; });
   protected readonly situacao = computed(() => {
@@ -241,7 +254,17 @@ export class Melhorar {
   protected readonly nosPlanos = computed(() => { const r = this.todas() ? this.montado() : null; return r ? [...new Set([...r.planos, ...r.escolhas, ...r.porTamanho].flatMap((x) => x.ids).flatMap(this.idDe))] : []; });
   protected readonly pecaVista = signal<{ id: string } | null>(null);
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
-  protected verPeca(id: string): void { this.pecaVista.set({ id }); setTimeout(() => this.lista()?.nativeElement.scrollIntoView({ block: 'start', behavior: this.loja.aj().animar ? 'smooth' : 'auto' })); }
+  /** Até três trocas para fazer agora. O plano recomendado manda; enquanto ele não sai, valem as peças já analisadas. */
+  protected readonly indicadas = computed(() => {
+    const p = this.montado()?.planos.find((x) => x.nome === 'recomendado') ?? this.montado()?.planos[0], so = new Map(p?.parcelas.map((x) => [x.id, x.quebraSozinha.length > 0]));
+    const l = (p ? (p.passos.length === p.ids.length ? p.passos : p.ids) : []).flatMap((id) => { const x = this.c.cand(id); return x ? [{ oferta: { ...this.m.oferta(x.k), id, slot: x.slot }, aviso: so.get(id) ? 'Só funciona junto com as outras desta lista.' : '' }] : []; });
+    return indica(l, this.ordem(), this.f().ganho);
+  });
+  /** ainda falta analisar alguma peça, ou comparar as compras */
+  protected readonly analisando = computed(() => !!this.loja.conta() && !this.errou() && (this.falta().length > 0 || this.c.fazendo() === 'monta'));
+  protected readonly completa = signal(false);
+  protected verIndicada(x: Indicacao): void { const k = x.id ? this.c.cand(x.id)?.k : null; this.abre(x.slot); if (k) this.verPeca(k.id); }
+  protected verPeca(id: string): void { this.completa.set(true); this.pecaVista.set({ id }); setTimeout(() => this.lista()?.nativeElement.scrollIntoView({ block: 'start', behavior: this.loja.aj().animar ? 'smooth' : 'auto' })); }
   /** Uma pesquisa por clique, sem sair do conselho: os anúncios chegam e os planos são refeitos com eles. */
   protected async buscaDaqui(x: { slot: string; plano: PlanoBusca }): Promise<void> { await this.m.abre({ slot: x.slot, link: x.plano.link, ...(x.plano.id === 'custo' ? { porPreco: true } : {}) }, 'busca'); }
   /** primeiro os espaços que mais rendem, depois os outros */
@@ -286,7 +309,8 @@ export class Melhorar {
     // a build mudou: com a tela aberta, os anúncios são calculados de novo sozinhos
     effect(() => { const b = this.m.busca(); if (b.velhos && b.etapa !== 'lendo' && b.etapa !== 'calculando' && b.etapa !== 'parada' && this.loja.conta() && !this.loja.e().calculando) untracked(() => void this.loja.tenta('melhora.refaz', null)); });
     // em Todas as peças, o que trocar primeiro sai antes: os dois usam a mesma fila
-    effect(() => { if (this.modo() === 'pob' || (this.todas() && this.ordem1.fazendo())) return; if (this.loja.conta() && !this.loja.e().calculando && (this.falta().length || this.funda())) untracked(() => void this.calcula()); });
+    effect(() => { if (this.modo() !== 'pob' && (this.modo() !== 'forja' || this.completa())) untracked(() => this.ordem1.set(this.inj.get(LojaOrdem))); });
+    effect(() => { if (this.modo() === 'pob' || (this.todas() && this.ordem1()?.fazendo())) return; if (this.loja.conta() && !this.loja.e().calculando && (this.falta().length || this.funda())) untracked(() => void this.calcula()); });
     // com todas as peças calculadas, os conjuntos saem sozinhos: são contas daqui, sem nada pedido fora
     effect(() => {
       const chave = this.chaveC(), b = this.m.busca(); if (this.modo() === 'pob' || !this.todas() || !this.inteira() || !this.loja.conta() || this.loja.e().calculando || this.falta().length || b.etapa === 'lendo' || b.etapa === 'calculando' || this.c.fazendo() === 'compensa' || this.c.teto() == null || !this.c.opcoes().length || this.c.montado()?.chave === chave || this.c.falhou()?.chave === chave) return;
@@ -298,23 +322,23 @@ export class Melhorar {
   protected async calcula(): Promise<void> {
     if (this.fazendo()) return;
     this.fazendo.set(true); this.leva.set(this.falta().length);
-    try { const proxima = () => this.falta()[0] || this.funda(); for (let slot = proxima(); slot && this.vivo && this.loja.conta() && !this.loja.e().calculando && !(this.todas() && this.ordem1.fazendo()); slot = proxima()) await this.mede(slot); }
+    try { const proxima = () => this.falta()[0] || this.funda(); for (let slot = proxima(); slot && this.vivo && this.loja.conta() && !this.loja.e().calculando && !(this.todas() && this.ordem1()?.fazendo()); slot = proxima()) await this.mede(slot); }
     finally { this.fazendo.set(false); this.m.etapa.set(null); this.m.trecho.set(null); }
   }
   /** Quanto falta da análise. Em Todas as peças, cada uma enche a sua parte da mesma barra. */
   protected readonly barraAnalise = computed(() => {
-    const l = this.lugares(), falta = this.falta().length, n = Math.max(1, falta, this.fazendo() ? this.leva() : 0), t = this.m.trecho(), e = this.m.etapa(), chave = `${l.join()}|${l[0] ? this.base(l[0]) : ''}`;
-    if (!this.fazendo() && this.todas() && this.ordem1.fazendo() && falta) return { texto: 'Descobrindo por qual peça começar.', de: (n - falta) / n, ate: (n - falta + 0.5) / n, chave };
+    const l = this.lugares(), falta = this.falta().length, n = Math.max(1, this.todas() ? l.length : falta, falta), t = this.m.trecho(), e = this.m.etapa(), chave = `${l.join()}|${l[0] ? this.base(l[0]) : ''}`;
+    if (!this.fazendo() && this.todas() && this.ordem1()?.fazendo() && falta) return { texto: 'Analisando sua build.', feito: null as number | null, de: (n - falta) / n, ate: (n - falta + 0.5) / n, chave };
     if (!this.fazendo() || !t) return null;
     const da = e?.slot === t.slot ? e : null, p = parteDe(t.parte, this.todas()), x = dentroDe(da ?? { de: 0, ate: 1 }, p.de, p.ate), texto = `${rotulo(t.slot)}: ${(da ?? t).texto}`;
-    return this.todas() && falta ? { texto, ...dentroDe(x, (n - falta) / n, (n - falta + 1) / n), chave } : { texto, ...x, chave: this.todas() ? `${t.slot}|${chave}` : chave };
+    return this.todas() && falta ? { texto: `Analisando sua build: ${rotulo(t.slot).toLowerCase()}, peça ${n - falta + 1} de ${n}.`, feito: (n - falta) / n as number | null, ...dentroDe(x, (n - falta) / n, (n - falta + 1) / n), chave } : { texto, feito: null, ...x, chave: this.todas() ? `${t.slot}|${chave}` : chave };
   });
-  /** A busca no site enche os primeiros 60%, e a conta de cada anúncio na build, o resto. */
+  /** Primeiro a busca no site, sem número, porque o tempo dela é do site; depois a conta de cada anúncio, que dá para contar. */
   protected readonly barraBusca = computed(() => {
     const s = this.m.site(), b = this.m.busca(), conta = b.etapa === 'lendo' || b.etapa === 'calculando';
-    if (conta && b.achados) return { texto: `Calculando cada peça na sua build: ${b.feitos} de ${b.achados}.`, ...dentroDe({ de: b.feitos / b.achados, ate: Math.min(1, (b.feitos + 1) / b.achados) }, this.m.doSite() ? 0.6 : 0, 1), calcula: true };
-    if (s) return { texto: s.texto, ...dentroDe(s, 0, 0.6), calcula: false };
-    return conta ? { texto: 'Separando os anúncios copiados.', de: 0, ate: 0.05, calcula: true } : null;
+    if (conta && b.achados) return { texto: `Calculando cada peça na sua build: ${b.feitos} de ${b.achados}.`, feito: b.feitos / b.achados as number | null, de: b.feitos / b.achados, ate: 1, calcula: true };
+    if (s) return { texto: s.texto, feito: null, de: s.de, ate: s.ate, calcula: false };
+    return conta ? { texto: 'Separando os anúncios copiados.', feito: null, de: 0, ate: 0.05, calcula: true } : null;
   });
   /** Primeiro a análise rápida e os únicos, que já respondem quase tudo; depois, só na peça aberta, o resto das estratégias. */
   private async mede(slot: string): Promise<void> {

@@ -1,6 +1,6 @@
-# Mercado: igualdade com o Path of Building
+# Upgrader: igualdade com o Path of Building
 
-A aba **Mercado**, padrão de Melhorar equipamento, é o "Trade for these items" e o "Find best" do Path of Building Community para PoE2. Não é uma cópia reescrita: a Forja roda os arquivos originais e só preenche e lê as janelas deles.
+A aba **Upgrader** (Mercado, até a 0.28.1), padrão de Melhorar equipamento, é o "Trade for these items" e o "Find best" do Path of Building Community para PoE2. Não é uma cópia reescrita: a Forja roda os arquivos originais e só preenche e lê as janelas deles.
 
 > O modo padrão de Melhorar equipamento do Forja deverá manter equivalência funcional e matemática com Trade for these items e Find best do Path of Building Community para PoE2. Alterações futuras no algoritmo deverão preservar essa equivalência ou ser disponibilizadas como alternativas independentes.
 

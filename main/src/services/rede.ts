@@ -23,6 +23,11 @@ function limite(r: Response): number {
   const t = Number(r.headers.get('x-ratelimit-reset')) * 1000, falta = t - Date.now();
   return [403, 429].includes(r.status) && r.headers.get('x-ratelimit-remaining') === '0' && falta > 0 && falta < 2 * 3600_000 ? t : 0;
 }
+/** "Retry-After": segundos, ou uma data. Zero quando o site não disse ou disse algo sem sentido. */
+export function pausaPedida(v: string | null, agora = Date.now()): number {
+  const s = Number(v?.trim() || NaN), t = Number.isFinite(s) ? agora + s * 1000 : Date.parse(v ?? '');
+  return t > agora && t - agora < 24 * 3600_000 ? t : 0;
+}
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** `oque` entra nas mensagens de erro. Uma queda rápida da rede, ou o site reiniciando, é tentada de novo uma vez; recusa do site, nunca. */
@@ -45,7 +50,7 @@ async function umaVez(url: string, oque: string, { max = MAX, ms = PRAZO }: Folg
     if (r.status === 404) throw new ErroSite(`${u.hostname} não tem ${oque}.${oque === 'essa build' ? ' Confira o link.' : ''}`, 404);
     const volta = limite(r);
     if (volta) throw new ErroSite(`O GitHub só aceita um número de consultas por hora de cada internet, e a sua chegou ao limite. Volta às ${new Date(volta + 60_000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.`, r.status, volta);
-    if (r.status === 429) throw new ErroSite(`${u.hostname} pediu uma pausa: foram muitos pedidos seguidos. Espere alguns minutos.`, 429);
+    if (r.status === 429) throw new ErroSite(`${u.hostname} pediu uma pausa: foram muitos pedidos seguidos. Espere alguns minutos.`, 429, pausaPedida(r.headers.get('retry-after')));
     if (!r.ok) throw new ErroSite(`${u.hostname} recusou o pedido (erro ${r.status}). Tente mais tarde${oque === 'essa build' ? ', ou copie o código da build e cole aqui' : ''}.`, r.status);
     const partes: Uint8Array[] = [];
     let n = 0;

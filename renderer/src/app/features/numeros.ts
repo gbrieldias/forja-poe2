@@ -20,7 +20,7 @@ const TIPOS: Record<string, [string, string]> = { Physical: ['Físico', '#c9b48e
       @if ($first && tipos().length) { <section class="quadro"><header><h2>De que é feito o dano</h2></header>
       <ul>@for (t of tipos(); track t.nome) { <li><span>{{ t.nome }}</span><i><b [style.width.%]="t.pct" [style.background]="t.cor"></b></i><span class="num">{{ t.texto }}</span></li> }</ul></section> }</div>
     }
-    <p class="aux prosa">Números do Path of Building {{ loja.e().motorVersao?.pob }}, com a árvore {{ loja.e().motorVersao?.arvore?.replace('_', '.') }}. {{ loja.e().resumoFase ? '' : 'Para ver os da referência ao lado, use "Calcular o dano desta fase" em Build de referência.' }}</p>`,
+    <p class="aux prosa">Com a árvore passiva da versão {{ loja.e().motorVersao?.arvore?.replace('_', '.') }} do jogo. {{ loja.e().resumoFase ? '' : 'Para ver os números da referência ao lado, use "Calcular o dano desta fase" em Build de referência.' }}</p>`,
   styles: `:host { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; } li { display: grid; grid-template-columns: 54px 1fr 84px; gap: 10px; align-items: center; min-height: 28px; i { height: 6px; border-radius: 3px; background: var(--campo); overflow: hidden; } b { display: block; height: 100%; min-width: 2px; } .num { text-align: right; } } p { grid-column: 1 / -1; }`,
 })
 export class VistaNumeros {
@@ -39,4 +39,4 @@ export class VistaNumeros {
   });
 }
 @Component({ selector: 'f-numeros', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Incompleta, VistaNumeros, Falta], template: `<div class="pag"><div class="topo"><div><h1>Números</h1><p>{{ skill() }}</p></div></div><f-incompleta />@if (loja.resumo()) { <f-vista-numeros /> } @else { <f-falta /> }</div>` })
-export class Numeros { protected readonly loja = inject(Loja); protected readonly skill = computed(() => { const r = this.loja.resumo(), s = r?.skills.find((x) => x.id === r.usar); return s ? `Calculado com ${s.pt}.` : 'Calculado pelo Path of Building.'; }); }
+export class Numeros { protected readonly loja = inject(Loja); protected readonly skill = computed(() => { const r = this.loja.resumo(), s = r?.skills.find((x) => x.id === r.usar); return s ? `Calculado com ${s.pt}.` : ''; }); }

@@ -6,7 +6,7 @@ export const ORIGENS: Record<OrigemDado, [nome: string, diz: string]> = {
   deduzido: ['Deduzido', 'A Forja concluiu juntando pistas. Pode estar errado.'],
   build: ['Build aberta', 'Vem da build que está aberta na Forja.'],
   voce: ['Escolha sua', 'Você marcou ou escolheu.'],
-  poeninja: ['poe.ninja', 'Vem da lista de ligas e cotações.'],
+  poeninja: ['Cotações', 'Vem da lista de ligas e cotações.'],
 };
 export type IdContexto = 'jogo' | 'janela' | 'personagem' | 'classe' | 'nivel' | 'area' | 'ato' | 'campanha' | 'idioma' | 'liga' | 'build' | 'guia';
 /** `quando`: em ms, a hora do fato; nulo quando ele não tem hora. */

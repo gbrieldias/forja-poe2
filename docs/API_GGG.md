@@ -45,16 +45,19 @@ Os únicos não dependem disso: o preço médio vem do poe.ninja e a conta é au
 
 O poe.ninja [pede](https://poe.ninja/docs/api) que programa de computador não chame a API dele direto, e sim por um servidor próprio. Desde a 0.26.0 a tarefa `.github/workflows/precos.yml` baixa as 21 listas da liga atual, da hardcore dela e da Standard, no máximo uma vez por hora (o GitHub pula horários, então há quatro chances por hora) e com pausa entre os pedidos, e publica no ramo `precos` só os campos que a Forja usa. O programa lê de lá. Se o poe.ninja recusar, a tarefa para e a publicação anterior continua, com a hora dela. O GitHub desliga tarefa agendada de repositório parado há 60 dias.
 
-## A tela Currency
+## A cotação das moedas
 
-Endereço: `https://web.poecdn.com/api/currency-exchange/poe2/<hora em segundos>`. Só quando a pessoa aperta "Atualizar agora", dez arquivos: as 7 últimas horas fechadas e 3 de uma semana antes. A hora em andamento não existe ainda.
+Endereço: `https://web.poecdn.com/api/currency-exchange/poe2/<hora em segundos>`. É a API pública de trocas de moeda que a GGG documenta, sem conta nem chave. Traz as trocas que aconteceram, uma lista por hora fechada, de todas as ligas juntas. A hora em andamento não existe ainda.
 
-- De cada par, somam-se as quantidades trocadas (`volume_traded`) da liga, nos dois sentidos. Cotação do Exalted Orb e do Chaos Orb: quanto se deu deles por 1 Divine Orb.
-- Valor de um item: tudo o que se pagou por ele em Divine, Exalted e Chaos, em Divine Orb, dividido pela quantidade. "7 dias" compara com a semana anterior.
+- **Quando:** ao abrir, e dali em diante quando sai uma hora nova. A primeira vez pede dez listas: as 7 últimas horas e 3 de uma semana antes. Depois, uma por hora. Pausa pedida pelo site (`Retry-After`) é respeitada.
+- **O que conta:** as quantidades trocadas (`volume_traded`) de cada par, na liga da build, nos dois sentidos. Os campos `ratio` e `stock` não são explicados pela GGG e não são usados.
+- **Exalted e Chaos por Divine Orb:** o que foi pago dividido pelo que foi recebido, na hora mais nova que tenha 100 Divine Orbs trocados; com menos, junta horas anteriores. Hora com preço mais que o dobro, ou menos que a metade, do preço do meio fica de fora.
+- **Os outros itens:** um preço por hora e por moeda (Divine, Exalted e Chaos) das 3 últimas horas, ou de mais horas até juntar 60 Divine Orbs. Vale a média da metade do meio: o quarto mais barato e o quarto mais caro das quantidades saem, para uma compra grande fora do preço não mudar a cotação.
+- **Moeda grande demais para o item pesa menos.** Não existe troco: quem paga 1 Chaos Orb por algo que vale um décimo dele não está dizendo o preço. O peso de cada moeda é o valor do item nela, no máximo 1. Nas 676 cotações que o poe.ninja também tinha em 31/12/2026, 16h UTC, a diferença típica foi de 3,8% nos itens com mais de 100 Divine Orbs trocados, e de 7% nos outros. Sem isso, os outros ficavam 30% ou mais acima.
+- "7 dias" compara com a semana anterior.
 - Item sem troca nessas horas fica com o preço e a data que tinha. Abaixo de 1 Divine Orb trocado, a tela avisa que o preço é duvidoso.
-- Hora que falta é pulada. Pausa pedida pelo site ou duas quedas seguidas encerram, e os preços antigos continuam.
-
-Códigos, nomes e efeitos ficam em `dados/moedas.json`, feito por `ferramentas/gera-moedas.mjs`.
+- Sem a troca oficial, vale a média do poe.ninja, e a tela diz. Sem nenhuma das duas, não há conversão: nada é inventado.
+- Com mais de três horas, a cotação aparece como antiga.
 
 ## Quando o registro reabrir
 

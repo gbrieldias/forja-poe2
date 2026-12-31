@@ -32,7 +32,7 @@ class EspacosPipe implements PipeTransform { transform(t: string): string { cons
               @if (p.origem.tipo === 'jogo') { <p class="fraco prosa">Montada na Forja. Nível e passivas vêm do registro do jogo; peças e habilidades, do que você copia.</p> }
               @else if (p.origem.tipo === 'guia') { <p class="fraco prosa">Veio de um guia: as peças são as do autor. Para pegar a versão nova dele, importe o link outra vez.</p> }
               @else if (p.origem.tipo === 'codigo') { <p class="fraco prosa">Importada por código. Para atualizar, copie o código novo no Path of Building (Generate e Copy) e clique em Atualizar agora. Se ela estiver salva num arquivo, a Forja avisa quando ele mudar.</p> }
-              @else { <p class="fraco prosa">{{ p.origem.tipo === 'ninja' ? 'Atualiza pelo poe.ninja quando você volta ao jogo, no máximo a cada dez minutos. O próprio poe.ninja leva um tempo para ver a troca.' : 'Atualiza assim que você salva ou importa o personagem no Path of Building.' }}</p> }
+              @else { <p class="fraco prosa">{{ p.origem.tipo === 'ninja' ? 'Atualiza pelo poe.ninja quando você volta ao jogo, no máximo a cada dez minutos. O próprio poe.ninja leva um tempo para ver a troca.' : 'Atualiza assim que você salva a build no programa de onde ela veio.' }}</p> }
               <div class="fila">
                 @if (p.origem.tipo !== 'guia') { <button class="bt" [disabled]="!!loja.ocupado()" (click)="loja.tenta('build.atualiza', null, 'Buscando o personagem', $any(diz))"><f-icone n="renova" [t]="14" />Atualizar agora</button> }
                 @if (p.jogo) { <a class="bt" routerLink="/montar"><f-icone n="lapis" [t]="14" />Completar ou corrigir</a> }
@@ -55,5 +55,5 @@ export class Builds {
   protected readonly diz = (r: { texto: string }): string => r.texto;
   protected nome(id: string, nome: string): void { this.muda.set(''); if (nome.trim()) void this.loja.tenta('build.renomeia', { id, nome: nome.trim().slice(0, 60) }); }
   protected tira(id: string): void { this.apaga.set(''); void this.loja.tenta('build.apaga', { id }, '', () => 'Build apagada.'); }
-  protected async copia(): Promise<void> { const c = await this.loja.tenta('build.codigo', null); if (c) await this.loja.copia(c, 'Código copiado. Cole no Path of Building.'); }
+  protected async copia(): Promise<void> { const c = await this.loja.tenta('build.codigo', null); if (c) await this.loja.copia(c, 'Código copiado. Ele abre nos programas de build que aceitam importar por código, como o Path of Building.'); }
 }

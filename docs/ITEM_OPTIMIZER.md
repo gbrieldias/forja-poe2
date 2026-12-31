@@ -1,6 +1,6 @@
 # Avaliar e melhorar peças
 
-Desde a 0.27.0, o padrão de Melhorar equipamento é a aba Mercado, igual ao Path of Building (POB_TRADE_PARITY.md). O que está aqui vale para Melhorar uma peça, Pesquisa avançada, Comparar peça e o preço: modos da Forja, à parte.
+Desde a 0.27.0, o padrão de Melhorar equipamento é a aba Upgrader, igual ao Path of Building (POB_TRADE_PARITY.md). O que está aqui vale para Melhorar uma peça, Pesquisa avançada, Comparar peça e o preço: modos da Forja, à parte.
 
 Serve para qualquer build que o Path of Building calcule. Nada aqui supõe classe, habilidade ou tipo de arma.
 
@@ -55,7 +55,7 @@ Estratégia que não viraria pesquisa útil não aparece: a tela diz qual ficou 
 
 As cinco abas estão em FORJA_ADVISOR.md.
 
-- **Conselheiro da Forja:** os planos, a ordem em que vale gastar e o diagnóstico. "Já à venda" é um item com preço, calculado; "Rara possível" é estimativa. As duas colunas nunca se misturam.
+- **Conselheiro:** os planos, a ordem em que vale gastar e o diagnóstico. "Já à venda" é um item com preço, calculado; "Rara possível" é estimativa. As duas colunas nunca se misturam.
 - **Melhorar uma peça:** o que a peça segura, o que a nova precisa trazer, o que rende, o que dá para perder, e as pesquisas.
 - **Exigir atributos,** na Pesquisa avançada: prefixos e sufixos obrigatórios, com valor mínimo. Única ou anúncio sem eles sai da lista e dos planos (`temAtributo`, em `shared/otimiza.ts`).
 - **Pesquisa avançada:** restrições, pesos, o que cada pesquisa pede e "Detalhes da análise".

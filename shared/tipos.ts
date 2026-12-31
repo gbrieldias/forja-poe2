@@ -357,7 +357,7 @@ export interface Registro {
   pct: number; vidaPct: number; selo: Selo; seloNome: string; objetivo?: string; pontos?: number; preco: [number, string] | null; favorito: boolean; raw: string;
 }
 /** `pedida`: a liga escolhida em Ajustes quando esta lista veio; difere de `liga` se aquela acabou */
-export interface Mercado { liga: string; pedida?: string; ligas: string[]; quando: number; porDivine: Record<string, number>; nomes: Record<string, string> }
+export interface Mercado { liga: string; pedida?: string; ligas: string[]; quando: number; /** veio das trocas do jogo publicadas pela GGG; sem isto, do poe.ninja */ oficial?: boolean; /** quando a Forja consultou */ consulta?: number; porDivine: Record<string, number>; nomes: Record<string, string> }
 
 // ---------- o que as telas recebem ----------
 export interface Estado {
@@ -564,13 +564,19 @@ export interface EstadoMapas {
 }
 
 /** Um item trocado em pilha. `volume`: quanto girou, em Divine Orb; `semana`: mudança em 7 dias, em %; `oficial`: veio da troca da GGG, e não com o programa. */
-export interface PrecoMoeda { nome: string; grupo: string; divine: number; volume: number; semana: number | null; quando: number; oficial: boolean }
+export interface PrecoMoeda { nome: string; grupo: string; divine: number; volume: number; semana: number | null; quando: number; oficial: boolean; /** quantas horas de trocas entraram na conta */ horas?: number }
 /** `exalted` e `chaos`: quantos valem 1 Divine Orb. Sem preço da liga, `itens` vem vazio. */
 /** Um único com o preço médio dele. `mods`: os modificadores que mudam de uma cópia para outra e o site sabe procurar; `valor`: o número varia. */
 export interface PrecoUnico { id: string; grupo: string; nome: string; base: string; corrompido: boolean; divine: number; anuncios: number | null; semana: number | null; mods: { t: string; pt: string; ids: string[]; valor: boolean }[] }
 /** `exalted`: quantos valem um Divine Orb; zero sem cotação. `faltam`: os grupos que o poe.ninja não entregou */
 export interface PrecosUnicos { liga: string; quando: number; exalted: number; faltam: string[]; itens: PrecoUnico[] }
-export interface EstadoMoedas { liga: string; quando: number; exalted: number; chaos: number; itens: PrecoMoeda[]; favoritas: string[] }
+export interface EstadoMoedas { liga: string; /** até que hora vão as trocas */ quando: number; /** quando a Forja perguntou pela última vez; zero se ainda não */ consulta: number; /** por que a última consulta falhou */ erro: string; exalted: number; chaos: number; itens: PrecoMoeda[]; favoritas: string[] }
+
+/** Por que uma cópia de segurança foi feita. Só `pedida` foi a pessoa quem mandou. */
+export type MotivoCopia = 'dia' | 'versao' | 'pedida' | 'mudanca' | 'antes-da-mudanca' | 'antes-de-restaurar' | 'antes-de-importar';
+export interface CopiaSalva { arquivo: string; quando: number; motivo: MotivoCopia; tamanho: number }
+/** `junto`: os dados estão ao lado do programa, e não na pasta do Windows; `aviso`: a mudança para a pasta do Windows não deu certo, e por quê */
+export interface InfoDados { pasta: string; junto: boolean; aviso: string; copias: CopiaSalva[] }
 
 /** Pedidos que as telas fazem ao programa. Cada um é validado em shared/validadores.ts. */
 export interface Api {
@@ -758,6 +764,14 @@ export interface Api {
   'templo.print': { a: null; r: LeituraTemplo };
   'templo.marcas': { a: null; r: MarcasTemplo | null };
   'unicos.lista': { a: { novo: boolean }; r: PrecosUnicos };
+  'dados.info': { a: null; r: InfoDados };
+  'dados.abre': { a: null; r: null };
+  'dados.copia': { a: null; r: InfoDados };
+  /** troca tudo pelo que está na cópia e abre o programa de novo */
+  'dados.restaura': { a: { arquivo: string }; r: null };
+  /** `ids` vazio: todos. `salvo` falso: a pessoa desistiu */
+  'dados.exporta': { a: { ids: string[] }; r: { salvo: boolean; quantos: number } };
+  'dados.importa': { a: null; r: { nomes: string[]; tinha: number; desistiu: boolean } };
   'moedas.estado': { a: null; r: EstadoMoedas };
   'moedas.atualiza': { a: null; r: { texto: string } };
   'moedas.favorita': { a: { nome: string; sim: boolean }; r: null };

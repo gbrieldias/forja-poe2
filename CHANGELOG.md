@@ -2,6 +2,17 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.29.0 (31/12/2026)
+
+- **Dados fora da pasta do programa** (`database/lugares.ts`, `copias.ts`): `%APPDATA%` para o que não se recupera, `%LOCALAPPDATA%` para o resto. Mudança automática da `usuario` do portátil, conferida por SHA-256, que recomeça se for interrompida e nunca apaga a origem. Cópias de segurança rotativas, exportar e importar personagens. `dados-aqui.txt` mantém tudo ao lado do programa.
+- **Uma cotação só** (`prices/moedas.ts`, `shared/economia.ts`): sai da troca oficial de moedas da GGG, hora a hora, com o poe.ninja de reserva. Antes, Currency usava uma fonte e o resto do programa outra, que atrasava porque o GitHub pula horários da tarefa. `Retry-After` respeitado.
+- **`f-cotacao` e `f-preco`:** hora, liga e fonte da cotação em toda tela com preço; moeda original em destaque e conversão aproximada.
+- **Mercado virou Upgrader**, e **Conselheiro da Forja, Conselheiro**. Os códigos internos e as escolhas salvas não mudaram.
+- **Conselheiro:** `indica` escolhe até três trocas; o resto foi para "Ver a análise completa". A ordem pelo momento nos mapas só é calculada quando aparece.
+- **Andamento:** `f-barra` só mostra porcentagem contada. Linha no alto da janela enquanto há trabalho.
+- **Dicas:** todo `title` aparece no visual do programa, também por teclado e nos painéis.
+- Preços do poe.ninja: quatro chances por hora na tarefa agendada (pedido 59), e quem chega cedo demais sai sem consultar o site.
+
 ## 0.28.1 (31/12/2026)
 
 - **"Ver no mercado" recusado pelo site** ("The search is no longer valid"): a pesquisa de uma peça mandava até 30 atributos com mínimo e máximo, e passava do tamanho que o site aceita. Agora são no máximo seis linhas, só nos tipos em que elas podem estar, com o valor exato e o nível do item. O alto da janela diz o nome da peça.

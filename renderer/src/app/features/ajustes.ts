@@ -8,9 +8,10 @@ import { VersaoNova } from '../core/versao';
 import { Icone } from '../shared/icone';
 import { NotasVersao } from '../shared/notas';
 import { Aparencia } from './aparencia';
+import { Dados } from './dados';
 
 @Component({
-  selector: 'f-ajustes', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Aparencia, NumPipe, Icone, NotasVersao],
+  selector: 'f-ajustes', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Aparencia, Dados, NumPipe, Icone, NotasVersao],
   template: `<div class="pag estreita"><div class="topo"><div><h1>Ajustes</h1><p>As teclas ficam em Painéis no jogo.</p></div></div>@let a = loja.aj();
     <f-aparencia />
     <div class="col2 igual">
@@ -32,8 +33,9 @@ import { Aparencia } from './aparencia';
               <div class="fila">@if (v.etapa === 'tem' || (v.etapa === 'erro' && v.nova)) { <button class="bt prim" [disabled]="v.tipo === 'dev'" (click)="versao.instala()">Atualizar agora</button> }<button class="bt" [disabled]="versao.ocupada()" (click)="versao.procura()">Procurar agora</button>@if (v.link) { <button class="leve" (click)="loja.tenta('abre', { url: v.link })">Ver no GitHub</button> }</div>
             }
           }</section>
+        <f-dados />
         <section class="quadro"><header><h2>Personagem</h2></header>
-          <label class="lin"><input type="checkbox" [checked]="a.atualiza" (change)="muda({ atualiza: !a.atualiza })">Trazer sozinho as peças que eu equipar</label><p class="aux">Pelo poe.ninja ou pelo Path of Building, conforme de onde veio a build. Desligado, a Forja só avisa quando a build muda no Path of Building.</p>
+          <label class="lin"><input type="checkbox" [checked]="a.atualiza" (change)="muda({ atualiza: !a.atualiza })">Trazer sozinho as peças que eu equipar</label><p class="aux">Do mesmo lugar de onde a build veio. Desligado, a Forja só avisa quando ela muda.</p>
           <label class="lin"><input type="checkbox" [checked]="a.registro" (change)="muda({ registro: !a.registro })">Acompanhar meu personagem pelo registro do jogo</label>
           <p class="aux">O jogo grava um arquivo de texto, o Client.txt, que também tem o bate-papo. A Forja lê, com o jogo na frente, só as linhas de nível e de passivas, e não guarda nem envia nada. {{ a.registro ? loja.e().registro.texto : '' }}</p>
           <button class="bt" (click)="loja.tenta('ajustes.registro', null)">Escolher o arquivo</button> <button class="bt" (click)="loja.tenta('ajustes.pastaPob', null)">Pasta do Path of Building</button></section>
@@ -55,11 +57,11 @@ import { Aparencia } from './aparencia';
           <p class="aux">Perto do relógio, as teclas e os painéis continuam funcionando no jogo. Para sair, clique com o botão direito no ícone.</p></section>
         <section class="quadro"><header><h2>Imagens do jogo</h2></header>
           <label class="lin"><input type="checkbox" [checked]="a.imagens" (change)="muda({ imagens: !a.imagens })">Mostrar as imagens de itens, habilidades e moedas</label>
-          <p class="aux">As imagens são da Grinding Gear Games e não vêm no programa. Cada uma é baixada do RePoE ou do poe2db quando aparece pela primeira vez e fica guardada neste PC. As da árvore passiva vêm do Path of Building (73 MB), quando ela abre.</p>
+          <p class="aux">As imagens são da Grinding Gear Games e não vêm no programa. Cada uma é baixada do RePoE ou do poe2db quando aparece pela primeira vez e fica guardada neste PC. As da árvore passiva (73 MB) são baixadas uma vez, quando ela abre.</p>
           @if (im(); as i) { <p class="aux num">{{ i.guardadas | num }} guardadas, {{ i.ocupa / 1048576 | num: 1 }} MB de no máximo 120. Lista de {{ i.gerado.split('-').reverse().join('/') }}, da versão {{ i.versao }} do jogo.</p>
             @if (i.faltam.length) { <details class="aux"><summary>{{ i.faltam.length === 1 ? '1 nome sem imagem' : i.faltam.length + ' nomes sem imagem' }}</summary><p class="copia">{{ i.faltam.join(', ') }}</p></details> } }
           <div class="fila"><button class="bt" [disabled]="!!loja.ocupado()" (click)="imagens('imagens.atualiza')">Atualizar a lista</button><button class="bt" [disabled]="!!loja.ocupado()" (click)="imagens('imagens.limpa')">Apagar as guardadas</button></div></section>
-        <section class="quadro"><header><h2>Memória</h2></header><label class="par2"><span>Desligar o Path of Building depois de parado, em minutos</span><input type="number" min="1" max="120" [value]="a.ociosoMin" (change)="ocioso($any($event.target))"></label><p class="aux">Libera memória. A conta seguinte leva alguns segundos a mais.</p></section>
+        <section class="quadro"><header><h2>Memória</h2></header><label class="par2"><span>Descansar os cálculos depois de parado, em minutos</span><input type="number" min="1" max="120" [value]="a.ociosoMin" (change)="ocioso($any($event.target))"></label><p class="aux">Libera memória. A conta seguinte leva alguns segundos a mais.</p></section>
       </div>
     </div></div>`,
   styles: `.log { display: inline-flex; align-items: center; gap: 5px; } .quadro { display: grid; gap: 8px; justify-items: start; > header { justify-self: stretch; margin-bottom: 0; } } .aux { max-width: 72ch; } .regua { display: flex; flex-wrap: wrap; gap: 12px; } .par2 { display: flex; align-items: center; gap: 12px; } .notas { max-height: 320px; overflow: auto; margin-top: 8px; padding-right: 10px; } p.notas { white-space: pre-line; } .mudou { justify-self: stretch; summary { cursor: pointer; } }`,

@@ -56,6 +56,8 @@ export class Loja {
   /** o que está em andamento: a mais nova aparece, e uma que termina não apaga o aviso da outra */
   private readonly tarefas = signal<{ texto: string }[]>([]);
   readonly ocupado = computed(() => this.tarefas().at(-1)?.texto ?? '');
+  /** algo que a pessoa pediu, ou a conta da build, ainda está em andamento */
+  readonly trabalhando = computed(() => !!this.ocupado() || !!this.tudo()?.calculando);
   private some = 0;
   private arv: Promise<DadosArvore> | null = null;
   private arvEm = '';
@@ -94,7 +96,7 @@ export class Loja {
     this.some = window.setTimeout(() => this.recado.set(null), tom === 'perda' ? 9000 : 4500);
   }
   /** Texto para a tela sem número: calculando, conta que deu erro, ou o motivo de verdade. */
-  semConta(motivo: string): string { const e = this.e(); return e.calculando || (e.erro ? 'Sem conta agora: o Path of Building deu erro.' : motivo); }
+  semConta(motivo: string): string { const e = this.e(); return e.calculando || (e.erro ? 'Não foi possível calcular esta build agora.' : motivo); }
   async copia(texto: string, certo: string): Promise<void> { await this.tenta('copia', { texto }, '', () => certo); }
   arvore(): Promise<DadosArvore> { const em = this.pronto() ? this.aj().itensEm : ''; if (this.arvEm !== em) { this.arv = null; this.arvEm = em; } return (this.arv ??= this.pede('arvore.dados', null).catch((e: Error) => { this.arv = null; throw e; })); }
 }

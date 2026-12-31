@@ -62,7 +62,7 @@ O programa instalado procura a versão mais nova em `releases/latest` do reposit
 
 - Os arquivos do lançamento precisam terminar em `-instalador.exe` e `-portatil.zip`, como já saem. Lançamento marcado como prévia não é oferecido.
 - O SHA-256 vem do próprio GitHub (`digest`). Sem ele, ou se não bater, o arquivo é apagado e nada muda.
-- Portátil: o zip é aberto em `atualizacao`, ao lado do programa, e uma cópia do ajudante (`--troca`) põe os arquivos no lugar depois que a Forja fecha. `usuario` nunca é tocada. Falhou no meio, volta tudo.
+- Portátil: o zip é aberto em `atualizacao`, ao lado do programa, e uma cópia do ajudante (`--troca`) põe os arquivos no lugar depois que a Forja fecha. A `usuario` antiga, se houver, nunca é tocada. Falhou no meio, volta tudo.
 - Instalado: roda o instalador novo em silêncio.
 - Teste sem o GitHub: `node ferramentas/testa-atualiza.mjs <pasta vazia> <pasta usuario>`.
 

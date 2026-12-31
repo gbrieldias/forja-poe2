@@ -48,7 +48,7 @@ Não achou: contorno discreto no mesmo tamanho, o texto continua, e o nome vai p
 
 ## Guardar e atualizar
 
-- Até 120 MB em `usuario/imagens`; sai a que não é usada há mais tempo. Vale 90 dias; sem internet, a vencida ainda serve.
+- Até 120 MB em `%LOCALAPPDATA%\Forja PoE2\imagens`; sai a que não é usada há mais tempo. Vale 90 dias; sem internet, a vencida ainda serve.
 - No máximo 6 buscas ao mesmo tempo, sem repetir a mesma, 15 s de prazo e 3 MB por arquivo. O conteúdo é conferido: página de erro com nome de imagem não entra.
 - "Atualizar a lista", em Ajustes, monta um catálogo novo a partir do RePoE. Só troca se vier inteiro e sem encolher; senão o que funciona continua.
 - Liga nova: `node ferramentas/gera-imagens.mjs`, depois `npm test`.

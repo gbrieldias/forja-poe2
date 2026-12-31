@@ -34,13 +34,14 @@ const MENU: { nome: string; itens: string[][] }[] = [
             @for (s of e.resumo?.skills ?? []; track s.id) { <option [value]="s.id" [selected]="e.perfil.skill === s.id">{{ s.pt }}</option> }</select>
           <select class="s3" aria-label="Contra quem" title="Contra quem" (change)="ajusta({ cenario: $any($event.target).value })">@for (x of cenarios; track x.id) { <option [value]="x.id" [selected]="e.perfil.cenario === x.id">{{ x.nome }}</option> }</select>
           @if (e.calculando) { <span class="conta"><i class="gira"></i><span class="corta">{{ e.calculando }}</span><button class="leve" (click)="loja.tenta('motor.para', null)">Parar</button></span> }
-          @else if (c) { <span class="conta num"><span [title]="'O número do painel do jogo. ' + (loja.naLuta() ? 'Na luta, com o que você marcou em Variáveis do dano: ' + (loja.naLuta()! | num) + '. ' : '') + 'Contra ' + loja.cenario() + ': ' + (c.dps | num)"><b class="ouro">{{ loja.dps() | num }}</b> {{ loja.unidade() }}@if (loja.rage(); as g) { <span [class.alerta]="!g.atual"> {{ loja.rageNoJogo() ? 'com Rage ' + loja.rageNoJogo() + '/' + g.max : 'sem Rage' }}</span> }@if (loja.naoBate(); as x) { <span class="alerta"> (jogo: {{ x.jogo | num }})</span> }</span><span class="mais1"><b>{{ c.ficha['Life'] | num }}</b> vida</span><span class="mais1" title="Vida efetiva: quanto dano a build aguenta com todas as defesas somadas"><b>{{ c.ficha['TotalEHP'] | num }}</b> EHP</span></span> }
+          @else if (c) { <span class="conta num"><span [title]="'O número do painel do jogo. ' + (loja.naLuta() ? 'Na luta, com o que você marcou em Variáveis do dano: ' + (loja.naLuta()! | num) + '. ' : '') + 'Contra ' + loja.cenario() + ': ' + (c.dps | num)"><b class="ouro">{{ loja.dps() | num }}</b> {{ loja.unidade() }}@if (loja.rageNoJogo(); as r) { <span> com Rage {{ r }}/{{ loja.rage()!.max }}</span> }@if (loja.naoBate(); as x) { <span class="alerta"> (jogo: {{ x.jogo | num }})</span> }</span><span class="mais1"><b>{{ c.ficha['Life'] | num }}</b> vida</span><span class="mais1" title="Vida efetiva: quanto dano a build aguenta com todas as defesas somadas"><b>{{ c.ficha['TotalEHP'] | num }}</b> EHP</span></span> }
         } @else { <span class="fraco">Nenhuma build carregada</span> }
       }
       <span class="puxa"></span>
       <button class="j" aria-label="Minimizar" (click)="faz('minimiza')"><f-icone n="minimiza" [t]="15" /></button>
       <button class="j" [attr.aria-label]="max() ? 'Restaurar' : 'Maximizar'" (click)="faz('maximiza')"><f-icone [n]="max() ? 'restaura' : 'maximiza'" [t]="13" /></button>
       <button class="j x" aria-label="Fechar" (click)="faz('fecha')"><f-icone n="fecha" [t]="15" /></button>
+      @if (loja.trabalhando()) { <i class="correndo trabalha espera" aria-hidden="true"></i> }
     </header>
     <nav aria-label="Menu">
       <div class="rola">
@@ -64,23 +65,23 @@ const MENU: { nome: string; itens: string[][] }[] = [
         @if (loja.e().jogo.estorvo; as x) { <p class="faixa">{{ x }}</p> }
         @if (loja.e().erro; as x) { <div class="faixa perda erro"><span>{{ x }}</span>@if (loja.e().perfil) { <button class="bt" [disabled]="!!loja.e().calculando" (click)="ajusta({})">Calcular de novo</button> }</div> }
         @if (loja.e().semGravar) { <p class="faixa perda" role="alert">Suas mudanças não estão sendo gravadas. Verifique o espaço no disco e a permissão da pasta de dados.</p> }
-        @if (loja.e().mudouPob; as m) { <div class="faixa muda"><span class="cresce">@if (m.certa) { <b>Uma atualização da sua build está disponível.</b> O arquivo {{ m.nome }} mudou no Path of Building {{ m.quando | quando }}. } @else { <b>{{ m.nome }}</b>, no Path of Building, é da mesma classe e mais nova que a sua. É a mesma build? }</span><button class="bt prim" [disabled]="!!loja.ocupado()" (click)="traz(m)">{{ m.certa ? 'Atualizar agora' : 'É ela, atualizar' }}</button><button class="bt" (click)="loja.tenta('build.naoLiga', { caminho: m.caminho })">{{ m.certa ? 'Ignorar' : 'Não é' }}</button></div> }
+        @if (loja.e().mudouPob; as m) { <div class="faixa muda"><span class="cresce">@if (m.certa) { <b>Uma atualização da sua build está disponível.</b> O arquivo {{ m.nome }} mudou {{ m.quando | quando }}. } @else { <b>{{ m.nome }}</b>, salva no Path of Building, é da mesma classe e mais nova que a sua. É a mesma build? }</span><button class="bt prim" [disabled]="!!loja.ocupado()" (click)="traz(m)">{{ m.certa ? 'Atualizar agora' : 'É ela, atualizar' }}</button><button class="bt" (click)="loja.tenta('build.naoLiga', { caminho: m.caminho })">{{ m.certa ? 'Ignorar' : 'Não é' }}</button></div> }
         <router-outlet (activate)="corpo.scrollTop = 0; mostraItem()" />
 } @else if (loja.semEstado(); as x) { <p class="faixa perda" role="alert">{{ x }} Feche a Forja e abra de novo.</p> }
     </main>
     @if (loja.pronto()) { <f-dica /><f-novidades /> }
-    @if (loja.ocupado(); as o) { <div class="recado solto surge" role="status"><i class="gira"></i>{{ o }}</div> }
+    @if (loja.ocupado(); as o) { <div class="recado solto espera" role="status"><i class="gira"></i>{{ o }}</div> }
     @else if (loja.recado(); as r) { <div class="recado solto surge" [class]="r.tom" role="status"><span>{{ r.texto }}</span><button class="leve so" aria-label="Fechar aviso" (click)="loja.recado.set(null)"><f-icone n="fecha" [t]="13" /></button></div> }`,
   styles: `
     :host { display: grid; grid-template: 50px minmax(0, 1fr) / 208px minmax(0, 1fr); height: 100%; }
     :host(.curto) { grid-template-columns: 56px minmax(0, 1fr); nav { > * { scrollbar-width: none; } p { height: 1px; margin: 7px 10px; padding: 0; background: var(--linha-2); font-size: 0; &:first-child { display: none; } } a > span, .versao > .corta { display: none; } a, .versao { justify-content: center; padding-inline: 0; } .rodape { flex-direction: column; align-items: stretch; gap: 0; } .encolhe { margin: 0 auto; } } .logo f-logo { display: none; } .logo f-icone { display: inline-block; } .logo { width: auto; padding: 0 6px 0 13px; } }
-    .barra { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; background: var(--g-topo); border-bottom: 1px solid var(--linha-2); box-shadow: var(--reflexo); -webkit-app-region: drag; container-type: inline-size;
+    .barra { position: relative; grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; background: var(--g-topo); border-bottom: 1px solid var(--linha-2); box-shadow: var(--reflexo); -webkit-app-region: drag; container-type: inline-size;
       select, button { -webkit-app-region: no-drag; } select { min-height: 30px; font-size: 13px; } .s1 { width: 210px; } .s2 { width: 190px; } .s3 { width: 128px; } .puxa { margin-left: auto; }
       .j { width: 46px; height: 49px; border: 0; background: none; color: var(--texto-2); display: grid; place-items: center; &:hover { background: rgb(255 255 255 / .08); color: var(--titulo); } &:active { background: rgb(255 255 255 / .04); } &.x { margin-left: -8px; &:hover { background: #c4453f; color: #fff; } } } .j + .j { margin-left: -8px; } }
     .logo { width: 200px; padding-left: 20px; f-icone { display: none; } }
     .conta { display: flex; align-items: center; gap: 14px; margin-left: 8px; color: var(--fraco); font-size: 13px; white-space: nowrap; min-width: 0; b { font-size: 15px; color: var(--titulo); } }
     @container (max-width: 1120px) { .mais1 { display: none; } .s1 { width: 170px !important; } .s2 { width: 150px !important; } .logo f-logo { display: none; } .logo f-icone { display: inline-block; } .logo { width: auto; padding-right: 8px; } }
-    .gira { width: 13px; height: 13px; flex: none; border: 2px solid var(--ouro); border-right-color: transparent; border-radius: 50%; animation: gira .9s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
+    .gira { color: var(--ouro); } .trabalha { position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; z-index: 5; background: none; pointer-events: none; }
     nav { display: flex; flex-direction: column; background: var(--menu); border-right: 1px solid var(--linha); min-height: 0;
       .rola { overflow: auto; flex: 1; padding: 6px 8px 8px; }
       p { padding: 12px 11px 4px; color: var(--apagado); font-size: 12px; white-space: nowrap; }

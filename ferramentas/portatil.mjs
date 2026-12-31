@@ -10,7 +10,7 @@ const arte = readdirSync('entrega/win-unpacked/resources', { recursive: true }).
 if (readFileSync('entrega/win-unpacked/resources/app.asar').includes('http://127.0.0.1')) throw new Error('Este pacote foi montado para teste (FORJA_GITHUB_TESTE). Rode npm run build.');
 rmSync(alvo, { recursive: true, force: true }); rmSync(zip, { force: true });
 cpSync('entrega/win-unpacked', alvo, { recursive: true });
-writeFileSync(alvo + '/portatil.txt', 'Com este arquivo aqui, builds e ajustes ficam na pasta "usuario", ao lado do programa.\r\n');
+writeFileSync(alvo + '/portatil.txt', 'Este arquivo diz que a Forja e a versao portatil. Nao apague.\r\nPersonagens e ajustes ficam em %APPDATA%\\Forja PoE2. Para guardar tudo aqui ao lado, crie um arquivo vazio chamado dados-aqui.txt.\r\n');
 const r = spawnSync(process.env.SystemRoot + '\\System32\\tar.exe', ['-a', '-c', '-f', zip, '-C', 'entrega', `ForjaPoE2-${v}`], { stdio: 'inherit' });
 if (r.status) throw new Error('não consegui compactar');
 console.log(zip, (statSync(zip).size / 1048576).toFixed(1), 'MB');

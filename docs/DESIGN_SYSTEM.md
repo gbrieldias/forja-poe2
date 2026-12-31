@@ -31,7 +31,20 @@ Source Sans 3, com Segoe UI e as letras do Windows para coreano, japonês, chin�
 
 ## Movimento
 
-De 100 a 180 ms, só como resposta ao que a pessoa fez, e nenhum com Animações desligadas ou quando o Windows pede menos movimento.
+De 100 a 180 ms, só como resposta ao que a pessoa fez, e nenhum com Animações desligadas ou quando o Windows pede menos movimento. A exceção é o andamento de um trabalho.
+
+## Andamento e estados
+
+- `f-barra`: trabalho com começo e fim. A porcentagem só aparece com `feito`, uma contagem de verdade; sem ela, a barra corre sem número. Nenhuma porcentagem é estimada.
+- `.correndo`: linha indeterminada. No alto da janela, `loja.trabalhando()` a mostra enquanto algo que a pessoa pediu está em curso.
+- `.gira` dentro do botão que está trabalhando; `.vulto` no lugar do que ainda vem.
+- `.espera`: o aviso só aparece depois de 250 ms, para o que é instantâneo não piscar.
+- Dado velho continua na tela enquanto o novo não chega. Erro diz o que fazer e tem "Tentar de novo"; o detalhe técnico vai para o diário.
+- `f-cotacao`: a hora da cotação, com ponto verde (boa) ou amarelo (mais de três horas). `f-preco`: a moeda cobrada em destaque e, abaixo, "≈" o valor em outra.
+
+## Dica ao passar o mouse
+
+Basta `title`: `f-dica` mostra o texto no visual do programa, depois de 380 ms, também pelo teclado, sem sair da janela. Uma ou duas frases. Aviso essencial não vai em dica: fica à vista.
 
 ## Peças
 

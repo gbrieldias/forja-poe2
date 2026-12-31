@@ -114,7 +114,7 @@ const PAPEL: Record<Papel, [string, string]> = {
 @Component({
   selector: 'f-detalhes-analise', changeDetection: OnPush, imports: [ColOrdem, NumPipe, PctPipe],
   template: `@let x = a(); <header><h2>Detalhes da análise</h2></header>
-    <dl class="par"><dt>Habilidade da conta</dt><dd>{{ $any(loja.skill())?.pt || (x.antes.dps > 0 ? 'Ataque básico' : 'nenhuma') }}</dd><dt>Contra</dt><dd>{{ loja.cenario() }}</dd><dt>Atributos possíveis testados</dt><dd>{{ x.mods.length | num }}</dd><dt>Contas do Path of Building</dt><dd>{{ x.contas | num }} em {{ x.ms / 1000 | num: 1 }} s</dd>
+    <dl class="par"><dt>Habilidade da conta</dt><dd>{{ $any(loja.skill())?.pt || (x.antes.dps > 0 ? 'Ataque básico' : 'nenhuma') }}</dd><dt>Contra</dt><dd>{{ loja.cenario() }}</dd><dt>Atributos possíveis testados</dt><dd>{{ x.mods.length | num }}</dd><dt>Contas feitas</dt><dd>{{ x.contas | num }} em {{ x.ms / 1000 | num: 1 }} s</dd>
       <dt>Peças calculadas neste espaço</dt><dd>{{ calculadas() }}</dd>@if (x.prova; as p) { <dt title="Correlação entre a soma de pontos que o site usa e o ganho calculado, em raras sorteadas. 1 seria acompanhar sempre">Os pontos acompanham a conta</dt><dd>{{ p.r | num: 2 }} de 1, em {{ p.n }} raras sorteadas</dd> }</dl>
     <h3>Atributos medidos</h3>
     <p class="aux">Valor do meio do melhor tier no nível {{ x.nivel }}, numa {{ x.basePt }} sem a peça de hoje. "Sozinho" é na peça lisa; "Com os outros", na peça já montada. A diferença mostra o retorno que cai ou a combinação que se multiplica.</p>

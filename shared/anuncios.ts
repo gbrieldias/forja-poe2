@@ -1,17 +1,15 @@
 // Os anúncios que a pessoa trouxe do site oficial: quanto valem numa moeda só, quais aparecem, em que ordem, e o valor estimado do item.
 // A estimativa (um preço por vendedor, sem isca, faixa dos mais baratos) vem de price-estimate.ts do Guia do Exilado, commit 305b480, MIT (THIRD_PARTY_NOTICES.md).
 // Nada aqui olha para a build: preço de mercado e ganho na build são duas respostas diferentes.
+import { COTACAO_VELHA, converte } from './economia';
 import type { Anuncio, Cotacao, FiltroAnuncios, MoedaRef, Vigia } from './tipos';
 
-/** Cotação de mais de um dia não converte em silêncio: a tela avisa. */
-export const COTACAO_VELHA = 24 * 3_600_000;
+/** Cotação velha não converte em silêncio: a tela avisa. */
 export const cotacaoVelha = (c: Cotacao | null, agora = Date.now()): boolean => !c || agora - c.quando > COTACAO_VELHA;
 
 /** Quanto dá em Divine Orb. Nulo sem cotação: moeda desconhecida nunca ganha um valor inventado. */
 export function emDivine(v: number, moeda: string, porDivine: Record<string, number>): number | null {
-  if (moeda === 'divine') return v;
-  const t = porDivine[moeda];
-  return t > 0 ? v / t : null;
+  return converte(v, moeda, 'divine', porDivine);
 }
 /** O valor na moeda que a pessoa prefere. "auto": em Divine a partir de 1, e em Exalted abaixo disso, como o jogo costuma falar. */
 export function naMoeda(divine: number, ref: MoedaRef, porDivine: Record<string, number>): { v: number; n: 'divine' | 'exalted' | 'chaos' } {

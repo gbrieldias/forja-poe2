@@ -20,18 +20,20 @@ A Forja não tem conta, servidor, anúncio nem telemetria. Nada do que você faz
 
 Ao lado de um arquivo pode haver uma cópia `.bak`, da gravação anterior, ou `.estragado`, de quando ele não pôde ser lido.
 
-Na versão portátil, tudo fica na pasta `usuario`. Na instalada, em `%APPDATA%\Forja PoE2`. Desinstalar não apaga essa pasta; apague à mão se quiser.
+Personagens, builds, ajustes, histórico e as cópias de segurança ficam em `%APPDATA%\Forja PoE2`. Imagens, trocas de moeda, diário e a entrada no site ficam em `%LOCALAPPDATA%\Forja PoE2`. Vale para a versão portátil e a instalada. Desinstalar não apaga essas pastas; apague à mão se quiser. Até a 0.28.1, a portátil guardava tudo na pasta `usuario`, ao lado do programa: a Forja copia para o lugar novo e não apaga a antiga. Quem quer tudo ao lado do programa cria ali um arquivo vazio chamado `dados-aqui.txt`.
+
+O arquivo de "Exportar personagens" (`.forja`) leva só builds, peças, objetivos e filtros. Não leva ajustes, histórico, entrada no site nem caminho de pasta.
 
 ## O que sai do seu PC
 
 | Para onde | O que vai | Quando |
 |---|---|---|
-| web.poecdn.com (GGG) | a hora pedida, nada seu | ao apertar Atualizar agora em Currency |
+| web.poecdn.com (GGG) | a hora pedida, nada seu | ao abrir, de hora em hora com o programa aberto, e ao clicar para atualizar a cotação |
 | poe.ninja | o endereço do personagem, se a build veio de lá | ao atualizar a build e, com a atualização automática ligada, quando o jogo vem para a frente, no máximo a cada 10 minutos |
 | Mobalytics, Maxroll, pobb.in, pastebin, poe2db | o endereço que você colou | ao importar |
 | RePoE e poe2db | o endereço da imagem | quando um item aparece na tela; desliga em Ajustes |
 | GitHub, repositório do Path of Building | o endereço das imagens da árvore | na primeira vez que a árvore passiva abre; desliga em Ajustes |
-| GitHub, repositório da Forja | o endereço da lista de preços, que diz a liga | ao ver preços, no máximo a cada meia hora por lista, e ao apertar Atualizar |
+| GitHub, repositório da Forja | o endereço da lista de preços, que diz a liga | ao ver preços de únicos, no máximo a cada meia hora por lista, e ao apertar Atualizar |
 | GitHub, repositório da Forja | o endereço dos arquivos de regras de mapa | 15 segundos depois de abrir e a cada 6 horas |
 | GitHub | nada além do pedido da versão mais nova e, se você mandar atualizar, do arquivo | ao abrir e a cada 10 minutos; desliga em Ajustes |
 | pathofexile.com, pathofexile2.com, Steam | a pesquisa que você mandou fazer e o que você fizer na janela do mercado | quando você clica para pesquisar ou entra na conta |
@@ -54,4 +56,4 @@ Esses sites veem o seu endereço de internet, como em qualquer visita. A página
 
 ## Apagar tudo
 
-Feche o programa e apague a pasta `usuario` ou `%APPDATA%\Forja PoE2`.
+Feche o programa e apague `%APPDATA%\Forja PoE2`, `%LOCALAPPDATA%\Forja PoE2` e, se existir, a pasta `usuario` ao lado do programa.

@@ -67,6 +67,27 @@ test('sem preços de partida nem liga escolhida, vale a liga mais movimentada', 
   base(null); enche(); horas.set(FIM - 3600, [troca(DIV, 1, EX, 9, 'Standard'), troca(DIV, 1, CH, 9, 'Standard'), ...(horas.get(FIM - 3600) as object[])]);
   const m = nova(''); assert.deepEqual(m.estado().itens, []); await m.atualiza(); assert.equal(m.estado().liga, LIGA); assert.equal(m.estado().itens.length, 4);
 });
+test('trocar de liga não baixa nada: cada uma usa só as próprias trocas', async () => {
+  enche(); horas.set(FIM - 3600, [...(horas.get(FIM - 3600) as object[]), troca(DIV, 10, EX, 900, 'Standard'), troca(DIV, 10, CH, 500, 'Standard')]);
+  let liga = LIGA, avisos = 0;
+  const m = new Moedas(path.join(pasta, 'dados'), path.join(pasta, 'u'), () => liga, () => undefined, () => agora, () => { avisos++; });
+  await m.atualiza(); const n = pedidos.length; assert.ok(avisos >= 1);
+  liga = 'Standard'; m.troca(); assert.deepEqual([m.estado().liga, m.estado().exalted, m.estado().chaos], ['Standard', 90, 50]); assert.equal(m.preco('Catalyst'), null);
+  liga = LIGA; m.troca(); assert.equal(m.estado().exalted, 320); assert.equal(pedidos.length, n); assert.ok(m.ligas().includes('Standard'));
+});
+test('garante: espera só a hora mais nova, não repete com ela aqui e baixa só a que falta quando a próxima fecha', async () => {
+  enche(); const m = nova(); await m.garante(); assert.equal(m.estado().quando, FIM * 1000); await m.garante(true); assert.equal(pedidos.length, 10);
+  await m.garante(); assert.equal(pedidos.length, 10);
+  agora = (FIM + 3600 + 60) * 1000; await m.garante(true); assert.equal(pedidos.length, 10, 'a hora acabou de fechar: o arquivo ainda não saiu');
+  horas.set(FIM, [troca(DIV, 1000, EX, 350_000), troca(DIV, 1000, CH, 21_000)]); agora = (FIM + 3600 + 200) * 1000; pedidos = []; await m.garante(true);
+  // a hora nova, e a da semana anterior que entrou no lugar da que saiu
+  assert.deepEqual(pedidos, [FIM, FIM - 604800]); assert.deepEqual([m.estado().exalted, m.estado().chaos], [350, 21]);
+});
+test('garante nunca falha: sem internet fica o último preço bom, e ele não insiste a cada chamada', async () => {
+  enche(); await nova().atualiza(); agora = (FIM + 3 * 3600 + 200) * 1000; let n = 0;
+  globalThis.fetch = (async () => { n++; throw new TypeError('fetch failed'); }) as typeof fetch;
+  const m = nova(); await m.garante(true); const uma = n; await m.garante(true); assert.equal(n, uma); assert.equal(m.estado().exalted, 320); assert.equal(m.estado().quando, FIM * 1000); assert.match(m.estado().erro, /não respondeu/);
+});
 test('favoritas ficam gravadas e o pedido é conferido', () => {
   const m = nova(); m.favorita('Catalyst', true); m.favorita('Divine Orb', true); m.favorita('Catalyst', false);
   assert.deepEqual(nova().estado().favoritas, ['Divine Orb']); assert.deepEqual(m.efeito('Catalyst'), [['', ['Faz algo']]]);

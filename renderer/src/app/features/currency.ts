@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import type { EstadoMoedas, PrecoMoeda } from '../../../../shared/tipos';
 import { PctPipe, QuandoPipe, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { Arte, Moeda } from '../shared/arte';
+import { Barra } from '../shared/barra';
+import { CotacaoTela } from '../shared/cotacao';
 import { Icone } from '../shared/icone';
 import { ColOrdem, Ordem } from '../shared/tabela';
 import { fino } from './preco-partes';
@@ -16,11 +18,12 @@ const ONDE: Record<string, string> = { helmet: 'Capacete', gloves: 'Luvas', boot
 const POUCO = 1;
 
 @Component({
-  selector: 'f-currency', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Moeda, Icone, ColOrdem, PctPipe, QuandoPipe, Unicos],
+  selector: 'f-currency', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Barra, CotacaoTela, Moeda, Icone, ColOrdem, PctPipe, QuandoPipe, Unicos],
   template: `<div class="pag"><div class="topo"><div><h1>Currency</h1>@if (aba() === 'moedas' && e()?.liga) { <p>Liga {{ e()!.liga }}</p> }</div>
       @if (aba() === 'moedas') { @if (e()?.exalted) { <span class="chip num" title="Quanto vale 1 Divine Orb"><f-moeda n="divine" [v]="1" [so]="true" /> = <f-moeda n="exalted" [v]="fino(e()!.exalted)" [so]="true" /> = <f-moeda n="chaos" [v]="fino(e()!.chaos)" [so]="true" /></span> }
-      <button class="bt prim" [disabled]="indo()" (click)="atualiza()"><f-icone n="renova" [t]="14" />{{ indo() ? 'Baixando' + (passo() ? ' ' + (passo()!.feitas + 1) + ' de ' + passo()!.total : '') : 'Atualizar agora' }}</button> }</div>
+      <f-cotacao /><button class="bt" [disabled]="indo()" (click)="atualiza()">@if (indo()) { <i class="gira"></i> } @else { <f-icone n="renova" [t]="14" /> }{{ indo() ? 'Consultando o mercado' : 'Atualizar agora' }}</button> }</div>
     <nav class="abas" role="tablist" aria-label="O que ver">@for (a of abas; track a[0]) { <button role="tab" [attr.aria-selected]="aba() === a[0]" (click)="aba.set(a[0])">{{ a[1] }}</button> }</nav>
+    @if (aba() === 'moedas' && passo(); as x) { <f-barra [ativo]="true" [feito]="x.feitas / x.total" [texto]="'Consultando o mercado: hora ' + (x.feitas + 1) + ' de ' + x.total + '.'" /> }
     @if (aba() === 'unicos') { <f-unicos /> } @else if (e(); as m) {
       @if (m.itens.length) {
         <div class="grupos" role="group" aria-label="Grupo">@for (g of grupos(); track g.id) { <button class="bt" [attr.aria-pressed]="!busca() && grupo() === g.id" (click)="abre(g.id, q)">{{ g.nome }} <span class="aux num">{{ g.n }}</span></button> }</div>
@@ -40,8 +43,8 @@ const POUCO = 1;
             @if (efeito().length) { <div class="copia faz"><h3>O que faz</h3>@for (f of efeito(); track $index) { <div>@if (f[0]) { <span class="aux">{{ onde(f[0]) }}</span> }@for (l of f[1]; track $index) { <p>{{ l }}</p> }</div> }</div> }
             <p class="aux num">{{ p.oficial ? 'Trocas oficiais até' : 'Média do poe.ninja,' }} {{ p.quando | quando }}</p></aside> }
         </div>
-        <p class="aux num">@if (oficial()) { Trocas oficiais até {{ m.quando | quando }}. A GGG publica uma lista por hora; item sem troca nas últimas horas fica com o preço anterior. } @else { Médias do poe.ninja, {{ m.quando | quando }}. Atualizar agora busca as trocas das últimas horas, publicadas pela GGG. }</p>
-      } @else { <section class="quadro vazio"><p>Ainda não há preços{{ m.liga ? ' da liga ' + m.liga : '' }}. Clique em Atualizar agora: a Forja baixa as trocas das últimas horas, publicadas pela GGG.</p></section> }
+        <p class="aux num">@if (oficial()) { Trocas oficiais até {{ m.quando | quando }}, atualizadas sozinhas de hora em hora. Item sem troca nas últimas horas fica com o preço anterior. } @else { Médias do poe.ninja, {{ m.quando | quando }}. Atualizar agora busca as trocas das últimas horas, publicadas pela GGG. }</p>
+      } @else { <section class="quadro vazio">@if (esperando()) { <p role="status">Consultando o mercado: as trocas das últimas horas{{ m.liga ? ' na liga ' + m.liga : '' }}.</p><i class="correndo" style="width: 240px"></i> } @else { <p>{{ m.erro || 'Ainda não há preços' + (m.liga ? ' da liga ' + m.liga : '') + '.' }}</p><button class="bt" (click)="atualiza()">Tentar de novo</button> }</section> }
     }</div>`,
   styles: `.grupos { display: flex; flex-wrap: wrap; gap: 6px; .bt { padding-inline: 10px; min-height: 28px; } }
     .duas { display: grid; gap: 12px; align-items: start; grid-template-columns: minmax(0, 1fr); } .duas > aside { order: -1; } @container (min-width: 860px) { .duas.com { grid-template-columns: minmax(0, 1fr) 320px; } .duas > aside { order: 0; position: sticky; top: 14px; } }
@@ -75,9 +78,14 @@ export class Currency {
     return this.ordem.poe(q ? l.filter((p) => p.nome.toLowerCase().includes(q) || this.nomeGrupo(p).toLowerCase().includes(q)) : g === 'todos' ? l : l.filter((p) => (g === 'favoritas' ? f.has(p.nome) : p.grupo === g)));
   });
   constructor() {
-    inject(DestroyRef).onDestroy(window.forja.ouve('moedas', (p) => this.passo.set(p)));
-    void this.carrega();
+    inject(DestroyRef).onDestroy(window.forja.ouve('moedas', (p) => this.passo.set(p && p.feitas < p.total ? p : null)));
+    // a cotação se renova sozinha: quando ela muda, a lista acompanha, sem sumir enquanto a nova não chega
+    effect(() => { void this.loja.e().mercado; untracked(() => void this.carrega()); });
+    void this.loja.pede('mercado.atualiza', null).catch(() => undefined).finally(() => { this.abriu.set(true); void this.carrega(); });
   }
+  /** a consulta que começa ao abrir a tela já terminou, com ou sem preço */
+  private readonly abriu = signal(false);
+  protected readonly esperando = computed(() => !this.abriu() || this.indo());
   private async carrega(): Promise<void> { const v = await this.loja.tenta('moedas.estado', null); if (v) this.e.set(v); }
   protected nomeGrupo(p: PrecoMoeda): string { return NOME_GRUPO.get(p.grupo) ?? p.grupo; }
   protected onde(s: string): string { return ONDE[s] ?? s[0].toUpperCase() + s.slice(1); }
@@ -101,6 +109,6 @@ export class Currency {
   protected async atualiza(): Promise<void> {
     if (this.indo()) return;
     this.indo.set(true); this.passo.set(null);
-    try { if (await this.loja.tenta('moedas.atualiza', null, '', (r) => r.texto)) await this.carrega(); } finally { this.indo.set(false); }
+    try { if (await this.loja.tenta('moedas.atualiza', null, '', (r) => r.texto)) await this.carrega(); } finally { this.indo.set(false); this.passo.set(null); }
   }
 }

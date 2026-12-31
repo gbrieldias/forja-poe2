@@ -14,7 +14,7 @@ Versão 0.28.1, árvore 1_0, sem modificação, em `dados/pob`. A versão aparec
 - Guia do Maxroll e do Mobalytics: a operação `montar` escreve a fase como uma build do Path of Building. O Maxroll traz base, valores, runas, nível das gemas, joias e atributos; o Mobalytics, menos: níveis e valores que faltam são estimados e avisados. A fase do Maxroll só é montada quando alguém pede. O que não é reconhecido vira aviso, nunca some calado. Conferido com 8 guias públicos do Maxroll, 63 fases.
 - Passiva que não se liga à árvore de agora fica de fora, com aviso: acontece com guia de versão anterior do jogo.
 
-## A aba Mercado
+## A aba Upgrader
 
 Roda o Trader original num segundo processo, com o Path of Building sem nenhum acréscimo da Forja. O que é usado de cada arquivo, os testes e as diferenças estão em POB_TRADE_PARITY.md.
 
@@ -29,4 +29,4 @@ Roda o Trader original num segundo processo, com o Path of Building sem nenhum a
 
 A ideia de medir cada atributo e pesquisar por soma é a do Trade Query do Path of Building (`TradeQueryGenerator.lua`): ele mede tudo sobre uma peça vazia da mesma base, usa a diferença como peso e recalcula os resultados. A Forja mede também com a peça montada, olha outras bases, corrige os pesos pelas raras do topo e exige o que a build perderia. A diferença maior: ele busca os anúncios pela API do site, com a conta da pessoa, e a Forja não (API_GGG.md).
 
-O que não é do Path of Building: cotações (poe.ninja), o nome do veredito (régua em Ajustes) e a ordem de "O que fazer primeiro" (regra da Forja, em `shared/diferencas.ts`).
+O que não é do Path of Building: cotações (API_GGG.md), o nome do veredito (régua em Ajustes) e a ordem de "O que fazer primeiro" (regra da Forja, em `shared/diferencas.ts`).

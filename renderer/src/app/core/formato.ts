@@ -15,9 +15,14 @@ export const inteiro = (v: string): number => Number(v.trim().replace(/[.,]\d{1,
 /** Tamanho automático: o mesmo desenho num monitor grande sem ampliação do Windows ficaria miúdo. */
 export const escalaTela = (largura: number): number => (largura >= 3400 ? 1.5 : largura >= 2400 ? 1.15 : largura < 980 ? Math.max(0.6, largura / 980) : 1);
 
+/** Valor pequeno precisa de mais casas para não virar zero. */
+export const fino = (v: number): string => (Number.isFinite(v) ? new Intl.NumberFormat('pt-BR', v >= 100 ? { maximumFractionDigits: 0 } : { maximumSignificantDigits: 3 }).format(v) : 'sem dado');
+export const quando = (t: number): string => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+export const hora = (t: number): string => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
 @Pipe({ name: 'num' }) export class NumPipe implements PipeTransform { transform = num; }
 @Pipe({ name: 'sinal' }) export class SinalPipe implements PipeTransform { transform = sinal; }
 @Pipe({ name: 'pct' }) export class PctPipe implements PipeTransform { transform = pct; }
 @Pipe({ name: 'quando' }) export class QuandoPipe implements PipeTransform {
-  transform(t: number): string { return new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+  transform = quando;
 }

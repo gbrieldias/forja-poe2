@@ -24,5 +24,7 @@ if (precos) for (const [t, a, b, c, d] of linhas(precos)) {
   else if (t === 'G') { grupo = a; quando = hora(b); }
   else if (t === 'I') p.itens.push({ nome: a, grupo, divine: +b, volume: +c || 0, semana: d ? +d : null, quando, oficial: false });
 }
-writeFileSync('dados/moedas.json', JSON.stringify({ ids, efeitos, precos: p }));
+// como o site oficial chama as moedas num anúncio: não muda com a lista de códigos
+const { siglas } = JSON.parse(readFileSync('dados/moedas.json', 'utf8'));
+writeFileSync('dados/moedas.json', JSON.stringify({ ids, efeitos, precos: p, siglas }));
 console.log(Object.keys(ids).length, 'códigos,', Object.keys(efeitos).length, 'textos,', p?.itens.length ?? 0, 'preços');

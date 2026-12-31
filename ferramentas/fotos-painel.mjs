@@ -11,7 +11,7 @@ try {
   await p.ate('!!document.querySelector("main *")');
   await p.tamanho(+l, +a);
   const abas = await p.js('[...document.querySelectorAll("[role=tab]")].length');
-  for (let i = 0; i < abas; i++) { await p.js(`document.querySelectorAll("[role=tab]")[${i}].click()`); await espera(500); await p.foto(`${pasta}/painel-${i}.png`); }
+  for (let i = 0; i < abas; i++) { await p.js(`document.querySelectorAll("[role=tab]")[${i}]?.click()`); await espera(500); await p.foto(`${pasta}/painel-${i}.png`); }
   await j.pede('ajustes.muda', { modoPainel: 'compacto' }); await espera(500); await p.tamanho(380, 420); await p.foto(`${pasta}/painel-compacto.png`);
   await j.pede('ajustes.muda', { modoPainel: 'completo' });
   await j.pede('painel.fecha');

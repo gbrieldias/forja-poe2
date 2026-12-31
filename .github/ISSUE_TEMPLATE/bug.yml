@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Antes de enviar, apague da imagem e do texto nome de conta, de personagem e conversa do jogo. Nunca envie senha, cookie nem a pasta `usuario`.
+      value: Antes de enviar, apague da imagem e do texto nome de conta, de personagem e conversa do jogo. Nunca envie senha, cookie nem a pasta de dados da Forja.
   - type: input
     id: versao
     attributes: { label: Versão da Forja, description: Aparece no pé do menu, placeholder: 0.4.0 }

@@ -50,7 +50,7 @@ import { Troca } from '../shared/troca';
                 <ul>@for (x of r.bom; track $index) { <li class="sim">{{ x }}</li> }@for (x of r.ruim; track $index) { <li class="nao">{{ x }}</li> } @empty { @if (!r.bom.length) { <li>Nenhum número do seu objetivo muda.</li> } }</ul></details> }
               <button class="bt prim largo" [disabled]="!!loja.ocupado()" [title]="k.media ? 'Abre o mercado oficial com este item à venda' : 'Abre o mercado oficial só com esta peça, para você comprar'" (click)="noSite(k)"><f-icone n="lupa" [t]="15" />Ver esta peça no mercado</button>
               <div class="acoes"><button class="bt" [attr.aria-expanded]="detalhe()" (click)="abreDetalhe(ficha)">{{ detalhe() ? 'Esconder detalhes' : 'Ver detalhes' }}</button><button class="bt" (click)="usa(k)">Usar na build</button></div>
-              <div class="fila pe"><button class="leve" (click)="loja.tenta('historico.guarda', { raw: k.c.raw, slot: k.slot, preco: k.c.preco }, '', guardou)">Guardar</button><button class="leve" title="Copia o item para colar no Path of Building" (click)="copia(k)">Copiar</button>@if (!k.media) { @if (m.pesquisa(); as p) { <button class="leve" title="Abre de novo a pesquisa em que este anúncio apareceu, com todas as peças" (click)="m.abre(p, 'site')">Todos os anúncios</button> }<button class="leve" title="Tira esta peça da lista" (click)="loja.tenta('melhora.tira', { id: k.id })">Tirar</button> }</div>
+              <div class="fila pe"><button class="leve" (click)="loja.tenta('historico.guarda', { raw: k.c.raw, slot: k.slot, preco: k.c.preco }, '', guardou)">Guardar</button><button class="leve" title="Copia o texto do item" (click)="copia(k)">Copiar</button>@if (!k.media) { @if (m.pesquisa(); as p) { <button class="leve" title="Abre de novo a pesquisa em que este anúncio apareceu, com todas as peças" (click)="m.abre(p, 'site')">Todos os anúncios</button> }<button class="leve" title="Tira esta peça da lista" (click)="loja.tenta('melhora.tira', { id: k.id })">Tirar</button> }</div>
             </f-troca></section>
         }
       </div>
@@ -120,7 +120,7 @@ export class Resultados {
   }
   protected limpa(): void { void this.loja.tenta('melhora.tira', { id: null }); }
   protected usa(k: Cand): void { void this.loja.tenta('build.veste', { slot: k.slot, raw: k.c.raw }, '', () => `${k.c.item.nomePt} entrou na build. Dá para desfazer em Builds salvas.`); }
-  protected copia(k: Cand): void { void this.loja.copia(k.c.raw, 'Copiada. Dá para colar no Path of Building.'); }
+  protected copia(k: Cand): void { void this.loja.copia(k.c.raw, 'Texto do item copiado.'); }
   protected async noSite(k: Cand): Promise<void> {
     if (!k.media) { await this.loja.tenta('mercado.peca', { raw: k.c.raw, para: 'melhorar', slot: k.slot }, 'Abrindo esta peça no mercado'); return; }
     const r = await this.loja.tenta('preco.link', { filtro: { props: [], linhas: [], categoria: null, base: k.c.item.base, raridade: 'unique', nome: k.c.item.nome, numeros: [], identificado: '', corrupted: 'nao', mirrored: '', sanctified: '', venda: 'securable', moeda: '', desde: '' } });
