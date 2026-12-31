@@ -162,6 +162,11 @@ test('cada prefixo ou sufixo a mais entra no mesmo grupo: a pesquisa não cresce
   // com filtros demais, só o primeiro tipo de cada um, e sem grupo
   assert.deepEqual(leLink(parecidos('S', { ...FILTRO, linhas: Array.from({ length: 8 }, (_, i) => linha(i + 1)) })).stats.map((g) => [g.type, g.filters.length]), [['and', 8]]);
 });
+test('mínimo e máximo gastam mais do limite do site do que só o mínimo', () => {
+  const linhas = (max: number | null) => Array.from({ length: 7 }, (_, i) => ({ ids: ['explicit', 'fractured', 'desecrated', 'crafted'].map((x) => `${x}.stat_${i}`), min: 1, max }));
+  assert.equal(leLink(parecidos('S', { ...FILTRO, linhas: linhas(null) })).stats[1].filters.length, 28);
+  assert.deepEqual(leLink(parecidos('S', { ...FILTRO, linhas: linhas(9) })).stats.map((g) => [g.type, g.filters.length]), [['and', 7]]);
+});
 test('linhas do item viram atributos do site, com a origem que o jogo escreve', () => {
   const l = (t: string, k: 'explicito' | 'runa' = 'explicito') => ({ t, pt: t, k });
   const r = linhasDeBusca([l('36% increased Physical Damage', 'runa'), l('46% increased Physical Damage'), l('Adds 45 to 77 Cold Damage'), l('Leeches 5.56% of Physical Damage as Mana'), l('Frase que não existe 3')], [], '36% increased Physical Damage (rune)\n46(40-49)% increased Physical Damage\nLeeches 5.56(5-5.9)% of Physical Damage as Mana (desecrated)');
@@ -378,15 +383,19 @@ test('a pesquisa de uma peça só pede a base e os valores dela, e aceita uma li
   const p = { nome: 'Brood Nails', base: 'Stocky Mitts', rar: 'RARE', ilvl: 70, corrompido: false }, l = [24, 16, 9, 120, -30].map((valor, i) => ({ ids: [`explicit.stat_${i}`, `rune.stat_${i}`], valor }));
   const q = leLink(soEsta('S', p, l)) as ReturnType<typeof leLink> & { type: string; name?: string }, g = q.stats[1] as { type: string; value: { min: number }; filters: { id: string; value: { min: number; max: number } }[] };
   assert.equal(q.type, 'Stocky Mitts'); assert.equal(q.name, undefined);
-  assert.equal(g.type, 'count'); assert.equal(g.value.min, 4); assert.equal(g.filters.length, 10);
+  assert.equal(g.type, 'count'); assert.equal(g.value.min, 4); assert.equal(g.filters.length, 5, 'só os tipos em que a linha pode estar');
   // número pequeno só combina com ele mesmo; o negativo continua com o menor primeiro
-  const de = (i: number) => g.filters[i * 2].value;
+  const de = (i: number) => g.filters[i].value;
   assert.ok(de(0).min > 23 && de(0).min < 24 && de(0).max > 24 && de(0).max < 25);
   assert.ok(de(4).min < -30 && de(4).max > -30);
   assert.deepEqual(q.filters.misc_filters.filters.corrupted, { option: 'false' }); assert.equal(q.filters.type_filters.filters.ilvl, undefined);
   // com poucas linhas todas valem, e o nível do item ajuda; com linhas demais, o site recusaria
   const poucas = leLink(soEsta('S', p, l.slice(0, 2)));
   assert.equal(poucas.stats[1].value!.min, 2); assert.deepEqual(poucas.filters.type_filters.filters.ilvl, { min: 70, max: 70 });
-  assert.ok(leLink(soEsta('S', p, Array.from({ length: 20 }, (_, i) => ({ ids: ['a', 'b', 'c'].map((x) => `${x}.stat_${i}`), valor: 5 })))).stats[1].filters.length <= 30);
+  // peça cheia de atributos: a pesquisa com 30 filtros de mínimo e máximo foi recusada pelo site
+  const cheia = leLink(soEsta('S', p, Array.from({ length: 12 }, (_, i) => ({ ids: ['explicit', 'fractured', 'desecrated', 'crafted', 'rune', 'implicit', 'enchant'].map((x) => `${x}.stat_${i}`), valor: 5 })))).stats[1];
+  assert.deepEqual([cheia.filters.length, cheia.value!.min], [18, 4]);
+  // a linha que só existe como implícito continua podendo ser pedida
+  assert.equal(leLink(soEsta('S', p, [{ ids: ['implicit.stat_1'], valor: 5 }])).stats[1].filters.length, 1);
   assert.equal(leLink(soEsta('S', p, [])).stats.length, 1);
 });

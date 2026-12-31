@@ -668,12 +668,12 @@ fn no_nome(l: &str, bases: &Parecidos, igual: f32) -> Option<(String, String)> {
     let p: Vec<&str> = l.split_whitespace().collect();
     (1..=p.len().min(4)).rev().find_map(|n| p.windows(n).find_map(|w| bases.acha(&w.join(" "), igual).map(|b| (w.join(" "), b.nome.to_string()))))
 }
-/// Linha do site sem os enfeites dele: tier na ponta, faixa entre colchetes, "(implicit)". Vazia quando era só enfeite.
+/// Linha do site sem os enfeites dele: tier na ponta, faixa entre colchetes, "(implicit)". Vazia quando era só enfeite ou uma soma que o site escreve no fim da peça ("+45% total to Cold Resistance"), que não é atributo dela.
 fn limpa(l: &str) -> String {
     let l = ENFEITE.replace_all(l, "");
     let l = PONTA.replace(l.trim(), "");
     let l = l.trim();
-    if TIER.is_match(l) { String::new() } else { l.to_string() }
+    if TIER.is_match(l) || SOMADA.is_match(l) { String::new() } else { l.to_string() }
 }
 fn quantia(t: &str) -> Option<f64> {
     t.replace(',', "").parse().ok().filter(|v: &f64| *v > 0.0)
@@ -963,6 +963,7 @@ const FICHA: [&str; 14] =
 // Só um número e mais nada: "497", "75% (88%)", "0/100". Hora de conversa e texto com número no meio não servem.
 re!(ENFEITE, r"\s*[\[［][^\]］]*[\]］]|\s*\((?:augmented|unmet|implicit|rune|enchant|fractured|crafted|desecrated)\)");
 re!(TIER, r"^(?:[PSRT]\d{1,2}\s*)+$");
+re!(SOMADA, r"^\+?\d[\d.,]*%? total (?:to |maximum |increased maximum |Elemental Resistance|Resistance)");
 re!(PONTA, r"^[PSRT]\d{1,2}\s+|\s+[PSRT]\d{1,2}$");
 re!(MOEDA_LINHA, r"(?i)^(?:(\d[\d.,]*)\s*[x×]?\s*)?((?:[a-z][a-z']* )*(?:orbs?(?: of [a-z]+)?|mirrors? of kalandra|scrolls? of wisdom))$");
 re!(QUANTIA, r"^(\d[\d.,]*)\s*[x×]?$");

@@ -1680,11 +1680,17 @@ end
 -- Linhas da peça que o site oficial sabe procurar, com o valor de cada uma. Linha que vem de mais de um atributo fica de fora.
 function F.procuraveis(a)
   local it, porLinha, out = item(a.raw), {}, {}
+  -- o mesmo texto pode ser o atributo da peça ou o geral ("# to Armour"), com códigos diferentes no site. Vale o que cai nesta base;
+  -- empate fica com o menor código, para a resposta não mudar de uma abertura para outra
+  local cai = {}
   for _, m in pairs(it.base and itemLib.getAffixPool(it.base) or {}) do
     if #m == 1 and m.tradeHashes then
       local h, q = nil, 0
       for k in pairs(m.tradeHashes) do h, q = string.format("%.0f", k), q + 1 end
-      if q == 1 then porLinha[molde(m[1])] = h end
+      if q == 1 then
+        local t, c = molde(m[1]), it:GetModSpawnWeight(m) > 0
+        if not porLinha[t] or (c and not cai[t]) or (c == cai[t] and tonumber(h) < tonumber(porLinha[t])) then porLinha[t], cai[t] = h, c end
+      end
     end
   end
   for _, l in ipairs(pecaInfo(it).linhas) do

@@ -395,3 +395,9 @@ test('o que trocar primeiro: todos os espaços em uso, a mesma conta para quem p
   const w = (await f.atual('Weapon 1')).raw!; assert.ok(Math.abs((await f.compara({ raw: w, slots: ['Weapon 1'] })).op[0].novo.dps - antes) < 1);
   console.log(k.map((p) => `${p.lugar} ${p.ganho.toFixed(1)}`).join(', '), '| runas', r.runas.length);
 });
+test('o atributo da peça e o geral têm o mesmo texto, e vale o que cai na base', async () => {
+  // o site tem dois códigos para cada frase; com o errado, a pesquisa não acha a peça
+  const ids = async (classe: string, base: string) => { const raw = `Item Class: ${classe}\nRarity: Rare\nPeca Teste\n${base}\n--------\nItem Level: 82\n--------\n+256 to Armour\n34% increased Armour`; return (await f.preco(raw)).linhas.map((l) => l.ids[0]); };
+  assert.deepEqual(await ids('Body Armours', 'Utzaal Cuirass'), ['explicit.stat_3484657501', 'explicit.stat_1062208444']);
+  assert.deepEqual(await ids('Amulets', 'Gold Amulet'), ['explicit.stat_809229260', 'explicit.stat_2866361420']);
+});

@@ -29,7 +29,7 @@ import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
 import { baixa } from '../services/rede';
 import { confere, divideAtributos, perto, valor, type Tres } from '../../../shared/atributos-ficha';
-import { idsDaLinha, junta, linhasDeBusca, semFiltro } from '../trade/atributos';
+import { junta, linhasDeBusca, semFiltro } from '../trade/atributos';
 import { emDivine, estima, marcaDe, novosDaVigia, soma } from '../../../shared/anuncios';
 import { ligaDoLink, parecidos, propsDaPeca, soEsta } from '../trade/busca';
 import { categoria, marca, propsDeMapa } from '../trade/categorias';
@@ -1286,7 +1286,7 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     const p = await this.preco(raw), i = p.item;
     if (!i?.base) throw new Error('A Forja não reconheceu a base desta peça, e sem ela o site não a acha.');
     const fixa = (o: string) => (['rune', 'implicit', 'enchant'].includes(o) ? 1 : 0);
-    return soEsta(this.ligaAtual(), i, [...p.linhas].sort((a, b) => fixa(a.origem) - fixa(b.origem)).map((l) => ({ ids: idsDaLinha(l.id), valor: l.valor })));
+    return soEsta(this.ligaAtual(), i, [...p.linhas].sort((a, b) => fixa(a.origem) - fixa(b.origem)).map((l) => ({ ids: l.ids, valor: l.valor })));
   }
   async precoLink(a: Api['preco.link']['a']): Promise<{ link: string }> {
     const f = a.filtro;
