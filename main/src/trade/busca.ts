@@ -66,12 +66,13 @@ export function parecidos(liga: string, f: FiltroBusca): string {
   if (f.desde) poe('trade_filters', 'indexed', { option: f.desde });
   return link(liga, { status: { option: f.venda }, ...(f.nome ? { name: f.nome } : {}), ...(f.base ? { type: f.base } : {}), stats: [{ type: 'and', filters: e }, ...(juntas ? [{ type: 'count', value: { min: juntas }, filters: ou }] : [])], filters });
 }
-/** Dois por cento para cada lado: cobre o arredondamento dos números grandes, e um número pequeno continua sendo só ele. */
-const rente = (v: number): Faixa => { const d = Math.max(0.01, Math.abs(v) * 0.02); return { min: Math.round((v - d) * 100) / 100, max: Math.round((v + d) * 100) / 100 }; };
+/** Meio por cento para cada lado: até 200, um número inteiro só combina com ele mesmo. */
+const rente = (v: number): Faixa => { const d = Math.max(0.01, Math.abs(v) * 0.005); return { min: Math.round((v - d) * 100) / 100, max: Math.round((v + d) * 100) / 100 }; };
 /**
  * A pesquisa que acha uma peça só. O site não procura item raro pelo nome nem tem endereço para cada anúncio: a base e os valores exatos é que a separam das outras.
  * Cada linha vai só nos tipos em que ela pode estar numa peça à venda, e bastam seis: com todas as linhas em todos os tipos, o site recusava a pesquisa ("The search is no longer valid").
- * Com quatro linhas ou mais, basta que dois terços batam: o anúncio não diz qual linha é de runa, e o site pode guardar um atributo de outro jeito.
+ * Com quatro linhas ou mais, uma pode não bater: basta o site guardar um atributo de outro jeito para a peça sumir de uma busca que exige todos.
+ * O nível do item vai junto: é o que mais separa peças parecidas, e gasta pouco do limite.
  */
 const SEIS = 6, COMUNS = /^(?:explicit|fractured|desecrated)\./;
 export function soEsta(liga: string, p: { nome: string; base: string; rar: string; ilvl: number; corrompido: boolean }, linhas: { ids: string[]; valor: number | null }[]): string {
@@ -79,8 +80,8 @@ export function soEsta(liga: string, p: { nome: string; base: string; rar: strin
   let n = 0;
   for (const l of linhas) { const comuns = l.ids.filter((x) => COMUNS.test(x)), ids = (comuns.length ? comuns : l.ids).slice(0, 3); if (!ids.length || n >= SEIS) continue; n++; f.push(...ids.map((id) => ({ id, value: l.valor == null ? {} : rente(l.valor), disabled: false }))); }
   const rar = ({ RARE: 'rare', MAGIC: 'magic', NORMAL: 'normal', UNIQUE: 'unique' } as Record<string, string>)[p.rar], unico = p.rar === 'UNIQUE';
-  return link(liga, { status: { option: 'available' }, ...(unico && p.nome ? { name: p.nome } : {}), type: p.base, stats: [{ type: 'and', filters: [] }, ...(n ? [{ type: 'count', value: { min: n > 3 ? Math.ceil((n * 2) / 3) : n }, filters: f }] : [])],
-    filters: { type_filters: { filters: { ...(rar ? { rarity: { option: rar } } : {}), ...(n < 3 && !unico && p.ilvl > 0 ? { ilvl: { min: p.ilvl, max: p.ilvl } } : {}) } }, misc_filters: { filters: { corrupted: { option: String(p.corrompido) } } } } });
+  return link(liga, { status: { option: 'available' }, ...(unico && p.nome ? { name: p.nome } : {}), type: p.base, stats: [{ type: 'and', filters: [] }, ...(n ? [{ type: 'count', value: { min: n > 3 ? n - 1 : n }, filters: f }] : [])],
+    filters: { type_filters: { filters: { ...(rar ? { rarity: { option: rar } } : {}), ...(!unico && p.ilvl > 0 ? { ilvl: { min: p.ilvl, max: p.ilvl } } : {}) } }, misc_filters: { filters: { corrupted: { option: String(p.corrompido) } } } } });
 }
 /**
  * O teto de preço em qualquer moeda. Pedir "até 2 Divine Orbs" à loja só acha quem anunciou em Divine Orb e esconde o que é mais barato em Chaos Orb;

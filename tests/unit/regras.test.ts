@@ -388,13 +388,15 @@ test('a pesquisa de uma peça só pede a base e os valores dela, e aceita uma li
   const de = (i: number) => g.filters[i].value;
   assert.ok(de(0).min > 23 && de(0).min < 24 && de(0).max > 24 && de(0).max < 25);
   assert.ok(de(4).min < -30 && de(4).max > -30);
-  assert.deepEqual(q.filters.misc_filters.filters.corrupted, { option: 'false' }); assert.equal(q.filters.type_filters.filters.ilvl, undefined);
-  // com poucas linhas todas valem, e o nível do item ajuda; com linhas demais, o site recusaria
+  assert.deepEqual(q.filters.misc_filters.filters.corrupted, { option: 'false' }); assert.deepEqual(q.filters.type_filters.filters.ilvl, { min: 70, max: 70 });
+  // 114 e 115 são peças diferentes
+  assert.ok(de(3).min > 119 && de(3).max < 121);
+  // com poucas linhas todas valem
   const poucas = leLink(soEsta('S', p, l.slice(0, 2)));
   assert.equal(poucas.stats[1].value!.min, 2); assert.deepEqual(poucas.filters.type_filters.filters.ilvl, { min: 70, max: 70 });
   // peça cheia de atributos: a pesquisa com 30 filtros de mínimo e máximo foi recusada pelo site
   const cheia = leLink(soEsta('S', p, Array.from({ length: 12 }, (_, i) => ({ ids: ['explicit', 'fractured', 'desecrated', 'crafted', 'rune', 'implicit', 'enchant'].map((x) => `${x}.stat_${i}`), valor: 5 })))).stats[1];
-  assert.deepEqual([cheia.filters.length, cheia.value!.min], [18, 4]);
+  assert.deepEqual([cheia.filters.length, cheia.value!.min], [18, 5]);
   // a linha que só existe como implícito continua podendo ser pedida
   assert.equal(leLink(soEsta('S', p, [{ ids: ['implicit.stat_1'], valor: 5 }])).stats[1].filters.length, 1);
   assert.equal(leLink(soEsta('S', p, [])).stats.length, 1);
