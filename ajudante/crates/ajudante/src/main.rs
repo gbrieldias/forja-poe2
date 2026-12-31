@@ -38,6 +38,18 @@ fn motor(dados: &Path) {
     })
 }
 
+/// O "Trader" do Path of Building, num processo só dele e sem os acréscimos da Forja. Não acessa a internet.
+fn mercado(dados: &Path) {
+    let m = dados.canonicalize().map_err(|e| e.to_string()).and_then(|d| motor::Motor::abre_puro(&d.join("pob")));
+    atende(|op, a| {
+        let mut r: Value = serde_json::from_str(&m.as_ref().map_err(|e| e.clone())?.chama(op, &a.to_string())).map_err(|e| e.to_string())?;
+        match r["erro"].as_str() {
+            Some(e) => Err(e.to_string()),
+            None => Ok(r["ok"].take()),
+        }
+    })
+}
+
 /// Uma foto por pedido, e só quando pedem. A imagem é descartada assim que o texto (ou a posição da árvore) sai dela. Do painel de Habilidades, a parte dele vai junto com o texto; do console do Vaal Temple, vai a foto.
 fn olho(dados: &Path) {
     use nucleo::idioma::acha;
@@ -108,6 +120,7 @@ fn main() {
     let dados = a.get(2).map(Path::new).unwrap_or(Path::new("dados"));
     match a.get(1).map(String::as_str) {
         Some("--motor") => motor(dados),
+        Some("--mercado") => mercado(dados),
         Some("--olho") => olho(dados),
         Some("--teclas") => teclas::roda(),
         Some("--troca") => troca::roda(&a[2..]),

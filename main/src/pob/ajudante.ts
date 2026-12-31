@@ -18,7 +18,7 @@ export class Ajudante {
   /** muda a cada processo novo: quem guarda o que o motor tem aberto sabe que perdeu */
   geracao = 0;
 
-  constructor(private exe: string, private modo: '--motor' | '--olho', private dados: string, private registro: string, public ociosoMs: number) {}
+  constructor(private exe: string, private modo: '--motor' | '--olho' | '--mercado', private dados: string, private registro: string, public ociosoMs: number) {}
 
   get pid(): number | null { return this.filho?.pid ?? null; }
 

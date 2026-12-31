@@ -47,6 +47,9 @@ re!(PARTIDO, r"(\d[.,])(\d{1,2}) (\d{1,2})\b");
 re!(DECIMAL, r"\b(\d{1,2})-(\d)\b");
 re!(PELA_METADE, r"^\d+[.,]\d{1,2}$");
 re!(VALOR, r"[+-]?\d[\d.,]*");
+// número solto na ponta da linha: veio de outra coisa da tela, e não do atributo
+re!(SOLTO_ANTES, r"^\d{1,3}\s+(\p{L}.*)$");
+re!(SOLTO_DEPOIS, r"^(.*\p{L})\s+\d{1,3}$");
 re!(FAIXA_DANO, r"^\d[\d.,]* ?[-–] ?\d[\d.,]*$");
 re!(FICHA_NUM, r"^[+\-–]?[\dOoIlSB|\]][\dOoIlSB|\].,]*(?:%|0/0)?$");
 
@@ -597,7 +600,10 @@ pub fn item(caixa: &[Linha], dic: &Dicionario, idioma: usize) -> ItemLido {
                     let s = letra_sozinha(&certa);
                     let d = DECIMAL.replace_all(&s, "$1.$2").into_owned();
                     chute = true;
-                    [s, d].iter().filter(|x| **x != certa).find_map(|x| tenta(x))
+                    [s, d].iter().filter(|x| **x != certa).find_map(|x| tenta(x)).or_else(|| {
+                        // "20 ADDS 41 TO 71 PHYSICAL DAMAGE": sem o número da ponta a frase do jogo fecha
+                        [&SOLTO_ANTES, &SOLTO_DEPOIS].iter().find_map(|r| tenta(&r.captures(&certa)?[1]))
+                    })
                 })
             else {
                 continue;
@@ -762,7 +768,8 @@ pub fn vendas(t: &str, dic: &Dicionario) -> Vec<Venda> {
             // o nome fica na linha de cima, a não ser que ela já seja de outra coisa
             let nome = k > 0 && cortes.last().is_none_or(|c| k - 1 > *c) && liso(&ls[k - 1]) && !VENDA.is_match(&ls[k - 1]) && !MOEDA_LINHA.is_match(&ls[k - 1]);
             if nome { k - 1 } else { k }
-        } else if no_nome(&numeros(l).0, &ix.bases, 0.97).is_some() && ls.get(k + 1).is_none_or(|p| !liso(p)) {
+        // peça mágica: nome e base na mesma linha. O site põe a classe embaixo; se embaixo vier uma base, a linha é o nome de um item raro
+        } else if no_nome(&numeros(l).0, &ix.bases, 0.97).is_some() && ls.get(k + 1).is_none_or(|p| !liso(p) || ix.bases.acha(&numeros(p).0, 0.97).is_none()) && (k == 0 || cortes.last() != Some(&(k - 1))) {
             k
         } else {
             continue;
@@ -1192,6 +1199,17 @@ mod t {
         let o = item(&c, &dic, EN);
         for t in ["+10 to Strength", "87% increased Physical Damage", "7% increased Attack Speed"] {
             assert!(o.campos.iter().any(|c| c.texto == t && c.certeza == 2), "{t}: {:?}", o.campos);
+        }
+    }
+    /// Um número de fora colado na linha não tira o atributo dos filtros: ele entra como dúvida, para a pessoa conferir.
+    #[test]
+    fn numero_solto_na_ponta_nao_tira_o_atributo() {
+        let dic = Dicionario::abre(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../dados")).unwrap();
+        for t in ["20 ADDS 41 TO 71 PHYSICAL DAMAGE", "ADDS 41 TO 71 PHYSICAL DAMAGE 20"] {
+            let mut c: Vec<Linha> = ["HATE BRANCH", "GREATSWORD", "REQUIRES: LEVEL 65", t].iter().enumerate().map(|(i, t)| l(t, 300.0, i as f32 * 20.0)).collect();
+            c[3].cor = [136, 136, 255];
+            let o = item(&c, &dic, EN);
+            assert!(o.campos.iter().any(|c| c.texto == "Adds 41 to 71 Physical Damage" && c.certeza == 1), "{:?}", o.campos);
         }
     }
     /// As linhas do print de 30/12/2026: o dano de caos da peça e o aviso de origem saíam como dúvida de leitura.

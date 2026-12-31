@@ -1,11 +1,14 @@
 {
   "name": "forja-poe2",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "private": true,
   "description": "Forja PoE2: a sua build por cima do jogo, com as contas do Path of Building",
   "author": "Forja PoE2",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/gbrieldias/forja-poe2" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gbrieldias/forja-poe2"
+  },
   "main": "dist/main/main.cjs",
   "scripts": {
     "licencas": "node ferramentas/gera-licencas.mjs",

@@ -119,7 +119,7 @@ impl Servico {
             "abrir" => {
                 let xml = codigo::decodifica(txt(a, "codigo")?)?;
                 let c =
-                    self.lua("carregar", &json!({ "xml": xml, "pecas": a["pecas"], "nivel": a["nivel"], "skills": a["skills"], "cenario": cenario(a["cenario"].as_str().unwrap_or(""), &a["proprio"], &a["combate"]) }))?;
+                    self.lua("carregar", &json!({ "xml": xml, "pecas": a["pecas"], "nivel": a["nivel"], "skills": a["skills"], "cru": a["cru"], "cenario": cenario(a["cenario"].as_str().unwrap_or(""), &a["proprio"], &a["combate"]) }))?;
                 let mut r = self.resumo(a["manual"].as_str())?;
                 r["ruins"] = c["ruins"].clone();
                 r["notas"] = c["notas"].clone();
@@ -191,13 +191,16 @@ impl Servico {
             // nomes de gemas, peças e linhas em português; o que não está no dicionário volta igual
             "traduz" => {
                 let l = |k: &str| a[k].as_array().into_iter().flatten().filter_map(|x| x.as_str());
-                Ok(json!({ "nomes": l("nomes").map(|x| self.pt(x)).collect::<Vec<_>>(), "linhas": l("linhas").map(|x| self.linha_pt(x)).collect::<Vec<_>>() }))
+                Ok(json!({ "nomes": l("nomes").map(|x| self.pt(x)).collect::<Vec<_>>(), "linhas": l("linhas").map(|x| self.linha_pt(x)).collect::<Vec<_>>(), "frases": l("frases").map(|x| self.dic.frase_pt(x)).collect::<Vec<_>>() }))
             }
             // o que mudou entre duas cópias do personagem
             "diferenca" => {
                 let d = codigo::diferenca(&codigo::decodifica(txt(a, "de")?)?, &codigo::decodifica(txt(a, "para")?)?);
                 Ok(json!({ "espacos": d.espacos, "nivel": d.nivel, "skills": d.skills }))
             }
+            "exporta" => self.lua(op, a),
+            // só o texto que o Path of Building lê, sem olhar para a build: é o que a busca de equipamentos recebe
+            "crus" => Ok(json!(a["textos"].as_array().into_iter().flatten().filter_map(|x| x.as_str()).map(|t| self.dic.ler(t).para_pob().map(|r| self.implicitos(r))).collect::<Vec<_>>())),
             "versao" => self.lua("versao", a),
             "classes" => self.lua("classes", a),
             _ => Err(format!("operação desconhecida: {op}")),

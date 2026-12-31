@@ -1,11 +1,13 @@
 // Os anúncios da pesquisa dentro da Forja: quantos há, quanto o item vale, a lista, e o que cada um faz na build.
 // Os anúncios vêm da página do site oficial, quando a pessoa clica em "Pesquisar" ou em "Trazer para a Forja". A GGG não tem consulta de anúncios para programas (docs/API_GGG.md).
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
-import { agrupa, cotacaoVelha, DATAS, emDivine, estima, haQuanto, mostra, naMoeda, SEM_FILTRO } from '../../../../shared/anuncios';
-import type { Anuncio, Comparacao, FiltroAnuncios, MoedaRef, Peca, Preco, PrecosCopiados } from '../../../../shared/tipos';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, linkedSignal, signal, untracked } from '@angular/core';
+import { agrupa, cotacaoVelha, DATAS, emDivine, estima, haQuanto, mostra, naMoeda, SEM_FILTRO, temLinhas } from '../../../../shared/anuncios';
+import type { Marco } from '../../../../shared/andamento';
+import type { Anuncio, Api, Comparacao, FiltroAnuncios, MoedaRef, Peca, Preco, PrecosCopiados } from '../../../../shared/tipos';
 import { PctPipe, QuandoPipe, tom } from '../core/formato';
 import { Loja } from '../core/loja';
 import { EscolheMoeda, Moeda } from '../shared/arte';
+import { Barra } from '../shared/barra';
 import { ComDica } from '../shared/dica';
 import { Icone } from '../shared/icone';
 import { Impacto } from '../shared/impacto';
@@ -15,20 +17,23 @@ import { fino, MOEDAS_REF } from './preco-partes';
 const NIVEL = { alta: ['Confiança alta', 'ganho'], media: ['Confiança média', 'alerta'], baixa: ['Confiança baixa', 'perda'], insuficiente: ['Dados insuficientes', ''] } as const;
 const PAG = 20, BUSCANDO = 'Buscando os preços no site oficial';
 @Component({
-  selector: 'f-anuncios', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Moeda, EscolheMoeda, Icone, ComDica, Impacto, PctPipe, QuandoPipe],
+  selector: 'f-anuncios', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Barra, Moeda, EscolheMoeda, Icone, ComDica, Impacto, PctPipe, QuandoPipe], host: { '[class.indo]': 'indo()' },
   template: `
     @let c = res(); @let janela = loja.aj().mercadoEm === 'janela';
     <div class="barra"><span class="cresce num">@if (c) { <b>{{ num(c.total ?? c.itens.length) }}</b> {{ c.total === 1 || (c.total == null && c.itens.length === 1) ? 'anúncio' : 'anúncios' }}@if (c.total != null && c.total > c.itens.length) {<span class="fraco">, {{ num(c.itens.length) }} aqui</span>} }</span>
       @if (busca().link()) { <button class="bt" [class.ligado]="vigia()" [attr.aria-expanded]="seguindo()" title="Guarda esta pesquisa para repetir depois e saber o que é novo" (click)="seguindo.set(!seguindo())">{{ vigia() ? 'Acompanhando' : 'Acompanhar' }}</button><button class="bt" title="Abre a mesma pesquisa no seu navegador" (click)="loja.tenta('mercado.abre', { url: busca().link(), fora: true })">Trade<f-icone n="abre" [t]="13" /></button> }
-      <button class="bt prim" [disabled]="!!loja.ocupado()" (click)="pesquisa()"><f-icone n="lupa" [t]="14" />Pesquisar</button></div>
+      <button class="bt prim" [disabled]="!!loja.ocupado()" (click)="pesquisa()"><f-icone n="lupa" [t]="14" />{{ indo() ? 'Pesquisando' : 'Pesquisar' }}</button></div>
+    <div class="andando"><f-icone n="lupa" [t]="22" /><f-barra [ativo]="indo()" [texto]="marco()?.texto ?? 'Montando a pesquisa.'" [de]="marco()?.de ?? 0" [ate]="marco()?.ate ?? 0.1" [chave]="'' + vezes()" [parou]="parou()" /></div>
     @if (seguindo()) { <form class="segue" (submit)="$event.preventDefault(); segue(teto.value)"><label class="lin">Avisar até<input #teto class="num" type="text" inputmode="decimal" placeholder="sem limite" [value]="tetoAgora()"></label><f-escolhe-moeda [opcoes]="moedasTeto" [valor]="moedaTeto()" (muda)="moedaTeto.set($any($event))" /><button class="bt prim">Guardar</button>@if (vigia(); as v) { <button type="button" class="leve" (click)="larga(v.id)">Parar</button> }
       <p class="aux">A Forja não olha o site sozinha. Quando você repetir a pesquisa e trouxer os anúncios, ela mostra os que ainda não tinha visto.</p></form> }
-    @if (!c) {
+    @if (falhou(); as x) { <p class="faixa perda" role="alert">{{ x }}</p> }
+    @if (!c && !indo()) {
       <div class="passos"><p>@if (janela) { <b>Pesquisar</b> consulta o site oficial com estes filtros. @if (loja.aj().trazSo) { Os preços aparecem aqui, sem abrir janela. Só na primeira vez o site pede para entrar na sua conta. } @else { Lá, um clique em <b>Trazer para a Forja</b> e os preços aparecem aqui. } } @else { <b>Pesquisar</b> abre o navegador já com estes filtros. Na lista, aperte Ctrl+A e Ctrl+C, volte e clique em <b>Já copiei</b>. }</p>
         <div class="fila">@if (!janela) { <button class="bt" [disabled]="!!loja.ocupado()" (click)="pega()">Já copiei</button> } @else { <button class="leve" title="O site só mostra os anúncios para quem entrou na conta. A senha é digitada no site, e a Forja não a vê." (click)="loja.tenta('mercado.entra', null)">Entrar na conta do site</button><button class="leve" title="Para quem copiou a lista no navegador, com Ctrl+A e Ctrl+C" [disabled]="!!loja.ocupado()" (click)="pega()">Já copiei a lista</button> }</div></div>
-    } @else {
-      @if (c.link !== busca().link()) { <p class="faixa">Os filtros mudaram depois desta pesquisa. Os anúncios abaixo são da anterior.</p> }
-      @if (c.itens.length) {
+    } @else if (c) {
+      @if (c.link !== busca().link() && !indo()) { <div class="faixa"><span class="cresce">Os filtros mudaram. Estes anúncios são da pesquisa anterior.</span><button class="bt" [disabled]="!!loja.ocupado()" (click)="pesquisa()">Pesquisar de novo</button></div> }
+      @if (c.itens.length && !itens().length) { <div class="vazio"><p>Nenhum dos {{ num(c.itens.length) }} anúncios trazidos tem {{ busca().conferidas().length === 1 ? 'a linha marcada' : 'as linhas marcadas' }} como conferida na lista. Traga mais anúncios ou desmarque.</p><button class="bt" (click)="busca().conferidas.set([])">Desmarcar</button></div> }
+      @else if (c.itens.length) {
         <section class="est" [class.fraca]="!est()"><div class="lado"><span class="sob">Valor estimado</span>@if (est(); as e) { <span [class]="nivel(e.confianca)[1]" [title]="e.porque">{{ nivel(e.confianca)[0] }}</span> }</div>
           @if (est(); as e) { @let v = ref(e.valor);
             <p class="valor num">≈ <f-moeda [n]="v.n" [v]="fino(v.v)" [t]="28" /></p>
@@ -64,17 +69,21 @@ const PAG = 20, BUSCANDO = 'Buscando os preços no site oficial';
     }`,
   styles: `:host { display: grid; gap: 9px; min-width: 0; container-type: inline-size; } p { margin: 0; }
     .barra { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 7px 8px 7px 12px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--campo); .bt { display: inline-flex; align-items: center; gap: 6px; } .ligado { color: var(--ouro-claro); border-color: var(--borda-ouro); } }
+    .andando { display: none; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid var(--ouro); border-radius: var(--raio); background: var(--g-quadro); color: var(--ouro-claro); &:has([role='progressbar']) { display: flex; } }
+    :host(.indo) > :not(.barra, .andando) { opacity: .35; pointer-events: none; transition: opacity .2s; }
     .segue { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--linha-2); border-radius: var(--raio); input { width: 96px; text-align: right; } p { flex-basis: 100%; } }
     .passos { display: grid; gap: 4px; color: var(--texto-2); font-size: 13.5px; .fila { margin-left: -8px; } }
     .est { display: grid; gap: 5px; padding: 10px 12px; border: 1px solid var(--borda-ouro); border-radius: var(--raio); background: var(--campo); &.fraca { border-color: var(--linha-2); } p { font-size: 13.5px; color: var(--texto-2); } .valor { font-size: 25px; font-weight: 600; color: var(--ouro-claro); line-height: 1.25; text-align: center; + p { text-align: center; } } .entre label { font-size: 12px; } }
     .lado, .entre { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .lado > span:last-child { font-size: 13px; font-weight: 600; }
     .filtra { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; > .aux { grid-column: 1 / -1; } select { font-size: 13px; } } .faixa2 { display: flex; align-items: center; gap: 6px; color: var(--fraco); input { flex: 1; width: 0; text-align: right; } } @container (min-width: 700px) { .filtra { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     td { padding-block: 3px; } th button { cursor: pointer; } .pr { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 7px; } .pr .fraco { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; } .novo > td:first-child { box-shadow: inset 2px 0 var(--ouro); } .so { min-height: 26px; } td .leve { font-size: 13px; &.ganho { color: var(--ganho); } &.perda { color: var(--perda); } }
+    @container (max-width: 520px) { th, td { padding-inline: 4px; } th { letter-spacing: 0; } .pr f-moeda { white-space: normal; } .so { width: 26px; } td .leve:not(.so) { padding-inline: 4px; } }
     .det td { background: var(--campo) !important; padding: 9px 12px 11px; ul { margin: 4px 0 8px; } li { color: var(--explicito); } }`,
 })
 export class Anuncios {
   protected readonly loja = inject(Loja);
-  readonly busca = input.required<Pick<Filtros, 'link' | 'monta'>>();
+  private readonly casca = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  readonly busca = input.required<Pick<Filtros, 'link' | 'monta' | 'conferidas'>>();
   readonly preco = input.required<Pick<Preco, 'raw' | 'nome' | 'naBuild'> & { item: Pick<Peca, 'nomePt' | 'basePt'> | null }>();
   readonly noJogo = input(false);
   protected readonly fino = fino; protected readonly num = (n: number): string => n.toLocaleString('pt-BR'); protected readonly min = Math.min; protected readonly tom = tom; protected readonly pag = PAG; protected readonly sem = SEM_FILTRO;
@@ -89,13 +98,26 @@ export class Anuncios {
   /** Pesquisou por aqui e ainda espera: o que chegar da janela do mercado é deste item. */
   private readonly espera = linkedSignal(() => { this.preco().raw; return false; });
   protected readonly f = linkedSignal((): FiltroAnuncios => { this.preco().raw; return SEM_FILTRO; });
+  /** Por que a última pesquisa não trouxe nada. Fica à vista até a próxima, ou até um filtro mudar. */
+  protected readonly falhou = linkedSignal(() => { this.preco().raw; this.busca().link(); return ''; });
+  /** A pesquisa no site, do clique até a lista chegar: a barra só existe nesse tempo. Com a janela do mercado à vista, quem mostra o andamento é ela. */
+  protected readonly indo = signal(false); protected readonly marco = signal<Marco | null>(null); protected readonly parou = signal(false); protected readonly vezes = signal(0);
+  private async comBarra(p: Api['mercado.abre']['a']): Promise<boolean> {
+    const so = this.loja.aj().mercadoEm === 'janela' && this.loja.aj().trazSo;
+    this.marco.set(null); this.parou.set(false); this.vezes.update((n) => n + 1); this.indo.set(so);
+    if (so) setTimeout(() => this.casca.querySelector('.andando')?.scrollIntoView({ block: 'nearest' }), 60);
+    const r = await this.loja.tenta('mercado.abre', p, so ? BUSCANDO : '');
+    if (r === null) this.parou.set(true);
+    this.indo.set(false);
+    return r !== null;
+  }
   protected readonly quantos = linkedSignal(() => { this.f(); this.res()?.link; return PAG; });
   protected readonly aberto = linkedSignal(() => { this.res()?.link; return ''; });
   protected readonly novos = signal<Set<string>>(new Set());
   private readonly taxas = computed(() => { const m = this.loja.e().mercado, r = this.res(); return m && (!r?.liga || m.liga === r.liga) ? m.porDivine : {}; });
   protected readonly velha = computed(() => { const m = this.loja.e().mercado; return !Object.keys(this.taxas()).length || cotacaoVelha(m); });
   /** A cotação pode ser atualizada com a lista na tela. */
-  private readonly itens = computed((): Anuncio[] => { const t = this.taxas(); return (this.res()?.itens ?? []).map((x) => ({ ...x, divine: emDivine(x.preco[0], x.preco[1], t) })); });
+  protected readonly itens = computed((): Anuncio[] => { const t = this.taxas(), pede = this.busca().conferidas(); return (this.res()?.itens ?? []).filter((x) => !pede.length || temLinhas(x, pede)).map((x) => ({ ...x, divine: emDivine(x.preco[0], x.preco[1], t) })); });
   protected readonly est = computed(() => estima(this.itens(), this.res()?.total ?? null));
   protected readonly vista = computed(() => agrupa(mostra(this.itens(), this.f())));
   protected readonly moedas = computed((): [string, string][] => { const m = new Map(this.itens().map((x) => [x.preco[1], x.preco[2]])); return [['', 'Qualquer moeda'], ...[...m].sort((a, b) => a[1].localeCompare(b[1]))]; });
@@ -103,8 +125,10 @@ export class Anuncios {
   /** muda só com outra build ou outro objetivo, e não a cada aviso do programa */
   private readonly dona = computed(() => { const p = this.loja.e().perfil; return p ? JSON.stringify([p.id, p.objetivo]) : ''; });
   constructor() {
+    // sem marco, a janela do mercado apareceu porque o site quer falar com a pessoa: a barra sai
+    const solta = window.forja.ouve('busca', (m) => { if (!this.indo()) return; if (m) this.marco.set(m); else { this.parou.set(true); this.indo.set(false); } });
     // com a tela fechada, a conta dos anúncios que faltam para
-    inject(DestroyRef).onDestroy(() => this.rodada++);
+    inject(DestroyRef).onDestroy(() => { this.rodada++; solta(); });
     // repetir a pesquisa que já foi feita mostra na hora o que veio dela
     effect(() => { const l = this.busca().link(); if (!l) return; untracked(() => { if (this.res()?.link === l) return; void this.loja.pede('preco.guardados', { link: l }).then((r) => { if (r && this.busca().link() === l) this.poe(r); }, () => undefined); }); });
     effect(() => { const c = this.loja.copiados(); if (!c) return; untracked(() => { if (this.espera() || c.link === this.busca().link() || (c.link && c.link === this.res()?.link)) this.poe(c); }); });
@@ -128,10 +152,12 @@ export class Anuncios {
   protected dicaDe(x: Anuncio): { peca: { slot: string; nome: string; base: string; basePt: string; rar: string; linhas: string[]; pt: string[]; runas: number } } { return { peca: { slot: '', nome: x.nome, base: x.base, basePt: x.base, rar: x.rar, linhas: x.pt, pt: x.pt, runas: 0 } }; }
 
   // ---------- pesquisa ----------
-  protected async pesquisa(): Promise<void> { const l = await this.busca().monta(); if (!l) return; this.espera.set(true); await this.loja.tenta('mercado.abre', { url: l, para: 'preco' }, this.loja.aj().mercadoEm === 'janela' && this.loja.aj().trazSo ? BUSCANDO : ''); }
+  protected async pesquisa(): Promise<void> { const l = await this.busca().monta(); if (!l) return; this.espera.set(true); this.falhou.set('');
+    const certo = await this.comBarra({ url: l, para: 'preco' }), x = this.loja.recado();
+    if (!certo && x?.tom === 'perda' && this.busca().link() === l) this.falhou.set(x.texto); }
   protected async traMais(c: PrecosCopiados): Promise<void> {
     const n = c.itens.length;
-    if ((await this.loja.tenta('mercado.abre', { url: c.link || this.busca().link(), para: 'preco', mais: true }, BUSCANDO)) === null && this.loja.recado()?.tom === 'perda') return;
+    if (!(await this.comBarra({ url: c.link || this.busca().link(), para: 'preco', mais: true })) && this.loja.recado()?.tom === 'perda') return;
     if (this.res()?.itens.length === n) this.loja.diz('O site não mostrou nenhum anúncio novo.');
   }
   protected async pega(): Promise<void> {

@@ -21,30 +21,35 @@ const SOMA = /^[ \t]*(?:Sum|Soma)[ \t]*:?\s*(-?\d[\d.,]*)[ \t]*$/gim;
 const numero = (t: string): number => Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, ''));
 /**
  * Tira da página copiada a soma de pontos que o site escreve em cada anúncio: ela é da pesquisa, não da peça, e a mesma peça viria de novo com outra soma.
- * `emOrdem`: os anúncios vieram dos maiores pontos para os menores. Nulo quando não há somas bastantes para saber.
+ * `emOrdem`: os anúncios vieram dos maiores pontos para os menores. Nulo quando não há somas bastantes para saber. `maior`: a maior soma da lista.
  */
-export function leSomas(texto: string): { texto: string; emOrdem: boolean | null } {
+export function leSomas(texto: string): { texto: string; emOrdem: boolean | null; maior: number | null } {
   const v: number[] = [], limpo = texto.replace(SOMA, (_, n: string) => { v.push(numero(n)); return ''; });
-  return { texto: limpo, emOrdem: v.length < 3 ? null : v.every((x, i) => !i || x <= v[i - 1] + 1e-6) };
+  return { texto: limpo, maior: v.length ? Math.max(...v) : null, emOrdem: v.length < 3 ? null : v.every((x, i) => !i || x <= v[i - 1] + 1e-6) };
 }
 /** O site respondeu que não achou nada: "Showing 0 results (0 matched)". */
 export const semNenhum = (t: string): boolean => /^\s*Showing 0 results\b/im.test(t.slice(0, 4000));
 type Faixa = { min?: number; max?: number };
 const faixa = (x: { min: number | null; max: number | null }): Faixa => ({ ...(x.min != null ? { min: x.min } : {}), ...(x.max != null ? { max: x.max } : {}) });
 const cheia = (x: Faixa): boolean => x.min != null || x.max != null;
-/** Um atributo que existe em mais de um tipo vira "pelo menos um destes". Muitos grupos o site recusa: aí vai só o primeiro tipo. */
+/** Um atributo que existe em mais de um tipo vira "qualquer um destes". Com filtros demais o site recusa a pesquisa: aí vai só o primeiro tipo de cada um. */
 const MAX_FILTROS = 30;
 /** O tamanho que o site aceita numa consulta e quanto cada parte gasta, como no Path of Building (TradeQueryGenerator.lua): 62 da soma e da categoria, 4 por atributo, 3 por outro filtro. */
 const LIMITE = 200;
 /** Em que grupo do site cada número mora. */
 const GRUPO: Record<IdNumero, string> = { ilvl: 'type_filters', quality: 'type_filters', rune_sockets: 'equipment_filters', gem_level: 'misc_filters', gem_sockets: 'misc_filters', area_level: 'misc_filters', map_tier: 'map_filters' };
+/**
+ * Todos os atributos que aceitam mais de um tipo vão num grupo só, que pede tantos quantos são os atributos: na peça, cada um está num tipo só.
+ * Um grupo para cada atributo, como era até a 0.25.4, fazia o site responder "The search is no longer valid" ao marcar mais prefixos e sufixos.
+ */
 export function parecidos(liga: string, f: FiltroBusca): string {
   const filters: Record<string, { filters: Record<string, unknown> }> = {}, poe = (g: string, k: string, v: unknown) => { (filters[g] ??= { filters: {} }).filters[k] = v; };
   const muitos = f.linhas.reduce((n, l) => n + l.ids.length, 0) > MAX_FILTROS;
   const e: unknown[] = [], ou: unknown[] = [];
+  let juntas = 0;
   for (const p of f.props) if (cheia(faixa(p))) { if (p.id.startsWith('pseudo_')) e.push({ id: `pseudo.${p.id}`, value: faixa(p), disabled: false }); else poe(p.id.startsWith('map_') ? 'map_filters' : 'equipment_filters', p.id, faixa(p)); }
   for (const l of f.linhas) {
-    if (l.ids.length > 1 && !muitos) ou.push({ type: 'count', value: { min: 1 }, filters: l.ids.map((id) => ({ id, value: faixa(l), disabled: false })) });
+    if (l.ids.length > 1 && !muitos) { juntas++; ou.push(...l.ids.map((id) => ({ id, value: faixa(l), disabled: false }))); }
     else e.push({ id: l.ids[0], value: faixa(l), disabled: false });
   }
   if (f.categoria && !f.base && !f.nome) poe('type_filters', 'category', { option: f.categoria });
@@ -54,7 +59,7 @@ export function parecidos(liga: string, f: FiltroBusca): string {
   for (const k of ['corrupted', 'mirrored', 'sanctified'] as const) if (f[k]) poe('misc_filters', k, { option: f[k] === 'sim' ? 'true' : 'false' });
   if (f.moeda) poe('trade_filters', 'price', { option: f.moeda });
   if (f.desde) poe('trade_filters', 'indexed', { option: f.desde });
-  return link(liga, { status: { option: f.venda }, ...(f.nome ? { name: f.nome } : {}), ...(f.base ? { type: f.base } : {}), stats: [{ type: 'and', filters: e }, ...ou], filters });
+  return link(liga, { status: { option: f.venda }, ...(f.nome ? { name: f.nome } : {}), ...(f.base ? { type: f.base } : {}), stats: [{ type: 'and', filters: e }, ...(juntas ? [{ type: 'count', value: { min: juntas }, filters: ou }] : [])], filters });
 }
 /** Dois por cento para cada lado: cobre o arredondamento dos números grandes, e um número pequeno continua sendo só ele. */
 const rente = (v: number): Faixa => { const d = Math.max(0.01, Math.abs(v) * 0.02); return { min: Math.round((v - d) * 100) / 100, max: Math.round((v + d) * 100) / 100 }; };

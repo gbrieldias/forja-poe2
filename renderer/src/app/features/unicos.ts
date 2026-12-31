@@ -90,6 +90,7 @@ export class Unicos {
   /** O que a lista de anúncios precisa saber da pesquisa, como em Consultar preço. */
   protected readonly pesquisa = {
     link: this.link,
+    conferidas: signal<string[]>([]),
     monta: async (): Promise<string> => { const f = this.filtro(); if (!f) return ''; const n = ++this.vez, r = await this.loja.tenta('preco.link', { filtro: f }, 'Montando a busca'); if (!r || n !== this.vez) return ''; this.link.set(r.link); return r.link; },
   };
   constructor() {

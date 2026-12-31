@@ -153,6 +153,15 @@ test('atributo que existe em mais de um tipo aceita qualquer um deles', () => {
   assert.ok(!('category' in q.filters['type_filters'].filters));
   assert.deepEqual(q.filters['misc_filters'].filters, { corrupted: { option: 'false' } });
 });
+test('cada prefixo ou sufixo a mais entra no mesmo grupo: a pesquisa não cresce em grupos', () => {
+  const linha = (n: number) => ({ ids: [`explicit.stat_${n}`, `fractured.stat_${n}`, `desecrated.stat_${n}`, `crafted.stat_${n}`], min: n, max: null });
+  for (const quantas of [1, 2, 4, 6]) {
+    const q = leLink(parecidos('S', { ...FILTRO, linhas: Array.from({ length: quantas }, (_, i) => linha(i + 1)) }));
+    assert.deepEqual(q.stats.map((g) => [g.type, (g as { value?: { min?: number } }).value?.min, g.filters.length]), [['and', undefined, 0], ['count', quantas, quantas * 4]]);
+  }
+  // com filtros demais, só o primeiro tipo de cada um, e sem grupo
+  assert.deepEqual(leLink(parecidos('S', { ...FILTRO, linhas: Array.from({ length: 8 }, (_, i) => linha(i + 1)) })).stats.map((g) => [g.type, g.filters.length]), [['and', 8]]);
+});
 test('linhas do item viram atributos do site, com a origem que o jogo escreve', () => {
   const l = (t: string, k: 'explicito' | 'runa' = 'explicito') => ({ t, pt: t, k });
   const r = linhasDeBusca([l('36% increased Physical Damage', 'runa'), l('46% increased Physical Damage'), l('Adds 45 to 77 Cold Damage'), l('Leeches 5.56% of Physical Damage as Mana'), l('Frase que não existe 3')], [], '36% increased Physical Damage (rune)\n46(40-49)% increased Physical Damage\nLeeches 5.56(5-5.9)% of Physical Damage as Mana (desecrated)');

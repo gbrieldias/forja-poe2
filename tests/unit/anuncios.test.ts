@@ -1,7 +1,7 @@
 // Os anúncios trazidos do site: estimativa, conversão, filtros, soma de páginas e pesquisa acompanhada. Vendedores e preços inventados.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agrupa, comFolga, cotacaoVelha, emDivine, estima, haQuanto, marcaDe, mostra, naMoeda, novosDaVigia, SEM_FILTRO, soma, tabelaDivine } from '../../shared/anuncios';
+import { agrupa, comFolga, cotacaoVelha, emDivine, estima, haQuanto, marcaDe, mostra, naMoeda, novosDaVigia, SEM_FILTRO, soma, tabelaDivine, temLinhas } from '../../shared/anuncios';
 import type { Anuncio, Vigia } from '../../shared/tipos';
 import { valida } from '../../shared/validadores';
 
@@ -77,4 +77,9 @@ test('as telas só mandam pesquisa do mercado oficial', () => {
   for (const l of ['https://exemplo.com/trade/search/poe2/S/a', 'javascript:alert(1)', 'https://pathofexile2.com.x.com/trade/search/poe2/S/a', 'https://pathofexile2.com/api/trade/search/poe2/S']) assert.throws(() => valida('preco.guardados', { link: l }), l);
   assert.throws(() => valida('preco.vigia', { nome: 'x', link: ok, limite: [0, 'divine'] }));
   assert.throws(() => valida('preco.vigia', { nome: 'x', link: ok, limite: [1, 'mirror'] }));
+});
+test('a linha que o site não procura é conferida nos anúncios que vieram', () => {
+  const x = { raw: 'Doom Fist\nGreatsword\nAdds 41 to 71 Physical Damage\nForged by the Betrayal of Aldur', pt: ['Adiciona 41 a 71 de Dano Físico'] };
+  assert.ok(temLinhas(x, []) && temLinhas(x, ['FORGED BY THE BETRAYAL OF ALDUR']) && temLinhas(x, ['ADDS 40 TO 70 PHYSICAL DAMAGE', 'Adiciona 41 a 71 de Dano Físico']));
+  assert.ok(!temLinhas(x, ['Adds 50 to 80 Physical Damage']) && !temLinhas(x, ['Adds 1 to 2 Fire Damage']) && !temLinhas(x, ['Forged by the Betrayal of Aldur', 'Outra linha']));
 });

@@ -8,7 +8,7 @@ Your Path of Exile 2 build on top of the game, calculated by Path of Building. I
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 
-> **Status:** in development, version 0.26.0. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
+> **Status:** in development, version 0.27.0. [Download](https://github.com/gbrieldias/forja-poe2/releases/latest). The interface is in Brazilian Portuguese only.
 
 ![Build summary](docs/imagens/resumo.png)
 
@@ -17,7 +17,8 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 - **Two ways to start:** with your own items, one by one (class, ascendancy, level and passives come from the log the game writes on your PC; items and skills go in with Ctrl+C in game and Ctrl+V in Forja), or by importing a ready build at once: poe.ninja, Path of Building, Maxroll, Mobalytics, pobb.in, pastebin and poe2db. Forja lets you know when the build changes in Path of Building.
 - **The guide you follow:** Mobalytics, Maxroll and the sources above, with the author's stages, next to your own build.
 - **Advisor:** picks up to three items to replace together within your budget, and explains what each one is for.
-- **Upgrade your gear:** tells you which item to replace first and what to look for. Uniques on sale and listings from the trade site are calculated in full on your build and ranked by your own goal.
+- **Market:** Path of Building's "Find best", with the same options, weights and sorting, and nothing extra to install. One click per slot, and the listings show up in Forja with the gain for each one.
+- **Upgrade advice:** tells you which item to replace first and what to look for. Uniques on sale and listings from the trade site are calculated in full on your build and ranked by your own goal.
 - **Compare:** the new item next to the equipped one, with every damage and defence change.
 - **Prices:** currency, uniques, runes, essences and gems from poe.ninja, plus a prefilled search on the official trade site for any item.
 - **In game:** overlay panels and passive tree with hotkeys.

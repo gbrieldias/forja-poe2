@@ -4,7 +4,7 @@ import { ESPACOS, reserva, rotulo } from '../../../../shared/constantes';
 import { caiNaTela, casas, medidasDe, sacrifica } from '../../../../shared/objetivos';
 import { FILTROS, categoriaDe, lugarDe, REGRAS, temAtributo } from '../../../../shared/otimiza';
 import { CLASSES, classe, destaques, melhorOferta, type Classe, type Oferta } from '../../../../shared/recomenda';
-import { minimosResist } from '../../../../shared/veredito';
+import { minimosResist, RESISTENCIAS } from '../../../../shared/veredito';
 import type { AnaliseSlot, Comparacao, Conta, EstadoBusca, FiltrosLugar, FiltrosMelhora, Media, Medida, MinimosResist, Objetivo, Regras } from '../../../../shared/tipos';
 import { num, pct, sinal } from './formato';
 import { Loja } from './loja';
@@ -53,6 +53,8 @@ export class Melhoria {
   readonly mexido = computed(() => !!this.loja.e().perfil?.filtros);
   /** o mínimo de cada resistência nesta build */
   readonly resist = computed(() => minimosResist(this.loja.aj().regua, this.filtros().resist));
+  /** O caos começa no que a build já tem: quase nenhuma chega aos 75% dele, e o que se quer é não perder. */
+  readonly linhasResist = computed(() => { const f = this.loja.conta()?.ficha ?? {}, m = this.resist(); return RESISTENCIAS.map(([k, , id]) => { const tem = Math.round(f[k] ?? 0); return { id, nome: { fire: 'Fogo', cold: 'Frio', lightning: 'Raio', chaos: 'Caos' }[id], tem, min: m[id], sugere: id === 'chaos' ? Math.min(75, tem) : this.loja.aj().regua.res_min }; }); });
   mudaResist(id: keyof MinimosResist, v: number | null): void { this.muda({ resist: { ...this.resist(), [id]: v } }); }
   readonly regras = computed((): Regras => this.filtros().regras ?? REGRAS);
   mudaRegra(p: Partial<Regras>): void { this.muda({ regras: { ...this.regras(), ...p } }); }

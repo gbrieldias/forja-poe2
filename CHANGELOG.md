@@ -2,6 +2,22 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.27.0 (30/12/2026)
+
+- **Aba Mercado, o novo padrão de Melhorar equipamento:** o "Trade for these items" e o "Find best" do Path of Building 0.28.1, executados pelos arquivos originais num processo com o Path of Building puro (`forja-ajudante --mercado`, `mercado.lua`). Comparado com a cópia oficial em 40 builds: docs/POB_TRADE_PARITY.md.
+- **Opções de pesquisa** e **Pesos dos atributos** com os controles, a ordem e os padrões do original, e listas com busca em português ou inglês. As escolhas ficam em cada build.
+- Conselheiro da Forja, Melhorar uma peça, Corrigir minha build e Pesquisa avançada continuam, como modos à parte. Só calculam quando abertos.
+- **Não diminuir as resistências** (`somasResist`, `derruba`): opção do Mercado, desligada de fábrica. Pede ao site o total que falta de cada resistência marcada e esconde os itens que a derrubam abaixo do mínimo. Desligada, nada muda.
+- Cada item do Mercado mostra as resistências de hoje e com ele, avisa de atributo ou Espírito que passa a faltar e tem "Ver no mercado" em destaque.
+- `ferramentas/paridade.mjs`: teste diferencial contra o Path of Building original.
+- **Busca de preço:** os atributos que existem em mais de um tipo vão num grupo `count` só, com o mínimo igual à quantidade deles. Com um grupo por atributo, o site respondia "The search is no longer valid" ao marcar mais prefixos e sufixos. Falta confirmar no site.
+- **Peças mágicas na lista do site:** o nome e a base vêm na mesma linha e a classe logo embaixo, e nenhuma era reconhecida ("Nenhuma peça encontrada").
+- **Toda linha do item pode ser marcada.** A que o site não sabe procurar é conferida nos anúncios que vieram (`temLinhas`), e não muda a pesquisa.
+- Leitura da tela: um número solto na ponta da linha ("20 ADDS 41 TO 71 PHYSICAL DAMAGE") não tira mais o atributo dos filtros. Ele entra como dúvida, para conferir.
+- **Barra de progresso** em Pesquisar e Trazer mais, no painel do jogo e no programa, com os marcos que Melhorar equipamento já usava (evento `busca`).
+- Quando o site não aceita a pesquisa, a Forja diz na hora, em vez de esperar 20 segundos com a lista antiga na tela. "Pesquisar de novo" aparece no aviso de que os filtros mudaram.
+- **Painel do jogo:** a lista de anúncios cabe na largura (a lupa da 0.24.2 a tinha alargado), e Avaliar item e Comparar itens param em 70% da altura do jogo e rolam.
+
 ## 0.26.0 (30/12/2026)
 
 - **Únicos, dentro de Currency** (`unicos.lista`): o preço médio de todos os únicos da liga, pelo poe.ninja, em grupos, com as Diamonds à parte. Ao abrir um, a pesquisa no site oficial sai com os modificadores escolhidos.

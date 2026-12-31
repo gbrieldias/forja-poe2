@@ -1,4 +1,5 @@
 // Tudo que passa entre o processo principal, o preload e as telas.
+import type { EstadoTrader, GuardaTrader, OpcoesTrader, ResultadoTrader, ValoresTrader } from './trader';
 import type { Marco } from './andamento';
 import type { Contexto } from './contexto';
 import type { Novidades } from './novidades';
@@ -276,6 +277,8 @@ export interface Perfil {
   pecas: Record<string, string>; mudancas: Mudanca[]; atualizado: number;
   /** o que a pessoa escolheu em Melhorar uma peça, nesta build */
   filtros?: FiltrosMelhora;
+  /** pesos e opções de pesquisa da janela Mercado, em Melhorar equipamento */
+  trader?: GuardaTrader;
 }
 /** `lugares`: por categoria de espaço ("Ring", "Weapon"...), porque o que se exige de uma luva não serve para um anel. */
 /** O mínimo de cada resistência que uma troca não pode furar, em %; null: tanto faz. Fica em cada build. */
@@ -659,6 +662,20 @@ export interface Api {
   /** larga a análise em andamento: a pessoa abriu outra peça */
   'melhora.cancela': { a: null; r: null };
   'melhora.tira': { a: { id: string | null }; r: null };
+  /** a janela Mercado: o "Trade for these items" do Path of Building */
+  'trader.abre': { a: null; r: EstadoTrader };
+  'trader.opcoes': { a: { linha: number; tipoJoia?: number }; r: OpcoesTrader };
+  'trader.ajusta': { a: Pick<GuardaTrader, 'resist' | 'pesos' | 'venda' | 'paginas' | 'ordem'>; r: EstadoTrader };
+  'trader.busca': { a: { linha: number; valores: ValoresTrader }; r: ResultadoTrader };
+  /** a mesma pesquisa: mais anúncios, ou outro mínimo de pontos, como o original faria sozinho */
+  'trader.mais': { a: { linha: number }; r: ResultadoTrader };
+  'trader.refina': { a: { linha: number }; r: ResultadoTrader };
+  /** anúncios copiados à mão, para quem usa o mercado no navegador */
+  'trader.cola': { a: { linha: number }; r: ResultadoTrader };
+  'trader.site': { a: { linha: number }; r: void };
+  'trader.peca': { a: { linha: number; id: string }; r: Peca };
+  'trader.tira': { a: { linha: number }; r: EstadoTrader };
+  'trader.para': { a: null; r: null };
   /** põe um texto da Forja na área de transferência */
   'copia': { a: { texto: string }; r: null };
   'preco.anuncios': { a: { texto: string; link: string }; r: PrecosCopiados };
@@ -763,6 +780,8 @@ export interface Eventos {
   analise: { slot: string } & Marco;
   /** a busca de melhorias no site oficial; nulo quando ela parou antes de trazer a lista */
   busca: Marco | null;
+  /** a pesquisa da janela Mercado; nulo quando ela acaba */
+  trader: Marco | null;
   /** quantos conjuntos de peças já foram calculados */
   conselho: { feitas: number; de: number; texto?: string };
   anuncios: PrecosCopiados;
