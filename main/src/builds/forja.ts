@@ -22,12 +22,14 @@ import { codifica, comConjunto, comFase, conjuntos, decodifica, leBuild, marksDe
 import { doPainel, fatorTela, gemaDoId, julgaPeloJogo, naTela, peloJogo, resumoNaTela, revisaTela } from '../../../shared/tela';
 import { acertaNiveis, atributosIncertos, completude, maiorGema } from '../../../shared/completude';
 import { extrasDe, mexeNosPontos, pertoDe, pontosDe, suportesDados, xmlDoJogo } from '../pob/build-nova';
+import type { Premio, PremioLido } from '../../../shared/runas';
 import { gemaDe, gemasEmIngles, listaGemas, nivelDaGema } from '../pob/gemas';
 import { Motor, type ResumoBruto, type Sessao, type SkillSalva } from '../pob/motor';
 import { daPessoa } from '../database/lugares';
 import { abre as abrePacote, copias, empacota, fecha as fechaPacote, leCopia, perfilDeFora, perfilParaFora, repoe, salvaVidas } from '../database/copias';
 import { mercado, precosDaTela, precosUnicos, precoTroca, precoUnico, todasAsTrocas, unicosDaLiga } from '../prices/mercado';
 import { Moedas } from '../prices/moedas';
+import { valores } from '../prices/premios';
 import { leOficina } from './oficina';
 import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
@@ -1461,6 +1463,17 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
     await this.moedas.garante(true);
     if (this.moedas.estado().liga === this.ligaAtual()) for (const n of ingles.flatMap((l) => (l.startsWith('Uncut ') && nivel ? [`${l} (Level ${nivel})`, l] : [l]))) { const p = this.moedas.preco(n); if (p?.oficial) return { nome: p.nome, divine: p.divine }; }
     return precoTroca(this.ligaAtual(), ingles, nivel);
+  }
+
+  /** Quanto vale cada prêmio do painel Runeshape Combinations, pelas mesmas cotações do resto do programa. */
+  async premios(l: PremioLido[]): Promise<{ itens: Premio[]; erro: string }> {
+    const liga = this.ligaAtual(), oficial = this.moedas.estado().liga === liga;
+    let trocas: Promise<Record<string, number>> | null = null;
+    return valores(l, {
+      troca: async (n) => (oficial && this.moedas.preco(n)?.divine) || (await (trocas ??= todasAsTrocas(liga)))[n] || null,
+      unico: async (n) => (await precoUnico(liga, null, n, '', false))?.divine ?? null,
+      nome: (en) => gemaDe(en).pt,
+    });
   }
 
   // ---------- histórico ----------

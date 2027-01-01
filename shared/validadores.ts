@@ -3,6 +3,9 @@ import { ACOES, ESPACOS, IDIOMAS, PAGINA_MAX } from './constantes';
 import { MEDIDAS, OBJETIVOS, PROPRIO } from './objetivos';
 import { arrumaTecla } from './teclas';
 import type { Nome } from './tipos';
+import { ESTADOS, MECANICAS, type EstadoNo, type Mecanica } from './atlas-rota';
+import { ETAPAS, INVESTE, PRIORIDADES, VISOES, type Etapa, type Investe, type Prioriza, type Visao } from './estrategias';
+import { TONS, type TomDica } from './conselho-farm';
 
 type V<T> = (x: unknown) => T;
 const erro = (m: string): never => { throw new Error('Pedido inválido: ' + m); };
@@ -72,6 +75,7 @@ const sala = (x: unknown) => (/^[a-z]{1,20}$/.test(texto(20, 1)(x)) ? (x as stri
 const rota = (x: unknown) => (/^[a-z/-]{1,40}$/.test(texto(40, 1)(x)) ? (x as string) : erro('tela'));
 
 const valor = ou(num(-1e6, 1e6)), simNao = um(['', 'sim', 'nao'] as const);
+const mecanica = um(Object.keys(MECANICAS) as Mecanica[]);
 const nivelFarm = um(['barato', 'eficiente', 'melhor'] as const);
 const AJ: Record<string, V<unknown>> = {
   painel: sim, copia: sim, aoCopiar: sim, registro: sim, idioma: um(IDIOMAS.map((i) => i.id)), itensEm: um(['en', 'pt'] as const), liga: texto(60), ociosoMin: num(1, 120), aparencia: obj({ janela: num(0, 30), painel: num(0, 70), vidro: sim, efeitos: num(0, 100), sombras: sim }), preso: sim,
@@ -228,9 +232,26 @@ const REGRAS: Record<Nome, V<unknown>> = {
   'craft.caminhos': obj({ slot: texto(40), raw: item, base: texto(80, 1), alvo: texto(120, 1), nivel: inteiro(0, 100), passo: um([-1, 1] as const), sai: lista(texto(200, 1), 8), nova: sim }, ['raw', 'base', 'alvo', 'nivel', 'passo']),
   'mapas.estado': nada,
   'mapas.arvore': nada,
-  'mapas.farms': nada,
+  'mapas.farms': nada, 'mapas.passos': nada, 'mapas.estrategias': nada,
+  'farming.estado': nada,
+  'farming.anda': obj({ farm: id, nivel: nivelFarm, o: um(['comeca', 'pausa', 'retoma', 'proximo', 'anterior', 'vai', 'desfaz', 'mapa', 'recomeca', 'para'] as const), id }, ['id']),
+  'farming.faz': obj({ pref: obj({ orcamento: um(['', 'pouco', 'medio', 'alto'] as const), dificuldade: um([0, 1, 2, 3] as const), prioridade: um(['', 'lucro', 'constancia', 'facil', 'rapido'] as const), favoritas: lista(id, 20), evitar: lista(id, 20), calar: lista(um(Object.keys(TONS) as TomDica[]), 4) }), vista: texto(200, 1), fixa: sim }, ['pref', 'vista', 'fixa']),
+  'farming.sessao': (x) => {
+    const p = obj({ o: um(['abre', 'fecha', 'apaga', 'muda', 'poe', 'tira'] as const), id, farm: id, mapas: inteiro(0, 100_000), minutos: inteiro(0, 1_000_000), lado: um(['gastos', 'ganhos'] as const), item: obj({ nome: texto(80, 1), qt: num(0, 1e6), cada: num(0, 1e6), raro: sim }, ['raro']), i: inteiro(0, 200) }, ['id', 'farm', 'mapas', 'minutos', 'lado', 'item', 'i'])(x);
+    const pede: Record<string, string[]> = { abre: ['farm'], poe: ['id', 'lado', 'item'], tira: ['id', 'lado', 'i'] };
+    for (const k of pede[p['o'] as string] ?? ['id']) if (p[k] === undefined) erro(k);
+    return p;
+  },
+  'atlas.estado': nada, 'atlas.imagem': nada, 'atlas.esquece': nada,
+  'atlas.le': obj({ de: um(['copiada', 'arquivo'] as const) }),
+  'atlas.ajusta': obj({ pedido: obj({ destino: ou(inteiro(0, 2000)) }), corr: mapa(obj({ estado: um(Object.keys(ESTADOS) as EstadoNo[]), poe: lista(mecanica, 13), tira: lista(mecanica, 13), evita: sim }, ['estado', 'poe', 'tira', 'evita']), 400, /^\d{1,4}$/) }),
+  'atlas.perfil': obj({ objetivo: texto(24, 0), mecanica: ou(mecanica), investe: um(Object.keys(INVESTE) as Investe[]), prioridade: um(Object.keys(PRIORIDADES) as Prioriza[]), tempo: inteiro(0, 600), mapas: inteiro(1, 20), etapa: um(['', ...Object.keys(ETAPAS)] as (Etapa | '')[]), atlas: um(['', 'falta', 'cheio'] as const), evitar: lista(mecanica, 12), guardar: sim, comecou: num(0, 1e11) }),
+  'atlas.vista': obj({ visao: um(Object.keys(VISOES) as Visao[]), frente: um([3, 4, 5] as const), mini: sim, junta: sim }),
+  'atlas.mede': obj({ areas: lista(obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(0, 1e5), a: num(0, 1e5) }), 24) }),
+  'atlas.denovo': nada, 'atlas.tira': nada,
   'mapas.tablet': obj({ farm: id, nivel: nivelFarm, i: inteiro(0, 9) }),
   'mapas.marca': obj({ id }),
+  'mapas.passo': obj({ chave: texto(200, 3), feito: sim }),
   'mapas.ponto': obj({ nos: lista(inteiro(0, 5000), 80), tem: sim }),
   'genesis.arvore': nada,
   'genesis.muda': obj({ foco: id, no, fonte: id }, ['foco', 'no', 'fonte']),

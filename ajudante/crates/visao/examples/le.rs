@@ -24,7 +24,10 @@ fn main() {
                 }
                 let t1 = t.elapsed();
                 if let Ok(p) = std::env::var("SAIDA") {
-                    std::fs::write(p, serde_json::to_string(&r).unwrap()).unwrap()
+                    let mut r = serde_json::to_value(&r).unwrap();
+                    r["linhas"] = lido.toda.iter().map(|l| l.t.as_str()).collect::<Vec<_>>().into();
+                    r["onde"] = lido.toda.iter().map(|l| [l.x, l.y, l.w, l.h]).collect::<Vec<_>>().into();
+                    std::fs::write(p, r.to_string()).unwrap()
                 }
                 println!("== {n}: painel={} idioma={} {:?} em {t1:?}", r.painel, r.idioma, r.certeza_idioma);
                 if std::env::var_os("MUDO").is_none() {

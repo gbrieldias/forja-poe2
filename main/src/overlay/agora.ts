@@ -60,6 +60,8 @@ export class AgoraNoJogo {
     if (!this.t) this.t = setInterval(() => this.olha(), OLHA_MS);
   }
   alterna(): void { const na = this.quer; this.tirado = na; this.chamado = !na; void this.confere(); }
+  /** A pessoa fixou o guia: o quadro aparece mesmo que ela o tivesse tirado. */
+  chama(): void { this.tirado = false; this.chamado = true; void this.confere(); }
   tira(): void { this.tirado = true; this.chamado = false; void this.confere(); }
   /** O jogo fechou: a janela sai da memória, e o X deixa de valer. */
   fechouJogo(): void { this.tirado = false; this.chamado = false; this.para(); if (this.w && !this.w.isDestroyed()) this.w.destroy(); }

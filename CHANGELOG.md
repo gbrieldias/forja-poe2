@@ -2,6 +2,36 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.33.0 (01/01/2027)
+
+- **Mapa junto** (`shared/atlas-junto.ts`, `mapas/atlas-junto.ts`; docs/ATLAS.md): leituras encaixadas pelos mapas repetidos, no chão do Atlas, sem a perspectiva da câmera. Encaixe duvidoso fica como parte separada. Guardado por personagem e liga, sem imagem.
+- **Rota além da tela:** planejada no mapa junto, com seta na beirada para o próximo mapa e opção de usar só a tela. Fila de prioridade na busca: mil mapas em cerca de 40 ms.
+- **Navegação do Atlas:** "Última tela" e "Mapa junto". Destino e correções acompanham os mapas de uma leitura para a outra.
+
+## 0.32.0 (31/12/2026)
+
+- **Rota por objetivo** (`shared/estrategias.ts`, `shared/navegador.ts`, `dados/mapas/estrategias.json`; docs/ATLAS.md): 16 objetivos em quatro grupos, com regras declarativas, fonte em cada uma e conferência do arquivo inteiro. Busca em feixe no lugar dos sete modos. Perfil por personagem e liga. Motivos tirados de comparação com a rota mais curta e com a rota sem restrições. Até duas outras rotas para comparar.
+- **Desenho novo** (`shared/tracado.ts`, `f-rota-atlas`): marcas por forma, seta, nome e número no lugar em que tapam menos, três modos no jogo.
+- **Quadro clicável no jogo** (`overlay/atlas.ts`): só a área dele recebe o mouse. O clique nele não tira a rota da tela.
+- **Leitura do Atlas** (`game/atlas-visao.ts`): moldura dourada reconhecida, e mapa colado a outro descartado.
+- **Testes:** as cópias abertas pelas ferramentas não encostam mais no jogo (`ferramentas/dirige.mjs`).
+
+## 0.31.1 (31/12/2026)
+
+- **Navegação do Atlas** (`game/atlas-visao.ts`, `shared/atlas-rota.ts`, `overlay/atlas.ts`; docs/ATLAS.md): Alt+A tira uma foto, reconhece mapas, estados, mecânicas e linhas, e desenha a rota no jogo ou na imagem parada dentro da Forja. Sete modos, destino escolhido, correções e diagnóstico. A rota é uma sequência de mapas próximos, e cada um diz por que está nela. Sem farm escolhido, ela abre mais do Atlas.
+- **Passo a passo** dos sete farms (`dados/mapas/passos.json`, `shared/jornada.ts`), com andamento por personagem, liga e estratégia, e a aba Guia no quadro por cima do jogo.
+- **O que farmar agora** (`shared/conselho-farm.ts`): até três sugestões com motivo, preferências e dicas que se desligam por tipo.
+- **Meu rendimento** (`shared/rendimento.ts`): sessões anotadas, lucro por hora com e sem prêmio raro, e o tamanho da amostra.
+- **Waystone:** o painel diz também se ela serve para o farm escolhido.
+
+## 0.30.0 (31/12/2026)
+
+- **Runeshape Combinations** (`shared/runas.ts`, `game/runas-tela.ts`, `prices/premios.ts`): Ctrl+D ou F8 com o painel aberto lê os prêmios e mostra o valor de cada um. Só as linhas do painel são olhadas, pelo lugar delas na foto. Nome com letra trocada vem marcado para conferir, e gema sem cotação abre a busca de anúncios já com a base e o nível.
+- **O que fazer agora:** as etapas abrem de novo, também depois de feitas, e cada passo tem uma caixa. As marcas ficam em `mapas/passos-marcados.json`; as paradas da missão usam a mesma marca da Rota.
+- **Tecla de preço sem item embaixo do mouse:** o leitor devolvia a tela vazia, e os anúncios do mercado do jogo nunca eram lidos. O pedido `preco` lê a tela inteira na mesma foto quando não há item.
+- **Uma Forja só, e a mais nova** (`services/programa.ts`): a trava já era comum às cópias desde a 0.29.0, mas quem abrisse primeiro ficava. Agora a cópia mais nova que já abriu fica anotada em `programa.json`; uma mais velha passa a vez para ela, e abrir uma mais nova com a velha aberta troca uma pela outra. A versão é lida do próprio programa, não da anotação.
+- **Atalhos** da barra de tarefas, do menu Iniciar e da área de trabalho que abriam uma versão mais velha da Forja, ou uma pasta apagada, passam a abrir a atual.
+
 ## 0.29.0 (31/12/2026)
 
 - **Dados fora da pasta do programa** (`database/lugares.ts`, `copias.ts`): `%APPDATA%` para o que não se recupera, `%LOCALAPPDATA%` para o resto. Mudança automática da `usuario` do portátil, conferida por SHA-256, que recomeça se for interrompida e nunca apaga a origem. Cópias de segurança rotativas, exportar e importar personagens. `dados-aqui.txt` mantém tudo ao lado do programa.

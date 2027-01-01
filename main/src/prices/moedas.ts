@@ -86,6 +86,8 @@ export class Moedas {
     const p = this.precos();
     return { liga: p?.liga ?? this.liga(), quando: p?.quando ?? 0, consulta: this.consulta, erro: this.erro, exalted: p?.exalted ?? 0, chaos: p?.chaos ?? 0, itens: p?.itens ?? [], favoritas: this.g.favoritas };
   }
+  /** Tudo o que se troca em pilha, com ou sem preço agora. */
+  todosOsNomes(): string[] { return [...new Set(Object.values(this.le().ids).map(([n]) => n))]; }
   siglas(): Record<string, string> { return this.le().siglas ?? {}; }
   /** As ligas em que houve troca nas últimas horas. */
   ligas(): string[] { return [...new Set(this.horas.flatMap((x) => Object.keys(x.ligas)))].filter((l) => !/early access|\(PL\d+\)/i.test(l)); }

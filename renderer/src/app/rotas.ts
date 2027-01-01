@@ -5,6 +5,7 @@ export const ROTAS: Routes = [
   { path: 'mercado', loadComponent: () => import('./features/mercado').then((m) => m.Mercado) },
   { path: 'arvore-jogo', loadComponent: () => import('./overlay/arvore-jogo').then((m) => m.ArvoreJogo) },
   { path: 'agora-jogo', loadComponent: () => import('./overlay/agora-jogo').then((m) => m.AgoraJogo) },
+  { path: 'atlas-jogo', loadComponent: () => import('./overlay/atlas-jogo').then((m) => m.AtlasJogo) },
   { path: 'templo-jogo', loadComponent: () => import('./overlay/templo-jogo').then((m) => m.TemploJogo) },
   {
     path: '', loadComponent: () => import('./layout/casca').then((m) => m.Casca),
@@ -31,6 +32,8 @@ export const ROTAS: Routes = [
       { path: 'genesis', loadComponent: () => import('./features/genesis').then((m) => m.GenesisTela) },
       { path: 'templo', loadComponent: () => import('./features/templo').then((m) => m.TemploTela) },
       { path: 'farm', loadComponent: () => import('./features/farm').then((m) => m.Farm) },
+      { path: 'passos', loadComponent: () => import('./features/passos').then((m) => m.PassosGuia) },
+      { path: 'navegar', loadComponent: () => import('./features/navegar').then((m) => m.Navegar) },
       { path: 'rota', loadComponent: () => import('./features/rota').then((m) => m.Rota) },
       { path: 'craft', loadComponent: () => import('./features/craft').then((m) => m.OficinaCraftTela) },
       { path: 'runas', loadComponent: () => import('./features/runas').then((m) => m.TelaRunas) },

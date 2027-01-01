@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, signal, untracked, viewChild } from '@angular/core';
 import type { PassoAgora } from '../../../../shared/agora';
 import { comoFoi } from '../../../../shared/avisos';
 import type { AjustesAgora } from '../../../../shared/tipos';
 import { LojaAgora } from '../core/agora';
 import { aparencia } from '../core/aparencia';
+import { LojaFarming } from '../core/farming';
 import { Loja } from '../core/loja';
 import { LojaMapas, relogio } from '../core/mapas';
 import { Icone } from '../shared/icone';
@@ -17,8 +18,8 @@ const PELO_MOTIVO: PassoAgora['id'][] = ['parada', 'tier', 'resist', 'mortes', '
     <section #q [style.zoom]="z()" [style.--fundo-q]="alfa()" [class.mini]="mini()">
       <header data-mouse>
         <span class="alca" title="Arraste para mudar de lugar"><f-icone n="bigorna" [t]="17" /></span>
-        @if (mini()) { <strong class="corta alca">{{ graves() ? visiveis()[0].titulo : (um()?.titulo ?? 'Nada pendente') }}</strong> }
-        @else { <div role="tablist"><button role="tab" [attr.aria-selected]="aba() === 'agora'" (click)="aba.set('agora')">Agora</button><button role="tab" [attr.aria-selected]="aba() === 'avisos'" (click)="aba.set('avisos')">Avisos@if (visiveis().length) { <b class="num" [class]="visiveis()[0].tom">{{ visiveis().length }}</b> }</button></div><span class="alca puxa"></span> }
+        @if (mini()) { <strong class="corta alca">{{ graves() ? visiveis()[0].titulo : (guia()?.p?.t ?? um()?.titulo ?? 'Nada pendente') }}</strong> }
+        @else { <div role="tablist">@if (guia()) { <button role="tab" [attr.aria-selected]="aba() === 'guia'" (click)="aba.set('guia')">Guia</button> }<button role="tab" [attr.aria-selected]="aba() === 'agora'" (click)="aba.set('agora')">Agora</button><button role="tab" [attr.aria-selected]="aba() === 'avisos'" (click)="aba.set('avisos')">Avisos@if (visiveis().length) { <b class="num" [class]="visiveis()[0].tom">{{ visiveis().length }}</b> }</button></div><span class="alca puxa"></span> }
         @if (m.aqui(); as a) { <span class="num tempo" [title]="media() ? 'Sua média neste nível: ' + r(media()) : 'Tempo neste mapa'" [class.parado]="a.desde == null">{{ r(m.tempo(a)) }}</span> }
         @if (mini() && visiveis().length) { <button class="conta" title="Ver os avisos" aria-label="Ver os avisos" (click)="aba.set('avisos'); muda({ mini: false })"><b class="num" [class]="visiveis()[0].tom">{{ visiveis().length }}</b></button> }
         <button class="so" [title]="mini() ? 'Mostrar tudo' : 'Deixar só uma linha'" [attr.aria-label]="mini() ? 'Mostrar tudo' : 'Deixar só uma linha'" (click)="muda({ mini: !mini() })"><f-icone [n]="mini() ? 'baixo' : 'minimiza'" [t]="13" /></button>
@@ -26,7 +27,12 @@ const PELO_MOTIVO: PassoAgora['id'][] = ['parada', 'tier', 'resist', 'mortes', '
       </header>
       @if (!mini()) {
         <main>
-          @if (aba() === 'agora') {
+          @if (aba() === 'guia' && guia(); as x) {
+              <p class="onde num">{{ x.nome }}, passo {{ x.a.n }} de {{ x.a.de }}</p><progress [value]="x.a.feitos" [max]="x.a.de"></progress><h2>{{ x.p.t }}</h2>@for (f of x.p.faca.slice(0, 2); track f) { <p>{{ f }}</p> }
+              @if (x.p.alertas?.[0]; as a) { <p class="cuidado">{{ a }}</p> }
+              <div class="bts">@if (x.j.estado === 'pausada') { <button class="bt" data-mouse (click)="fa.anda('retoma')">Continuar</button> } @else { <button class="bt" data-mouse (click)="fa.anda('proximo')">Feito</button> }<button class="bt" data-mouse [disabled]="!x.i" (click)="fa.anda('anterior')">Voltar</button><button class="bt" data-mouse (click)="loja.tenta('janela.abre', { rota: 'passos' })">Detalhes</button></div>
+              @if (loja.aj().teclas.atlas; as t) { <p class="depois">{{ t }} mostra a rota no Atlas</p> }
+          } @else if (aba() !== 'avisos') {
             @if (um(); as p) {
               <h2>{{ p.titulo }}</h2>@for (l of linhas(); track l) { <p>{{ l }}</p> }
               @if (p.id === 'registro') { <div class="bts"><button class="bt" data-mouse (click)="m.liga()">Ligar a leitura</button></div> }
@@ -50,17 +56,21 @@ const PELO_MOTIVO: PassoAgora['id'][] = ['parada', 'tier', 'resist', 'mortes', '
     b.num { min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: #17120b; text-shadow: none; background: var(--info); &.grave { background: var(--perda); } &.alerta { background: var(--alerta); } }
     .tempo { font-size: 12.5px; color: var(--texto-2); padding: 0 3px; } .parado { color: var(--apagado); } .so { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 5px; flex: none; &:hover { background: var(--passa); color: var(--ouro-claro); } }
     main { padding: 8px 11px 10px; display: grid; gap: 5px; } h2 { font-size: 14px; line-height: 1.25; color: var(--ouro-claro); } p { font-size: 12.5px; line-height: 1.36; color: var(--texto); } .depois { color: var(--fraco); border-top: 1px solid var(--linha); padding-top: 6px; margin-top: 2px; b { color: var(--texto-2); margin-right: 6px; } } .bom { color: var(--ganho); } .mal { color: var(--perda); }
-    .bts { display: flex; } .bt, article .so { pointer-events: auto; } .bt { min-height: 26px; padding: 1px 11px; font-size: 12.5px; border: 1px solid var(--borda-ouro); color: var(--destaque); }
+    .bts { display: flex; gap: 6px; } .onde { color: var(--fraco); } .cuidado { color: var(--alerta); } progress { height: 4px; } .bt, article .so { pointer-events: auto; } .bt { min-height: 26px; padding: 1px 11px; font-size: 12.5px; border: 1px solid var(--borda-ouro); color: var(--destaque); }
     article { display: flex; gap: 6px; padding: 2px 0 2px 9px; border-left: 3px solid var(--info); > div { flex: 1; display: grid; gap: 2px; } h2 { font-size: 13px; color: var(--titulo); } + article { margin-top: 4px; } .faz { color: var(--texto-2); } } .grave { border-color: var(--perda); h2 { color: var(--perda); } } .alerta { border-color: var(--alerta); h2 { color: var(--alerta); } }`,
 })
 export class AgoraJogo {
   protected readonly loja = inject(Loja);
   protected readonly m = inject(LojaMapas);
   private readonly dados = inject(LojaAgora);
+  protected readonly fa = inject(LojaFarming);
+  /** só com o guia fixado pela pessoa */
+  protected readonly guia = computed(() => (this.fa.e()?.fixa ? this.fa.aqui() : null));
+  private readonly temGuia = computed(() => !!this.guia());
   protected readonly r = relogio;
   /** mais que isso tapa o jogo */
   protected readonly max = 3;
-  protected readonly aba = signal<'agora' | 'avisos'>('agora');
+  protected readonly aba = signal<'agora' | 'avisos' | 'guia'>('agora');
   private readonly q = viewChild<ElementRef<HTMLElement>>('q');
   private readonly larg = signal(innerWidth);
   protected readonly z = computed(() => this.larg() / 300);
@@ -80,11 +90,12 @@ export class AgoraJogo {
   constructor() {
     document.documentElement.classList.add('vidro');
     aparencia('');
+    effect(() => { const t = this.temGuia(); untracked(() => this.aba.update((a) => (t ? 'guia' : a === 'guia' ? 'agora' : a))); });
     // o tamanho da janela é o do que está escrito, e o clique só para nos botões
     effect((fim) => {
       const s = this.q()?.nativeElement;
       if (!s) return;
-      this.mini(); this.aba(); this.visiveis(); this.um(); this.z();
+      this.mini(); this.guia(); this.aba(); this.visiveis(); this.um(); this.z();
       const diz = (): void => { const c = s.getBoundingClientRect(); void this.loja.pede('agora.mede', { a: Math.min(5000, Math.ceil(c.height)), areas: [...s.querySelectorAll('[data-mouse]')].slice(0, 24).map((e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, l: b.width, a: b.height }; }) }).catch(() => undefined); };
       const o = new ResizeObserver(diz), n = requestAnimationFrame(diz); o.observe(s);
       fim(() => { o.disconnect(); cancelAnimationFrame(n); });
