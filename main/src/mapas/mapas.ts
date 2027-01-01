@@ -5,6 +5,8 @@ import type { ArvoreAtlas, EscolhaAtlas, EstadoMapas, FocoAtlas, GuiaFarm, Guias
 import { Genesis } from './genesis';
 import { PASTA, vale } from './regras';
 import { grava, le } from '../database/arquivo';
+import type { BaseEstrategias } from '../../../shared/estrategias';
+import type { GuiasPassos } from '../../../shared/jornada';
 import type { PontoAtlas, RegistroMapas, Visita } from './registro';
 
 /** começo da liga; o que veio antes é de outra */
@@ -69,10 +71,14 @@ export class Mapas {
   private focos: Record<string, FocoAtlas[]> = {};
   private farm!: RegrasFarm;
   private guias!: GuiasFarm;
+  private jornadas!: GuiasPassos;
+  private navega!: BaseEstrategias;
   private lidos = '';
   readonly genesis: Genesis;
   private manual: Record<string, { feita: boolean; quando: number }> = {};
   private pontos: Record<string, { tem: boolean; quando: number }> = {};
+  /** o que a pessoa marcou nas listas de O que fazer agora, e quando */
+  private passos: Record<string, number> = {};
   constructor(private readonly dados: string, private readonly usuario: string) {
     this.genesis = new Genesis(dados, usuario);
     this.nomes = json(path.join(dados, 'mapas', 'nomes.json')) ?? {};
@@ -86,6 +92,7 @@ export class Mapas {
     }
     this.manual = le(this.meu('rota-marcada.json')) ?? {};
     this.pontos = le(this.meu('atlas-marcado.json')) ?? {};
+    this.passos = le(this.meu('passos-marcados.json')) ?? {};
     this.carrega();
   }
   /** Nome em inglês de uma área de mapa, pelo código. */
@@ -94,23 +101,27 @@ export class Mapas {
   /** Pode haver um arquivo mais novo na pasta do usuário: ele vale sem abrir a Forja de novo. */
   carrega(): boolean {
     const baixado = (n: string): string => path.join(this.usuario, 'mapas', PASTA, n), de = (n: string): string[] => [baixado(n), this.meu(n)];
-    const m = [...de('atlas.json'), ...de('rota.json'), baixado('atlas-ligas.json'), baixado('farm.json'), baixado('farms.json'), baixado('atlas-focos.json')].map((a) => { try { return statSync(a).mtimeMs; } catch { return 0; } }).join();
+    const m = [...de('atlas.json'), ...de('rota.json'), baixado('atlas-ligas.json'), baixado('farm.json'), baixado('farms.json'), baixado('passos.json'), baixado('estrategias.json'), baixado('atlas-focos.json')].map((a) => { try { return statSync(a).mtimeMs; } catch { return 0; } }).join();
     if (this.lidos === m) return false;
     this.lidos = m;
     this.rec = de('atlas.json').reduce((a, x) => novo(a, valeAtlas(json<Rec>(x))), json<Rec>(path.join(this.dados, 'mapas', 'atlas.json')));
     this.rota = de('rota.json').reduce((a, x) => novo(a, valeRota(json<Rota>(x))), json<Rota>(path.join(this.dados, 'mapas', 'rota.json'))) ?? this.rota;
     // estes não se trocam à mão: só pelo programa ou pela revisão baixada
-    const maisNovo = <T extends { revisao?: number }>(n: 'atlas-ligas.json' | 'farm.json' | 'farms.json' | 'atlas-focos.json'): T => { const b = json<T>(baixado(n)); return novo(json<T>(path.join(this.dados, 'mapas', n)), vale(n, b) ? b : null)!; };
+    const maisNovo = <T extends { revisao?: number }>(n: 'atlas-ligas.json' | 'farm.json' | 'farms.json' | 'passos.json' | 'estrategias.json' | 'atlas-focos.json'): T => { const b = json<T>(baixado(n)); return novo(json<T>(path.join(this.dados, 'mapas', n)), vale(n, b) ? b : null)!; };
     this.ligas = maisNovo<{ revisao?: number; ligas: Record<string, NoRec[]> }>('atlas-ligas.json').ligas;
     this.focos = maisNovo<{ revisao?: number; arvores: Record<string, FocoAtlas[]> }>('atlas-focos.json').arvores;
     const f = maisNovo<RegrasFarm & { revisao?: number; pesquisado_em: string }>('farm.json');
     this.farm = { patch: f.patch, data: f.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), raridade: f.raridade, rende: f.rende, comeco: f.comeco, ligas: f.ligas, outros: f.outros };
     const g = maisNovo<GuiasFarm & { revisao?: number; pesquisado_em: string }>('farms.json');
     this.guias = { patch: g.patch, data: g.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), fontes: g.fontes, farms: g.farms, ...(g.grupo ? { grupo: g.grupo } : {}) };
+    this.jornadas = maisNovo<GuiasPassos>('passos.json');
+    this.navega = maisNovo<BaseEstrategias>('estrategias.json');
     this.rota.paradas.sort((a, b) => a.ordem - b.ordem);
     return true;
   }
   farms(): GuiasFarm { return this.guias; }
+  guiasPassos(): GuiasPassos { return this.jornadas; }
+  estrategias(): BaseEstrategias { return this.navega; }
   /** O farm escolhido em Ajustes. A versão que o guia deixou de ter vira a mais próxima, e o farm que saiu da lista vira nenhum. */
   escolha(a: { id: string; nivel: NivelFarm }): EstadoMapas['escolha'] { const guia = this.guias.farms.find((f) => f.id === a.id); return guia ? { guia, versao: guia.niveis.find((v) => v.id === a.nivel) ?? guia.niveis[0] } : null; }
   /** O que a pessoa quer de cada árvore. Foco que saiu da lista vale como nenhum. */
@@ -120,6 +131,13 @@ export class Mapas {
     if (!this.rota.paradas.some((p) => p.id === id)) return;
     this.manual[id] = { feita: !this.feitas.has(id), quando: Date.now() / 1000 };
     grava(this.meu('rota-marcada.json'), this.manual);
+  }
+  /** Um item da lista. Os mapas passam e deixam marcas que não servem mais: ficam as 300 últimas. */
+  passo(chave: string, feito: boolean): void {
+    const l = Object.entries(this.passos).filter(([k]) => k !== chave);
+    if (feito) l.push([chave, Date.now() / 1000]);
+    this.passos = Object.fromEntries(l.slice(-300));
+    grava(this.meu('passos-marcados.json'), this.passos);
   }
   /** Pontos pegos fora deste registro, ou devolvidos sem ele ver. */
   ponto(nos: number[], tem: boolean): void {
@@ -140,7 +158,7 @@ export class Mapas {
   estado(r: RegistroMapas | null, texto: string, aberto = true, farm: { id: string; nivel: NivelFarm } = { id: '', nivel: 'barato' }, escolhidos: Record<string, string> = {}): EstadoMapas {
     this.pt = r?.pt ?? false;
     const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), { pontos, meus } = this.comMeus(r?.atlas ?? new Map<string, PontoAtlas>()), prox = this.acha(v, r, pontos), quer = this.quero(escolhidos), a = this.atlas(pontos, meus, quer, this.escolha(farm)?.guia);
-    return { focos: this.focos, quer, farm: this.farm, escolha: this.escolha(farm), ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
+    return { focos: this.focos, quer, farm: this.farm, escolha: this.escolha(farm), ligado: !!r, texto, marcados: Object.keys(this.passos).filter((k) => this.passos[k] >= INICIO), abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
       genesis: this.genesis.estado(r, new Set(a.pegos.flatMap((i) => (this.nos[i].grupo === 'Breach' && !this.nos[i].inicio ? [this.nos[i].nome] : []))), INICIO) };
   }
   /** Se o jogo caiu ou o PC desligou, o registro termina dentro do mapa. Sem o jogo aberto, a pessoa não está mais nele. */

@@ -43,7 +43,17 @@ impl Leitor {
         self
     }
 
+    /// `preco`: o item embaixo do mouse e, sem ele, o texto da tela inteira na mesma foto.
     pub fn analisa(&mut self, img: &Imagem, mouse: Option<(f32, f32)>, dic: &Dicionario, quer: &str) -> Result<(Lido, Tela), String> {
+        if quer == "preco" {
+            let (mut l, mut t) = self.analisa(img, mouse, dic, "item")?;
+            if l.toda.is_empty() && t.item.as_ref().is_none_or(|i| !i.base) {
+                let (tudo, tela) = self.analisa(img, None, dic, "tela")?;
+                l.toda = tudo.toda;
+                (t.idioma, t.certeza_idioma) = (tela.idioma, tela.certeza_idioma);
+            }
+            return Ok((l, t));
+        }
         let r = match (&mut self.modelos, &self.win) {
             (Ok(m), Ok(w)) if latino(self.fala) && matches!(quer, "" | "item") => match dupla(m, w, self.fala, img, mouse, dic)? {
                 Some(r) => r,

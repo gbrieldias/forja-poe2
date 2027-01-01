@@ -1,0 +1,3 @@
+import {readFileSync,writeFileSync} from 'node:fs';const U='abyss abyssaldepths abyssoverrun azmerispirit breach breachhive corruption corruptionnexus delirium simulacrum essence expedition incursion irradiated mapboss mapbossspecial ritual rogueexile sanctification shrine strongbox trader uniquemap hideout'.split(' ');
+const ic=JSON.parse(readFileSync('icones.json')).filter(i=>U.includes(i.id));console.log(ic.map(i=>i.id+':'+(i.n??0)).join(' '));
+const m={formato:1,corte:.6,mapa:JSON.parse(readFileSync('net99.json')).net,icones:ic.map(i=>({id:i.id,n:i.n??0,v:i.v}))};writeFileSync('modelo.json',JSON.stringify(m));console.log(JSON.stringify(m).length);

@@ -11,7 +11,7 @@ import { Prioridades, VistaDiferencas } from '../features/diferencas';
 import { VistaPecas } from '../features/equipamento';
 import { VistaGemas } from '../features/gemas';
 import { VistaNumeros } from '../features/numeros';
-import { VistaMercado, VistaPreco } from '../features/precos-item';
+import { VistaMercado, VistaPreco, VistaRunas } from '../features/precos-item';
 import { VistaFases } from '../features/progressao';
 import { VistaGeral } from '../features/resumo';
 import { VistaArvore } from '../features/arvore';
@@ -35,7 +35,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
 /** O painel que aparece por cima do jogo. */
 @Component({
   selector: 'f-painel', changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Logo, NaoBate, NgTemplateOutlet, Copiados, VistaWaystone, VistaPronto, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
+  imports: [Logo, NaoBate, NgTemplateOutlet, Copiados, VistaWaystone, VistaPronto, Arte, SkillsLidas, DicaTela, VistaGeral, VistaGemas, VistaPecas, VistaNumeros, VistaFases, VistaDiferencas, VistaArvore, VistaMapa, VistaTemplo, VistaMercado, VistaPreco, VistaRunas, Prioridades, Avaliacao, EscolheObjetivo, Icone, Item, Lado, SeletorFase, NumPipe, PctPipe],
   host: { '[class.compacto]': '!cheio()' },
   template: `
     @if (loja.pronto()) {
@@ -85,6 +85,7 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
             @case ('preco') { <ng-container [ngTemplateOutlet]="abasItem" />@if (lista()) { <f-copiados (escolhe)="abreCopia($event)" /> } @else if (outro()) { <f-avaliacao [texto]="outro()" [noJogo]="true" /> } @else if (c.preco.item) { <f-avaliacao [texto]="c.preco.raw" [preco]="c.preco" [origem]="c.origem" [noJogo]="true" inicio="valor" /> } @else { <f-vista-preco [preco]="c.preco" [origem]="c.origem" [noJogo]="true" /> } }
             @case ('waystone') { @if (c.origem.duvidas.length) { <p class="alerta">Lido da tela com dúvida em: @for (d of c.origem.duvidas; track $index) { <span>{{ d.texto }}. </span> } Para um valor exato, aperte Ctrl+C em cima da Waystone e a tecla de novo.</p> }<f-waystone [aviso]="c.aviso" /> }
             @case ('craft') { <f-pronto [aviso]="c.aviso" /> }
+            @case ('runas') { @if (outro()) { <button class="bt volta" (click)="outro.set('')"><f-icone n="esquerda" [t]="15" />Voltar à lista</button><f-avaliacao [texto]="outro()" [noJogo]="true" inicio="valor" /> } @else { <f-vista-runas [itens]="c.itens" [erro]="c.erro" (ver)="outro.set($event)" /> } }
             @case ('mercado') { <f-vista-mercado [precos]="c.precos" /> }
             @case ('vestir') { <div class="p">
               
@@ -111,7 +112,8 @@ const FICHA: Record<string, string> = { Life: 'Vida', EnergyShield: 'Escudo de e
     :host { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(.2 * var(--luz))); }
     header { display: flex; align-items: center; gap: 2px; min-height: 44px; min-width: 0; margin: 0 14px; border-bottom: 1px solid var(--linha-2); > button { width: 32px; height: 32px; flex: none; border: 0; border-radius: var(--raio); background: none; color: var(--texto-2); display: grid; place-items: center; &:hover { color: var(--titulo); background: rgb(255 255 255 / .1); } &[aria-pressed='true'] { color: var(--ouro); } &:last-child { margin-right: -6px; } } select { min-height: 28px; padding-block: 1px; max-width: 190px; font-size: 13px; margin-right: 6px; } }
     .alca { flex: 1; align-self: stretch; display: flex; align-items: center; min-width: 0; padding-left: 4px; -webkit-app-region: drag; &.preso { -webkit-app-region: no-drag; } } .titulo { display: flex; align-items: baseline; gap: 10px; min-width: 0; h1 { font-size: 20px; } .aux { flex: none; } }
-    main { overflow: auto; overscroll-behavior: contain; padding: 11px 18px 16px; container-type: inline-size; &::-webkit-scrollbar-thumb { background-color: var(--ouro-fundo); } } .dentro { display: flex; flex-direction: column; gap: 10px; } .p { display: grid; gap: 10px; justify-items: start; ul, table, f-prioridades, f-fase { width: 100%; } } .linha { display: flex; justify-content: space-between; width: 100%; strong { font-size: 20px; line-height: 1.2; } } .dps { align-items: center; gap: 10px; strong { margin-left: auto; } } .troca { gap: 10px; } .notas { white-space: pre-line; } .arv { min-height: 420px; }
+    .volta { align-self: flex-start; }
+  main { overflow: auto; overscroll-behavior: contain; padding: 11px 18px 16px; container-type: inline-size; &::-webkit-scrollbar-thumb { background-color: var(--ouro-fundo); } } .dentro { display: flex; flex-direction: column; gap: 10px; } .p { display: grid; gap: 10px; justify-items: start; ul, table, f-prioridades, f-fase { width: 100%; } } .linha { display: flex; justify-content: space-between; width: 100%; strong { font-size: 20px; line-height: 1.2; } } .dps { align-items: center; gap: 10px; strong { margin-left: auto; } } .troca { gap: 10px; } .notas { white-space: pre-line; } .arv { min-height: 420px; }
     :host(.compacto) { height: auto; max-height: 100%; }`,
 })
 export class PainelJogo {
@@ -130,7 +132,7 @@ export class PainelJogo {
   private readonly topo = viewChild<ElementRef<HTMLElement>>('topo');
   private readonly corpo = viewChild<ElementRef<HTMLElement>>('corpo');
   protected readonly cheio = computed(() => { const c = this.cena(); return c?.tipo === 'build' && (this.loja.aj().modoPainel === 'completo' || c.aba === 'templo'); });
-  protected readonly titulo = computed(() => { const c = this.cena(), e = this.loja.e(); switch (c?.tipo) { case 'build': return this.aba() === 'templo' ? 'Vaal Temple' : e.perfil?.nome ?? e.referencia?.nome ?? 'Forja'; case 'espera': case 'aviso': return c.titulo; case 'comparar': return 'Comparar itens'; case 'preco': return 'Avaliar item'; case 'mercado': return 'Preço'; case 'waystone': return 'Waystone'; case 'craft': return 'O craft já saiu?'; case 'vestir': return 'Pôr na build'; case 'melhorar': return 'O que melhorar'; case 'skills': return 'Habilidades lidas da tela'; case 'ficha': return 'Personagem lido da tela'; default: return 'Forja'; } });
+  protected readonly titulo = computed(() => { const c = this.cena(), e = this.loja.e(); switch (c?.tipo) { case 'build': return this.aba() === 'templo' ? 'Vaal Temple' : e.perfil?.nome ?? e.referencia?.nome ?? 'Forja'; case 'espera': case 'aviso': return c.titulo; case 'comparar': return 'Comparar itens'; case 'preco': return 'Avaliar item'; case 'mercado': case 'runas': return 'Preço'; case 'waystone': return 'Waystone'; case 'craft': return 'O craft já saiu?'; case 'vestir': return 'Pôr na build'; case 'melhorar': return 'O que melhorar'; case 'skills': return 'Habilidades lidas da tela'; case 'ficha': return 'Personagem lido da tela'; default: return 'Forja'; } });
   protected readonly notas = computed(() => { const n = [this.loja.fase()?.notas, this.loja.e().referencia?.notas].filter(Boolean); return n.join('\n\n'); });
   private readonly dentro = viewChild<ElementRef<HTMLElement>>('dentro');
   /** O painel pede a altura do que mostra. A janela para no tamanho do jogo, e daí para baixo quem mostra o resto é a barra de rolagem. */

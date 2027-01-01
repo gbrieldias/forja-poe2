@@ -1,10 +1,11 @@
 // O que fazer agora: a ordem dos passos, e o que a Forja não sabe não vira conselho.
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Mapas } from '../../main/src/mapas/mapas';
-import { agora, ciclo, etapas, morrendo, teto, tierMaximo } from '../../shared/agora';
+import { agora, chaveDe, ciclo, etapas, listaDaEtapa, morrendo, teto, tierMaximo } from '../../shared/agora';
 import type { EstadoMapas, MapaFeito } from '../../shared/tipos';
 
 const vazio = (): EstadoMapas => ({ ...new Mapas(path.resolve('dados'), path.join(tmpdir(), 'forja-agora-nada')).estado(null, ''), ligado: true });
@@ -100,4 +101,25 @@ test('nível 80 não vira T16: um T15 irradiado também abre nele', () => {
   assert.match(l.find((p) => p.id === 'mortes')!.porque, /2 dos últimos 5 mapas de nível 80/);
   assert.doesNotMatch(JSON.stringify(l), /T16/);
   assert.equal(tierMaximo(79), 15); assert.equal(tierMaximo(60), 0);
+});
+test('toda etapa abre de novo, também depois de feita, e a marca vale entre mapas', () => {
+  const e = fim(32), l = agora({ mapas: e, nivel: 85, resist: null, guia: '' }), missao = listaDaEtapa(e, 'missao', l);
+  assert.equal(etapas(e)[0].estado, 'feita'); assert.equal(missao.itens.length, 10); assert.ok(missao.itens.every((x) => x.feito && x.parada));
+  for (const x of etapas(e)) assert.ok(listaDaEtapa(e, x.id, l).itens.length, x.id);
+  const conq = listaDaEtapa(e, 'conq', l); assert.equal(conq.parada, 'conq'); assert.ok(conq.itens.every((x) => !x.feito));
+  e.marcados = [conq.itens[0].chave]; assert.deepEqual(listaDaEtapa(e, 'conq', l).itens.map((x) => x.feito), [true, false, false]);
+  assert.equal(chaveDe('conq', passo(e, 'conq').faz[0]), conq.itens[0].chave, 'a marca é a mesma nos dois lugares');
+  // o número muda a cada mapa, e o passo é o mesmo
+  assert.equal(chaveDe('encher', 'Você levou 46 s; três levam 35 min 24 s.'), chaveDe('encher', 'Você levou 1 min 2 s; três levam 36 min.'));
+  const c = (ate: string) => { const p = passo(perfil(ate, [{ nivel: 79 }]), 'parada'); return p.faz.map((f) => chaveDe(p.id, f, p.vez)); };
+  assert.deepEqual(c('entrada').filter((x) => c('gw').includes(x)), [], 'uma parada não marca a outra');
+  assert.ok(listaDaEtapa(vazio(), 'atlas', []).itens.length, 'antes da vez dela, a etapa já tem lista');
+  assert.notEqual(chaveDe('mapa', 'Pare em Abyss.', 'MapA.1'), chaveDe('mapa', 'Pare em Abyss.', 'MapA.2'), 'cada mapa começa sem marca');
+});
+test('as marcas ficam no disco, com limite, e saem ao desmarcar', () => {
+  const pasta = mkdtempSync(path.join(tmpdir(), 'forja-passos-')), m = () => new Mapas(path.resolve('dados'), pasta), a = m();
+  a.passo('conq|x', true); a.passo('conq|y', true); a.passo('conq|x', false);
+  assert.deepEqual(m().estado(null, '').marcados, ['conq|y']);
+  for (let i = 0; i < 320; i++) a.passo('mapa|' + i, true);
+  assert.equal(m().estado(null, '').marcados.length, 300); rmSync(pasta, { recursive: true, force: true });
 });

@@ -105,6 +105,7 @@ fn olho(dados: &Path) {
         };
         let mut r = serde_json::to_value(t).map_err(|e| e.to_string())?;
         r["linhas"] = lido.toda.iter().map(|l| l.t.as_str()).collect::<Vec<_>>().into();
+        r["onde"] = lido.toda.iter().map(|l| [l.x, l.y, l.w, l.h]).collect::<Vec<_>>().into();
         r["limite"] = leitor.limite().into();
         r["captura_ms"] = captura_ms.into();
         if let Some(p) = parte {

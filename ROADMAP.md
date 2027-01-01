@@ -11,6 +11,8 @@ O que já foi feito está em [CHANGELOG.md](CHANGELOG.md).
 - [ ] Tempo por mapa, Atlas, Rota e Alt+M com o registro de uma partida de verdade.
 - [ ] Vaal Temple com o console aberto: se as casas sugeridas acendem em verde, a energia do Generator, os números por cima dele no Windows e a leitura em monitor de proporção diferente de 16:9.
 - [ ] Atlas das ligas: conferir no jogo o que abre cada ponto preso, e achar os nomes em português dos pontos de liga.
+- [ ] Navegação do Atlas com o jogo aberto na 1.0.1: mapas, estados, linhas e a rota em cima dos mapas certos. Os botões do quadro por cima do jogo, o encaixe das leituras e a seta da beirada também. Faltam capturas em ultrawide, 1366x768, HDR, cliente em português, e com Ritual, Breach, Abyss, Vaal Beacon, Irradiated e Essence.
+- [ ] Aba Guia do quadro no jogo, durante um mapa.
 - [ ] Atualizar pelo GitHub a versão instalada. A portátil já foi conferida.
 - [ ] Trazer a lista de anúncios do site de verdade ("Trazer para a Forja") e conferir se todos são lidos. Até aqui o formato só foi testado com exemplos.
 - [ ] Comparar o valor estimado com vendas de verdade.

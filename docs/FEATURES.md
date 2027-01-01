@@ -26,6 +26,7 @@
 - **Únicos, em Currency:** o preço médio de todos os únicos da liga, pelo poe.ninja, em grupos (Diamonds, armas, armaduras, acessórios, outras jewels, frascos, charms, tablets). Ao abrir um, a pessoa escolhe até quatro modificadores, com valor mínimo, e pesquisa os anúncios no site oficial. "Atualizar agora" busca a publicação mais nova, com a hora dos preços ao lado.
 - **Genesis Tree:** a árvore da Breach desenhada como no jogo, em Mapas. A pessoa escolhe o que buscar (Exalted Orb, Catalysts, anéis, amuletos, cintos), e a tela numera os pontos e diz aonde ir para ganhar o próximo. O registro do jogo marca sozinho; um clique corrige.
 - **O que fazer agora no jogo:** um quadro pequeno no canto, que abre sozinho, com o passo do momento e, na outra aba, os avisos importantes: resistência, o que está desligado, mortes e experiência. Alt+N mostra ou tira ([OVERLAY.md](OVERLAY.md)).
+- **Runeshape Combinations:** com o painel da Expedition aberto, a tecla de preço (Ctrl+D) lê os prêmios numa foto e mostra o valor de cada um, com a quantidade. Gema não é trocada em pilha e não tem cotação: "Ver anúncios" abre a busca dela, uma pesquisa por clique.
 - **Vaal Temple:** com o console aberto, Alt+V tira uma foto da janela do jogo, reconhece as cartas e as salas pelo ícone e põe, por cima dele, o número de cada carta na casa em que ela vai. A mesma leitura aceita um print colado na tela, em Mapas. Explica o que sobe e guarda o templo entre as visitas. Os números deixam o clique passar, e a Forja nunca clica no jogo.
 - **Preços:** moedas, runas, essências e gemas brutas pelas trocas do jogo, únicos pelo poe.ninja; raros pela média dos preços da tela do mercado do jogo ou pelos anúncios copiados do site, com o mais barato e o valor do meio; busca no site oficial para qualquer categoria: armas, armaduras, joias, frascos, amuletos, gemas, waystones, tablets, relíquias, fragmentos, bases para craft.
 - **Preço de um item até o fim, dentro da Forja:** filtros marcados sozinhos, com as somas de vida e resistência no lugar das linhas; tolerância; pesquisa no site oficial; um clique traz a página, e a Forja mostra a lista convertida, o valor estimado com a confiança, filtros locais, a peça inteira e a comparação com a build. Repetir a pesquisa mostra o que já veio.
@@ -67,6 +68,15 @@
 - Preço: os que têm data foram vistos na loja oficial naquele dia. O botão abre a busca com o preço de agora; a Forja não consulta a loja.
 - Limite de preço na busca: em Exalted Orb equivalente, pela cotação em uso. Com a moeda escolhida, a loja só mostra quem anunciou naquela moeda. Sem limite, ela corta a lista em 10 mil anúncios e o primeiro deixa de ser o mais barato: conferido em 29/12/2026, com Abyss Tablet a 20 Chaos Orbs sem limite e a 1 com limite.
 
+## Passo a passo, conselheiro e rendimento
+
+- Os passos ficam em `dados/mapas/passos.json`, só com o que já tem fonte em `farms.json`. Trazem patch, data de revisão e validade. Baixam sozinhos quando a `revisao` sobe, conferidos por `mapas/regras.ts`; não há código no arquivo.
+- O andamento (`shared/jornada.ts`) é por personagem, liga e estratégia, em `mapas/farming.json`. Preparação é feita uma vez; os passos do mapa recomeçam a cada mapa marcado pela pessoa.
+- **Navegação do Atlas:** rota por objetivo, com motivos, fontes, comparação e as leituras juntas num mapa só ([ATLAS.md](ATLAS.md)). Objetivo e ajustes ficam em `mapas/farming.json`, por personagem e liga.
+- **O que farmar agora** (`shared/conselho-farm.ts`): até três, com o motivo. Usa a conta da build, as preferências e a última leitura do Atlas, que vale 1 hora. Nunca troca o farm escolhido.
+- **Waystone para o farm:** junta o perigo já calculado para a build com o que o guia procura. Não há lista de modificadores proibidos.
+- **Meu rendimento** (`shared/rendimento.ts`): só o que a pessoa anota. O registro do jogo sugere mapas abertos e tempo, e ela decide. O preço vem da cotação do dia; antiga, a pessoa digita. Com prêmio raro, a conta aparece também sem ele. Menos de 20 mapas é amostra pequena; a partir de 60, boa.
+
 ## Atlas das ligas: de onde vem a ordem
 
 - Ordem, motivo, opção e requisito dos pontos de Abyss, Breach, Delirium, Expedition, Temple e Ritual: `dados/mapas/atlas-ligas.json`, escrito à mão. O teste confere que cada árvore está inteira, que a opção é igual à do jogo e que nenhum ponto passa por outro que ainda não veio.
@@ -75,6 +85,7 @@
 - **Os guias discordam** em I know your childhood fears... (um manda pular, outro põe entre os primeiros: aqui é o último), em Lord of the Pit e na ordem do Temple. O que abre cada ponto preso vem só do MetaBot, menos Invigorated Sacrifices, que dois guias confirmam.
 - Secrets of the Ancients: parte do efeito [desligada pela GGG](https://pathofexile.gg/1-0-1-hotfix-5) na 1.0.1 Hotfix 5. Quando voltar, rever o lugar dela.
 - O que está pego vem do registro do jogo. O que a pessoa marca em "Já tenho" fica em `mapas/atlas-marcado.json`, na pasta de dados; o que o jogo escrever depois do clique vale mais.
+- As caixas de O que fazer agora ficam em `mapas/passos-marcados.json` (as 300 últimas). A marca é da primeira frase do passo, sem os números, e do mapa, parada ou peça de que ele fala.
 - Um `atlas.json` na pasta da pessoa troca a árvore principal; a liga de `liga_arvore` usa a opção e o motivo dele, na ordem daqui.
 
 ## A prioridade de cada árvore do Atlas

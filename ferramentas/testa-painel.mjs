@@ -13,7 +13,7 @@ const Ache = u.func('intptr_t __stdcall FindWindowW(str16 c, str16 t)'), Frente 
 const Visivel = u.func('bool __stdcall IsWindowVisible(intptr_t h)'), Cursor = u.func('bool __stdcall SetCursorPos(int x, int y)'), K = u.func('void __stdcall keybd_event(uint8_t k, uint8_t s, uint32_t f, uintptr_t e)'), M = u.func('void __stdcall mouse_event(uint32_t f, uint32_t x, uint32_t y, uint32_t d, uintptr_t e)'), Lugar = u.func('bool __stdcall GetWindowRect(intptr_t h, _Out_ RR* r)');
 u.func('bool __stdcall SetProcessDPIAware()')();
 writeFileSync(ctl, path.join(telas, 'espada-en-1440.png'));
-const app = await abre({ usuario: pasta + '/usuario', ...(exe && exe !== '-' ? { exe, args: [] } : {}) });
+const app = await abre({ usuario: pasta + '/usuario', jogo: true, ...(exe && exe !== '-' ? { exe, args: [] } : {}) });
 let jogo = spawn(path.resolve(falso), [ctl]);
 const foto = (n) => spawnSync(py, ['-I', '-c', "import sys;from PIL import ImageGrab;ImageGrab.grab().save(sys.argv[1])", path.resolve(pasta, n + '.png')]);
 app.p.on('exit', (c, s) => console.log('  [programa saiu]', c, s, app.log().slice(-900)));

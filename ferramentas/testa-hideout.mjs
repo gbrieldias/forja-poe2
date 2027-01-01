@@ -15,7 +15,7 @@ const Dono = f('uint32_t __stdcall GetWindowThreadProcessId(intptr_t h, _Out_ ui
 const tecla = async (k) => { K(k, 0, 0, 0); await espera(30); K(k, 0, 2, 0); };
 let ruim = 0; const ve = (n, ok, x = '') => { if (!ok) ruim++; console.log(ok ? 'ok  ' : 'RUIM', n, x); };
 rmSync(arq, { force: true });
-const app = await abre({ usuario: pasta + '/usuario', porta: 9558, ...(exe ? { exe, args: [] } : {}) }), jogo = spawn(path.resolve(falso), [arq]);
+const app = await abre({ usuario: pasta + '/usuario', jogo: true, porta: 9558, ...(exe ? { exe, args: [] } : {}) }), jogo = spawn(path.resolve(falso), [arq]);
 try {
   const j = await app.liga('index.html'); await espera(1500);
   let h = 0; for (let i = 0; i < 80 && !(h = Number(Ache(null, 'Tela falsa'))); i++) await espera(100);

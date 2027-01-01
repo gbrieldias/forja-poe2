@@ -26,12 +26,12 @@ export const ACOES: { id: Acao; nome: string }[] = [
   { id: 'equipamento', nome: 'Equipamento da build' }, { id: 'estatisticas', nome: 'Números da build' }, { id: 'ler', nome: 'Ler o que está na tela (foto)' },
   { id: 'painel', nome: 'Abrir ou fechar o painel' }, { id: 'hideout', nome: 'Ir para o hideout' }, { id: 'mapa', nome: 'Tempo do mapa e Rota do Atlas' },
   { id: 'templo', nome: 'Onde pôr as salas do Vaal Temple' }, { id: 'craft', nome: 'O craft já saiu?' },
-  { id: 'agora', nome: 'Mostrar ou tirar o que fazer agora' },
+  { id: 'agora', nome: 'Mostrar ou tirar o que fazer agora' }, { id: 'atlas', nome: 'Navegação do Atlas' },
 ];
 
 export const AJUSTES: Ajustes = {
   painel: true,
-  teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M', templo: 'Alt+V', agora: 'Alt+N', craft: 'Alt+C' },
+  teclas: { build: 'Alt+B', arvore: 'Alt+T', preco: 'Ctrl+D', comparar: 'Ctrl+Shift+C', vestir: 'Ctrl+Shift+E', melhorar: 'Alt+U', gemas: 'Alt+G', equipamento: 'Alt+E', estatisticas: 'Alt+S', ler: 'F8', painel: 'F11', hideout: 'F5', mapa: 'Alt+M', templo: 'Alt+V', agora: 'Alt+N', craft: 'Alt+C', atlas: 'Alt+A' },
   nunca: [], meta: null,
   copia: false, aoCopiar: true, registro: false, registroArquivo: '', pastaPob: '', idioma: '', itensEm: 'en', liga: '', ociosoMin: 10,
   aparencia: { janela: 0, painel: 32, vidro: true, efeitos: 60, sombras: true }, preso: false, lugar: { x: 0.62, y: 0.08, l: 760, a: 860 }, modoPainel: 'completo',
@@ -58,7 +58,7 @@ export const IDIOMAS: { id: string; nome: string }[] = [
 ];
 
 /** Único lugar para onde o programa abre o navegador. */
-export const SITES = ['www.pathofexile.com', 'pathofexile.com', 'pathofexile2.com', 'poe.ninja', 'mobalytics.gg', 'maxroll.gg', 'pathofbuilding.community', 'github.com', 'creativecommons.org', 'repoe-fork.github.io', 'poe2db.tw', 'www.youtube.com', 'farmofexile.com'];
+export const SITES = ['www.pathofexile.com', 'pathofexile.com', 'pathofexile2.com', 'poe.ninja', 'mobalytics.gg', 'maxroll.gg', 'pathofbuilding.community', 'github.com', 'creativecommons.org', 'repoe-fork.github.io', 'poe2db.tw', 'www.youtube.com', 'farmofexile.com', 'vtomes.com', 'rankedboost.com', 'outputlag.com'];
 export function siteLiberado(url: string): boolean {
   try {
     const u = new URL(url);

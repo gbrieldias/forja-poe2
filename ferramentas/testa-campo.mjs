@@ -19,7 +19,7 @@ const vai = (x, y) => { const p = {}; Onde(p); if (pos && Math.hypot(p.x - pos.x
 const clica = async (x, y) => { vai(x, y); await espera(60); M(2, 0, 0, 0, 0); await espera(40); M(4, 0, 0, 0, 0); };
 const tecla = async (k) => { K(k, 0, 0, 0); await espera(20); K(k, 0, 2, 0); await espera(60); };
 writeFileSync(ctl, path.resolve('ajudante/testes/telas/espada-en-1440.png'));
-const app = await abre({ usuario: pasta + '/usuario', porta: 9557, ...(exe ? { exe, args: [] } : {}) }), jogo = spawn(path.resolve(falso), [ctl]);
+const app = await abre({ usuario: pasta + '/usuario', jogo: true, porta: 9557, ...(exe ? { exe, args: [] } : {}) }), jogo = spawn(path.resolve(falso), [ctl]);
 try {
   const j = await app.liga('index.html');
   await j.ate('forja.pede("estado", null).then((e) => !e.calculando && !!e.resumo)', 40000);
