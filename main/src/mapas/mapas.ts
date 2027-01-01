@@ -201,9 +201,9 @@ export class Mapas {
     // antes do rumo: ele vai somando em `tem` o que ainda falta pegar
     const notaveis = [...tem].filter((n) => n.grupo === 'Main' && !n.inicio && n.t > 0).map((n) => n.nome);
     const pegos = [...tem].map((n) => n.i), rumo: RumoAtlas[] = [], dicas: Record<number, string> = {}, rec = this.rec;
-    const poe = (lado: 1 | 2, x: NoRec, n: No, c: No[], requisito: string, aberto: boolean): void => {
+    const poe = (lado: 1 | 2, x: NoRec, n: No, c: No[], requisito: string, aberto: boolean, doFoco = false): void => {
       c.forEach((p) => tem.add(p));
-      rumo.push({ lado, liga: lado === 2 ? (GRUPO[n.grupo] ?? n.grupo) : '', no: n.i, nome: n.nome, pt: this.emP(n.nome), aberto, clica: c[0].nome, agora: c[0].i, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i) });
+      rumo.push({ lado, liga: lado === 2 ? (GRUPO[n.grupo] ?? n.grupo) : '', no: n.i, nome: n.nome, pt: this.emP(n.nome), aberto, clica: c[0].nome, agora: c[0].i, opcao: x.opcao ?? '', porque: x.porque ?? '', requisito, nos: c.map((p) => p.i), quer: doFoco });
     };
     const segue = (l: NoRec[], g: string, foco?: FocoAtlas): void => {
       // o que a pessoa quer vem antes: primeiro o que já abre, depois o que espera algo no jogo, e só então o resto da ordem
@@ -215,7 +215,7 @@ export class Mapas {
         for (let foi = true; foi && !tem.has(n);) {
           foi = false;
           const c = caminho(tem, n, (p) => k >= antes.length || !fechado.has(p.nome)), i = c?.findIndex((p) => p === n || l.some((q) => q.nome === p.nome)) ?? -1;
-          if (c && i >= 0) { const q = l.find((r) => r.nome === c[i].nome) ?? x; poe(2, q, c[i], c.slice(0, i + 1), q.requisito ?? '', true); foi = true; }
+          if (c && i >= 0) { const q = l.find((r) => r.nome === c[i].nome) ?? x; poe(2, q, c[i], c.slice(0, i + 1), q.requisito ?? '', true, k < antes.length + meus.length); foi = true; }
         }
       }
     };
@@ -230,14 +230,21 @@ export class Mapas {
     for (const { x, n, requisito } of lista) dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque, preso.has(n) && !tem.has(n) && requisito && `Abre com: ${requisito}`].filter(Boolean).join('. ');
     // fora do caminho recomendado, a dica ainda diz a escolha
     for (const [nome, opcao] of Object.entries(quer['Main']?.opcoes ?? {})) { const n = doMain(nome); if (n && !dicas[n.i]) dicas[n.i] = `Escolha: ${opcao}. Você quer ${quer['Main'].nome}`; }
+    // o caminho inteiro até o que a pessoa quer, como se nada estivesse fechado: ponto fora dele não é gasto em nome da escolha
+    const precisa = new Set(tem), alvos = lista.filter((y) => quer['Main']?.primeiro.includes(y.x.nome)).map((y) => y.n);
+    for (const n of [...alvos.filter((y) => !preso.has(y)), ...alvos.filter((y) => preso.has(y))]) if (!precisa.has(n)) for (const p of (preso.has(n) ? null : caminho(precisa, n, (q) => !preso.has(q))) ?? caminho(precisa, n) ?? []) precisa.add(p);
     for (const aberto of [true, false]) for (let foi = true; foi;) {
       foi = false;
       for (const alvo of lista) {
-        const c = tem.has(alvo.n) || (aberto && preso.has(alvo.n)) ? null : caminho(tem, alvo.n, (n) => !aberto || !preso.has(n));
-        if (!c) continue;
+        if (tem.has(alvo.n)) continue;
+        // o que a pessoa quer pode ainda estar fechado: até ele abrir, os pontos vão para o caminho até a porta
+        const doFoco = alvos.includes(alvo.n), porta = aberto && preso.has(alvo.n);
+        if (porta && !doFoco) continue;
+        const todo = caminho(tem, alvo.n, (n) => (!doFoco || precisa.has(n)) && (porta || !aberto || !preso.has(n))), c = porta ? todo?.slice(0, todo.findIndex((p) => preso.has(p))) : todo;
+        if (!c?.length) continue;
         // com um foco, o alvo pode estar longe: o que a ordem já recomenda no meio do caminho entra antes, com a escolha dele
-        const i = quer['Main'] ? c.findIndex((p) => lista.some((q) => q.n === p)) : c.length - 1, y = lista.find((q) => q.n === c[i]) ?? alvo;
-        poe(1, y.x, y.n, c.slice(0, i + 1), aberto ? '' : y.requisito, aberto); foi = true; break;
+        const i = quer['Main'] ? c.findIndex((p) => lista.some((q) => q.n === p)) : c.length - 1, y = lista.find((q) => q.n === c[i]), fim = y ? i : c.length - 1;
+        poe(1, y?.x ?? { nome: c[fim].nome, porque: `Caminho até ${alvo.x.nome}` }, c[fim], c.slice(0, fim + 1), aberto ? '' : (y ?? alvo).requisito, aberto, doFoco); foi = true; break;
       }
     }
     const lg = rec?.liga_arvore?.nome ?? '', g = lg === 'Temple' ? 'Incursion' : lg;

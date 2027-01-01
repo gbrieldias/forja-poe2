@@ -116,7 +116,7 @@ test('o que a pessoa quer de cada árvore: passiva e opção existem, a escolha 
     assert.deepEqual(era.map((x) => x.nome).filter((x) => !r.some((y) => y.nome === x)), [], `${g}, ${f.id}: a árvore continua inteira`);
     assert.equal(new Set(r.flatMap((x) => x.nos)).size, r.flatMap((x) => x.nos).length, 'nenhum ponto duas vezes');
     const fim = (l: typeof r): number => Math.max(...l.map((x, k) => (f.primeiro.includes(x.nome) ? k : -1)));
-    assert.ok(fim(era) < 0 || fim(r) <= fim(era), `${g}, ${f.id}: o que a pessoa quer fica pronto antes`); if (f.id === 'amuletos') assert.ok(r.findIndex((x) => x.nome === 'Exquisite Design') < era.findIndex((x) => x.nome === 'Exquisite Design'));
+    assert.ok(!liga || fim(era) < 0 || fim(r) <= fim(era), `${g}, ${f.id}: o que a pessoa quer fica pronto antes`); if (f.id === 'amuletos') assert.ok(r.findIndex((x) => x.nome === 'Exquisite Design') < era.findIndex((x) => x.nome === 'Exquisite Design'));
     const veio = new Set<number>();
     for (const x of r) { for (const i of x.nos) { const q = r.find((y) => y.no === i); if (i !== x.no && q && !veio.has(i)) assert.ok(!q.requisito, `${g}, ${f.id}: ${x.nome} passa por ${q.nome}`); } veio.add(x.no); }
     assert.deepEqual(e.atlas.rumo.filter((x) => x.liga !== liga), base.atlas.rumo.filter((x) => x.liga !== liga), 'só a árvore escolhida muda');
@@ -127,6 +127,17 @@ test('a escolha da pessoa vale mais que o farm, e quem quer algo de uma liga nã
   assert.match(op({}), /, ou /); assert.equal(op({ Abyss: 'kulemak' }), 'Amanamu'); assert.match(op({ Abyss: 'sumiu' }), /, ou /, 'foco que saiu da lista vale como nenhum');
   const e = jogador({ missao: true, pontos: 35 }); assert.equal(v(e)['Ritual'], 'passa');
   e.quer = { Ritual: e.focos['Ritual'][0] }; assert.equal(v(e)['Ritual'], 'caminho'); assert.match(decisoes(e).find((d) => d.id === 'Ritual')!.porque, /^Você quer Omens\. /);
+});
+test('com uma escolha, os próximos pontos vão para ela, mesmo com o destino ainda fechado', () => {
+  const nada = { id: '', nivel: 'barato' as const }, m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), base = m.estado(null, '', true, nada), nos = m.arvore().nos;
+  assert.ok(base.atlas.rumo.every((x) => !x.quer), 'sem escolha, nada é marcado');
+  for (const [g, l] of Object.entries(base.focos)) for (const f of l) {
+    const r = m.estado(null, '', true, nada, { [g]: f.id }).atlas.rumo.filter((x) => x.liga === (g === 'Main' ? '' : g)), junto = (l: typeof r): boolean => { const k = l.findIndex((x) => !x.quer); return k < 0 || l.slice(k).every((x) => !x.quer); };
+    assert.ok(r[0].quer, `${g}, ${f.id}: o primeiro ponto é da escolha`); assert.ok(junto(r.filter((x) => x.aberto)) && junto(r.filter((x) => !x.aberto)), `${g}, ${f.id}: o que não é da escolha vem depois`);
+    // com tudo aberto, todo ponto gasto em nome da escolha é um dos dela ou leva a um dela
+    if (g === 'Main') { const meus = new Set(r.filter((x) => x.quer).flatMap((x) => x.nos)), viz = (i: number): number[] => m.arvore().fios.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])); for (const i of meus) assert.ok(f.primeiro.includes(nos[i].nome) || viz(i).filter((j) => meus.has(j) || nos[j].inicio).length > 1, `Main, ${f.id}: ${nos[i].nome} não leva a nada`); }
+    for (const x of f.primeiro) assert.ok(r.some((y) => y.quer && y.nos.some((i) => nos[i].nome === x)), `${g}, ${f.id}: ${x} entra na conta`);
+  }
 });
 test('busca de Tablet na loja: base, atributos, um destes e teto', () => {
   const abre = (u: string) => JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { type: string; name?: string; stats: { type: string; value?: { min: number }; filters: { id: string; value: { min?: number; max?: number } }[] }[]; filters: { trade_filters?: { filters: { price: unknown } } } };

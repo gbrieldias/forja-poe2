@@ -6,6 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - **O que você quer de cada árvore do Atlas:** 32 opções em `dados/mapas/atlas-focos.json`, na árvore principal e nas seis de liga. A escolha (`ajustes.quer`) muda a ordem dos pontos e a opção de cada um, e vale mais que o farm e que a ordem da Forja. O arquivo se atualiza sozinho, como os outros do Atlas.
 - **Escolhas revistas** com 21 páginas lidas em 31/12/2026: opção, motivo e ganho medido de cada foco, com as fontes no arquivo. Ganhos por hora de `farm.json` atualizados para os preços do dia.
+- **Em que gastar os próximos pontos:** a tela conta quantos faltam para a escolha e colore só esse caminho. Na árvore principal, se o destino ainda está fechado, os pontos abertos vão para o caminho até ele (`RumoAtlas.quer`).
 - Da escolha, vêm primeiro os pontos que já abrem, depois os que esperam algo no jogo. Ponto recomendado no meio do caminho entra na lista por conta própria.
 - **O que vale parar** (`shared/farm.ts`): liga em que a pessoa quer algo deixa de ser "passa reto" e vira "se estiver no caminho".
 
