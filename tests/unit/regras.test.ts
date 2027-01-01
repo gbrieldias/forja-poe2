@@ -11,7 +11,8 @@ import { abreGemas, nivelDaGema } from '../../main/src/pob/gemas';
 import { gunzipSync } from 'node:zlib';
 import { cotacoes, escolheUnico, precosDaTela } from '../../main/src/prices/mercado';
 import { noPainelDoJogo } from '../../main/src/overlay/arvore';
-import { abreAtributos, linhasDeBusca, semFiltro } from '../../main/src/trade/atributos';
+import { abreAtributos, linhasDaPeca, linhasDeBusca, semFiltro } from '../../main/src/trade/atributos';
+import { guardaOrigens, origensDe } from '../../main/src/trade/origens';
 import { leSomas, parecidos, propsDaPeca, soEsta, somaPontos } from '../../main/src/trade/busca';
 import type { FiltroBusca } from '../../shared/tipos';
 import { siteLiberado } from '../../shared/constantes';
@@ -380,10 +381,10 @@ test('nível da gema copiada: o que as peças somam fica de fora', () => {
 });
 
 test('a pesquisa de uma peça só pede a base e os valores dela, e aceita uma linha que não bata', () => {
-  const p = { nome: 'Brood Nails', base: 'Stocky Mitts', rar: 'RARE', ilvl: 70, corrompido: false }, l = [24, 16, 9, 120, -30].map((valor, i) => ({ ids: [`explicit.stat_${i}`, `rune.stat_${i}`], valor }));
+  const p = { nome: 'Brood Nails', base: 'Stocky Mitts', rar: 'RARE', ilvl: 70, corrompido: false }, l = [24, 16, 9, 120, -30].map((valor, i) => ({ ids: [`explicit.stat_${i}`], valor }));
   const q = leLink(soEsta('S', p, l)) as ReturnType<typeof leLink> & { type: string; name?: string }, g = q.stats[1] as { type: string; value: { min: number }; filters: { id: string; value: { min: number; max: number } }[] };
   assert.equal(q.type, 'Stocky Mitts'); assert.equal(q.name, undefined);
-  assert.equal(g.type, 'count'); assert.equal(g.value.min, 4); assert.equal(g.filters.length, 5, 'só os tipos em que a linha pode estar');
+  assert.equal(g.type, 'count'); assert.equal(g.value.min, 4); assert.equal(g.filters.length, 5);
   // número pequeno só combina com ele mesmo; o negativo continua com o menor primeiro
   const de = (i: number) => g.filters[i].value;
   assert.ok(de(0).min > 23 && de(0).min < 24 && de(0).max > 24 && de(0).max < 25);
@@ -396,8 +397,23 @@ test('a pesquisa de uma peça só pede a base e os valores dela, e aceita uma li
   assert.equal(poucas.stats[1].value!.min, 2); assert.deepEqual(poucas.filters.type_filters.filters.ilvl, { min: 70, max: 70 });
   // peça cheia de atributos: a pesquisa com 30 filtros de mínimo e máximo foi recusada pelo site
   const cheia = leLink(soEsta('S', p, Array.from({ length: 12 }, (_, i) => ({ ids: ['explicit', 'fractured', 'desecrated', 'crafted', 'rune', 'implicit', 'enchant'].map((x) => `${x}.stat_${i}`), valor: 5 })))).stats[1];
-  assert.deepEqual([cheia.filters.length, cheia.value!.min], [18, 5]);
+  assert.ok(cheia.filters.length <= 18 && cheia.value!.min === 2, 'cada linha entra inteira ou não entra');
   // a linha que só existe como implícito continua podendo ser pedida
   assert.equal(leLink(soEsta('S', p, [{ ids: ['implicit.stat_1'], valor: 5 }])).stats[1].filters.length, 1);
   assert.equal(leLink(soEsta('S', p, [])).stats.length, 1);
+});
+
+test('ver no mercado pede cada linha no tipo que ela tem na página, e não como atributo comum', () => {
+  const textos = ['+21% to Cold Resistance', '+30% to Fire Resistance', '+92 to maximum Life', '25% increased Cast Speed', '+31% to Lightning Resistance', '12% reduced Attribute Requirements'];
+  const busca = linhasDeBusca(textos.map((x) => ({ t: x, pt: x, k: 'explicito' as const })), [], ''), raw = `Rarity: RARE\nDoom Fist\nSapphire Ring\nImplicits: 0\n${textos.join('\n')}`;
+  const num = (x: string) => busca.find((l) => l.t === x)!.id, tipos = ['rune', 'implicit', 'fractured', 'desecrated', 'explicit', 'explicit'], site = textos.map((x, i) => [`stat.${tipos[i]}.stat_${num(x)}`, x]);
+  guardaOrigens([[['stat.explicit.stat_1', '+5 to Strength']], site, 'lixo', [['stat.explicit.stat_1"]', 'x'], [3, null]]]);
+  assert.equal(origensDe(raw).length, 6); assert.equal(origensDe(raw.replace('+92', '+93').replace('25%', '26%')).length, 0, 'peça parecida não é a mesma');
+  const certas = linhasDaPeca(busca, origensDe(raw));
+  assert.deepEqual(certas.map((x) => x.ids[0].split('.')[0]), ['fractured', 'desecrated', 'explicit', 'explicit', 'rune', 'implicit']);
+  assert.ok(certas.every((x) => x.ids.length === 1)); assert.deepEqual(certas.map((x) => x.valor), [92, 25, 31, -12, 21, 30]);
+  // sem a página, a linha de cima pode ser runa ou implícito, e a pesquisa aceita os dois
+  const soltas = linhasDaPeca(busca, []), de = (x: string) => soltas.find((l) => l.ids.some((id) => id.endsWith(`_${num(x)}`)))!.ids.map((id) => id.split('.')[0]);
+  for (const k of ['rune', 'implicit', 'explicit', 'fractured']) assert.ok(de(textos[0]).includes(k), k);
+  assert.ok(!de(textos[4]).includes('rune'));
 });

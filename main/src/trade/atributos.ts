@@ -1,6 +1,7 @@
 // Que atributos do item o site oficial sabe procurar, e em que tipos (dados/comercio.json, ver ferramentas/gera-comercio.mjs).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { mesmaLinha, type LinhaDoSite } from './origens';
 import type { LinhaBusca, LinhaPeca, Origem } from '../../../shared/tipos';
 
 const TIPO: Record<string, string> = { e: 'explicit', i: 'implicit', f: 'fractured', n: 'enchant', r: 'rune', d: 'desecrated', c: 'crafted', s: 'sanctum' };
@@ -84,4 +85,19 @@ export function semFiltro(linhas: LinhaPeca[], busca: LinhaBusca[], falta: strin
   // "Chaos Damage: 144-236" é o número da peça, que já vem do atributo dela.
   // frase longa com ponto final é explicação de uso; no único, frase sem número é a história dele
   return [...new Set([...junta(linhas).filter((l) => !tem.has(l.t)).map((l) => l.pt || l.t), ...falta.filter((t) => !/: \d[\d.,]* ?[-–] ?\d[\d.,]*$/.test(t) && !/^.{60,}[.。]$/.test(t) && (!unico || /\d/.test(t)))])];
+}
+/**
+ * As linhas que acham uma peça à venda, da que mais a separa das outras para a que menos separa. Com o que a página disse, cada uma vai no tipo certo.
+ * Sem isso, vai em todos os tipos em que pode estar. O site escreve encanto, runa e implícito antes dos atributos da peça, então as de baixo são dela.
+ */
+export function linhasDaPeca(linhas: LinhaBusca[], site: LinhaDoSite[]): { ids: string[]; valor: number | null }[] {
+  const fixo = (id: string): number => (/^(?:rune|implicit|enchant)\./.test(id) ? 1 : 0), ordena = <T extends { ids: string[] }>(l: T[]): T[] => [...l].sort((a, b) => fixo(a.ids[0]) - fixo(b.ids[0]));
+  // `|` é uma opção escolhida, como o nome de uma passiva: não tem valor
+  if (site.length) return ordena(site.map((x) => ({ ids: [x.id], valor: x.id.includes('|') ? null : (linhas.find((l) => mesmaLinha(l.t, x.t)) ?? { valor: valorDe(x.t) }).valor })));
+  const bonded = linhas.findLastIndex((l) => l.t.startsWith('Bonded:'));
+  return ordena(linhas.map((l, n) => {
+    if (n <= bonded) { const r = idsDaLinha(l.id).filter((x) => x.startsWith('rune.')); return { ids: r.length ? r : l.ids, valor: l.valor }; }
+    const daPeca = linhas.length > 3 && n >= linhas.length - 3;
+    return { ids: l.origem || daPeca || l.ids.some((x) => !x.includes('.stat_')) ? l.ids : [...new Set([...l.ids, ...idsDaLinha(l.id)])], valor: l.valor };
+  }).reverse());
 }

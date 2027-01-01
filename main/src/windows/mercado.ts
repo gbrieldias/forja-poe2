@@ -10,6 +10,7 @@ import { anota } from '../database/registro';
 import { somaPontos } from '../trade/busca';
 import { siteLiberado } from '../../../shared/constantes';
 import { BASE, manda, pref, tranca } from './comum';
+import { guardaOrigens } from '../trade/origens';
 
 /** Páginas que podem ocupar a janela: o site do jogo, a entrada pela Steam e a verificação que o próprio site pede. */
 const PAGINA = /^(?:[a-z]{2,3}\.)?pathofexile2?\.com$|^(?:steamcommunity|(?:login|store)\.steampowered|challenges\.cloudflare)\.com$/;
@@ -50,6 +51,8 @@ const diz = (texto: string, tom: '' | 'ganho' | 'perda' = ''): void => { recado 
 const CONTA = `(() => { const n = document.querySelectorAll('.resultset [data-id]').length || (document.body?.innerText.match(/^(?:Asking Price|Exact Price|Fixed Price|Fee)\\b/gm) ?? []).length; return n || (/\\b0 (?:results|matched)|\\bno (?:results|items)\\b/i.test(document.querySelector('.row-total')?.innerText ?? '') ? -1 : 0); })()`;
 /** A linha do total e os anúncios, como aparecem na página. */
 const TEXTO = `(() => { const l = [...document.querySelectorAll('.resultset [data-id]')], h = document.querySelector('.row-total'); return h ? [h, ...l].map((x) => x.innerText).join('\\n\\n') : document.body?.innerText ?? ''; })()`;
+/** O código e o texto de cada linha dos anúncios, como a página marca. */
+const LINHAS = `[...document.querySelectorAll('.resultset [data-id]')].map((r) => [...r.querySelectorAll('[data-field]')].map((x) => [x.dataset.field, x.innerText]))`;
 /** O site abriu, mas não aceitou a pesquisa do endereço. Sem isto a espera iria até o fim, e a pessoa ficaria com a lista da pesquisa anterior. */
 const RECUSOU = `/search is no longer valid|failed to load search state/i.test(document.body?.innerText ?? '')`;
 const DESCE = 'window.scrollTo(0, document.documentElement.scrollHeight); 0';
@@ -157,10 +160,12 @@ async function trazMais(c: WebContents): Promise<void> {
   });
   if (n === espreita && !c.isDestroyed()) await le();
 }
+/** Junto com o texto, no mesmo clique: sem isto a lista vem do mesmo jeito, só que "Ver no mercado" não sabe o tipo de cada linha. */
+const olhaTipos = (c: WebContents): Promise<void> => naPagina(c, LINHAS).then(guardaOrigens, () => undefined);
 async function copiou(): Promise<void> {
   const c = pagina();
   if (!aoCopiar || !c || !naLista(c.getURL())) return;
-  try { const t = await aoCopiar(); if (t) { diz(t, 'ganho'); void entrou(); } } catch (e) { diz((e as Error).message, 'perda'); }
+  try { const t = await aoCopiar(); if (t) { await olhaTipos(c); diz(t, 'ganho'); void entrou(); } } catch (e) { diz((e as Error).message, 'perda'); }
 }
 /** Lê a lista aberta uma vez. O texto não passa pela área de transferência: o que a pessoa tinha copiado continua lá. */
 async function le(): Promise<void> {
@@ -170,6 +175,7 @@ async function le(): Promise<void> {
   if (!naLista(c.getURL())) throw new Error('Abra a lista de anúncios primeiro.');
   espreita++; trazendo = true; diz('Lendo os anúncios.'); marca('Lendo os anúncios.', 0.9, 1);
   try {
+    await olhaTipos(c);
     diz(await aoLer(String(await naPagina(c, TEXTO) ?? '').slice(0, TEXTO_MAX)), 'ganho');
     void entrou();
     if (aVista()) setTimeout(aoTrazer, 350);

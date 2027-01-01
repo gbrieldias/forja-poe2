@@ -2,6 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões, o [SemVer](https://semver.org/lang/pt-BR/).
 
+## 0.34.1 (01/01/2027)
+
+- Corrigido: "Ver no mercado" pedia ao site linha de runa, de implícito e de encanto como se fosse atributo comum, e a peça não aparecia. Agora a Forja guarda o tipo que a página marca em cada linha, no mesmo clique que traz a lista, e pede cada uma no tipo certo (`main/src/trade/origens.ts`). Peça trazida antes vai com todos os tipos em que a linha pode estar.
+- Peça com atributos que a página mostrou sem o nome não é mais pesquisada como item Normal.
+
 ## 0.34.0 (01/01/2027)
 
 - **O que priorizar em cada aba do Atlas:** 32 prioridades, com nome pelo resultado (mais currency, mais itens, subir de nível), em `dados/mapas/atlas-focos.json`, na árvore principal e nas seis de liga. A escolha (`ajustes.quer`) muda a ordem dos pontos e a opção de cada um, e vale mais que o farm e que a ordem da Forja. O arquivo se atualiza sozinho, como os outros do Atlas.
