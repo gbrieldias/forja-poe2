@@ -39,8 +39,13 @@ fn telas_simuladas() {
     tem(&le("dois-en-1440", Some((1500.0, 450.0)), "item"), &["Amethyst Ring", "+31% to Fire Resistance"]);
     tem(&le("luva-pt-2160", None, ""), &["Stocky Mitts", "+92 de Vida máxima", "Velocidade de ataque aumentada em 15%"]);
     tem(&le("arco-pt-1440", None, ""), &["+2 ao nível de todas as habilidades de projétil"]);
+    // a tecla de preço: o item do mouse e, sem ele, o texto da tela na mesma foto
+    tem(&le("dois-en-1440", Some((950.0, 500.0)), "preco"), &["Greatsword"]);
     let p = le("personagem-en-1440", None, "");
     assert_eq!((p.painel.as_str(), p.ficha["Life"], p.ficha["ChaosResist"], p.ficha["Nivel"]), ("personagem", 2431.0, -12.0, 91.0));
     let s = le("skills-pt-1440", None, "");
     assert_eq!((s.painel.as_str(), s.skills[0].en.as_str(), s.skills[0].valores["nivel"]), ("skills", "Eviscerate", 20.0));
+    drop(le);
+    let sem = o.analisa(&Imagem::png(&raiz.join("testes/telas/personagem-en-1440.png")).unwrap(), Some((5.0, 5.0)), &dic, "preco").unwrap();
+    assert!(sem.1.item.is_none() && sem.0.toda.len() > 5, "sem item, a tela inteira precisa vir");
 }

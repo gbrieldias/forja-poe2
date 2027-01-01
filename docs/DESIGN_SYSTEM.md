@@ -33,6 +33,8 @@ Source Sans 3, com Segoe UI e as letras do Windows para coreano, japonês, chin�
 
 De 100 a 180 ms, só como resposta ao que a pessoa fez, e nenhum com Animações desligadas ou quando o Windows pede menos movimento. A exceção é o andamento de um trabalho.
 
+Outra exceção, a pedido (31/12/2026): o halo do próximo mapa, na rota do Atlas, respira devagar. Só com Animações ligadas.
+
 ## Andamento e estados
 
 - `f-barra`: trabalho com começo e fim. A porcentagem só aparece com `feito`, uma contagem de verdade; sem ela, a barra corre sem número. Nenhuma porcentagem é estimada.

@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import type { Premio } from '../../../../shared/runas';
 import type { OrigemItem, Preco, PrecosTela } from '../../../../shared/tipos';
 import { PctPipe } from '../core/formato';
 import { Loja } from '../core/loja';
 import { Arte, Moeda } from '../shared/arte';
+import { CotacaoTela } from '../shared/cotacao';
 import { tipoPeca } from '../shared/pecas';
 import { Anuncios } from './anuncios';
 import { Filtros } from './filtros';
@@ -43,6 +45,35 @@ export class VistaPreco {
   protected vale(d: number): { v: string; n: string } { return vale(d, this.loja.e().mercado?.porDivine['exalted']); }
   protected readonly sobre = computed(() => { const p = this.preco(), i = p.item; return [p.classe || (i ? tipoPeca(i) : ''), i?.ilvl ? `nível do item ${i.ilvl}` : '', i?.q ? `qualidade ${i.q}%` : '', i?.corrompido ? 'corrompido' : '', p.espelhado ? 'espelhado' : '', p.identificado ? '' : 'não identificado'].filter(Boolean).join(', '); });
   protected readonly duvida = computed(() => this.origem()?.duvidas.map((d) => d.texto).join('; '));
+}
+/** Os prêmios do painel Runeshape Combinations, do que vale mais para o que vale menos. */
+@Component({
+  selector: 'f-vista-runas', changeDetection: ChangeDetectionStrategy.OnPush, imports: [Arte, Moeda, CotacaoTela],
+  template: `<section class="quadro"><header><h2>Runeshape Combinations</h2><f-cotacao /></header>
+    <ul class="linhas">@for (p of itens(); track $index) { <li [class.um]="$first && p.divine">
+      @if (p.en) { <f-arte class="caixinha" [peca]="gema(p) ? null : { nome: p.en }" [gema]="gema(p) ? { nome: p.en, suporte: p.tipo === 'suporte' } : null" [t]="32" /> } @else { <i></i> }
+      <span><strong>{{ p.nome || p.lido }}@if (p.quantos > 1) { <b class="num"> x{{ p.quantos }}</b> }</strong><small [class.alerta]="p.duvida || !p.en">{{ sobre(p) }}</small></span>
+      @if (p.divine; as d) { @let k = vale(d); <span class="v num"><f-moeda [n]="k.n" [v]="k.v" [t]="22" />@if (p.quantos > 1) { @let u = vale(d / p.quantos); <small>cada um <f-moeda [n]="u.n" [v]="u.v" [so]="true" /></small> }</span> }
+      @else if (p.raw) { <button class="bt" (click)="ver.emit(p.raw)">Ver anúncios</button> } @else if (p.en) { <span class="fraco">Sem cotação</span> }</li> }</ul>
+    @if (erro()) { <p class="alerta">{{ erro() }}</p> }
+    @if (semPreco()) { <p class="aux">Gema não tem cotação pronta: o preço vem dos anúncios do site oficial, uma pesquisa por clique.</p> }
+    <p class="aux">Só o que aparece na foto. Role o painel no jogo e aperte de novo para ler o resto.</p></section>`,
+  styles: `section { display: grid; gap: 8px; header { margin-bottom: 0; } } li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; } li > span { display: grid; line-height: 1.3; } strong { color: var(--titulo); font-weight: 600; } small { color: var(--fraco); &.alerta { color: var(--alerta); } } .v { justify-items: end; font-weight: 600; } .um .v { color: var(--ouro-claro); }`,
+})
+export class VistaRunas {
+  private readonly loja = inject(Loja);
+  readonly itens = input.required<Premio[]>();
+  readonly erro = input('');
+  /** a pessoa quer os anúncios desta gema */
+  readonly ver = output<string>();
+  protected readonly semPreco = computed(() => this.itens().some((p) => p.raw && p.divine == null));
+  protected gema(p: Premio): boolean { return p.tipo === 'gema' || p.tipo === 'suporte'; }
+  protected sobre(p: Premio): string {
+    if (!p.en) return 'Nome não reconhecido';
+    const que = { gema: 'Habilidade', suporte: 'Suporte', troca: '', unico: 'Único', '': '' }[p.tipo];
+    return [que, p.nivel && this.gema(p) ? `nível ${p.nivel}` : '', p.duvida ? `lido como "${p.lido}", confira` : ''].filter(Boolean).join(', ');
+  }
+  protected vale(d: number): { v: string; n: string } { return vale(d, this.loja.e().mercado?.porDivine['exalted']); }
 }
 /** A conta dos preços que estavam na tela do mercado. */
 @Component({

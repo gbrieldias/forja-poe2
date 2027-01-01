@@ -1,10 +1,17 @@
 // Tudo que passa entre o processo principal, o preload e as telas.
+import type { Junto, Lugar } from './atlas-junto';
+import type { BaseEstrategias, PerfilNav, VistaNav } from './estrategias';
 import type { EstadoTrader, GuardaTrader, OpcoesTrader, ResultadoTrader, ValoresTrader } from './trader';
 import type { Marco } from './andamento';
 import type { Contexto } from './contexto';
 import type { Novidades } from './novidades';
 import type { AvisoCraft } from './pronto';
 import type { AvisoMapa } from './waystone';
+import type { Correcao, FotoAtlas, Pedido } from './atlas-rota';
+import type { PrefFarm, VistaAtlas } from './conselho-farm';
+import type { AcaoJornada, GuiasPassos, Jornada } from './jornada';
+import type { ItemRenda, Sessao } from './rendimento';
+import type { Premio } from './runas';
 
 export type Atributo = 'forca' | 'destreza' | 'inteligencia' | '';
 
@@ -295,7 +302,7 @@ export interface FiltrosLugar { ilvl: number; semCorrompido: boolean; exige: str
 export interface Conjuntos { gemas: { nome: string; ativo: boolean }[]; pecas: { nome: string; ativo: boolean }[]; arvore: { nome: string; ativo: boolean }[] }
 export type Cenario = 'build' | 'mapa' | 'raro' | 'boss' | 'pinaculo' | 'proprio';
 export interface Regua { excelente: number; significativo: number; upgrade: number; marginal: number; res_min: number }
-export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout' | 'mapa' | 'templo' | 'agora' | 'craft';
+export type Acao = 'build' | 'arvore' | 'preco' | 'comparar' | 'vestir' | 'melhorar' | 'gemas' | 'equipamento' | 'estatisticas' | 'ler' | 'painel' | 'hideout' | 'mapa' | 'templo' | 'agora' | 'craft' | 'atlas';
 export interface AjustesArvore { x: number; y: number; escala: number; opacidade: number; acompanha: boolean; oculta?: FiltroArvore[] }
 /** O quadro do que fazer agora. `x` e `y`: parte da tela do jogo, de 0 a 1; `mini`: só a linha de cima */
 export interface AjustesAgora { abre: boolean; mini: boolean; x: number; y: number }
@@ -390,6 +397,8 @@ export type Cena =
   | { tipo: 'waystone'; aviso: AvisoMapa; origem: OrigemItem }
   | { tipo: 'craft'; aviso: AvisoCraft; origem: OrigemItem }
   | { tipo: 'mercado'; precos: PrecosTela }
+  /** os prêmios do painel Runeshape Combinations, do que vale mais para o que vale menos */
+  | { tipo: 'runas'; itens: Premio[]; erro: string }
   /** `slot` vazio: a peça cabe em mais de um lugar e falta escolher */
   | { tipo: 'vestir'; raw: string; item: Peca; slot: string; antes: string; lugares: { slot: string; atual: string }[]; origem: OrigemItem }
   /** peça ou habilidade do personagem montado aqui; com `lugares`, falta dizer onde ela está */
@@ -560,6 +569,8 @@ export interface EstadoMapas {
   atlas: { data: string; patch: string; pegos: number[]; soltos: number[]; /** os que a pessoa marcou, por não estarem no registro */ meus: number[]; rumo: RumoAtlas[]; dicas: Record<number, string>; grupos: Record<string, { tem: number; de: number }>;
     principal: { tem: number; de: number }; liga: { nome: string; tem: number; de: number }; mestre: { nome: string; texto: string } | null; /** as passivas da árvore principal que a pessoa tem, pelo nome em inglês */ notaveis: string[]; /** o começo da ordem de cada liga: com ele o farm já rende */ nucleo: Record<string, { falta: number; nomes: string[] }> };
   genesis: EstadoGenesis;
+  /** itens que a pessoa marcou como feitos em O que fazer agora */
+  marcados: string[];
   rota: { patch: string; total: number; gastos: number; proxima: string; paradas: ParadaRota[]; prioridades: string[]; avisos: string[]; ligas: { nome: string; tem: number; de: number; texto: string }[] };
 }
 
@@ -577,6 +588,13 @@ export type MotivoCopia = 'dia' | 'versao' | 'pedida' | 'mudanca' | 'antes-da-mu
 export interface CopiaSalva { arquivo: string; quando: number; motivo: MotivoCopia; tamanho: number }
 /** `junto`: os dados estão ao lado do programa, e não na pasta do Windows; `aviso`: a mudança para a pasta do Windows não deu certo, e por quê */
 export interface InfoDados { pasta: string; junto: boolean; aviso: string; copias: CopiaSalva[] }
+
+/** O andamento dos guias do personagem aberto. `outras`: estratégias começadas e não encerradas; `fixa`: o passo de agora aparece no quadro do jogo */
+export interface EstadoFarming { personagem: string; nome: string; liga: string; jornada: Jornada | null; outras: Jornada[]; sessoes: Sessao[]; pref: PrefFarm; vistas: string[]; fixa: boolean; /** o objetivo na Navegação do Atlas */ nav: PerfilNav; vistaNav: VistaNav }
+export interface AcaoFarming { pref?: PrefFarm; /** dica dispensada */ vista?: string; fixa?: boolean }
+export interface PedidoSessao { o: 'abre' | 'fecha' | 'apaga' | 'muda' | 'poe' | 'tira'; id?: string; farm?: string; mapas?: number; minutos?: number; lado?: 'gastos' | 'ganhos'; item?: ItemRenda; i?: number }
+/** Uma leitura do Atlas. A imagem fica só na memória, por pouco tempo; `junto`: esta leitura encaixada nas anteriores, e `lugar`, onde ela ficou; `solta`: havia leituras antes, e esta não encaixou em nenhuma; `pedido` e `corr` usam os números do mapa junto, e `corr` é o que a pessoa corrigiu, só na cópia da Forja */
+export interface LeituraAtlas { id: number; quando: number; foto: FotoAtlas; junto: Junto; lugar: Lugar; solta: boolean; imagem: boolean; pedido: Pedido; corr: Record<number, Correcao>; vista: VistaAtlas }
 
 /** Pedidos que as telas fazem ao programa. Cada um é validado em shared/validadores.ts. */
 export interface Api {
@@ -748,10 +766,32 @@ export interface Api {
   'mapas.estado': { a: null; r: EstadoMapas };
   'mapas.arvore': { a: null; r: ArvoreAtlas };
   'mapas.farms': { a: null; r: GuiasFarm };
+  'mapas.passos': { a: null; r: GuiasPassos };
+  'mapas.estrategias': { a: null; r: BaseEstrategias };
+  'farming.estado': { a: null; r: EstadoFarming };
+  'farming.anda': { a: { farm: string; nivel: NivelFarm; o: AcaoJornada; id?: string }; r: null };
+  'farming.faz': { a: AcaoFarming; r: null };
+  'farming.sessao': { a: PedidoSessao; r: null };
+  'atlas.estado': { a: null; r: LeituraAtlas | null };
+  /** a imagem da última leitura, para a rota anotada */
+  'atlas.imagem': { a: null; r: { url: string } | null };
+  'atlas.ajusta': { a: { pedido: Pedido; corr: Record<number, Correcao> }; r: null };
+  /** lê um print copiado ou uma imagem do PC. Nulo: a pessoa desistiu */
+  'atlas.le': { a: { de: 'copiada' | 'arquivo' }; r: { mapas: number } | null };
+  'atlas.esquece': { a: null; r: null };
+  /** o objetivo deste personagem nesta liga */
+  'atlas.perfil': { a: PerfilNav; r: null };
+  'atlas.vista': { a: VistaNav; r: null };
+  /** do quadro por cima do Atlas: o clique nos botões é dele, e o resto passa para o jogo */
+  'atlas.mede': { a: { areas: { x: number; y: number; l: number; a: number }[] }; r: null };
+  /** outra foto, pelo botão do quadro: uma por clique */
+  'atlas.denovo': { a: null; r: null };
+  'atlas.tira': { a: null; r: null };
   /** abre na loja oficial a busca de um Tablet do guia de farm */
   'mapas.tablet': { a: { farm: string; nivel: NivelFarm; i: number }; r: void };
   /** marca ou desmarca uma parada da Rota */
   'mapas.marca': { a: { id: string }; r: null };
+  'mapas.passo': { a: { chave: string; feito: boolean }; r: null };
   /** corrige pontos do Atlas que o registro não mostra */
   'mapas.ponto': { a: { nos: number[]; tem: boolean }; r: null };
   'genesis.arvore': { a: null; r: ArvoreGenesis };
@@ -785,6 +825,9 @@ export interface Eventos {
   /** os números por cima do console do templo, no jogo */
   marcas: MarcasTemplo | null;
   mapas: EstadoMapas;
+  farming: EstadoFarming;
+  /** nova leitura do Atlas, ou ajuste nela; nulo quando foi esquecida */
+  atlas: LeituraAtlas | null;
   contexto: Contexto;
   /** horas já baixadas da troca oficial, de quantas */
   moedas: { feitas: number; total: number };

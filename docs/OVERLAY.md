@@ -6,11 +6,12 @@
 | Alt+T | árvore da referência por cima da do jogo |
 | Ctrl+Shift+C | avaliar a peça embaixo do mouse, a começar pela build; valor e crafting nas outras abas. Em Waystone, o perigo dela para a build |
 | Ctrl+Shift+E | pôr na build a peça embaixo do mouse; pergunta o lugar quando há mais de um |
-| Ctrl+D | avaliar o item, a começar pelo valor, com a lista de anúncios e o valor estimado depois de trazidos; com o mercado do jogo aberto, a média dos preços da tela |
+| Ctrl+D | avaliar o item, a começar pelo valor, com a lista de anúncios e o valor estimado depois de trazidos; com o mercado do jogo aberto, a média dos preços da tela; com o painel Runeshape Combinations, o valor de cada prêmio |
 | Alt+U | o que melhorar no espaço: o conselho, o que mais rende e a pesquisa recomendada |
 | Alt+C | a peça que está em craft já tem o que você escolheu? |
 | Alt+G, Alt+E, Alt+S | abre a build em gemas, peças ou números |
 | Alt+V | o tabuleiro do Vaal Temple: marca as cartas e mostra em que casa pôr cada uma; abre sempre no tamanho do painel completo |
+| Alt+A | uma foto do Atlas aberto: seta no próximo mapa, rota numerada e o motivo ([ATLAS.md](ATLAS.md)) |
 | Alt+N | mostrar ou tirar o quadro do que fazer agora |
 | F5 | ir para o hideout: escreve `/hideout` no bate-papo |
 | F8 | ler habilidades ou ficha abertas na tela |
@@ -25,6 +26,8 @@ As teclas mudam em Painéis no jogo, que avisa se houver repetida ou já usada p
 - Peças, habilidades e moedas aparecem com a imagem do jogo, a mesma já guardada para a janela principal.
 - "Pesquisar no site" abre a janela do mercado por cima do jogo. Ela pega o foco, porque é você quem usa.
 - **Fundo de vidro:** o desfoque é o material acrílico do Windows 11 22H2 ou mais novo, pedido por `main/src/windows/vidro.ts`. A Forja não lê a tela para isso, e a força do desfoque é a do sistema. A transparência (0 a 70%) é só do fundo. Sem suporte, ou com o vidro desligado, a janela inteira fica translúcida, sem desfoque e com menos transparência, para o texto continuar legível.
+- **Rota no Atlas:** janela transparente. Só o quadro recebe o mouse; o resto passa para o jogo. Some com clique fora do quadro, Esc, setas, WASD, troca de janela ou 90 s. A tecla de novo fecha.
+- **Guia no quadro do que fazer agora:** com "Mostrar no jogo", o quadro ganha a aba Guia, com o passo de agora, Feito, Voltar e Detalhes.
 - Jogo minimizado ou atrás de outra janela: o painel some e volta com ele. Jogo fechado: as duas janelas saem da memória em 5 segundos.
 - **Árvore:** janela transparente, o clique passa para o jogo. Verde pegar, dourado já tem, vermelho só na sua, azul outras fases do guia, roxo chave, joia ou ascendência. Sem a sua árvore, mostra só a referência e diz isso. Encaixa sozinha ao abrir. O desenho acompanha a árvore do jogo enquanto ela é arrastada (dá para desligar). Mudou o zoom: Encaixar. As setas, − e + são para acertar na mão.
 - Com a árvore aberta o programa consulta a posição do mouse e se há botão apertado. Fechada, não consulta nada por causa dela.

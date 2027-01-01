@@ -38,7 +38,7 @@ export class LojaAgora {
     return RES.flatMap(([k, c, nome]) => (f[c] == null ? [] : [{ nome, tem: f[c], min: min[k] }]));
   });
   /** defesa e raridade, só quando a conta é mesmo a da pessoa */
-  private readonly build = computed<BuildFarm | null>(() => {
+  readonly build = computed<BuildFarm | null>(() => {
     const f = this.loja.conta()?.ficha;
     if (!f || !this.resist()) return null;
     return buildFarm(f);

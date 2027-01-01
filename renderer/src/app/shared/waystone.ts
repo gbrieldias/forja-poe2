@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { CORTES, type AvisoMapa } from '../../../../shared/waystone';
+import { waystoneParaFarm } from '../../../../shared/conselho-farm';
 import { Loja } from '../core/loja';
+import { LojaMapas } from '../core/mapas';
 
 const TOM = { pode: 'ganho', confira: 'alerta', cuidado: 'alerta', perigo: 'perda' } as const;
 /** Vale a pena entrar neste mapa com esta build? A resposta primeiro, o motivo de cada modificador embaixo. */
@@ -9,6 +11,7 @@ const TOM = { pode: 'ganho', confira: 'alerta', cuidado: 'alerta', perigo: 'perd
   template: `@let a = aviso();
     <header><h2 [class]="tom()">{{ a.titulo }}</h2><p class="fraco num">{{ a.nome }}{{ a.tier ? ', tier ' + a.tier : '' }}{{ a.corrompida ? ', corrompida' : '' }}</p></header>
     @if (soma(); as s) { <p>{{ s }}</p> }
+    @if (farm(); as f) { <div class="farm"><p><b [class]="tom()">{{ f.t }}</b> para {{ f.nome }}</p>@for (l of f.linhas; track l) { <p class="fraco">{{ l }}</p> }</div> }
     @if (a.semBuild) { <p class="fraco">Sem uma build aberta, aparece só o que cada modificador faz. Carregue a sua em Builds salvas para ver o efeito nela.</p> }
     @if (a.desconhecidas.length) { <div class="alerta"><p>A Forja não conhece {{ a.desconhecidas.length === 1 ? 'este modificador. Leia antes de abrir:' : 'estes modificadores. Leia antes de abrir:' }}</p>@for (d of a.desconhecidas; track $index) { <p>{{ d }}</p> }</div> }
     <ul>@for (l of a.linhas; track l.id) { <li [class]="l.nivel"><div><strong>{{ l.pt }}</strong>@for (m of l.motivos; track $index) { <span>{{ m }}</span> }</div>
@@ -25,6 +28,9 @@ export class VistaWaystone {
   /** o aviso como veio da leitura */
   readonly aviso = input.required<AvisoMapa>();
   protected readonly cortes = CORTES;
+  private readonly m = inject(LojaMapas);
+  /** para a estratégia que a pessoa segue; sem uma escolhida, a linha não aparece */
+  protected readonly farm = computed(() => { const g = this.m.e()?.escolha?.guia, a = this.aviso(); return g ? { nome: g.nome, ...waystoneParaFarm(a.selo, a.premios, a.linhas.length + a.premios.length + a.desconhecidas.length, g) } : null; });
   protected readonly jaNunca = computed(() => this.loja.aj().nunca);
   protected readonly tom = computed(() => TOM[this.aviso().selo]);
   protected readonly soma = computed(() => {
