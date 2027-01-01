@@ -1,20 +1,24 @@
-# Baixa os preços do poe.ninja uma vez por hora e publica no ramo "precos", de onde a Forja lê. Sem ela, cada PC teria que chamar o poe.ninja, o que ele pede para não fazer.
+# Baixa os preços do poe.ninja uma vez por hora, no máximo, e publica no ramo "precos", de onde a Forja lê. Sem ela, cada PC teria que chamar o poe.ninja, o que ele pede para não fazer.
 name: Preços
 on:
   schedule:
-    # o GitHub pula muitos horários (em 31/12/2026 rodou 2 vezes em 13 horas): quatro chances por hora, e quem chega cedo demais sai sem chamar o poe.ninja
+    # o GitHub pula muitos horários (em 31/12/2026 rodou 3 vezes em 24 horas). Quem mantém o ritmo é o trabalho "proxima", lá embaixo; o agendamento só recomeça a fila se ela parar. Quem chega cedo demais sai sem chamar o poe.ninja
     - cron: '8,23,38,53 * * * *'
   workflow_dispatch:
   push:
     paths: ['.github/workflows/precos.yml', 'ferramentas/baixa-precos.mjs', 'shared/precos.ts']
-permissions:
-  contents: write
-concurrency:
-  group: precos
+permissions: {}
 jobs:
   baixa:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: precos
+    outputs:
+      cedo: ${{ steps.hora.outputs.cedo }}
+      inicio: ${{ steps.hora.outputs.inicio }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +39,7 @@ jobs:
           quando=$(jq -r '.quando // 0' "$RUNNER_TEMP/precos/ligas.json" 2> /dev/null || echo 0)
           minutos=$(( ($(date +%s) - ${quando:-0} / 1000) / 60 ))
           echo "Publicado há $minutos minutos."
+          echo "inicio=$(date +%s)" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$minutos" -lt 50 ]; then echo 'cedo=sim' >> "$GITHUB_OUTPUT"; fi
       - if: steps.hora.outputs.cedo != 'sim'
         run: node ferramentas/baixa-precos.mjs "$RUNNER_TEMP/precos"
@@ -52,3 +57,29 @@ jobs:
           git add -A
           git commit -q -m 'Preços do poe.ninja'
           git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" precos
+  # Espera e chama a próxima. Quem espera é o GitHub, pelo temporizador de 55 minutos do ambiente "precos" (Settings, Environments), sem ocupar máquina.
+  # Roda também depois de uma falha, para tentar de novo na hora seguinte.
+  proxima:
+    needs: baixa
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.baixa.outputs.inicio && needs.baixa.outputs.cedo != 'sim' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: precos
+      deployment: false
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Chama a próxima
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INICIO: ${{ needs.baixa.outputs.inicio }}
+        run: |
+          agora=$(date +%s)
+          # sem o temporizador, uma chamaria a outra sem parar
+          if [ $(( agora - INICIO )) -lt 2700 ]; then echo '::warning::O ambiente "precos" está sem o temporizador de 55 minutos. A próxima fica para o agendamento.'; exit 0; fi
+          # outra execução publicou enquanto esta esperava: é ela que continua a fila
+          quando=$(gh api "repos/$GITHUB_REPOSITORY/contents/ligas.json?ref=precos" -H 'accept: application/vnd.github.raw+json' | jq -r '.quando // 0' || echo 0)
+          if [ $(( agora - ${quando:-0} / 1000 )) -lt 2700 ]; then echo 'Outra execução já publicou. Esta para aqui.'; exit 0; fi
+          gh workflow run precos.yml --repo "$GITHUB_REPOSITORY" --ref main

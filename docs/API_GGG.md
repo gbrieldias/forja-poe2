@@ -43,7 +43,7 @@ Os únicos não dependem disso: o preço médio vem do poe.ninja e a conta é au
 
 ### Os preços do poe.ninja
 
-O poe.ninja [pede](https://poe.ninja/docs/api) que programa de computador não chame a API dele direto, e sim por um servidor próprio. Desde a 0.26.0 a tarefa `.github/workflows/precos.yml` baixa as 21 listas da liga atual, da hardcore dela e da Standard, no máximo uma vez por hora (o GitHub pula horários, então há quatro chances por hora) e com pausa entre os pedidos, e publica no ramo `precos` só os campos que a Forja usa. O programa lê de lá. Se o poe.ninja recusar, a tarefa para e a publicação anterior continua, com a hora dela. O GitHub desliga tarefa agendada de repositório parado há 60 dias.
+O poe.ninja [pede](https://poe.ninja/docs/api) que programa de computador não chame a API dele direto, e sim por um servidor próprio. Desde a 0.26.0 a tarefa `.github/workflows/precos.yml` baixa as 21 listas da liga atual, da hardcore dela e da Standard, no máximo uma vez por hora e com pausa entre os pedidos, e publica no ramo `precos` só os campos que a Forja usa. O programa lê de lá. Se o poe.ninja recusar, a tarefa para e a publicação anterior continua, com a hora dela. O agendamento do GitHub pula horários, então cada execução marca a seguinte: o trabalho `proxima` espera o temporizador de 55 minutos do ambiente `precos` (Settings, Environments, Wait timer) e chama a tarefa de novo. Sem o temporizador, ele avisa e para, e só o agendamento continua. O GitHub desliga tarefa agendada de repositório parado há 60 dias.
 
 ## A cotação das moedas
 
