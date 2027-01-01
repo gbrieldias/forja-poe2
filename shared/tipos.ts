@@ -334,7 +334,7 @@ export interface Ajustes {
   aparencia: Aparencia; preso: boolean; lugar: { x: number; y: number; l: number; a: number }; modoPainel: 'completo' | 'compacto';
   /** o farm escolhido; `id` vazio: nenhum */
   farm: { id: string; nivel: NivelFarm };
-  /** o que a pessoa quer farmar no Atlas: em `Objetivo`, o geral; em cada árvore, o foco, que vale mais que o geral. Sem nada: a ordem da Forja, ou a do farm */
+  /** o que a pessoa quer de cada árvore do Atlas: a árvore e o foco. Sem a árvore: a ordem da Forja, ou a do farm */
   quer: Record<string, string>;
   arvore: AjustesArvore; agora: AjustesAgora; regua: Regua; animar: boolean; zoom: number; menuCurto: boolean; atualiza: boolean;
   /** procurar versão nova da Forja ao abrir */
@@ -556,10 +556,7 @@ export interface GuiaFarm { id: string; nome: string; liga: string; alvo: string
 export interface GuiasFarm { patch: string; data: string; grupo?: NotaFarm[]; fontes: Record<string, { nome: string; sobre: string; url: string }>; farms: GuiaFarm[] }
 /** O que dá para querer de uma árvore do Atlas. `primeiro`: os pontos que vêm antes; `opcoes`: a escolha de cada ponto, como o jogo escreve */
 export interface FocoAtlas { id: string; nome: string; diz: string; primeiro: string[]; opcoes: Record<string, string>; /** por que cada ponto serve a este foco */ motivos?: Record<string, string>; cuidado?: string; /** o ganho que alguém mediu e publicou */ medido?: string; /** o maior ganho medido desta árvore */ maior?: boolean }
-/** O que a pessoa quer farmar no geral: as árvores que servem para isso, da mais útil para a menos, e o foco de cada uma */
-export interface ObjetivoAtlas { id: string; nome: string; diz: string; arvores: { arvore: string; foco: string; porque: string }[] }
 export interface EstadoMapas {
-  objetivos: ObjetivoAtlas[]; /** o escolhido; nulo: cada árvore segue a própria escolha */ objetivo: ObjetivoAtlas | null;
   /** as opções de cada árvore, de dados/mapas/atlas-focos.json, e a que a pessoa escolheu */
   focos: Record<string, FocoAtlas[]>; quer: Record<string, FocoAtlas>;
   farm: RegrasFarm;

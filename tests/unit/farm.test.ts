@@ -126,7 +126,7 @@ test('a escolha da pessoa vale mais que o farm, e quem quer algo de uma liga nã
   const m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), farm = { id: 'Abyss', nivel: 'barato' as const }, op = (q: Record<string, string>) => m.estado(null, '', true, farm, q).atlas.rumo.find((x) => x.nome === 'Balance of Power')!.opcao;
   assert.match(op({}), /, ou /); assert.equal(op({ Abyss: 'kulemak' }), 'Amanamu'); assert.match(op({ Abyss: 'sumiu' }), /, ou /, 'foco que saiu da lista vale como nenhum');
   const e = jogador({ missao: true, pontos: 35 }); assert.equal(v(e)['Ritual'], 'passa');
-  e.quer = { Ritual: e.focos['Ritual'][0] }; assert.equal(v(e)['Ritual'], 'caminho'); assert.match(decisoes(e).find((d) => d.id === 'Ritual')!.porque, /^Você quer Omens\. /);
+  e.quer = { Ritual: e.focos['Ritual'][0] }; assert.equal(v(e)['Ritual'], 'caminho'); assert.match(decisoes(e).find((d) => d.id === 'Ritual')!.porque, /^Sua prioridade aqui: Mais currency\. /);
 });
 test('com uma escolha, os próximos pontos vão para ela, mesmo com o destino ainda fechado', () => {
   const nada = { id: '', nivel: 'barato' as const }, m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), base = m.estado(null, '', true, nada), nos = m.arvore().nos;
@@ -138,16 +138,6 @@ test('com uma escolha, os próximos pontos vão para ela, mesmo com o destino ai
     if (g === 'Main') { const meus = new Set(r.filter((x) => x.quer).flatMap((x) => x.nos)), viz = (i: number): number[] => m.arvore().fios.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])); for (const i of meus) assert.ok(f.primeiro.includes(nos[i].nome) || viz(i).filter((j) => meus.has(j) || nos[j].inicio).length > 1, `Main, ${f.id}: ${nos[i].nome} não leva a nada`); }
     for (const x of f.primeiro) assert.ok(r.some((y) => y.quer && y.nos.some((i) => nos[i].nome === x)), `${g}, ${f.id}: ${x} entra na conta`);
   }
-});
-test('o objetivo escolhe o foco das árvores dele, e a escolha feita numa árvore vale mais', () => {
-  const nada = { id: '', nivel: 'barato' as const }, m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), de = (q: Record<string, string>) => m.estado(null, '', true, nada, q), base = de({});
-  assert.ok(base.objetivos.length > 1); assert.equal(base.objetivo, null); assert.equal(de({ Objetivo: 'sumiu' }).objetivo, null);
-  for (const o of base.objetivos) {
-    const e = de({ Objetivo: o.id }); assert.equal(new Set(o.arvores.map((x) => x.arvore)).size, o.arvores.length);
-    assert.deepEqual(Object.fromEntries(Object.entries(e.quer).map(([g, f]) => [g, f.id])), Object.fromEntries(o.arvores.map((x) => [x.arvore, x.foco])), o.id);
-    for (const x of o.arvores) assert.ok(e.atlas.rumo.find((y) => y.liga === (x.arvore === 'Main' ? '' : x.arvore))!.quer, `${o.id}, ${x.arvore}: o próximo ponto é do objetivo`);
-  }
-  const e = de({ Objetivo: 'currency', Breach: 'experiencia' }); assert.equal(e.quer['Breach'].id, 'experiencia'); assert.equal(e.quer['Ritual'].id, 'omens');
 });
 test('busca de Tablet na loja: base, atributos, um destes e teto', () => {
   const abre = (u: string) => JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { type: string; name?: string; stats: { type: string; value?: { min: number }; filters: { id: string; value: { min?: number; max?: number } }[] }[]; filters: { trade_filters?: { filters: { price: unknown } } } };

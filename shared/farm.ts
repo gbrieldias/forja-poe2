@@ -62,7 +62,7 @@ export function decisoes(m: EstadoMapas): Decisao[] {
     const pontos = `${x.tem} de ${x.de} pontos na árvore`, minha = lg?.nome === nome && (f === 'liga' || f === 'farm');
     if (minha) d.push({ id: nome, nome, v: 'faz', curto: f === 'farm' ? 'é o seu farm' : 'conta para os pontos', porque: f === 'farm' ? `É o seu farm: todas, antes do chefe. ${pontos}.` : `É a sua liga: cada uma conta para os pontos que faltam. ${pontos}.`, muda: '' });
     // quem disse o que quer dali não passa reto: a liga vira parada de caminho, e o motivo de quem não recomenda continua escrito
-    else d.push({ id: nome, nome, v: quer && solto === 'passa' ? 'caminho' : solto, porque: `${quer ? `Você quer ${quer.nome}. ` : ''}${pontos}. ${porque}`, muda: [cheio, n?.falta ? `${cheio ? 'mais ' : 'Com '}${conta(n.falta, 'ponto', 'pontos')} aqui (${n.nomes.slice(0, 3).join(', ')})` : ''].filter(Boolean).join(' e ') });
+    else d.push({ id: nome, nome, v: quer && solto === 'passa' ? 'caminho' : solto, porque: `${quer ? `Sua prioridade aqui: ${quer.nome}. ` : ''}${pontos}. ${porque}`, muda: [cheio, n?.falta ? `${cheio ? 'mais ' : 'Com '}${conta(n.falta, 'ponto', 'pontos')} aqui (${n.nomes.slice(0, 3).join(', ')})` : ''].filter(Boolean).join(' e ') });
   };
   for (const [nome, x] of Object.entries(m.farm.ligas)) liga(nome, x.solto, x.porque);
   d.push(tem.has('Treasured Caches') ? { id: 'Strongbox', nome: 'Strongboxes', v: 'caminho', porque: 'Você tem Treasured Caches: aparecem mais. Abra as da rota.', muda: '' }

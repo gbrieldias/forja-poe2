@@ -1,7 +1,7 @@
 // Tempo por mapa, Atlas e Rota do Atlas, a partir do registro do jogo. A Rota e o caminho do Atlas vêm de dados/mapas, ou da pasta do usuário quando lá houver um mais novo.
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import type { ArvoreAtlas, EscolhaAtlas, EstadoMapas, FocoAtlas, ObjetivoAtlas, GuiaFarm, GuiasFarm, RegrasFarm, MapaFeito, NivelFarm, NoAtlas, RumoAtlas } from '../../../shared/tipos';
+import type { ArvoreAtlas, EscolhaAtlas, EstadoMapas, FocoAtlas, GuiaFarm, GuiasFarm, RegrasFarm, MapaFeito, NivelFarm, NoAtlas, RumoAtlas } from '../../../shared/tipos';
 import { Genesis } from './genesis';
 import { PASTA, vale } from './regras';
 import { grava, le } from '../database/arquivo';
@@ -51,7 +51,7 @@ function doFoco(f: FocoAtlas | undefined, x: NoRec): { opcao?: string; porque?: 
   const opcao = f?.opcoes[x.nome], motivo = f?.motivos?.[x.nome];
   if (!f || !(opcao || f.primeiro.includes(x.nome))) return {};
   // o motivo de antes explicava a opção de antes: com outra, ele sai
-  return { ...(opcao ? { opcao } : {}), porque: [`Você quer ${f.nome}`, motivo ?? (!opcao || opcao === x.opcao ? x.porque : '')].filter(Boolean).join('. ') };
+  return { ...(opcao ? { opcao } : {}), porque: [`Prioridade: ${f.nome}`, motivo ?? (!opcao || opcao === x.opcao ? x.porque : '')].filter(Boolean).join('. ') };
 }
 const comFoco = (f: FocoAtlas | undefined, x: NoRec): NoRec => ({ ...x, ...doFoco(f, x) });
 
@@ -67,7 +67,6 @@ export class Mapas {
   /** a ordem de cada árvore de liga. Fica fora do atlas.json para valer também com um caminho próprio na pasta do usuário */
   private ligas: Record<string, NoRec[]> = {};
   private focos: Record<string, FocoAtlas[]> = {};
-  private objetivos: ObjetivoAtlas[] = [];
   private farm!: RegrasFarm;
   private guias!: GuiasFarm;
   private lidos = '';
@@ -103,7 +102,7 @@ export class Mapas {
     // estes não se trocam à mão: só pelo programa ou pela revisão baixada
     const maisNovo = <T extends { revisao?: number }>(n: 'atlas-ligas.json' | 'farm.json' | 'farms.json' | 'atlas-focos.json'): T => { const b = json<T>(baixado(n)); return novo(json<T>(path.join(this.dados, 'mapas', n)), vale(n, b) ? b : null)!; };
     this.ligas = maisNovo<{ revisao?: number; ligas: Record<string, NoRec[]> }>('atlas-ligas.json').ligas;
-    const q = maisNovo<{ revisao?: number; arvores: Record<string, FocoAtlas[]>; objetivos?: ObjetivoAtlas[] }>('atlas-focos.json'); this.focos = q.arvores; this.objetivos = q.objetivos ?? [];
+    this.focos = maisNovo<{ revisao?: number; arvores: Record<string, FocoAtlas[]> }>('atlas-focos.json').arvores;
     const f = maisNovo<RegrasFarm & { revisao?: number; pesquisado_em: string }>('farm.json');
     this.farm = { patch: f.patch, data: f.pesquisado_em.replace(/^(\d+)-(\d+)-(\d+)$/, '$3/$2/$1'), raridade: f.raridade, rende: f.rende, comeco: f.comeco, ligas: f.ligas, outros: f.outros };
     const g = maisNovo<GuiasFarm & { revisao?: number; pesquisado_em: string }>('farms.json');
@@ -114,9 +113,8 @@ export class Mapas {
   farms(): GuiasFarm { return this.guias; }
   /** O farm escolhido em Ajustes. A versão que o guia deixou de ter vira a mais próxima, e o farm que saiu da lista vira nenhum. */
   escolha(a: { id: string; nivel: NivelFarm }): EstadoMapas['escolha'] { const guia = this.guias.farms.find((f) => f.id === a.id); return guia ? { guia, versao: guia.niveis.find((v) => v.id === a.nivel) ?? guia.niveis[0] } : null; }
-  private objetivo(q: Record<string, string>): ObjetivoAtlas | null { return this.objetivos.find((x) => x.id === q['Objetivo']) ?? null; }
-  /** O que a pessoa quer de cada árvore: a escolha feita nela, ou a do objetivo. Foco que saiu da lista vale como nenhum. */
-  private quero(q: Record<string, string>): Record<string, FocoAtlas> { return Object.fromEntries(Object.entries(this.focos).flatMap(([g, l]) => { const f = l.find((x) => x.id === q[g]) ?? l.find((x) => x.id === this.objetivo(q)?.arvores.find((y) => y.arvore === g)?.foco); return f ? [[g, f]] : []; })); }
+  /** O que a pessoa quer de cada árvore. Foco que saiu da lista vale como nenhum. */
+  private quero(q: Record<string, string>): Record<string, FocoAtlas> { return Object.fromEntries(Object.entries(this.focos).flatMap(([g, l]) => { const f = l.find((x) => x.id === q[g]); return f ? [[g, f]] : []; })); }
   arvore(): ArvoreAtlas { return { nos: this.nos.map(({ id: _, liga: __, ...n }) => n), fios: this.fios }; }
   marca(id: string): void {
     if (!this.rota.paradas.some((p) => p.id === id)) return;
@@ -142,7 +140,7 @@ export class Mapas {
   estado(r: RegistroMapas | null, texto: string, aberto = true, farm: { id: string; nivel: NivelFarm } = { id: '', nivel: 'barato' }, escolhidos: Record<string, string> = {}): EstadoMapas {
     this.pt = r?.pt ?? false;
     const v = (r?.visitas ?? []).filter((m) => m.t >= INICIO), { pontos, meus } = this.comMeus(r?.atlas ?? new Map<string, PontoAtlas>()), prox = this.acha(v, r, pontos), quer = this.quero(escolhidos), a = this.atlas(pontos, meus, quer, this.escolha(farm)?.guia);
-    return { focos: this.focos, quer, objetivos: this.objetivos, objetivo: this.objetivo(escolhidos), farm: this.farm, escolha: this.escolha(farm), ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
+    return { focos: this.focos, quer, farm: this.farm, escolha: this.escolha(farm), ligado: !!r, texto, abriu: r?.abriu ?? 0, lista: v.filter((m) => m.nivel >= 65 && !/Campsite$/.test(this.nomes[m.id] ?? '')).map((m) => this.feito(m, r!, aberto)), atlas: a, rota: this.anda(prox, a),
       genesis: this.genesis.estado(r, new Set(a.pegos.flatMap((i) => (this.nos[i].grupo === 'Breach' && !this.nos[i].inicio ? [this.nos[i].nome] : []))), INICIO) };
   }
   /** Se o jogo caiu ou o PC desligou, o registro termina dentro do mapa. Sem o jogo aberto, a pessoa não está mais nele. */
@@ -231,7 +229,7 @@ export class Mapas {
     const preso = new Set(lista.filter((y) => y.abre.length && !y.abre.some((id) => this.feitas.has(id))).map((y) => y.n));
     for (const { x, n, requisito } of lista) dicas[n.i] = [x.opcao && `Escolha: ${x.opcao}`, x.porque, preso.has(n) && !tem.has(n) && requisito && `Abre com: ${requisito}`].filter(Boolean).join('. ');
     // fora do caminho recomendado, a dica ainda diz a escolha
-    for (const [nome, opcao] of Object.entries(quer['Main']?.opcoes ?? {})) { const n = doMain(nome); if (n && !dicas[n.i]) dicas[n.i] = `Escolha: ${opcao}. Você quer ${quer['Main'].nome}`; }
+    for (const [nome, opcao] of Object.entries(quer['Main']?.opcoes ?? {})) { const n = doMain(nome); if (n && !dicas[n.i]) dicas[n.i] = `Escolha: ${opcao}. Prioridade: ${quer['Main'].nome}`; }
     // o caminho inteiro até o que a pessoa quer, como se nada estivesse fechado: ponto fora dele não é gasto em nome da escolha
     const precisa = new Set(tem), alvos = lista.filter((y) => quer['Main']?.primeiro.includes(y.x.nome)).map((y) => y.n);
     for (const n of [...alvos.filter((y) => !preso.has(y)), ...alvos.filter((y) => preso.has(y))]) if (!precisa.has(n)) for (const p of (preso.has(n) ? null : caminho(precisa, n, (q) => !preso.has(q))) ?? caminho(precisa, n) ?? []) precisa.add(p);
