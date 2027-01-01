@@ -35,8 +35,9 @@ import { Historia } from '../client-log/historia';
 import { daBuild, type Subiu } from '../client-log/registro-jogo';
 import { baixa } from '../services/rede';
 import { confere, divideAtributos, perto, valor, type Tres } from '../../../shared/atributos-ficha';
-import { junta, linhasDeBusca, semFiltro } from '../trade/atributos';
+import { junta, linhasDaPeca, linhasDeBusca, semFiltro } from '../trade/atributos';
 import { emDivine, estima, marcaDe, novosDaVigia, soma } from '../../../shared/anuncios';
+import { origensDe } from '../trade/origens';
 import { ligaDoLink, parecidos, propsDaPeca, soEsta } from '../trade/busca';
 import { categoria, marca, propsDeMapa } from '../trade/categorias';
 import { codigoNinja, reconhece, type Fonte } from './fontes';
@@ -1352,10 +1353,9 @@ export class Forja extends EventEmitter<{ muda: [Partial<Estado>]; ajustes: [Aju
   async linkDaPeca(raw: string): Promise<{ url: string; nome: string }> {
     const p = await this.preco(raw), i = p.item;
     if (!i?.base) throw new Error('A Forja não reconheceu a base desta peça, e sem ela o site não a acha.');
-    const fixa = (o: string) => (['rune', 'implicit', 'enchant'].includes(o) ? 1 : 0);
-    // o site escreve as runas antes dos atributos da peça, sem dizer que são runas; "Bonded:" é sempre de runa, e o que vem acima dela também
-    const runas = p.linhas.findLastIndex((l) => l.t.startsWith('Bonded:')), ordem = p.linhas.map((l, n) => ({ l, f: n <= runas ? 1 : fixa(l.origem) })).sort((a, b) => a.f - b.f);
-    return { url: soEsta(this.ligaAtual(), i, ordem.map(({ l }) => ({ ids: l.ids, valor: l.valor }))), nome: i.nome };
+    // sem isto, a peça que a página escreveu sem o nome sairia como Normal, e o site não a acharia
+    const peca = i.rar === 'NORMAL' && i.linhas.some((l) => l.k === 'explicito') ? { ...i, rar: '' } : i;
+    return { url: soEsta(this.ligaAtual(), peca, linhasDaPeca(p.linhas, origensDe(raw))), nome: i.nome };
   }
   async precoLink(a: Api['preco.link']['a']): Promise<{ link: string }> {
     const f = a.filtro;

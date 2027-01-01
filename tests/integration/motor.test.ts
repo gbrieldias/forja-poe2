@@ -405,7 +405,7 @@ test('a pesquisa de uma peça do site não gasta lugar com as runas dela', async
   const raw = 'Item Class: Boots\nRarity: Rare\nPeca Teste\nTasalian Greaves\n--------\nItem Level: 83\n--------\n18% increased Armour, Evasion and Energy Shield\nBonded: +20 to maximum Life\nBonded: +20 to maximum Mana\n30% increased Movement Speed\n39% increased Armour\n15% increased Rarity of Items found\n+39% to Fire Resistance\n+42% to Lightning Resistance\n+114 to Stun Threshold';
   const { url, nome } = await f.linkDaPeca(raw), q = JSON.parse(gunzipSync(Buffer.from(url.split('/').pop()!, 'base64url')).toString()), g = q.stats[1];
   assert.equal(nome, 'Peca Teste');
-  assert.deepEqual([...new Set(g.filters.map((x: { value: { min: number; max: number } }) => Math.round((x.value.min + x.value.max) / 2)))], [30, 39, 15, 42, 114]);
+  assert.deepEqual([...new Set(g.filters.map((x: { value: { min: number; max: number } }) => Math.round((x.value.min + x.value.max) / 2)))], [114, 42, 39, 15, 30], 'as de baixo primeiro: as runas vêm em cima');
   assert.equal(g.value.min, 5); assert.ok(g.filters.length <= 18);
   assert.deepEqual(q.filters.type_filters.filters.ilvl, { min: 83, max: 83 });
 });
