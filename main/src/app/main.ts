@@ -430,7 +430,7 @@ function inicia(): void {
   // a janela do jogo só é vista quando passa pela frente: até lá, registro escrito há pouco também diz que ele está aberto
   let vista = false, estava = false;
   const jogoAberto = (): boolean => (estava = jogo.janela !== 0 || (!vista && Date.now() / 1000 - regMapas.visto < 15 * 60));
-  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas, jogoAberto(), forja.aj.farm);
+  const estadoMapas = () => mapas.estado(textoMapas ? null : regMapas, textoMapas, jogoAberto(), forja.aj.farm, forja.aj.quer);
   /** Só com a leitura do registro ligada em Ajustes. */
   const olhaMapas = (): Promise<void> => (lendoMapas ??= (async () => {
     const antes = textoMapas, onde = regMapas.area?.t, quem = regMapas.eu?.t;
@@ -634,7 +634,7 @@ function inicia(): void {
     'leitura.skills': ({ skills }) => forja.aplicaSkills(skills),
     'leitura.nivel': ({ nivel }) => forja.ajusta({ nivel }),
     'leitura.atributos': (a) => forja.descobreAtributos(a),
-    'ajustes.muda': (a) => { forja.mudaAjustes(a); if (a.farm) espalha('mapas', estadoMapas()); },
+    'ajustes.muda': (a) => { forja.mudaAjustes(a); if (a.farm || a.quer) espalha('mapas', estadoMapas()); },
     'ajustes.registro': async () => {
       const r = await dialog.showOpenDialog(janela!, { title: 'Escolha o Client.txt do jogo', properties: ['openFile'], filters: [{ name: 'Registro do jogo', extensions: ['txt'] }] });
       const a = r.filePaths[0] ?? '';

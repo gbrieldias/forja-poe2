@@ -83,7 +83,7 @@ const AJ: Record<string, V<unknown>> = {
   modoPainel: um(['completo', 'compacto'] as const), animar: sim, menuCurto: sim, atualiza: sim, versaoNova: sim, modo: um(['simples', 'avancado'] as const), imagens: sim, mercadoEm: um(['janela', 'navegador'] as const), trazSo: sim, folga: num(0, 90), moedaRef: um(['auto', 'divine', 'exalted', 'chaos'] as const), aoFechar: um(['bandeja', 'sair'] as const), zoom: um([0, 0.9, 1, 1.1, 1.25, 1.5] as const),
   arvore: obj({ x: num(-30000, 30000), y: num(-30000, 30000), escala: num(0.3, 6), opacidade: num(0.2, 1), acompanha: sim, oculta: lista(um(['falta', 'igual', 'sobra', 'futura', 'outra', 'especial'] as const), 6) }, ['oculta']),
   agora: obj({ abre: sim, mini: sim, x: num(0, 1), y: num(0, 1) }),
-  farm: obj({ id: texto(40), nivel: nivelFarm }),
+  farm: obj({ id: texto(40), nivel: nivelFarm }), quer: mapa(texto(40, 1), 12),
   nunca: lista((x) => (/^[a-z-]{2,30}$/.test(texto(30, 1)(x)) ? (x as string) : erro('modificador')), 60),
   meta: ou(obj({ alvos: lista(obj({ id: texto(120, 1), nome: texto(200, 1), ate: texto(400, 1), nivel: inteiro(0, 100), tier: inteiro(1, 100) }), 6), precisa: inteiro(1, 6), tipo: texto(40, 1) })),
   segura: sim, lugar: obj({ x: num(-1e5, 1e5), y: num(-1e5, 1e5), l: num(320, 1600), a: num(200, 2000) }),

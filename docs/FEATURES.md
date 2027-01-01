@@ -88,6 +88,16 @@
 - As caixas de O que fazer agora ficam em `mapas/passos-marcados.json` (as 300 últimas). A marca é da primeira frase do passo, sem os números, e do mapa, parada ou peça de que ele fala.
 - Um `atlas.json` na pasta da pessoa troca a árvore principal; a liga de `liga_arvore` usa a opção e o motivo dele, na ordem daqui.
 
+## A prioridade de cada árvore do Atlas
+
+- Cada aba tem a própria prioridade, e uma não muda a outra (pedido de 31/12/2026). O nome diz o resultado, como mais currency; a mecânica vem na descrição.
+- Opções em `dados/mapas/atlas-focos.json`, escritas à mão com o texto dos pontos e os guias da 1.0 listados em `fontes`, lidos em 31/12/2026. `primeiro`: os pontos que vêm antes. `opcoes`: a escolha de cada ponto, igual à do jogo. O teste confere que tudo existe na árvore.
+- `RumoAtlas.quer` marca o que é da escolha ou caminho até ela. Na árvore principal, o caminho inteiro é calculado como se nada estivesse fechado, e só os pontos dele são gastos em nome da escolha até a porta abrir.
+- `medido` só existe onde alguém publicou a conta, com o número de mapas. `maior` marca o maior deles em cada árvore. Sem medição, a tela diz que não há.
+- **Os guias discordam** em Corrupted Lattices (duplicar os Rares ou sempre mudar as Essences: aqui, a segunda, que não depende de Vile Orbs), em The Journey Ahead para experiência (Pack Size ou Effectiveness), na facção de Abyss (Amanamu rendeu mais na medição; Ulaman pede raridade), em Cultivate the Sea e em I know your childhood fears...
+- Quem manda na opção de um ponto: a escolha da pessoa, depois o farm, depois a ordem da Forja.
+- O registro do jogo não diz qual opção está marcada. Por isso a tela pede para conferir nos pontos já pegos.
+
 ## Genesis Tree: de onde vem cada parte
 
 - Pontos, ligações e textos: `dados/mapas/genesis.json`, por `node ferramentas/gera-genesis.mjs <clone do exile.sh>`.

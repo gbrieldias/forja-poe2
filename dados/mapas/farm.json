@@ -1,16 +1,16 @@
 {
  "formato": 1,
- "revisao": 3,
+ "revisao": 4,
  "patch": "1.0.1",
- "pesquisado_em": "2026-12-29",
+ "pesquisado_em": "2026-12-31",
  "raridade": 100,
  "rende": {
-  "fonte": "Farm of Exile, 29/12/2026",
-  "Essence": "9,5",
-  "Abyss": "15 a 23",
-  "Expedition": "49 a 51",
-  "Ritual": "34 a 45",
-  "Breach": "28 a 29"
+  "fonte": "Farm of Exile, 31/12/2026",
+  "Essence": "9,2",
+  "Abyss": "20 a 28",
+  "Expedition": "52 a 55",
+  "Ritual": "50 a 59",
+  "Breach": "28 a 51"
  },
  "comeco": "Abyss",
  "ligas": {
