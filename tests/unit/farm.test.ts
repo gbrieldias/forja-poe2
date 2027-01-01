@@ -139,6 +139,16 @@ test('com uma escolha, os próximos pontos vão para ela, mesmo com o destino ai
     for (const x of f.primeiro) assert.ok(r.some((y) => y.quer && y.nos.some((i) => nos[i].nome === x)), `${g}, ${f.id}: ${x} entra na conta`);
   }
 });
+test('o objetivo escolhe o foco das árvores dele, e a escolha feita numa árvore vale mais', () => {
+  const nada = { id: '', nivel: 'barato' as const }, m = new Mapas(DADOS, path.join(tmpdir(), 'forja-farm-nada')), de = (q: Record<string, string>) => m.estado(null, '', true, nada, q), base = de({});
+  assert.ok(base.objetivos.length > 1); assert.equal(base.objetivo, null); assert.equal(de({ Objetivo: 'sumiu' }).objetivo, null);
+  for (const o of base.objetivos) {
+    const e = de({ Objetivo: o.id }); assert.equal(new Set(o.arvores.map((x) => x.arvore)).size, o.arvores.length);
+    assert.deepEqual(Object.fromEntries(Object.entries(e.quer).map(([g, f]) => [g, f.id])), Object.fromEntries(o.arvores.map((x) => [x.arvore, x.foco])), o.id);
+    for (const x of o.arvores) assert.ok(e.atlas.rumo.find((y) => y.liga === (x.arvore === 'Main' ? '' : x.arvore))!.quer, `${o.id}, ${x.arvore}: o próximo ponto é do objetivo`);
+  }
+  const e = de({ Objetivo: 'currency', Breach: 'experiencia' }); assert.equal(e.quer['Breach'].id, 'experiencia'); assert.equal(e.quer['Ritual'].id, 'omens');
+});
 test('busca de Tablet na loja: base, atributos, um destes e teto', () => {
   const abre = (u: string) => JSON.parse(gunzipSync(Buffer.from(u.split('/').pop()!, 'base64url')).toString()) as { type: string; name?: string; stats: { type: string; value?: { min: number }; filters: { id: string; value: { min?: number; max?: number } }[] }[]; filters: { trade_filters?: { filters: { price: unknown } } } };
   const t = (id: string, n: string, i: number, cot?: Record<string, number>) => abre(tabletNaLoja('Standard', GUIAS.farms.find((f) => f.id === id)!.niveis.find((y) => y.id === n)!.tablets[i], cot)), COT = { divine: 1, exalted: 360, chaos: 18 };
